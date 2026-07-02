@@ -149,6 +149,13 @@ export default function RegisterPage() {
           </Link>
         </p>
       </form>
+
+      <p className="mt-4 text-center text-sm font-medium text-slate-600">
+        Hoặc{" "}
+        <Link className="font-bold text-[#6b19ff] hover:text-[#5215a2] transition-colors" to="/register-owner">
+          đăng ký làm chủ xe
+        </Link>
+      </p>
     </AuthLayout>
   );
 }
