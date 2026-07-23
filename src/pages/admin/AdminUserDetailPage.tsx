@@ -60,6 +60,7 @@ export default function AdminUserDetailPage() {
   const [sessionsError, setSessionsError] = useState("");
   const [roleUpdating, setRoleUpdating] = useState("");
   const [revokingSessionId, setRevokingSessionId] = useState("");
+  const [sessionsModalOpen, setSessionsModalOpen] = useState(false);
 
   const loadUser = useCallback(async () => {
     if (!id) return;
@@ -428,36 +429,20 @@ export default function AdminUserDetailPage() {
             ) : sessions.length === 0 ? (
               <p className="px-6 py-8 text-center text-sm text-slate-500">Chưa có dữ liệu phiên đăng nhập hợp lệ.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
-                {sessions.map((session) => {
-                  const device = describeSessionDevice(session.deviceType);
-                  const DeviceIcon = device.mobile ? Smartphone : Laptop;
-                  return (
-                    <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center" key={session.sessionId}>
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-slate-100">
-                          <DeviceIcon className="h-4 w-4 text-slate-600" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-medium text-slate-900">{device.label}</p>
-                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${session.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                              {session.isActive ? "Đang hoạt động" : "Đã hết phiên"}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-sm text-slate-500">IP: {session.ipAddress || "Không xác định"}</p>
-                          <p className="mt-0.5 text-xs text-slate-400">Đăng nhập lúc {formatSessionDate(session.signedInAt)}</p>
-                        </div>
-                      </div>
-                      {session.isActive && (
-                        <Button isLoading={revokingSessionId === session.sessionId} onClick={() => handleRevokeSession(session.sessionId)} size="sm" variant="secondary">
-                          Đăng xuất
-                        </Button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+              <>
+                <div className="divide-y divide-slate-100">
+                  {sessions.slice(0, 5).map((session) => (
+                    <SessionItem key={session.sessionId} session={session} revokingSessionId={revokingSessionId} onRevoke={handleRevokeSession} />
+                  ))}
+                </div>
+                {sessions.length > 5 && (
+                  <div className="border-t border-slate-100 px-6 py-3 text-center">
+                    <button type="button" onClick={() => setSessionsModalOpen(true)} className="text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline">
+                      Xem thêm ({sessions.length} phiên)
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -619,6 +604,15 @@ export default function AdminUserDetailPage() {
           </div>
         </div>
       </Modal>
+
+      {/* All Sessions Modal */}
+      <Modal isOpen={sessionsModalOpen} title="Tất cả phiên đăng nhập" onClose={() => setSessionsModalOpen(false)} className="max-w-2xl">
+        <div className="divide-y divide-slate-100">
+          {sessions.map((session) => (
+            <SessionItem key={session.sessionId} session={session} revokingSessionId={revokingSessionId} onRevoke={handleRevokeSession} />
+          ))}
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -667,4 +661,33 @@ function describeSessionDevice(userAgent?: string | null) {
 
 function formatSessionDate(value: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+function SessionItem({ session, revokingSessionId, onRevoke }: { session: AdminLoginSession; revokingSessionId: string; onRevoke: (id: string) => void }) {
+  const device = describeSessionDevice(session.deviceType);
+  const DeviceIcon = device.mobile ? Smartphone : Laptop;
+  return (
+    <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-slate-100">
+          <DeviceIcon className="h-4 w-4 text-slate-600" />
+        </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-medium text-slate-900">{device.label}</p>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${session.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+              {session.isActive ? "Đang hoạt động" : "Đã hết phiên"}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">IP: {session.ipAddress || "Không xác định"}</p>
+          <p className="mt-0.5 text-xs text-slate-400">Đăng nhập lúc {formatSessionDate(session.signedInAt)}</p>
+        </div>
+      </div>
+      {session.isActive && (
+        <Button isLoading={revokingSessionId === session.sessionId} onClick={() => onRevoke(session.sessionId)} size="sm" variant="secondary">
+          Đăng xuất
+        </Button>
+      )}
+    </div>
+  );
 }
