@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Upload, Loader2, CheckCircle, AlertCircle, Check } from "lucide-react";
+import { X, Upload, Loader2, CheckCircle, AlertCircle, Check, ScanLine, Camera } from "lucide-react";
 import FormDropdown from "@/components/common/FormDropdown";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import { getCatalogBrands, getCatalogModels, getCatalogVariants, getCatalogFeatures, getCatalogAreas, getPricingSuggestion, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
@@ -10,7 +10,11 @@ import type { CatalogArea, PricingSuggestionResponse } from "@/features/vehicles
 
 type Props = { ownerId: number; ownerName?: string; onClose: () => void; onCreated: () => void; };
 
+const steps = ["Thông tin xe & Cavet", "Địa điểm & Giá", "Hình ảnh", "Xác nhận"];
+
 export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCreated }: Props) {
+  const [step, setStep] = useState(1);
+
   const [vehicleType, setVehicleType] = useState<string>("");
   const [brandId, setBrandId] = useState<number | null>(null);
   const [modelId, setModelId] = useState<number | null>(null);
@@ -18,6 +22,8 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   const [year, setYear] = useState<string>("");
   const [licensePlate, setLicensePlate] = useState("");
   const [odometerKm, setOdometerKm] = useState<string>("");
+  const [engineNumber, setEngineNumber] = useState("");
+  const [chassisNumber, setChassisNumber] = useState("");
   const [description, setDescription] = useState("");
   const [address, setAddress] = useState("");
   const [areaId, setAreaId] = useState<number | null>(null);
@@ -38,6 +44,12 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   const [featuredImageIndex, setFeaturedImageIndex] = useState(0);
   const [documentFileUrl, setDocumentFileUrl] = useState<string | null>(null);
 
+  const [useOcr, setUseOcr] = useState(true);
+  const [cavetFile, setCavetFile] = useState<File | null>(null);
+  const [cavetPreview, setCavetPreview] = useState<string | null>(null);
+  const [ocrResult, setOcrResult] = useState<AdminVehicleOcrPreviewResponse | null>(null);
+  const [ocrLoading, setOcrLoading] = useState(false);
+
   const [brands, setBrands] = useState<{ id: number; name: string; vehicleType: string }[]>([]);
   const [models, setModels] = useState<{ id: number; name: string; brandId: number }[]>([]);
   const [variants, setVariants] = useState<{ id: number; name: string; modelId: number }[]>([]);
@@ -45,10 +57,8 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   const [areas, setAreas] = useState<CatalogArea[]>([]);
   const [selectedProvince, setSelectedProvince] = useState("");
 
-  const [cavetFile, setCavetFile] = useState<File | null>(null);
-  const [ocrResult, setOcrResult] = useState<AdminVehicleOcrPreviewResponse | null>(null);
-  const [ocrLoading, setOcrLoading] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
+  const [cavetUploading, setCavetUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -112,6 +122,20 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
     }
   }, [pricingMode, pricingSuggestion]);
 
+  useEffect(() => {
+    if (cavetFile) {
+      const url = URL.createObjectURL(cavetFile);
+      setCavetPreview(url);
+      setCavetUploading(true);
+      uploadVehicleImage(cavetFile).then((uploadedUrl) => {
+        if (uploadedUrl) setDocumentFileUrl(uploadedUrl);
+      }).catch(() => {}).finally(() => setCavetUploading(false));
+      return () => URL.revokeObjectURL(url);
+    }
+    setCavetPreview(null);
+    setDocumentFileUrl(null);
+  }, [cavetFile]);
+
   function isPriceInSuggestion(value: number) {
     if (!pricingSuggestion?.hasSuggestion || pricingSuggestion.suggestedMinPrice == null || pricingSuggestion.suggestedMaxPrice == null) return true;
     return value >= pricingSuggestion.suggestedMinPrice && value <= pricingSuggestion.suggestedMaxPrice;
@@ -163,15 +187,31 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   async function handleCavetOcr() {
     if (!cavetFile) return;
     setOcrLoading(true);
+    setError(null);
     try {
       const fd = new FormData();
       fd.append("cavetImage", cavetFile);
-      fd.append("vehicleType", vehicleType);
+      fd.append("vehicleType", vehicleType || "Car");
       if (licensePlate) fd.append("expectedLicensePlate", licensePlate);
       const result = await previewAdminVehicleOcr(fd);
       setOcrResult(result);
       if (result) {
         if (result.licensePlate) setLicensePlate(result.licensePlate);
+        if (result.brand) {
+          setVehicleType((prev) => prev || "Car");
+          getCatalogBrands(vehicleType || "Car").then((brandList) => {
+            const matched = brandList.find((b) => b.name.toLowerCase() === result.brand!.toLowerCase());
+            if (matched) setBrandId(matched.id);
+          });
+        }
+        if (result.model) {
+          getCatalogModels(brandId!).then((modelList) => {
+            const matched = modelList.find((m) => m.name.toLowerCase() === result.model!.toLowerCase());
+            if (matched) setModelId(matched.id);
+          });
+        }
+        if (result.engineNumber) setEngineNumber(result.engineNumber);
+        if (result.chassisNumber) setChassisNumber(result.chassisNumber);
       }
     } catch { setOcrResult({ success: false, flags: [], message: "OCR failed" }); }
     finally { setOcrLoading(false); }
@@ -193,35 +233,51 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
     setFeatureIds((prev) => prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]);
   }
 
+  function canNext() {
+    if (step === 1) return !!vehicleType && !!brandId && !!modelId && !!year && !!licensePlate;
+    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isCollateralValid();
+    if (step === 3) return imageUrls.length > 0;
+    return true;
+  }
+
+  function validateStep() {
+    setError(null);
+    if (step === 1) {
+      if (!vehicleType || !brandId || !modelId || !year || !licensePlate) {
+        setError("Vui lòng điền đầy đủ các trường bắt buộc."); return false;
+      }
+    }
+    if (step === 2) {
+      if (!address || !areaId) { setError("Vui lòng chọn khu vực và nhập địa chỉ."); return false; }
+      if (!isPricingValid()) { setError("Giá phải hợp lệ và nằm trong khung gợi ý."); return false; }
+      if (!isDepositValid()) { setError("Tiền cọc phải từ 20% đến 50%."); return false; }
+      if (!isCollateralValid()) { setError("Số tiền thế chấp phải lớn hơn 0."); return false; }
+    }
+    if (step === 3 && imageUrls.length === 0) { setError("Vui lòng thêm ít nhất 1 hình ảnh."); return false; }
+    return true;
+  }
+
+  function next() {
+    if (!validateStep()) return;
+    setStep((s) => Math.min(4, s + 1));
+  }
+
+  function prev() {
+    setError(null);
+    setStep((s) => Math.max(1, s - 1));
+  }
+
   async function handleSubmit() {
-    if (!vehicleType || !brandId || !modelId || !year || !licensePlate || !address || !areaId) {
-      setError("Vui lòng điền đầy đủ các trường bắt buộc.");
-      return;
-    }
-    if (!isPricingValid()) {
-      setError("Giá phải hợp lệ và nằm trong khung gợi ý.");
-      return;
-    }
-    if (!isDepositValid()) {
-      setError("Tiền cọc phải từ 20% đến 50%.");
-      return;
-    }
-    if (!isCollateralValid()) {
-      setError("Số tiền thế chấp phải lớn hơn 0.");
-      return;
-    }
-    if (imageUrls.length === 0) {
-      setError("Vui lòng thêm ít nhất 1 hình ảnh.");
-      return;
-    }
     setSubmitting(true); setError(null);
     try {
       const request: CreateAdminVehicleRequest = {
-        ownerId, brandId, modelId, variantId: variantId || undefined,
+        ownerId, brandId: brandId!, modelId: modelId!, variantId: variantId || undefined,
         vehicleType, year: Number(year) as unknown as number, licensePlate,
         odometerKm: odometerKm ? Number(odometerKm) : undefined,
+        engineNumber: engineNumber || undefined,
+        chassisNumber: chassisNumber || undefined,
         description: description || undefined, address,
-        areaId,
+        areaId: areaId!,
         latitude: latitude || undefined,
         longitude: longitude || undefined,
         pricePerDay: pricingMode === "Fixed" ? Number(pricePerDay) : Number(autoMinPrice),
@@ -231,6 +287,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
         featureIds, imageUrls,
         featuredImageIndex: imageUrls.length > 0 ? featuredImageIndex : undefined,
         documentFileUrl: documentFileUrl || undefined,
+        useOcr,
       };
       await createAdminVehicle(request);
       setSuccess(true);
@@ -268,6 +325,15 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
           </button>
         </div>
 
+        {/* Step Indicator */}
+        <div className="grid grid-cols-4 gap-1 px-5 pt-4">
+          {steps.map((label, index) => (
+            <div key={label} className={`border-b-2 pb-2 text-center text-xs font-medium ${step === index + 1 ? "border-brand-600 text-brand-700" : step > index + 1 ? "border-emerald-400 text-emerald-600" : "border-slate-200 text-slate-400"}`}>
+              {step > index + 1 ? <Check className="mx-auto h-3.5 w-3.5" /> : index + 1}. {label}
+            </div>
+          ))}
+        </div>
+
         {/* Content */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 space-y-5">
           {error && (
@@ -276,340 +342,382 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
             </div>
           )}
 
-          {/* Vehicle Type */}
-          <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800">Loại xe *</label>
-            <div className="flex gap-3">
-              {[{ v: "Car", l: "Ô tô" }, { v: "Motorbike", l: "Xe máy" }].map(({ v, l }) => (
-                <button key={v} type="button" onClick={() => setVehicleType(v)}
-                  className={`flex-1 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${vehicleType === v ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Brand / Model / Variant */}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hãng xe *</label>
-              <FormDropdown
-                value={brandId ? String(brandId) : ""}
-                options={brandOptions}
-                onChange={(val) => setBrandId(val ? Number(val) : null)}
-                placeholder="Chọn hãng"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Dòng xe *</label>
-              <FormDropdown
-                value={modelId ? String(modelId) : ""}
-                options={modelOptions}
-                onChange={(val) => setModelId(val ? Number(val) : null)}
-                placeholder="Chọn dòng"
-                disabled={!brandId}
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Phiên bản</label>
-              <FormDropdown
-                value={variantId ? String(variantId) : ""}
-                options={variantOptions}
-                onChange={(val) => setVariantId(val ? Number(val) : null)}
-                placeholder="Không có"
-                disabled={!modelId || variants.length === 0}
-              />
-            </div>
-          </div>
-
-          {/* Year / License Plate / Odometer */}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Năm sản xuất *</label>
-              <input type="number" value={year} onChange={(e) => setYear(e.target.value)} min={1990} max={new Date().getFullYear() + 1}
-                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="2024" />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Biển số *</label>
-              <input type="text" value={licensePlate} onChange={(e) => setLicensePlate(e.target.value)}
-                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="30A-12345" />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Số km</label>
-              <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0}
-                className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="0" />
-            </div>
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800">Mô tả</label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
-              className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="Mô tả xe..." />
-          </div>
-
-          {/* Address / Area */}
-          <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800">Khu vực</label>
-            <div className="flex gap-3">
-              <div className="w-1/2">
-                <FormDropdown
-                  value={selectedProvince}
-                  options={provinces}
-                  onChange={handleProvinceChange}
-                  placeholder="Tỉnh / Thành phố"
-                />
+          {/* Step 1: Thông tin xe + Cavet & OCR */}
+          {step === 1 && (
+            <div className="space-y-5">
+              {/* Vehicle Type */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">Loại xe *</label>
+                <div className="flex gap-3">
+                  {[{ v: "Car", l: "Ô tô" }, { v: "Motorbike", l: "Xe máy" }].map(({ v, l }) => (
+                    <button key={v} type="button" onClick={() => setVehicleType(v)}
+                      className={`flex-1 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${vehicleType === v ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                      {l}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="w-1/2">
-                <FormDropdown
-                  value={areaId ? String(areaId) : ""}
-                  options={areaOptions}
-                  onChange={handleAreaChange}
-                  placeholder="Quận / Huyện"
-                  disabled={!selectedProvince}
-                />
-              </div>
-            </div>
-          </div>
 
-          <AddressAutocomplete
-            value={address}
-            onChange={(val) => {
-              setAddress(val);
-              setLatitude(undefined);
-              setLongitude(undefined);
-            }}
-            onSelect={(addr: SelectedAddress) => {
-              setAddress(addr.address);
-              setLatitude(addr.latitude ?? undefined);
-              setLongitude(addr.longitude ?? undefined);
-            }}
-          />
-
-          {/* Pricing Suggestion */}
-          {areaId && pricingSuggestion && (
-            <div className={`rounded-lg border p-4 text-sm ${pricingSuggestion.hasSuggestion ? "border-blue-200 bg-blue-50 text-blue-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
-              <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              {/* Brand / Model / Variant */}
+              <div className="grid grid-cols-3 gap-3">
                 <div>
-                  {pricingSuggestion.hasSuggestion ? (
-                    <>
-                      Giá gợi ý: <span className="font-semibold">{pricingSuggestion.suggestedMinPrice?.toLocaleString("vi-VN")}đ</span> – <span className="font-semibold">{pricingSuggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}đ</span>/ngày (giá cơ sở: {pricingSuggestion.basePrice?.toLocaleString("vi-VN")}đ).
-                      {pricingSuggestion.dynamicSuggestedPrice != null && (
-                        <span className="ml-2 inline-flex items-center rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
-                          Giá đề xuất: {pricingSuggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hãng xe *</label>
+                  <FormDropdown value={brandId ? String(brandId) : ""} options={brandOptions} onChange={(val) => setBrandId(val ? Number(val) : null)} placeholder="Chọn hãng" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Dòng xe *</label>
+                  <FormDropdown value={modelId ? String(modelId) : ""} options={modelOptions} onChange={(val) => setModelId(val ? Number(val) : null)} placeholder="Chọn dòng" disabled={!brandId} />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Phiên bản</label>
+                  <FormDropdown value={variantId ? String(variantId) : ""} options={variantOptions} onChange={(val) => setVariantId(val ? Number(val) : null)} placeholder="Không có" disabled={!modelId || variants.length === 0} />
+                </div>
+              </div>
+
+              {/* Year / License Plate / Odometer */}
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Năm sản xuất *</label>
+                  <input type="number" value={year} onChange={(e) => setYear(e.target.value)} min={1990} max={new Date().getFullYear() + 1}
+                    className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="2024" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Biển số *</label>
+                  <input type="text" value={licensePlate} onChange={(e) => setLicensePlate(e.target.value)}
+                    className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="30A-12345" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Số km</label>
+                  <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0}
+                    className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="0" />
+                </div>
+              </div>
+
+              {/* Engine / Chassis */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Số máy</label>
+                  <input type="text" value={engineNumber} onChange={(e) => setEngineNumber(e.target.value)}
+                    className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="Số máy (nếu có)" />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Số khung</label>
+                  <input type="text" value={chassisNumber} onChange={(e) => setChassisNumber(e.target.value)}
+                    className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="Số khung (nếu có)" />
+                </div>
+              </div>
+
+              {/* Description */}
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">Mô tả</label>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="Mô tả xe..." />
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-slate-200 pt-5">
+                <p className="mb-3 text-sm font-semibold text-slate-800">Cavet xe</p>
+
+                {/* OCR Toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+                  <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <input type="checkbox" checked={useOcr} onChange={(e) => setUseOcr(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                    Sử dụng OCR/AI để điền thông tin
+                  </label>
+                  {useOcr && (
+                    <button type="button" onClick={handleCavetOcr} disabled={!cavetFile || ocrLoading}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+                      {ocrLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ScanLine className="h-3.5 w-3.5" />}
+                      {ocrLoading ? "Đang quét..." : "Quét OCR"}
+                    </button>
+                  )}
+                </div>
+
+                {/* Upload Cavet */}
+                <div className="mt-3">
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Ảnh cavet xe</label>
+                  <div className="flex items-start gap-4">
+                    <label className="flex h-32 w-40 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:border-brand-400 hover:text-brand-500 transition-colors">
+                      {cavetUploading ? (
+                        <Loader2 className="h-8 w-8 animate-spin" />
+                      ) : cavetPreview ? (
+                        <img src={cavetPreview} alt="Cavet preview" className="h-full w-full rounded-md object-cover" />
+                      ) : (
+                        <>
+                          <Camera className="h-8 w-8" />
+                          <span className="mt-1 text-xs">Chọn ảnh cavet</span>
+                        </>
+                      )}
+                      <input type="file" accept="image/*" className="hidden" onChange={(e) => { setCavetFile(e.target.files?.[0] ?? null); setOcrResult(null); }} />
+                    </label>
+                    {cavetPreview && !cavetUploading && (
+                      <div className="flex flex-col gap-1">
+                        <button type="button" onClick={() => { setCavetFile(null); setCavetPreview(null); setOcrResult(null); setDocumentFileUrl(null); }}
+                          className="text-xs text-red-500 hover:text-red-700">Xóa ảnh</button>
+                        {documentFileUrl && <span className="text-xs text-emerald-600">✓ Đã upload</span>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* OCR / Manual Data Summary */}
+                {(ocrResult || (!useOcr && (engineNumber || chassisNumber || licensePlate))) && (
+                  <div className={`mt-3 rounded-lg px-4 py-3 text-xs ${
+                    ocrResult
+                      ? ocrResult.success
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-700"
+                      : "bg-sky-50 text-sky-700"
+                  }`}>
+                    {ocrResult && !ocrResult.success ? (
+                      <p>{ocrResult.message ?? "OCR không thành công."}</p>
+                    ) : (
+                      <div className="space-y-1">
+                        <p className="font-medium">Kết quả OCR:</p>
+                        {((ocrResult?.licensePlate ?? licensePlate) && <p>Biển số OCR: <strong>{ocrResult?.licensePlate ?? licensePlate}</strong></p>)}
+                        {((ocrResult?.brand ?? brands.find(b => b.id === brandId)?.name) && <p>Hãng OCR: <strong>{ocrResult?.brand ?? brands.find(b => b.id === brandId)?.name}</strong></p>)}
+                        {((ocrResult?.model ?? models.find(m => m.id === modelId)?.name) && <p>Dòng xe OCR: <strong>{ocrResult?.model ?? models.find(m => m.id === modelId)?.name}</strong></p>)}
+                        {((ocrResult?.engineNumber ?? engineNumber) && <p>Số máy OCR: <strong>{ocrResult?.engineNumber ?? engineNumber}</strong></p>)}
+                        {((ocrResult?.chassisNumber ?? chassisNumber) && <p>Số khung OCR: <strong>{ocrResult?.chassisNumber ?? chassisNumber}</strong></p>)}
+                        {ocrResult && ocrResult.confidence != null && <p>Độ tin cậy: <strong>{(ocrResult.confidence * 100).toFixed(1)}%</strong></p>}
+                        {!useOcr && !ocrResult && <p>Độ tin cậy: <strong>100%</strong></p>}
+                        {ocrResult && <p>Nhà cung cấp: <strong>OCR</strong></p>}
+                        {!useOcr && !ocrResult && <p>Nhà cung cấp: <strong>ADMIN_MANUAL</strong></p>}
+                        {ocrResult && ocrResult.flags.length > 0 && <p className="text-amber-600">Cờ: {ocrResult.flags.join(", ")}</p>}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Địa điểm & Giá */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">Khu vực</label>
+                <div className="flex gap-3">
+                  <div className="w-1/2">
+                    <FormDropdown value={selectedProvince} options={provinces} onChange={handleProvinceChange} placeholder="Tỉnh / Thành phố" />
+                  </div>
+                  <div className="w-1/2">
+                    <FormDropdown value={areaId ? String(areaId) : ""} options={areaOptions} onChange={handleAreaChange} placeholder="Quận / Huyện" disabled={!selectedProvince} />
+                  </div>
+                </div>
+              </div>
+
+              <AddressAutocomplete value={address} onChange={(val) => { setAddress(val); setLatitude(undefined); setLongitude(undefined); }}
+                onSelect={(addr: SelectedAddress) => { setAddress(addr.address); setLatitude(addr.latitude ?? undefined); setLongitude(addr.longitude ?? undefined); }} />
+
+              {areaId && pricingSuggestion && (
+                <div className={`rounded-lg border p-4 text-sm ${pricingSuggestion.hasSuggestion ? "border-blue-200 bg-blue-50 text-blue-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      {pricingSuggestion.hasSuggestion ? (
+                        <>
+                          Giá gợi ý: <span className="font-semibold">{pricingSuggestion.suggestedMinPrice?.toLocaleString("vi-VN")}đ</span> – <span className="font-semibold">{pricingSuggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}đ</span>/ngày (giá cơ sở: {pricingSuggestion.basePrice?.toLocaleString("vi-VN")}đ).
+                          {pricingSuggestion.dynamicSuggestedPrice != null && (
+                            <span className="ml-2 inline-flex items-center rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
+                              Giá đề xuất: {pricingSuggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ
+                            </span>
+                          )}
+                        </>
+                      ) : "Chưa có khung giá gợi ý cho dòng xe và khu vực này."}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {areaId && (
+                <>
+                  <div>
+                    <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hình thức định giá</label>
+                    <div className="flex gap-3">
+                      <button type="button" onClick={() => handlePricingModeChange("Fixed")}
+                        className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
+                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
+                        Tự nhập giá
+                      </button>
+                      <button type="button" onClick={() => handlePricingModeChange("Auto")}
+                        className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
+                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Auto" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Auto" && <Check className="h-3 w-3" />}</span>
+                        Giá tự động
+                      </button>
+                    </div>
+                    {pricingMode === "Auto" && !pricingSuggestion?.hasSuggestion && (
+                      <p className="mt-1 text-xs text-amber-600">Chưa có khung giá gợi ý cho dòng xe và khu vực này.</p>
+                    )}
+                  </div>
+
+                  {pricingMode === "Fixed" ? (
+                    <div>
+                      <label className="mb-1.5 block text-sm font-semibold text-slate-800">Giá cho thuê *</label>
+                      <div className="relative">
+                        <input type="number" value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} min={0} step={10000}
+                          className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="500000" />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
+                      </div>
+                      {pricingSuggestion?.hasSuggestion && pricingSuggestion.suggestedMinPrice != null && pricingSuggestion.suggestedMaxPrice != null && (
+                        <p className="mt-1.5 text-xs text-blue-600">Khung giá gợi ý: {pricingSuggestion.suggestedMinPrice.toLocaleString("vi-VN")}đ – {pricingSuggestion.suggestedMaxPrice.toLocaleString("vi-VN")}đ/ngày{pricingSuggestion.dynamicSuggestedPrice != null ? ` · Đề xuất: ${pricingSuggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ` : ""}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="mb-1.5 block text-sm font-semibold text-slate-800">Giá tối thiểu *</label>
+                        <div className="relative">
+                          <input type="number" value={autoMinPrice} onChange={(e) => setAutoMinPrice(e.target.value)} min={0} step={10000}
+                            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="300000" />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block text-sm font-semibold text-slate-800">Giá tối đa *</label>
+                        <div className="relative">
+                          <input type="number" value={autoMaxPrice} onChange={(e) => setAutoMaxPrice(e.target.value)} min={0} step={10000}
+                            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="800000" />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {!isPricingValid() && (areaId || pricePerDay || autoMinPrice || autoMaxPrice) && (
+                    <p className="text-sm text-red-600">Giá phải hợp lệ và nằm trong khung min/max nếu có gợi ý.</p>
+                  )}
+                </>
+              )}
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-center justify-between gap-4">
+                  <span>
+                    <span className="block text-sm font-semibold text-slate-800">Tiền cọc (%)
+                      {depositPercent > 0 && (
+                        <span className="ml-2 text-xs font-normal text-slate-400">
+                          (= {depositPercent}% tổng tiền thuê, khách trả trước khi nhận xe)
                         </span>
                       )}
-                    </>
-                  ) : "Chưa có khung giá gợi ý cho dòng xe và khu vực này."}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Pricing Mode */}
-          {areaId && (
-            <>
-              <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hình thức định giá</label>
-                <div className="flex gap-3">
-                  <button type="button" onClick={() => handlePricingModeChange("Fixed")}
-                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
-                    Tự nhập giá
-                  </button>
-                  <button type="button" onClick={() => handlePricingModeChange("Auto")}
-                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
-                    <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Auto" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Auto" && <Check className="h-3 w-3" />}</span>
-                    Giá tự động
-                  </button>
-                </div>
-                {pricingMode === "Auto" && !pricingSuggestion?.hasSuggestion && (
-                  <p className="mt-1 text-xs text-amber-600">Chưa có khung giá gợi ý cho dòng xe và khu vực này.</p>
-                )}
-              </div>
-
-              {pricingMode === "Fixed" ? (
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Giá cho thuê *</label>
-                  <div className="relative">
-                    <input type="number" value={pricePerDay} onChange={(e) => setPricePerDay(e.target.value)} min={0} step={10000}
-                      className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="500000" />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
-                  </div>
-                  {pricingSuggestion?.hasSuggestion && pricingSuggestion.suggestedMinPrice != null && pricingSuggestion.suggestedMaxPrice != null && (
-                    <p className="mt-1.5 text-xs text-blue-600">Khung giá gợi ý: {pricingSuggestion.suggestedMinPrice.toLocaleString("vi-VN")}đ – {pricingSuggestion.suggestedMaxPrice.toLocaleString("vi-VN")}đ/ngày{pricingSuggestion.dynamicSuggestedPrice != null ? ` · Đề xuất: ${pricingSuggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ` : ""}</p>
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-800">Giá tối thiểu *</label>
-                    <div className="relative">
-                      <input type="number" value={autoMinPrice} onChange={(e) => setAutoMinPrice(e.target.value)} min={0} step={10000}
-                        className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="300000" />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-800">Giá tối đa *</label>
-                    <div className="relative">
-                      <input type="number" value={autoMaxPrice} onChange={(e) => setAutoMaxPrice(e.target.value)} min={0} step={10000}
-                        className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="800000" />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {!isPricingValid() && (areaId || pricePerDay || autoMinPrice || autoMaxPrice) && (
-                <p className="text-sm text-red-600">Giá phải hợp lệ và nằm trong khung min/max nếu có gợi ý.</p>
-              )}
-            </>
-          )}
-
-          {/* Deposit */}
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <label className="flex items-center justify-between gap-4">
-              <span>
-                <span className="block text-sm font-semibold text-slate-800">Tiền cọc (%)
-                  {depositPercent > 0 && (
-                    <span className="ml-2 text-xs font-normal text-slate-400">
-                      (= {depositPercent}% tổng tiền thuê, khách trả trước khi nhận xe)
                     </span>
-                  )}
-                </span>
-                <span className="mt-0.5 block text-xs text-slate-500">Phần trăm tiền thuê khách phải trả trước. Tối thiểu 20%, tối đa 50%.</span>
-              </span>
-              <div className="flex items-center gap-3">
-                <input
-                  type="range"
-                  min={20}
-                  max={50}
-                  step={5}
-                  value={depositPercent}
-                  onChange={(e) => setDepositPercent(Number(e.target.value))}
-                  className="h-2 w-32 cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600"
-                />
-                <span className="min-w-[3rem] text-sm font-semibold text-slate-900">{depositPercent}%</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">Phần trăm tiền thuê khách phải trả trước. Tối thiểu 20%, tối đa 50%.</span>
+                  </span>
+                  <div className="flex items-center gap-3">
+                    <input type="range" min={20} max={50} step={5} value={depositPercent} onChange={(e) => setDepositPercent(Number(e.target.value))}
+                      className="h-2 w-32 cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600" />
+                    <span className="min-w-[3rem] text-sm font-semibold text-slate-900">{depositPercent}%</span>
+                  </div>
+                </label>
+                {!isDepositValid() && <p className="text-sm text-red-600">Phần trăm tiền cọc phải từ 20 đến 50%.</p>}
               </div>
-            </label>
-            {!isDepositValid() && <p className="text-sm text-red-600">Phần trăm tiền cọc phải từ 20 đến 50%.</p>}
-          </div>
 
-          {/* Collateral */}
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <label className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={securityRequiresDeposit}
-                onChange={(e) => {
-                  setSecurityRequiresDeposit(e.target.checked);
-                  if (!e.target.checked) setSecurityDepositAmount("");
-                }}
-                className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
-              />
-              <span>
-                <span className="block text-sm font-semibold text-slate-800">Yêu cầu thế chấp</span>
-                <span className="mt-0.5 block text-xs text-slate-500">Khách đặt một khoản tiền cọc giữ lại làm bảo hiểm. Hoàn lại khi trả xe đúng tình trạng.</span>
-              </span>
-            </label>
-            {securityRequiresDeposit && (
-              <div className="mt-3 space-y-1">
-                <label className="block text-sm font-semibold text-slate-800">Số tiền thế chấp (VNĐ)</label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={securityDepositAmount}
-                    onChange={(e) => setSecurityDepositAmount(e.target.value)}
-                    min={0}
-                    placeholder="VD: 2000000"
-                    className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
-                  />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ</span>
-                </div>
-              </div>
-            )}
-            {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
-          </div>
-
-          {/* Features */}
-          {features.length > 0 && (
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-800">Tính năng</label>
-              <div className="flex flex-wrap gap-2">
-                {features.map((f) => (
-                  <button key={f.id} type="button" onClick={() => toggleFeature(f.id)}
-                    className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${featureIds.includes(f.id) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-                    {featureIds.includes(f.id) && <CheckCircle className="mr-1 inline h-3 w-3" />}
-                    {f.name}
-                  </button>
-                ))}
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <label className="flex items-center gap-3">
+                  <input type="checkbox" checked={securityRequiresDeposit} onChange={(e) => { setSecurityRequiresDeposit(e.target.checked); if (!e.target.checked) setSecurityDepositAmount(""); }}
+                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                  <span>
+                    <span className="block text-sm font-semibold text-slate-800">Yêu cầu thế chấp</span>
+                    <span className="mt-0.5 block text-xs text-slate-500">Khách đặt một khoản tiền cọc giữ lại làm bảo hiểm. Hoàn lại khi trả xe đúng tình trạng.</span>
+                  </span>
+                </label>
+                {securityRequiresDeposit && (
+                  <div className="mt-3 space-y-1">
+                    <label className="block text-sm font-semibold text-slate-800">Số tiền thế chấp (VNĐ)</label>
+                    <div className="relative">
+                      <input type="number" value={securityDepositAmount} onChange={(e) => setSecurityDepositAmount(e.target.value)} min={0} placeholder="VD: 2000000"
+                        className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-16 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ</span>
+                    </div>
+                  </div>
+                )}
+                {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
               </div>
             </div>
           )}
 
-          {/* Images */}
-          <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hình ảnh *</label>
-            <div className="flex flex-wrap gap-3">
-              {imageUrls.map((url, i) => (
-                <div key={i} className={`relative h-20 w-20 overflow-hidden rounded-lg border-2 transition-colors cursor-pointer ${featuredImageIndex === i ? "border-brand-500" : "border-slate-200"}`}
-                  onClick={() => setFeaturedImageIndex(i)}>
-                  <img src={url} alt="" className="h-full w-full object-cover" />
-                  {featuredImageIndex === i && <span className="absolute bottom-0 left-0 right-0 bg-brand-600/80 py-0.5 text-center text-[10px] font-medium text-white">Ảnh chính</span>}
-                </div>
-              ))}
-              <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:border-brand-400 hover:text-brand-500 transition-colors">
-                {imageUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Upload className="h-5 w-5" /><span className="mt-1 text-[10px]">Thêm ảnh</span></>}
-                <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageUpload} />
-              </label>
-            </div>
-            <p className="mt-1 text-xs text-slate-400">Nhấn vào ảnh để chọn làm ảnh chính.</p>
-          </div>
-
-          {/* Cavet OCR */}
-          <div>
-            <label className="mb-1.5 block text-sm font-semibold text-slate-800">Cavet xe (OCR tuỳ chọn)</label>
-            <div className="flex items-center gap-3">
-              <input type="file" accept="image/*" onChange={(e) => { setCavetFile(e.target.files?.[0] ?? null); setOcrResult(null); }}
-                className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-brand-700 hover:file:bg-brand-100" />
-              <button type="button" onClick={handleCavetOcr} disabled={!cavetFile || ocrLoading}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-                {ocrLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-                {ocrLoading ? "Đang OCR..." : "Quét OCR"}
-              </button>
-            </div>
-            {ocrResult && (
-              <div className={`mt-3 rounded-lg px-4 py-3 text-xs ${ocrResult.success ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                {ocrResult.success ? (
-                  <div className="space-y-1">
-                    <p className="font-medium">Kết quả OCR:</p>
-                    {ocrResult.licensePlate && <p>Biển số: <strong>{ocrResult.licensePlate}</strong></p>}
-                    {ocrResult.brand && <p>Hãng: <strong>{ocrResult.brand}</strong></p>}
-                    {ocrResult.model && <p>Dòng: <strong>{ocrResult.model}</strong></p>}
-                    {ocrResult.confidence != null && <p>Độ tin cậy: <strong>{(ocrResult.confidence * 100).toFixed(1)}%</strong></p>}
-                    {ocrResult.flags.length > 0 && <p className="text-amber-600">Cờ: {ocrResult.flags.join(", ")}</p>}
+          {/* Step 3: Hình ảnh & Tính năng */}
+          {step === 3 && (
+            <div className="space-y-4">
+              {features.length > 0 && (
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">Tính năng</label>
+                  <div className="flex flex-wrap gap-2">
+                    {features.map((f) => (
+                      <button key={f.id} type="button" onClick={() => toggleFeature(f.id)}
+                        className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors ${featureIds.includes(f.id) ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
+                        {featureIds.includes(f.id) && <CheckCircle className="mr-1 inline h-3 w-3" />}
+                        {f.name}
+                      </button>
+                    ))}
                   </div>
-                ) : (
-                  <p>{ocrResult.message ?? "OCR không thành công."}</p>
-                )}
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hình ảnh *</label>
+                <div className="flex flex-wrap gap-3">
+                  {imageUrls.map((url, i) => (
+                    <div key={i} className={`relative h-20 w-20 overflow-hidden rounded-lg border-2 transition-colors cursor-pointer ${featuredImageIndex === i ? "border-brand-500" : "border-slate-200"}`}
+                      onClick={() => setFeaturedImageIndex(i)}>
+                      <img src={url} alt="" className="h-full w-full object-cover" />
+                      {featuredImageIndex === i && <span className="absolute bottom-0 left-0 right-0 bg-brand-600/80 py-0.5 text-center text-[10px] font-medium text-white">Ảnh chính</span>}
+                    </div>
+                  ))}
+                  <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:border-brand-400 hover:text-brand-500 transition-colors">
+                    {imageUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Upload className="h-5 w-5" /><span className="mt-1 text-[10px]">Thêm ảnh</span></>}
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageUpload} />
+                  </label>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">Nhấn vào ảnh để chọn làm ảnh chính.</p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          {/* Step 4: Xác nhận */}
+          {step === 4 && (
+            <div className="space-y-3 text-sm text-slate-700">
+              <div className="rounded-md border border-slate-200 p-4 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <p><span className="text-slate-500">Chủ xe:</span> {ownerName || `#${ownerId}`}</p>
+                  <p><span className="text-slate-500">Loại xe:</span> {vehicleType === "Car" ? "Ô tô" : "Xe máy"}</p>
+                  <p><span className="text-slate-500">Hãng:</span> {brands.find((b) => b.id === brandId)?.name || "-"}</p>
+                  <p><span className="text-slate-500">Dòng:</span> {models.find((m) => m.id === modelId)?.name || "-"}</p>
+                  <p><span className="text-slate-500">Năm:</span> {year}</p>
+                  <p><span className="text-slate-500">Biển số OCR:</span> {licensePlate}</p>
+                  {engineNumber && <p><span className="text-slate-500">Số máy OCR:</span> {engineNumber}</p>}
+                  {chassisNumber && <p><span className="text-slate-500">Số khung OCR:</span> {chassisNumber}</p>}
+                  <p><span className="text-slate-500">Khu vực:</span> {areas.find((a) => a.id === areaId)?.district || "-"}</p>
+                  <p><span className="text-slate-500">Giá:</span> {pricingMode === "Fixed" ? `${Number(pricePerDay).toLocaleString("vi-VN")}đ/ngày` : `${Number(autoMinPrice).toLocaleString("vi-VN")} - ${Number(autoMaxPrice).toLocaleString("vi-VN")}đ`}</p>
+                  <p><span className="text-slate-500">Cọc:</span> {depositPercent}%</p>
+                  <p><span className="text-slate-500">Thế chấp:</span> {securityRequiresDeposit ? `${Number(securityDepositAmount).toLocaleString("vi-VN")}đ` : "Không"}</p>
+                  <p><span className="text-slate-500">Ảnh:</span> {imageUrls.length} ảnh</p>
+                  <p><span className="text-slate-500">Tính năng:</span> {featureIds.length > 0 ? `${featureIds.length} mục` : "Không"}</p>
+                  <p><span className="text-slate-500">Độ tin cậy:</span> {ocrResult && ocrResult.confidence != null ? `${(ocrResult.confidence * 100).toFixed(1)}%` : "100%"}</p>
+                  <p><span className="text-slate-500">Nhà cung cấp:</span> {useOcr ? "OCR" : "ADMIN_MANUAL"}</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 px-5 py-4">
-          <button type="button" onClick={onClose}
+        <div className="flex shrink-0 items-center justify-between border-t border-slate-100 px-5 py-4">
+          <button type="button" onClick={step === 1 ? onClose : prev}
             className="rounded-md border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
-            Hủy
+            {step === 1 ? "Hủy" : "Quay lại"}
           </button>
-          <button type="button" onClick={handleSubmit} disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50">
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitting ? "Đang tạo..." : "Tạo xe (Duyệt ngay)"}
-          </button>
+          {step < 4 ? (
+            <button type="button" onClick={next} disabled={!canNext()}
+              className="inline-flex items-center gap-2 rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50">
+              Tiếp tục
+            </button>
+          ) : (
+            <button type="button" onClick={handleSubmit} disabled={submitting}
+              className="inline-flex items-center gap-2 rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50">
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting ? "Đang tạo..." : "Tạo xe (Duyệt ngay)"}
+            </button>
+          )}
         </div>
       </div>
     </div>,
