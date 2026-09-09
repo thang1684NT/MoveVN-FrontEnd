@@ -18,6 +18,7 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import HomeChatWidget from "@/components/chat/HomeChatWidget";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import { fuelTypeOptions, motorbikeTypeOptions } from "@/features/vehicleModelVariants/options";
 import { getCatalogAreas, getCatalogBrands, getCatalogModels } from "@/features/vehicles/services/vehicleService";
 import { getPublicVehicles } from "@/features/vehicles/services/publicVehicleService";
@@ -35,6 +36,12 @@ const PAGE_SIZE = 20;
 const MIN_PRICE_LIMIT = 0;
 const MAX_PRICE_LIMIT = 2_000_000;
 const PRICE_STEP = 50_000;
+const DEFAULT_RADIUS_KM = "10";
+
+type CustomerLocation = {
+  latitude: number;
+  longitude: number;
+};
 
 function normalizeSearchText(value: string) {
   return value
@@ -182,6 +189,14 @@ const sortOptions = [
   { value: "price_asc", label: "Giá thấp đến cao" },
   { value: "price_desc", label: "Giá cao đến thấp" },
   { value: "rating_desc", label: "Đánh giá tốt nhất" },
+  { value: "distance_asc", label: "Gần bạn nhất" },
+];
+
+const radiusOptions = [
+  { value: "5", label: "5 km" },
+  { value: "10", label: "10 km" },
+  { value: "20", label: "20 km" },
+  { value: "50", label: "50 km" },
 ];
 
 function cx(...classes: Array<string | false | null | undefined>) {
@@ -278,6 +293,10 @@ export default function VehicleListPage() {
   const [transmissionFilter, setTransmissionFilter] = useState("");
   const [bodyTypeFilter, setBodyTypeFilter] = useState("");
   const [bikeTypeFilter, setBikeTypeFilter] = useState("");
+  const [pickupAddress, setPickupAddress] = useState("");
+  const [customerLocation, setCustomerLocation] = useState<CustomerLocation | null>(null);
+  const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
+  const [locationError, setLocationError] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [quickFilterCloseSignal, setQuickFilterCloseSignal] = useState(0);
 
@@ -372,7 +391,8 @@ export default function VehicleListPage() {
       seatCountFilter ||
       transmissionFilter ||
       bodyTypeFilter ||
-      bikeTypeFilter,
+      bikeTypeFilter ||
+      customerLocation,
   );
 
   const activeFilterCount = [
@@ -392,6 +412,7 @@ export default function VehicleListPage() {
     transmissionFilter,
     bodyTypeFilter,
     bikeTypeFilter,
+    customerLocation ? radiusKm : "",
   ].filter(Boolean).length;
 
   const formatPrice = (value: string) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
@@ -453,6 +474,18 @@ export default function VehicleListPage() {
           },
         }
       : null,
+    customerLocation
+      ? {
+          key: "nearby",
+          label: `${pickupAddress || "Địa chỉ nhận xe"} - ${radiusKm} km`,
+          clear: () => {
+            setPickupAddress("");
+            setCustomerLocation(null);
+            setLocationError("");
+            if (sortBy === "distance_asc") setSortBy("");
+          },
+        }
+      : null,
   ].filter((chip): chip is { key: string; label: string; clear: () => void } => Boolean(chip));
 
   const buildParams = useCallback(
@@ -463,7 +496,7 @@ export default function VehicleListPage() {
       };
 
       if (keyword.trim()) params.keyword = keyword.trim();
-      if (sortBy) params.sortBy = sortBy;
+      if (sortBy && (sortBy !== "distance_asc" || customerLocation)) params.sortBy = sortBy;
       if (typeFilter) params.type = typeFilter;
       if (brandFilter) params.brandId = Number(brandFilter);
       if (modelFilter) params.modelId = Number(modelFilter);
@@ -478,10 +511,16 @@ export default function VehicleListPage() {
       if (transmissionFilter) params.transmission = transmissionFilter;
       if (bodyTypeFilter) params.bodyType = bodyTypeFilter;
       if (bikeTypeFilter) params.bikeType = bikeTypeFilter;
+      if (customerLocation) {
+        params.customerLat = customerLocation.latitude;
+        params.customerLng = customerLocation.longitude;
+        params.radiusKm = Number(radiusKm);
+      }
 
       return params;
     },
     [
+      customerLocation,
       districtFilter,
       provinceFilter,
       bikeTypeFilter,
@@ -494,6 +533,7 @@ export default function VehicleListPage() {
       modelFilter,
       pickupDate,
       returnDate,
+      radiusKm,
       seatCountFilter,
       sortBy,
       transmissionFilter,
@@ -592,7 +632,35 @@ export default function VehicleListPage() {
     setTransmissionFilter("");
     setBodyTypeFilter("");
     setBikeTypeFilter("");
+    setPickupAddress("");
+    setCustomerLocation(null);
+    setRadiusKm(DEFAULT_RADIUS_KM);
+    setLocationError("");
     setPage(1);
+  }
+
+  function handlePickupAddressSelect(address: SelectedAddress) {
+    setLocationError("");
+    setPickupAddress(address.address);
+
+    if (address.latitude == null || address.longitude == null) {
+      setCustomerLocation(null);
+      setLocationError("Không lấy được tọa độ địa chỉ nhận xe.");
+      return;
+    }
+
+    setCustomerLocation({
+      latitude: address.latitude,
+      longitude: address.longitude,
+    });
+    setSortBy("distance_asc");
+    setPage(1);
+  }
+
+  function handlePickupAddressManualChange() {
+    setCustomerLocation(null);
+    setLocationError("");
+    if (sortBy === "distance_asc") setSortBy("");
   }
 
   function goToPage(targetPage: number) {
@@ -778,6 +846,10 @@ export default function VehicleListPage() {
 
           </div>
 
+          {locationError ? (
+            <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-300">{locationError}</p>
+          ) : null}
+
           {activeChips.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {activeChips.map((chip) => (
@@ -866,6 +938,32 @@ export default function VehicleListPage() {
                 />
               </div>
 
+              <div className="space-y-1.5 sm:col-span-2">
+                <AddressAutocomplete
+                  value={pickupAddress}
+                  onChange={setPickupAddress}
+                  onSelect={handlePickupAddressSelect}
+                  onManualChange={handlePickupAddressManualChange}
+                  label="Địa chỉ nhận xe"
+                  placeholder="Nhập địa chỉ nhận xe để lọc theo khoảng cách"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <FieldLabel>Bán kính</FieldLabel>
+                <select
+                  value={radiusKm}
+                  onChange={(event) => updateFilter(setRadiusKm, event.target.value)}
+                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+                >
+                  {radiusOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="flex items-end gap-2">
                 <button
                   type="button"
@@ -914,7 +1012,7 @@ export default function VehicleListPage() {
               >
                 <option value="">Mới nhất</option>
                 {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                  <option key={option.value} value={option.value} disabled={option.value === "distance_asc" && !customerLocation}>{option.label}</option>
                 ))}
               </select>
             </label>
