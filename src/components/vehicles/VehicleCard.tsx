@@ -39,6 +39,12 @@ function getStatusLabel(vehicle: VehicleListItemResponse) {
   return null;
 }
 
+function formatDistance(distanceKm: number | null | undefined) {
+  if (distanceKm == null || !Number.isFinite(distanceKm)) return null;
+  if (distanceKm < 1) return `${Math.round(distanceKm * 1000)} m`;
+  return `${distanceKm.toFixed(distanceKm < 10 ? 1 : 0)} km`;
+}
+
 export default function VehicleCard({
   vehicle,
   onOpen,
@@ -52,6 +58,7 @@ export default function VehicleCard({
   const title = getVehicleTitle(vehicle);
   const statusLabel = getStatusLabel(vehicle);
   const hasRating = vehicle.averageRating > 0 && vehicle.reviewCount > 0;
+  const distanceLabel = formatDistance(vehicle.distanceKm);
   const VehicleIcon = vehicle.vehicleType === "Car" ? Car : Bike;
 
   return (
@@ -130,7 +137,7 @@ export default function VehicleCard({
 
         <p className="mt-2.5 flex items-center gap-2 text-sm text-slate-500 dark:text-gray-400" title={formatLocation(vehicle.areaName)}>
           <MapPin className="h-4 w-4 shrink-0 text-brand-500" />
-          <span className="truncate">{formatLocation(vehicle.areaName)}</span>
+          <span className="truncate">{distanceLabel ? `${distanceLabel} - ${formatLocation(vehicle.areaName)}` : formatLocation(vehicle.areaName)}</span>
         </p>
 
         <div className="mt-auto border-t border-slate-100 pt-3 dark:border-white/10">
