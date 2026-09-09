@@ -267,7 +267,8 @@ export default function VehicleListPage() {
   const [typeFilter, setTypeFilter] = useState(() => normalizeVehicleType(searchParams.get("type")));
   const [brandFilter, setBrandFilter] = useState("");
   const [modelFilter, setModelFilter] = useState("");
-  const [areaFilter, setAreaFilter] = useState(() => searchParams.get("areaId") ?? "");
+  const [provinceFilter, setProvinceFilter] = useState(() => searchParams.get("province") ?? "");
+  const [districtFilter, setDistrictFilter] = useState(() => searchParams.get("district") ?? "");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [pickupDate, setPickupDate] = useState(() => toDateTimeLocalValue(searchParams.get("startDate")));
@@ -288,7 +289,8 @@ export default function VehicleListPage() {
   useEffect(() => {
     setKeyword(searchParams.get("keyword")?.trim() ?? "");
     setTypeFilter(normalizeVehicleType(searchParams.get("type")));
-    setAreaFilter(searchParams.get("areaId") ?? "");
+    setProvinceFilter(searchParams.get("province") ?? "");
+    setDistrictFilter(searchParams.get("district") ?? "");
     setPickupDate(toDateTimeLocalValue(searchParams.get("startDate")));
     setReturnDate(toDateTimeLocalValue(searchParams.get("endDate")));
     setPage(1);
@@ -310,10 +312,49 @@ export default function VehicleListPage() {
     [brands, typeFilter],
   );
 
+  const provinceOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return areas
+      .filter((area) => (seen.has(area.province) ? false : (seen.add(area.province), true)))
+      .map((area) => ({ value: area.province, label: area.province }))
+      .sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  }, [areas]);
+
+  const wardOptions = useMemo(
+    () =>
+      (provinceFilter ? areas.filter((area) => area.province === provinceFilter) : areas)
+        .map((area) => ({ value: area.district, label: area.district }))
+        .filter((option, index, self) => self.findIndex((o) => o.value === option.value) === index)
+        .sort((a, b) => a.label.localeCompare(b.label, "vi")),
+    [areas, provinceFilter],
+  );
+
+  useEffect(() => {
+    const areaIdParam = searchParams.get("areaId");
+    if (areaIdParam && !searchParams.get("province") && areas.length > 0) {
+      const area = areas.find((item) => String(item.id) === areaIdParam);
+      if (area) {
+        setProvinceFilter(area.province);
+        setDistrictFilter(area.district);
+      }
+    }
+  }, [areas, searchParams]);
+
+  useEffect(() => {
+    if (!provinceFilter) {
+      setDistrictFilter("");
+      return;
+    }
+    if (districtFilter && !wardOptions.some((option) => option.value === districtFilter)) {
+      setDistrictFilter("");
+    }
+  }, [provinceFilter, districtFilter, wardOptions]);
+
   const selectedAreaLabel = useMemo(() => {
-    const area = areas.find((item) => String(item.id) === areaFilter);
-    return area ? area.province : "Đà Nẵng";
-  }, [areaFilter, areas]);
+    if (provinceFilter && districtFilter) return `${provinceFilter} - ${districtFilter}`;
+    if (provinceFilter) return provinceFilter;
+    return "toàn quốc";
+  }, [provinceFilter, districtFilter]);
 
   const hasActiveFilters = Boolean(
     keyword ||
@@ -321,7 +362,8 @@ export default function VehicleListPage() {
       typeFilter ||
       brandFilter ||
       modelFilter ||
-      areaFilter ||
+      provinceFilter ||
+      districtFilter ||
       minPrice ||
       maxPrice ||
       pickupDate ||
@@ -339,7 +381,8 @@ export default function VehicleListPage() {
     typeFilter,
     brandFilter,
     modelFilter,
-    areaFilter,
+    provinceFilter,
+    districtFilter,
     minPrice,
     maxPrice,
     pickupDate,
@@ -358,14 +401,21 @@ export default function VehicleListPage() {
 
   const activeChips = [
     keyword ? { key: "keyword", label: keyword, clear: () => setKeyword("") } : null,
-    areaFilter
+    provinceFilter
       ? {
-          key: "area",
-          label: getOptionLabel(
-            areas.map((area) => ({ value: String(area.id), label: `${area.province} - ${area.district}` })),
-            areaFilter,
-          ),
-          clear: () => setAreaFilter(""),
+          key: "province",
+          label: provinceFilter,
+          clear: () => {
+            setProvinceFilter("");
+            setDistrictFilter("");
+          },
+        }
+      : null,
+    districtFilter
+      ? {
+          key: "district",
+          label: districtFilter,
+          clear: () => setDistrictFilter(""),
         }
       : null,
     typeFilter ? { key: "type", label: typeFilter === "Car" ? "Ô tô" : "Xe máy", clear: () => setTypeFilter("") } : null,
@@ -417,7 +467,8 @@ export default function VehicleListPage() {
       if (typeFilter) params.type = typeFilter;
       if (brandFilter) params.brandId = Number(brandFilter);
       if (modelFilter) params.modelId = Number(modelFilter);
-      if (areaFilter) params.areaId = Number(areaFilter);
+      if (provinceFilter) params.province = provinceFilter;
+      if (districtFilter) params.district = districtFilter;
       if (minPrice) params.minPrice = Number(minPrice);
       if (maxPrice) params.maxPrice = Number(maxPrice);
       if (pickupDate) params.startDate = pickupDate;
@@ -431,7 +482,8 @@ export default function VehicleListPage() {
       return params;
     },
     [
-      areaFilter,
+      districtFilter,
+      provinceFilter,
       bikeTypeFilter,
       bodyTypeFilter,
       brandFilter,
@@ -529,7 +581,8 @@ export default function VehicleListPage() {
     setTypeFilter("");
     setBrandFilter("");
     setModelFilter("");
-    setAreaFilter("");
+    setProvinceFilter("");
+    setDistrictFilter("");
     setMinPrice("");
     setMaxPrice("");
     setPickupDate("");
@@ -567,25 +620,30 @@ export default function VehicleListPage() {
       <section className="relative z-30 border-b border-brand-100/80 bg-[radial-gradient(circle_at_18%_10%,rgba(196,181,253,0.28),transparent_34%),linear-gradient(110deg,rgba(250,245,255,0.98),rgba(245,243,255,0.92),rgba(253,244,255,0.82))] px-4 pb-4 pt-3 shadow-[0_8px_28px_rgba(109,40,217,0.06)] dark:border-white/10 dark:bg-[radial-gradient(circle_at_18%_10%,rgba(124,58,237,0.16),transparent_34%),linear-gradient(110deg,#111116,#15121d,#111116)] sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1280px]">
           <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-white/90 bg-white/72 shadow-[0_14px_34px_rgba(91,33,182,0.11)] ring-1 ring-brand-100/80 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:ring-brand-500/15">
-            <div className="flex min-w-0 flex-[1.2] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-white/10 dark:hover:bg-white/[0.035] md:min-w-[230px]">
+            <div className="flex min-w-0 flex-[1.4] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-white/10 dark:hover:bg-white/[0.035] md:min-w-[230px]">
               <MapPin className="h-5 w-5 shrink-0 text-brand-500 dark:text-brand-300" />
-              <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
-                  Địa điểm nhận xe
+                  Địa điểm thuê xe
                 </span>
                 <FilterDropdown
                   label=""
-                  value={areaFilter}
-                  onChange={(value) => updateFilter(setAreaFilter, value)}
-                  className="mt-0.5 !border-0 !p-0 !bg-transparent !shadow-none w-full"
+                  value={provinceFilter}
+                  onChange={(value) => {
+                    updateFilter(setProvinceFilter, value);
+                    setDistrictFilter("");
+                  }}
+                  className="!border-0 !p-0 !bg-transparent !shadow-none"
                   isMinimal
-                  options={[
-                    { value: "", label: "Đà Nẵng" },
-                    ...areas.map((area) => ({
-                      value: String(area.id),
-                      label: `${area.province} - ${area.district}`,
-                    })),
-                  ]}
+                  options={[{ value: "", label: "Tất cả" }, ...provinceOptions]}
+                />
+                <FilterDropdown
+                  label=""
+                  value={districtFilter}
+                  onChange={(value) => updateFilter(setDistrictFilter, value)}
+                  className="!border-0 !p-0 !bg-transparent !shadow-none"
+                  isMinimal
+                  options={[{ value: "", label: "Tất cả phường/xã" }, ...(provinceFilter ? wardOptions : [])]}
                 />
               </span>
             </div>
@@ -839,7 +897,7 @@ export default function VehicleListPage() {
               Danh sách phương tiện
             </p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 dark:text-white">
-              Xe phù hợp tại {selectedAreaLabel || "Đà Nẵng"}
+              Xe phù hợp tại {selectedAreaLabel}
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
               Tìm thấy {totalCount} xe sẵn có
