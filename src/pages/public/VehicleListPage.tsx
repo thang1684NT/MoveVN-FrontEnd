@@ -37,6 +37,9 @@ const MIN_PRICE_LIMIT = 0;
 const MAX_PRICE_LIMIT = 2_000_000;
 const PRICE_STEP = 50_000;
 const DEFAULT_RADIUS_KM = "10";
+const MIN_RADIUS_KM = 1;
+const MAX_RADIUS_KM = 200;
+const RADIUS_STEP_KM = 1;
 
 type CustomerLocation = {
   latitude: number;
@@ -192,13 +195,6 @@ const sortOptions = [
   { value: "distance_asc", label: "Gần bạn nhất" },
 ];
 
-const radiusOptions = [
-  { value: "5", label: "5 km" },
-  { value: "10", label: "10 km" },
-  { value: "20", label: "20 km" },
-  { value: "50", label: "50 km" },
-];
-
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
@@ -230,6 +226,186 @@ function formatRentalPeriod(startDate: string, endDate: string) {
 
 function FieldLabel({ children }: { children: ReactNode }) {
   return <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">{children}</label>;
+}
+
+function clampNumber(value: number, minimum: number, maximum: number) {
+  return Math.min(Math.max(value, minimum), maximum);
+}
+
+function parseBoundedNumber(value: string, fallback: number, minimum: number, maximum: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && value !== ""
+    ? clampNumber(parsed, minimum, maximum)
+    : fallback;
+}
+
+function PriceRangeFilter({
+  minimumValue,
+  maximumValue,
+  onMinimumChange,
+  onMaximumChange,
+}: {
+  minimumValue: string;
+  maximumValue: string;
+  onMinimumChange: (value: string) => void;
+  onMaximumChange: (value: string) => void;
+}) {
+  const selectedMinimum = Math.min(
+    parseBoundedNumber(minimumValue, MIN_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+    parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+  );
+  const selectedMaximum = Math.max(
+    parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+    selectedMinimum,
+  );
+  const minimumPercent = ((selectedMinimum - MIN_PRICE_LIMIT) / (MAX_PRICE_LIMIT - MIN_PRICE_LIMIT)) * 100;
+  const maximumPercent = ((selectedMaximum - MIN_PRICE_LIMIT) / (MAX_PRICE_LIMIT - MIN_PRICE_LIMIT)) * 100;
+
+  const normalizeMinimum = () => {
+    if (!minimumValue) return;
+    const normalized = Math.min(
+      parseBoundedNumber(minimumValue, MIN_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+      selectedMaximum,
+    );
+    onMinimumChange(normalized === MIN_PRICE_LIMIT ? "" : String(normalized));
+  };
+
+  const normalizeMaximum = () => {
+    if (!maximumValue) return;
+    const normalized = Math.max(
+      parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+      selectedMinimum,
+    );
+    onMaximumChange(normalized === MAX_PRICE_LIMIT ? "" : String(normalized));
+  };
+
+  return (
+    <div className="space-y-3 sm:col-span-2">
+      <div className="flex items-center justify-between gap-3">
+        <FieldLabel>Khoảng giá</FieldLabel>
+        <span className="text-[11px] font-medium text-slate-400">
+          {selectedMinimum.toLocaleString("vi-VN")}đ – {selectedMaximum.toLocaleString("vi-VN")}đ
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400">Giá từ</span>
+          <input
+            type="number"
+            min={MIN_PRICE_LIMIT}
+            max={selectedMaximum}
+            step={PRICE_STEP}
+            value={minimumValue}
+            onChange={(event) => onMinimumChange(event.target.value)}
+            onBlur={normalizeMinimum}
+            placeholder="0"
+            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400">Giá đến</span>
+          <input
+            type="number"
+            min={selectedMinimum}
+            max={MAX_PRICE_LIMIT}
+            step={PRICE_STEP}
+            value={maximumValue}
+            onChange={(event) => onMaximumChange(event.target.value)}
+            onBlur={normalizeMaximum}
+            placeholder={String(MAX_PRICE_LIMIT)}
+            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+          />
+        </label>
+      </div>
+
+      <div className="px-1 pb-1">
+        <div className="relative h-5">
+          <div className="absolute inset-x-0 top-2 h-1.5 rounded-full bg-slate-200 dark:bg-white/15" />
+          <div
+            className="absolute top-2 h-1.5 rounded-full bg-brand-500"
+            style={{ left: `${minimumPercent}%`, right: `${100 - maximumPercent}%` }}
+          />
+          <input
+            type="range"
+            min={MIN_PRICE_LIMIT}
+            max={MAX_PRICE_LIMIT}
+            step={PRICE_STEP}
+            value={selectedMinimum}
+            onChange={(event) => {
+              const nextValue = Math.min(Number(event.target.value), selectedMaximum);
+              onMinimumChange(nextValue === MIN_PRICE_LIMIT ? "" : String(nextValue));
+            }}
+            aria-label="Giá thấp nhất"
+            className={cx("filter-range-input", selectedMinimum >= MAX_PRICE_LIMIT - PRICE_STEP && "z-20")}
+          />
+          <input
+            type="range"
+            min={MIN_PRICE_LIMIT}
+            max={MAX_PRICE_LIMIT}
+            step={PRICE_STEP}
+            value={selectedMaximum}
+            onChange={(event) => {
+              const nextValue = Math.max(Number(event.target.value), selectedMinimum);
+              onMaximumChange(nextValue === MAX_PRICE_LIMIT ? "" : String(nextValue));
+            }}
+            aria-label="Giá cao nhất"
+            className="filter-range-input z-10"
+          />
+        </div>
+        <div className="flex justify-between text-[10px] font-medium text-slate-400">
+          <span>0đ</span>
+          <span>2.000.000đ</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RadiusFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const numericValue = parseBoundedNumber(
+    value,
+    Number(DEFAULT_RADIUS_KM),
+    MIN_RADIUS_KM,
+    MAX_RADIUS_KM,
+  );
+
+  return (
+    <div className="space-y-3 sm:col-span-2">
+      <div className="flex items-center justify-between gap-3">
+        <FieldLabel>Bán kính tìm kiếm</FieldLabel>
+        <label className="relative block w-28">
+          <input
+            type="number"
+            min={MIN_RADIUS_KM}
+            max={MAX_RADIUS_KM}
+            step={RADIUS_STEP_KM}
+            value={value}
+            onChange={(event) => {
+              if (event.target.value === "") return;
+              onChange(String(clampNumber(Number(event.target.value), MIN_RADIUS_KM, MAX_RADIUS_KM)));
+            }}
+            className="h-9 w-full rounded-md border border-slate-200 bg-white pl-3 pr-9 text-sm font-semibold outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+          />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">km</span>
+        </label>
+      </div>
+      <input
+        type="range"
+        min={MIN_RADIUS_KM}
+        max={MAX_RADIUS_KM}
+        step={RADIUS_STEP_KM}
+        value={numericValue}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label="Bán kính tìm kiếm"
+        className="single-range-input"
+      />
+      <div className="flex justify-between text-[10px] font-medium text-slate-400">
+        <span>{MIN_RADIUS_KM} km</span>
+        <span>{MAX_RADIUS_KM} km</span>
+      </div>
+    </div>
+  );
 }
 
 function PanelSelect({
@@ -921,33 +1097,12 @@ export default function VehicleListPage() {
                 />
               )}
 
-              <div className="space-y-1.5">
-                <FieldLabel>Giá từ</FieldLabel>
-                <input
-                  type="number"
-                  min={MIN_PRICE_LIMIT}
-                  max={MAX_PRICE_LIMIT}
-                  step={PRICE_STEP}
-                  value={minPrice}
-                  onChange={(event) => updateFilter(setMinPrice, event.target.value)}
-                  placeholder="0"
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <FieldLabel>Giá đến</FieldLabel>
-                <input
-                  type="number"
-                  min={MIN_PRICE_LIMIT}
-                  max={MAX_PRICE_LIMIT}
-                  step={PRICE_STEP}
-                  value={maxPrice}
-                  onChange={(event) => updateFilter(setMaxPrice, event.target.value)}
-                  placeholder={String(MAX_PRICE_LIMIT)}
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
-                />
-              </div>
+              <PriceRangeFilter
+                minimumValue={minPrice}
+                maximumValue={maxPrice}
+                onMinimumChange={(value) => updateFilter(setMinPrice, value)}
+                onMaximumChange={(value) => updateFilter(setMaxPrice, value)}
+              />
 
               <div className="space-y-1.5 sm:col-span-2">
                 <AddressAutocomplete
@@ -960,20 +1115,10 @@ export default function VehicleListPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <FieldLabel>Bán kính</FieldLabel>
-                <select
-                  value={radiusKm}
-                  onChange={(event) => updateFilter(setRadiusKm, event.target.value)}
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
-                >
-                  {radiusOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <RadiusFilter
+                value={radiusKm}
+                onChange={(value) => updateFilter(setRadiusKm, value)}
+              />
 
               <div className="flex items-end gap-2">
                 <button
