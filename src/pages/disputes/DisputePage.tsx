@@ -5,9 +5,11 @@ import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
-import Card from "@/components/ui/Card";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getMyBookings, getOwnerBookings } from "@/features/booking/bookingService";
+import type { BookingResponse } from "@/features/booking/types";
 import {
+  acceptDisputeResolution,
   adminCloseDispute,
   adminOverrideDispute,
   addDisputeEvidence,
@@ -51,7 +53,7 @@ const statusColors: Record<string, string> = {
 
 statusLabels.NeedMoreEvidence = "Chờ bổ sung";
 statusColors.NeedMoreEvidence = "bg-orange-50 text-orange-700 ring-orange-100";
-statusLabels.DecisionIssued = "Đã ra phán quyết";
+statusLabels.DecisionIssued = "Chờ xác nhận kết quả";
 statusLabels.AwaitingExternalSettlement = "Chờ xác nhận quyết toán";
 statusColors.DecisionIssued = "bg-cyan-50 text-cyan-700 ring-cyan-100";
 statusColors.AwaitingExternalSettlement = "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-100";
@@ -62,9 +64,9 @@ const compensationDirectionLabels: Record<CompensationDirection, string> = {
   NoCompensation: "Không phát sinh bồi thường",
 };
 
-const settlementMethodLabels: Record<DisputeSettlementMethod, string> = {
-  ExternalOnly: "Hai bên tự thanh toán hoàn toàn bên ngoài",
-  DepositThenExternal: "Nền tảng giữ tiền đặt cọc, bồi thường bên ngoài",
+const problemLabels: Record<string, string> = {
+  Damage: "Hư hại xe", Payment: "Thanh toán", LateReturn: "Trả xe muộn",
+  Accident: "Tai nạn", TrafficFine: "Phạt nguội", Other: "Khác",
 };
 
 const evidenceTargetLabels: Record<EvidenceRequestedFrom, string> = {
@@ -104,6 +106,8 @@ export default function DisputePage() {
   const canCreate = role === "Customer" || role === "Owner";
 
   const [items, setItems] = useState<DisputeListItem[]>([]);
+  const [bookings, setBookings] = useState<BookingResponse[]>([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
   const [selected, setSelected] = useState<DisputeDetailResponse | null>(null);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -114,13 +118,17 @@ export default function DisputePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createEvidenceImages, setCreateEvidenceImages] = useState<EvidenceImage[]>([]);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
+  const [escalationReason, setEscalationReason] = useState("");
+  const [paymentScope, setPaymentScope] = useState("BookingDeposit");
+  const [paymentNote, setPaymentNote] = useState("");
   const [showCreateConfirm, setShowCreateConfirm] = useState(false);
   const [showCreateFormModal, setShowCreateFormModal] = useState(false);
-  const [openSections, setOpenSections] = useState<Set<string>>(new Set(["info"]));
+  const [openSections, setOpenSections] = useState<Set<string>>(new Set(["info", "actions", "settlement", "evidenceRequest", "resolution"]));
 
   const [createForm, setCreateForm] = useState({
     bookingId: searchParams.get("bookingId") ?? "",
-    reportType: searchParams.get("reportType") ?? "Dispute",
+    reportType: searchParams.get("reportType") ?? "Other",
     description: searchParams.get("description") ?? "",
     evidenceUrls: "",
   });
@@ -135,6 +143,13 @@ export default function DisputePage() {
     evidenceUrls: "",
     adminCloseReason: "",
   });
+
+  useEffect(() => {
+    if (!selected && !showCreateFormModal) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [selected, showCreateFormModal]);
 
   const title = useMemo(() => {
     if (isAdmin) return "Quản lý tranh chấp";
@@ -179,23 +194,48 @@ export default function DisputePage() {
   useEffect(() => {
     const bookingId = searchParams.get("bookingId");
     if (!bookingId) return;
+    if (canCreate) setShowCreateFormModal(true);
     setCreateForm((prev) => ({
       ...prev,
       bookingId,
       reportType: searchParams.get("reportType") ?? prev.reportType,
       description: searchParams.get("description") ?? prev.description,
     }));
-  }, [searchParams]);
+  }, [searchParams, canCreate]);
+
+  useEffect(() => {
+    if (!showCreateFormModal || !canCreate) return;
+    let cancelled = false;
+    setBookingsLoading(true);
+    void (async () => {
+      try {
+        const loaded: BookingResponse[] = [];
+        for (let bookingPage = 1; ; bookingPage++) {
+          const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: "Completed", page: bookingPage, pageSize: 50 });
+          loaded.push(...result.items);
+          if (cancelled) return;
+          if (!result.items.length || loaded.length >= result.totalCount) break;
+        }
+        setBookings(loaded);
+      } catch (error) {
+        if (!cancelled) showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải booking đã hoàn tất.") });
+      } finally { if (!cancelled) setBookingsLoading(false); }
+    })();
+    return () => { cancelled = true; };
+  }, [showCreateFormModal, canCreate, role]);
 
   async function openDetail(id: number) {
     try {
       const detail = await getDisputeById(id);
       setSelected(detail);
+      setEvidenceFiles([]);
+      setEscalationReason("");
+      setPaymentNote(detail.paymentAdjustmentNote ?? "");
       setActionForm({
         resolution: detail.resolution ?? "",
         compensationDirection: detail.compensationDirection ?? "NoCompensation",
         settlementMethod: detail.settlementMethod ?? "ExternalOnly",
-        compensationAmount: detail.compensationAmount != null ? String(detail.compensationAmount) : "",
+        compensationAmount: detail.finalCompensationAmount != null ? String(detail.finalCompensationAmount) : "",
         evidenceRequestedFrom: "Customer",
         evidenceRequestMessage: detail.evidenceRequestMessage ?? "",
         evidenceMessage: "",
@@ -229,18 +269,21 @@ export default function DisputePage() {
     try {
       const uploadedUrls = createEvidenceImages.length > 0
         ? await uploadDisputeEvidenceImages(createEvidenceImages.map((image) => image.file))
-        : [];
-      const evidenceUrls = [...evidenceList(createForm.evidenceUrls), ...uploadedUrls].join("\n");
+        : { urls: [], tokens: [] };
+      const evidenceUrls = uploadedUrls.urls.join("\n");
       const dispute = await createDispute({
         bookingId: Number(createForm.bookingId),
         reportType: createForm.reportType,
+        paymentScope: createForm.reportType === "Payment" ? paymentScope : null,
         description: createForm.description,
         evidenceUrls: evidenceUrls || null,
+        evidenceUploadTokens: uploadedUrls.tokens,
       });
       createEvidenceImages.forEach((image) => URL.revokeObjectURL(image.previewUrl));
       setCreateEvidenceImages([]);
-      setCreateForm({ bookingId: "", reportType: "Dispute", description: "", evidenceUrls: "" });
-      setSelected(dispute);
+      setCreateForm({ bookingId: "", reportType: "Other", description: "", evidenceUrls: "" });
+      setShowCreateFormModal(false);
+      await openDetail(dispute.id);
       showToast({ type: "success", title: "Đã tạo tranh chấp", message: "Hồ sơ đã được gửi đến staff." });
       await load(1, statusFilter, keyword);
     } catch (error) {
@@ -290,10 +333,11 @@ export default function DisputePage() {
     setIsSubmitting(true);
     try {
       const payload = {
-        resolution: actionForm.resolution,
-        compensationDirection: actionForm.compensationDirection,
+        resolution: action === "escalate" && canCreate ? escalationReason : actionForm.resolution,
+        paymentAdjustmentNote: selected.reportType === "Payment" ? paymentNote : null,
+        compensationDirection: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) ? "NoCompensation" as const : actionForm.compensationDirection,
         settlementMethod: actionForm.settlementMethod,
-        compensationAmount: actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
+        compensationAmount: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
         updatedAt: selected.updatedAt,
       };
       const updated =
@@ -332,15 +376,18 @@ export default function DisputePage() {
   }
 
   async function submitEvidence() {
-    if (!selected || !actionForm.evidenceMessage.trim()) return;
+    if (!selected || (!actionForm.evidenceMessage.trim() && !evidenceFiles.length)) return;
     setIsSubmitting(true);
     try {
+      const uploadedUrls = evidenceFiles.length ? await uploadDisputeEvidenceImages(evidenceFiles) : { urls: [], tokens: [] };
       const updated = await addDisputeEvidence(selected.id, {
         message: actionForm.evidenceMessage.trim(),
-        evidenceUrls: actionForm.evidenceUrls || null,
+        evidenceUrls: uploadedUrls.urls.join("\n") || null,
+        evidenceUploadTokens: uploadedUrls.tokens,
         updatedAt: selected.updatedAt,
       });
       setSelected(updated);
+      setEvidenceFiles([]);
       setActionForm((prev) => ({ ...prev, evidenceMessage: "", evidenceUrls: "" }));
       showToast({ type: "success", title: "Đã bổ sung", message: "Bằng chứng đã được gửi lại cho staff." });
       await load(page, statusFilter, keyword);
@@ -353,9 +400,6 @@ export default function DisputePage() {
 
   async function confirmExternal() {
     if (!selected) return;
-    const confirmsPlatformPayout = role === "Customer"
-      && selected.compensationDirection === "CustomerPaysOwner"
-      && selected.platformSettledAmount > 0;
     setIsSubmitting(true);
     try {
       const updated = await confirmExternalSettlement(selected.id, selected.updatedAt);
@@ -364,9 +408,7 @@ export default function DisputePage() {
       showToast({
         type: "success",
         title: "Đã xác nhận",
-        message: confirmsPlatformPayout
-          ? "Bạn đã chấp nhận phán quyết. Khoản bồi thường nền tảng giữ đã được chuyển cho chủ xe."
-          : "Đã ghi nhận xác nhận quyết toán của bạn.",
+        message: "Đã ghi nhận xác nhận quyết toán trực tiếp của bạn.",
       });
     } catch (error) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể xác nhận thanh toán.") });
@@ -390,14 +432,30 @@ export default function DisputePage() {
     }
   }
 
+  async function acceptResult() {
+    if (!selected) return;
+    setIsSubmitting(true);
+    try {
+      setSelected(await acceptDisputeResolution(selected.id, selected.updatedAt));
+      await load(page, statusFilter, keyword);
+    } catch (error) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể xác nhận kết quả.") });
+    } finally { setIsSubmitting(false); }
+  }
+
+  const partyRole = selected?.customerId === user?.userId ? "Customer" : selected?.ownerId === user?.userId ? "Owner" : null;
+  const restrictedCompensation = !!selected && ["Payment", "Accident", "TrafficFine"].includes(selected.reportType);
+  const canHandle = !!selected && selected.status !== "Resolved" && (isAdmin || (isStaff && !selected.adminManaged && selected.status !== "Escalated"));
+  const requestedParty = partyRole && (selected?.evidenceRequestedFrom === "Both" || selected?.evidenceRequestedFrom === partyRole);
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-0 sm:px-6" style={{ contain: "inline-size" }}>
       <section className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand-700">{role}</p>
           <h1 className="mt-1 max-w-full truncate bg-gradient-to-r from-slate-950 via-brand-800 to-fuchsia-700 bg-clip-text text-3xl font-bold text-transparent">{title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-700">
-            Theo dõi tranh chấp booking, bằng chứng và các phán quyết xử lý.
+            MoveVN hỗ trợ đối chiếu bằng chứng. Hai bên tự thỏa thuận và thanh toán trực tiếp ngoài nền tảng.
           </p>
         </div>
         {canCreate && (
@@ -478,10 +536,11 @@ export default function DisputePage() {
                       <p className="line-clamp-2">{item.openedByName}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
+                      <p className="font-medium">{problemLabels[item.reportType] ?? item.reportType}</p>
                       <p className="line-clamp-2 text-slate-700">{item.description}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <span className={`inline-flex max-w-full whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>
+                      <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>
                         {statusLabels[item.status] ?? item.status}
                       </span>
                     </td>
@@ -516,14 +575,14 @@ export default function DisputePage() {
 
       {/* Right Drawer for Dispute Details */}
       {selected && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
+        <div role="dialog" aria-modal="true" aria-label="Chi tiết tranh chấp" className="fixed inset-0 z-50 overflow-hidden">
           {/* Overlay */}
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
             onClick={() => setSelected(null)}
           />
 
-          <div className="fixed inset-y-0 right-0 pl-10 max-w-full flex">
+          <div className="fixed inset-y-0 right-0 w-full max-w-2xl flex">
             <div className="w-screen max-w-2xl bg-white shadow-2xl flex flex-col h-full">
               {/* Header */}
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
@@ -533,6 +592,7 @@ export default function DisputePage() {
                 </div>
                 <button
                   type="button"
+                  aria-label="Đóng chi tiết"
                   onClick={() => setSelected(null)}
                   className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
                 >
@@ -541,13 +601,15 @@ export default function DisputePage() {
               </div>
 
               {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                {selected.adminManaged && <p className="text-sm font-medium text-rose-700">Do Admin xử lý</p>}
+                <p className="text-sm font-medium">{problemLabels[selected.reportType] ?? selected.reportType}</p>
                 <div className="space-y-2">
                   {/* --- Thông tin cơ bản --- */}
                   <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-                    <button type="button" onClick={() => toggleSection("info")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-slate-100">
+                    <button type="button" onClick={() => toggleSection("info")} className="flex w-full flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-3 text-left transition hover:bg-slate-100">
                       <div className="flex items-center gap-3">
-                        <span className="text-base font-bold text-slate-950">{selected.bookingCode}</span>
+                        <span className="text-sm font-bold text-slate-950">{selected.bookingCode}</span>
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[selected.status] ?? ""}`}>
                           {statusLabels[selected.status] ?? selected.status}
                         </span>
@@ -598,11 +660,15 @@ export default function DisputePage() {
               </div>
             )}
 
-            {/* --- Biên bản giao/nận xe --- */}
+            {/* --- Biên bản giao/nhận xe --- */}
+            <section className="border-t border-slate-200 py-4">
+              <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" /> Hợp đồng điện tử</h3>
+              <p className="mt-2 text-sm text-slate-500">Chưa có hợp đồng đính kèm.</p>
+            </section>
             {selected.inspectionReports.length > 0 && (
               <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
                 <button type="button" onClick={() => toggleSection("reports")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-slate-100">
-                  <h3 className="text-sm font-bold text-slate-900">Biên bản giao/nận xe</h3>
+                  <h3 className="text-sm font-bold text-slate-900">Biên bản giao/nhận xe</h3>
                   <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openSections.has("reports") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("reports") && (
@@ -642,15 +708,21 @@ export default function DisputePage() {
             {selected.resolution && (
               <div className="overflow-hidden rounded-md border border-emerald-200 bg-white">
                 <button type="button" onClick={() => toggleSection("resolution")} className="flex w-full items-center justify-between bg-gradient-to-r from-emerald-50 to-emerald-100/50 px-5 py-3 text-left transition hover:bg-emerald-100/50">
-                  <h3 className="text-sm font-bold text-emerald-900">Phán quyết</h3>
+                  <h3 className="text-sm font-bold text-emerald-900">Kết quả xử lý</h3>
                   <ChevronDown className={`h-4 w-4 text-emerald-400 transition-transform duration-200 ${openSections.has("resolution") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("resolution") && (
                   <div className="border-t border-emerald-100 p-5 space-y-2 text-sm">
                     <p className="whitespace-pre-line text-slate-700">{selected.resolution}</p>
-                    <p className="font-medium text-slate-800">{compensationDirectionLabels[selected.compensationDirection]}</p>
-                    <p className="text-lg font-bold text-slate-950">Bồi thường: {formatCurrency(selected.finalCompensationAmount)}</p>
-                    <p className="text-slate-600">Thanh toán ngoài: {formatCurrency(selected.externalSettlementAmount)}</p>
+                    {selected.reportType === "Payment" ? (
+                      <p className="whitespace-pre-line text-slate-700">Ghi chú đề xuất điều chỉnh thanh toán: {selected.paymentAdjustmentNote}</p>
+                    ) : restrictedCompensation ? (
+                      <p>Không phát sinh bồi thường qua nền tảng. Hồ sơ được chuyển cho bên có thẩm quyền.</p>
+                    ) : (
+                      <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
+                      <p className="font-semibold">Số tiền bồi thường tham khảo: {formatCurrency(selected.finalCompensationAmount)}</p>
+                      <p>Hai bên tự quyết toán trực tiếp ngoài nền tảng.</p></>
+                    )}
                   </div>
                 )}
               </div>
@@ -672,6 +744,9 @@ export default function DisputePage() {
                           <span className="text-xs text-slate-400">{submission.submittedRole}</span>
                         </div>
                         <p className="mt-1 whitespace-pre-line text-slate-700">{submission.message}</p>
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt="Bằng chứng bổ sung" className="aspect-square w-full rounded-md object-cover" /></a>)}
+                        </div>
                         <p className="mt-1 text-xs text-slate-400">{formatDateTime(submission.createdAt)}</p>
                       </div>
                     ))}
@@ -681,7 +756,7 @@ export default function DisputePage() {
             )}
 
             {/* --- Thao tác xử lý (Staff/Admin) --- */}
-            {(isStaff || isAdmin) && ["Open", "Investigating", "NeedMoreEvidence", "Escalated"].includes(selected.status) && (
+            {canHandle && (isAdmin || ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status)) && (
               <div className="overflow-hidden rounded-md border border-amber-200 bg-white">
                 <button type="button" onClick={() => toggleSection("actions")} className="flex w-full items-center justify-between bg-gradient-to-r from-amber-50 to-amber-100/50 px-5 py-3 text-left transition hover:bg-amber-100/50">
                   <h3 className="text-sm font-bold text-amber-900">Thao tác xử lý</h3>
@@ -690,7 +765,7 @@ export default function DisputePage() {
                 {openSections.has("actions") && (
                   <div className="border-t border-amber-100 p-5 space-y-4">
                   <label className="block text-sm font-medium text-slate-700">
-                    Ghi chú / phán quyết
+                    Ghi chú / kết quả xử lý
                     <textarea
                       rows={4}
                       value={actionForm.resolution}
@@ -701,11 +776,15 @@ export default function DisputePage() {
                   {actionForm.compensationDirection === "CustomerPaysOwner" && (
                     <p className="text-sm text-slate-600">Hai bên tự thanh toán bên ngoài hệ thống.</p>
                   )}
+                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">Ghi chú đề xuất điều chỉnh thanh toán<textarea aria-label="Ghi chú đề xuất điều chỉnh thanh toán" rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>}
+                  {restrictedCompensation && selected.reportType !== "Payment" && <p className="text-sm">Không phát sinh bồi thường qua nền tảng.</p>}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="block text-sm font-medium text-slate-700">
                       Hướng bồi thường
                       <select
-                        value={actionForm.compensationDirection}
+                        aria-label="Hướng bồi thường"
+                        disabled={restrictedCompensation}
+                        value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
                         className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
@@ -715,18 +794,19 @@ export default function DisputePage() {
                       </select>
                     </label>
                     <label className="block text-sm font-medium text-slate-700">
-                      Số tiền bồi thường
+                      Số tiền bồi thường tham khảo
                       <input
+                        aria-label="Số tiền bồi thường tham khảo"
                         type="number"
                         min="0"
-                        disabled={actionForm.compensationDirection === "NoCompensation"}
-                        value={actionForm.compensationAmount}
+                        disabled={restrictedCompensation || actionForm.compensationDirection === "NoCompensation"}
+                        value={restrictedCompensation ? "" : actionForm.compensationAmount}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, compensationAmount: event.target.value }))}
                         className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       />
                     </label>
                   </div>
-                  <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+                  {(isAdmin || selected.status !== "DecisionIssued") && <div className="space-y-2 border-t border-slate-200 py-3">
                     <p className="text-sm font-semibold text-slate-800">Yêu cầu bổ sung bằng chứng</p>
                     <select
                       value={actionForm.evidenceRequestedFrom}
@@ -747,26 +827,26 @@ export default function DisputePage() {
                     <Button type="button" variant="secondary" size="sm" onClick={() => void requestEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceRequestMessage.trim()}>
                       Yêu cầu bổ sung
                     </Button>
-                  </div>
+                  </div>}
                   <div className="flex flex-wrap gap-2">
                     {["Open", "Investigating"].includes(selected.status) && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("investigate")} isLoading={isSubmitting}>
                         <AlertTriangle className="h-4 w-4" /> Điều tra
                       </Button>
                     )}
-                    {(isAdmin || selected.status !== "Escalated") && (
-                      <Button type="button" size="sm" onClick={() => void runAction("resolve")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim() || (selected.status === "NeedMoreEvidence" && !selected.evidenceRespondedAt)}>
-                        <Gavel className="h-4 w-4" /> Resolve
+                    {isStaff && ["Investigating", "NeedMoreEvidence"].includes(selected.status) && (
+                      <Button type="button" size="sm" onClick={() => void runAction("resolve")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim()}>
+                        <Gavel className="h-4 w-4" /> Ghi nhận kết quả xử lý
                       </Button>
                     )}
-                    {isStaff && ["Open", "Investigating"].includes(selected.status) && (
+                    {isStaff && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("escalate")} isLoading={isSubmitting}>
-                        Escalate
+                        Chuyển Admin
                       </Button>
                     )}
                     {isAdmin && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("override")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim()}>
-                        Admin override
+                        Ghi nhận kết quả (Admin)
                       </Button>
                     )}
                   </div>
@@ -775,6 +855,17 @@ export default function DisputePage() {
               </div>
             )}
 
+            {canCreate && partyRole && !selected.adminManaged && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
+              <section className="space-y-3 border-t border-slate-200 py-4">
+                {selected.status === "DecisionIssued" && <>
+                  <h3 className="font-semibold">Chờ xác nhận kết quả</h3>
+                  <p className="text-sm">Khách: {selected.customerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"} · Chủ xe: {selected.ownerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"}</p>
+                  <Button onClick={() => void acceptResult()} isLoading={isSubmitting} disabled={partyRole === "Customer" ? selected.customerAccepted : selected.ownerAccepted}>Chấp nhận kết quả xử lý</Button>
+                </>}
+                <label className="block text-sm">Lý do chuyển Admin<textarea value={escalationReason} onChange={event => setEscalationReason(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
+                <Button variant="secondary" onClick={() => void runAction("escalate")} isLoading={isSubmitting} disabled={!escalationReason.trim()}>Chuyển Admin (không đồng ý)</Button>
+              </section>
+            )}
             {/* --- Khách: Xác nhận quyết toán --- */}
             {canCreate && selected.status === "AwaitingExternalSettlement" && (
               <div className="overflow-hidden rounded-md border border-fuchsia-200 bg-white">
@@ -784,21 +875,18 @@ export default function DisputePage() {
                 </button>
                 {openSections.has("settlement") && (
                   <div className="border-t border-fuchsia-100 p-5 space-y-2 text-sm">
-                    {selected.compensationDirection === "CustomerPaysOwner" && role === "Customer" && !selected.customerExternalConfirmed && (
+                    {selected.compensationDirection === "CustomerPaysOwner" && partyRole === "Customer" && !selected.customerExternalConfirmed && (
                       <p className="text-fuchsia-800">
                         Toàn bộ {formatCurrency(selected.externalSettlementAmount)} do hai bên tự thanh toán bên ngoài hệ thống.
                       </p>
                     )}
-                    {selected.platformSettlementCompletedAt && (
-                      <p className="font-medium text-emerald-700">Nền tảng đã chuyển tiền: {formatDateTime(selected.platformSettlementCompletedAt)}</p>
-                    )}
                     <p>Khách: {selected.customerExternalConfirmed ? "Đã xác nhận" : "Chưa xác nhận"}</p>
                     <p>Chủ xe: {selected.ownerExternalConfirmed ? "Đã xác nhận" : "Chưa xác nhận"}</p>
-                    {!((role === "Customer" && selected.customerExternalConfirmed) || (role === "Owner" && selected.ownerExternalConfirmed)) && (
+                    {!((partyRole === "Customer" && selected.customerExternalConfirmed) || (partyRole === "Owner" && selected.ownerExternalConfirmed)) && (
                       <Button type="button" size="sm" onClick={() => void confirmExternal()} isLoading={isSubmitting} className="mt-2">
-                        {role === "Customer" && selected.compensationDirection === "CustomerPaysOwner"
-                          ? "Chấp nhận phán quyết"
-                          : "Xác nhận đã thanh toán/nhận tiền"}
+                        {(partyRole === "Customer") === (selected.compensationDirection === "CustomerPaysOwner")
+                          ? "Xác nhận đã thanh toán"
+                          : "Xác nhận đã nhận tiền"}
                       </Button>
                     )}
                   </div>
@@ -807,7 +895,7 @@ export default function DisputePage() {
             )}
 
             {/* --- Khách: Bổ sung bằng chứng --- */}
-            {canCreate && selected.status === "NeedMoreEvidence" && (
+            {canCreate && requestedParty && selected.status === "NeedMoreEvidence" && (
               <div className="overflow-hidden rounded-md border border-orange-200 bg-white">
                 <button type="button" onClick={() => toggleSection("evidenceRequest")} className="flex w-full items-center justify-between bg-gradient-to-r from-orange-50 to-orange-100/50 px-5 py-3 text-left transition hover:bg-orange-100/50">
                   <h3 className="text-sm font-bold text-orange-900">Cần bổ sung bằng chứng</h3>
@@ -816,6 +904,10 @@ export default function DisputePage() {
                 {openSections.has("evidenceRequest") && (
                   <div className="border-t border-orange-100 p-5 space-y-3">
                     {selected.evidenceRequestMessage && <p className="whitespace-pre-line text-sm text-orange-800">{selected.evidenceRequestMessage}</p>}
+                    {selected.inspectionReports.length > 0 && <label className="block text-sm">Tham chiếu biên bản<select value="" onChange={event => {
+                      const report = selected.inspectionReports.find(item => String(item.id) === event.target.value);
+                      if (report) setActionForm(prev => ({ ...prev, evidenceMessage: `${prev.evidenceMessage}${prev.evidenceMessage ? "\n" : ""}Tham chiếu biên bản ${report.type === "CheckIn" ? "nhận xe" : "trả xe"} #${report.id}, ngày ${formatDateTime(report.createdAt)}.` }));
+                    }} className="mt-1 w-full rounded-md border border-slate-300 p-2"><option value="">Chọn biên bản giao/nhận xe</option>{selected.inspectionReports.map(report => <option key={report.id} value={report.id}>{report.type === "CheckIn" ? "Nhận xe" : "Trả xe"} #{report.id}</option>)}</select></label>}
                     <textarea
                       rows={3}
                       value={actionForm.evidenceMessage}
@@ -823,14 +915,15 @@ export default function DisputePage() {
                       placeholder="Nội dung phản hồi..."
                       className="w-full resize-y rounded-md border border-orange-200 px-3 py-2 text-sm"
                     />
-                    <textarea
-                      rows={2}
-                      value={actionForm.evidenceUrls}
-                      onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceUrls: event.target.value }))}
-                      placeholder="Link ảnh/hóa đơn, mỗi dòng một link"
-                      className="w-full resize-y rounded-md border border-orange-200 px-3 py-2 text-sm"
-                    />
-                    <Button type="button" size="sm" onClick={() => void submitEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceMessage.trim()}>
+                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={event => {
+                      const files = Array.from(event.target.files ?? []);
+                      if (files.length + evidenceFiles.length > 6 || files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_EVIDENCE_IMAGE_SIZE || file.size === 0)) {
+                        showToast({ type: "error", title: "Ảnh không hợp lệ", message: "Tối đa 6 ảnh JPG, PNG, WebP; mỗi ảnh tối đa 5MB." });
+                      } else setEvidenceFiles(current => [...current, ...files]);
+                      event.target.value = "";
+                    }} />
+                    {evidenceFiles.map((file, index) => <div key={index} className="flex items-center gap-2 text-sm"><span className="min-w-0 break-all">{file.name}</span><button title="Xóa ảnh" onClick={() => setEvidenceFiles(files => files.filter((_, i) => i !== index))}><X className="h-4 w-4" /></button></div>)}
+                    <Button type="button" size="sm" onClick={() => void submitEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceMessage.trim() && evidenceFiles.length === 0}>
                       Gửi bổ sung
                     </Button>
                   </div>
@@ -839,10 +932,10 @@ export default function DisputePage() {
             )}
 
             {/* --- Admin: Cưỡng chế đóng --- */}
-            {isAdmin && selected.status === "AwaitingExternalSettlement" && (
+            {isAdmin && selected.status !== "Resolved" && (
               <div className="overflow-hidden rounded-md border border-red-200 bg-white">
                 <button type="button" onClick={() => toggleSection("adminClose")} className="flex w-full items-center justify-between bg-gradient-to-r from-red-50 to-red-100/50 px-5 py-3 text-left transition hover:bg-red-100/50">
-                  <h3 className="text-sm font-bold text-red-900">Admin cưỡng chế đóng hồ sơ</h3>
+                  <h3 className="text-sm font-bold text-red-900">Đóng hồ sơ</h3>
                   <ChevronDown className={`h-4 w-4 text-red-400 transition-transform duration-200 ${openSections.has("adminClose") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("adminClose") && (
@@ -871,6 +964,7 @@ export default function DisputePage() {
                           <div className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-white" />
                           <p className="text-sm font-medium text-slate-800">{log.action}</p>
                           <p className="text-xs text-slate-500">{log.actorName} · {formatDateTime(log.createdAt)}</p>
+                          {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-600">{log.newValue}</p>}
                         </div>
                       ))}
                     </div>
@@ -897,29 +991,30 @@ export default function DisputePage() {
             <form onSubmit={handleCreateClick} className="mt-4 space-y-4">
               <label className="block text-sm font-medium text-slate-700">
                 Mã booking
-                <input
+                <select
                   required
-                  type="number"
-                  min="1"
+                  disabled={bookingsLoading}
                   value={createForm.bookingId}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, bookingId: event.target.value }))}
-                  placeholder="Nhập mã booking..."
                   className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                />
+                >
+                  <option value="">{bookingsLoading ? "Đang tải booking..." : "Chọn booking đã hoàn tất"}</option>
+                  {bookings.map(booking => <option key={booking.id} value={booking.id}>{booking.bookingCode}</option>)}
+                </select>
               </label>
               <label className="block text-sm font-medium text-slate-700">
-                Loại báo cáo
+                Loại vấn đề
                 <select
                   value={createForm.reportType}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, reportType: event.target.value }))}
                   className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
-                  <option value="Dispute">Tranh chấp</option>
-                  <option value="Damage">Hư hỏng</option>
-                  <option value="LateReturn">Trả xe muộn</option>
-                  <option value="Other">Khác</option>
+                  {Object.entries(problemLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
+              {createForm.reportType === "Damage" && <p className="text-sm text-amber-800">Cần biên bản trả xe và gửi trong 48 giờ kể từ lúc trả xe.</p>}
+              {["Accident", "TrafficFine"].includes(createForm.reportType) && <p className="text-sm">Không giới hạn 48 giờ. Không phát sinh bồi thường qua nền tảng.</p>}
+              {createForm.reportType === "Payment" && <label className="block text-sm">Khoản thanh toán<select value={paymentScope} onChange={event => setPaymentScope(event.target.value)} className="mt-1 w-full rounded-md border p-2"><option value="BookingDeposit">Tiền cọc booking qua nền tảng</option><option value="PlatformCommission">Phí nền tảng</option></select><span className="mt-1 block text-sm text-amber-800">Không tiếp nhận tiền thế chấp và tiền thuê còn lại thanh toán trực tiếp.</span></label>}
               <label className="block text-sm font-medium text-slate-700">
                 Mô tả sự việc
                 <textarea
@@ -954,16 +1049,6 @@ export default function DisputePage() {
                   )}
                 </div>
               </div>
-              <label className="block text-sm font-medium text-slate-700">
-                Link bằng chứng (mỗi dòng một link)
-                <textarea
-                  rows={2}
-                  value={createForm.evidenceUrls}
-                  onChange={(event) => setCreateForm((prev) => ({ ...prev, evidenceUrls: event.target.value }))}
-                  placeholder="https://..."
-                  className="mt-1 w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                />
-              </label>
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="secondary" onClick={() => setShowCreateFormModal(false)}>
                   Hủy
