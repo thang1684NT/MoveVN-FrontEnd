@@ -22,11 +22,12 @@ export async function createDispute(data: CreateDisputeRequest) {
 export async function uploadDisputeEvidenceImages(files: File[]) {
   const formData = new FormData();
   files.forEach((file) => formData.append("images", file));
-  const res = await apiClient.post<ApiResponse<{ urls: string[] }>>(
+  const res = await apiClient.post<ApiResponse<{ urls: string[]; tokens: string[] }>>(
     endpoints.disputes.uploadEvidenceImages,
     formData,
   );
-  return res.data.data?.urls ?? [];
+  if (!res.data.data || res.data.data.urls.length !== files.length) throw new Error("Không thể tải đầy đủ ảnh bằng chứng.");
+  return res.data.data;
 }
 
 export async function getMyDisputes(params: DisputeListRequest) {
@@ -76,6 +77,11 @@ export async function adminOverrideDispute(id: number, data: ResolveDisputeReque
 
 export async function confirmExternalSettlement(id: number, updatedAt?: string | null) {
   const res = await apiClient.put<ApiResponse<DisputeDetailResponse>>(endpoints.disputes.confirmExternalSettlement(id), { updatedAt });
+  return res.data.data!;
+}
+
+export async function acceptDisputeResolution(id: number, updatedAt?: string | null) {
+  const res = await apiClient.put<ApiResponse<DisputeDetailResponse>>(`${endpoints.disputes.byId(id)}/accept-resolution`, { updatedAt });
   return res.data.data!;
 }
 

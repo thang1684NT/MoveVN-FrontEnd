@@ -12,6 +12,8 @@ export type DisputeListRequest = {
 };
 
 export type CreateDisputeRequest = {
+  evidenceUploadTokens?: string[];
+  paymentScope?: string | null;
   bookingId: number;
   reportType: string;
   description: string;
@@ -19,6 +21,7 @@ export type CreateDisputeRequest = {
 };
 
 export type ResolveDisputeRequest = {
+  paymentAdjustmentNote?: string | null;
   resolution: string;
   compensationDirection: CompensationDirection;
   settlementMethod: DisputeSettlementMethod;
@@ -33,6 +36,7 @@ export type RequestMoreEvidenceRequest = {
 };
 
 export type AddDisputeEvidenceRequest = {
+  evidenceUploadTokens?: string[];
   evidenceUrls?: string | null;
   message: string;
   updatedAt?: string | null;
@@ -49,6 +53,13 @@ export type DisputeEvidenceSubmissionItem = {
 };
 
 export type DisputeListItem = {
+  paymentScope?: string | null;
+  paymentAdjustmentNote?: string | null;
+  adminManaged: boolean;
+  customerAccepted: boolean;
+  ownerAccepted: boolean;
+  customerAcceptedAt?: string | null;
+  ownerAcceptedAt?: string | null;
   id: number;
   bookingId: number;
   bookingCode: string;
