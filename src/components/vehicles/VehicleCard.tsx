@@ -62,14 +62,14 @@ export default function VehicleCard({
   const VehicleIcon = vehicle.vehicleType === "Car" ? Car : Bike;
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl hover:shadow-slate-900/10 dark:border-white/10 dark:bg-surface-card dark:hover:border-brand-500/40 dark:hover:shadow-black/30">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [contain-intrinsic-size:auto_340px] [content-visibility:auto] hover:border-brand-200 hover:shadow-md dark:border-white/10 dark:bg-surface-card dark:hover:border-brand-500/40">
       {onToggleFavorite ? (
         <button
           type="button"
           disabled={favoriteLoading}
           onClick={onToggleFavorite}
           aria-label={isFavorite ? `Bỏ yêu thích ${title}` : `Yêu thích ${title}`}
-          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 text-slate-500 shadow-md backdrop-blur transition hover:scale-105 hover:text-rose-500 disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-slate-950/80"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 shadow-sm hover:text-rose-500 disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-slate-950"
         >
           <Heart className={`h-4.5 w-4.5 ${isFavorite ? "fill-rose-500 text-rose-500" : ""}`} />
         </button>
@@ -84,8 +84,10 @@ export default function VehicleCard({
           <img
             src={vehicle.featuredImage}
             alt={title}
+            loading="lazy"
+            decoding="async"
             onError={() => setImageFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.035]"
+            className="h-full w-full object-cover"
           />
         ) : (
           <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200/70 text-slate-400 dark:from-surface-hover dark:to-surface-elevated dark:text-gray-600">
@@ -95,7 +97,7 @@ export default function VehicleCard({
         )}
 
         {statusLabel ? (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/80 dark:text-white">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm dark:border-white/10 dark:bg-slate-950 dark:text-white">
             <Sparkles className="h-3.5 w-3.5 text-amber-500" />
             {statusLabel}
           </span>
@@ -165,7 +167,7 @@ export default function VehicleCard({
           <button
             type="button"
             onClick={onBook}
-            className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-brand-600/20 transition-all duration-200 hover:from-brand-700 hover:to-violet-700 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.99]"
+            className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             aria-label={`${bookLabel} ${title}`}
           >
             {bookLabel}

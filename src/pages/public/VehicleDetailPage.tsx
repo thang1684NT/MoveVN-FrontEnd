@@ -18,6 +18,7 @@ import { createBooking } from "@/features/booking/bookingService";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 
 const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
 const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -37,6 +38,21 @@ function formatDisplay(date: Date): string {
   return date.toLocaleDateString("vi-VN", {
     weekday: "long", year: "numeric", month: "long", day: "numeric",
   });
+}
+
+function parseRentalDateTimeParam(value: string) {
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnlyMatch) {
+    const [, year, month, day] = dateOnlyMatch;
+    return { date: new Date(Number(year), Number(month) - 1, Number(day)), hour: null as string | null };
+  }
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return {
+    date: new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()),
+    hour: `${String(parsed.getHours()).padStart(2, "0")}:${String(parsed.getMinutes()).padStart(2, "0")}`,
+  };
 }
 
 function formatCurrencyVND(n: number) {
@@ -254,12 +270,20 @@ export default function VehicleDetailPage() {
     const sd = searchParams.get("startDate");
     const ed = searchParams.get("endDate");
     if (sd && ed) {
-      const start = new Date(sd + "T00:00:00");
-      const end = new Date(ed + "T00:00:00");
-      if (!isNaN(start.getTime()) && !isNaN(end.getTime())) {
-        setSelection({ start, end });
-        setCalendarMonth(start.getMonth());
-        setCalendarYear(start.getFullYear());
+      const parsedStart = parseRentalDateTimeParam(sd);
+      const parsedEnd = parseRentalDateTimeParam(ed);
+      if (parsedStart && parsedEnd) {
+        const startHour = parsedStart.hour ?? "08:00";
+        const endHour = parsedEnd.hour ?? "08:00";
+        const startDateTime = `${formatDate(parsedStart.date)}T${startHour}`;
+        const endDateTime = `${formatDate(parsedEnd.date)}T${endHour}`;
+        if (new Date(endDateTime) > new Date(startDateTime)) {
+          setSelection({ start: parsedStart.date, end: parsedEnd.date });
+          setPickupHour(startHour);
+          setReturnHour(endHour);
+          setCalendarMonth(parsedStart.date.getMonth());
+          setCalendarYear(parsedStart.date.getFullYear());
+        }
       }
     }
   }, [searchParams]);
@@ -324,9 +348,7 @@ export default function VehicleDetailPage() {
 
   const totalDays = useMemo(() => {
     if (!startDateISO || !endDateISO) return 0;
-    const diffMs = new Date(endDateISO).getTime() - new Date(startDateISO).getTime();
-    if (diffMs <= 0) return 0;
-    return Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    return calculateRentalDays(startDateISO, endDateISO);
   }, [startDateISO, endDateISO]);
 
   const dateError = startDateISO && endDateISO && new Date(endDateISO) <= new Date(startDateISO) ? "Ngày trả phải sau ngày nhận." : null;

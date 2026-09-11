@@ -2,6 +2,12 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { useEffect } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import {
+  CARTO_BASEMAP_ATTRIBUTION,
+  CARTO_BASEMAP_MAX_ZOOM,
+  CARTO_BASEMAP_SUBDOMAINS,
+  CARTO_VOYAGER_TILE_URL,
+} from "@/features/locations/cartoBasemap";
 
 const icon = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -87,8 +93,10 @@ export default function MapWithPin({ latitude, longitude, address, className }: 
         zoomControl={true}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={CARTO_BASEMAP_ATTRIBUTION}
+          url={CARTO_VOYAGER_TILE_URL}
+          subdomains={CARTO_BASEMAP_SUBDOMAINS}
+          maxZoom={CARTO_BASEMAP_MAX_ZOOM}
         />
         <Marker position={[latitude, longitude]} icon={icon}>
           <Popup>{address}</Popup>

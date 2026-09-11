@@ -1,9 +1,15 @@
 ﻿import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { MapContainer, Marker, Popup, TileLayer, useMap, ZoomControl } from "react-leaflet";
 import { Expand, ExternalLink, X } from "lucide-react";
+import {
+  CARTO_BASEMAP_ATTRIBUTION,
+  CARTO_BASEMAP_MAX_ZOOM,
+  CARTO_BASEMAP_SUBDOMAINS,
+  CARTO_VOYAGER_TILE_URL,
+} from "@/features/locations/cartoBasemap";
 
 export type LocationMapProps = {
   latitude: number;
@@ -76,6 +82,7 @@ function LocationMapCanvas({
   zoom,
   resizeTick,
   zoomControl = true,
+  scrollWheelZoom = false,
 }: {
   position: [number, number];
   title: string;
@@ -84,20 +91,26 @@ function LocationMapCanvas({
   zoom: number;
   resizeTick: number;
   zoomControl?: boolean;
+  scrollWheelZoom?: boolean;
 }) {
   return (
     <MapContainer
       center={position}
       zoom={zoom}
-      scrollWheelZoom={true}
+      scrollWheelZoom={scrollWheelZoom}
       zoomControl={false}
-      className={className}
+      zoomAnimation={false}
+      fadeAnimation={false}
+      markerZoomAnimation={false}
+      className={`relative z-0 ${className}`}
     >
       <MapResize tick={resizeTick} />
       {zoomControl && <ZoomControl position="topleft" />}
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+        attribution={CARTO_BASEMAP_ATTRIBUTION}
+        url={CARTO_VOYAGER_TILE_URL}
+        subdomains={CARTO_BASEMAP_SUBDOMAINS}
+        maxZoom={CARTO_BASEMAP_MAX_ZOOM}
       />
       <Marker position={position} icon={vehicleMarkerIcon}>
         <Popup>
@@ -114,16 +127,16 @@ function LocationMapCanvas({
 export default function VehicleLocationMap({
   latitude,
   longitude,
-  title = "Vá»‹ trÃ­ xe",
+  title = "Vị trí xe",
   address,
   googleMapsUrl,
   className = "",
 }: LocationMapProps) {
-  const position: [number, number] = [latitude, longitude];
+  const position = useMemo<[number, number]>(() => [latitude, longitude], [latitude, longitude]);
   const [isExpanded, setIsExpanded] = useState(false);
   const expandedMap = isExpanded && typeof document !== "undefined"
     ? createPortal(
-        <div className="fixed inset-0 z-[9999] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[9999] grid place-items-center bg-slate-950/55 p-4">
           <div className="flex h-[78vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
             <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3">
               <div className="min-w-0">
@@ -146,13 +159,13 @@ export default function VehicleLocationMap({
                   type="button"
                   onClick={() => setIsExpanded(false)}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-                  title="ÄÃ³ng"
+                  title="Đóng"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            <div className="relative min-h-0 flex-1">
+            <div className="relative z-0 min-h-0 flex-1 overflow-hidden">
               <LocationMapCanvas
                 position={position}
                 title={title}
@@ -160,6 +173,7 @@ export default function VehicleLocationMap({
                 className="h-full w-full"
                 zoom={17}
                 resizeTick={1}
+                scrollWheelZoom
               />
             </div>
           </div>
@@ -170,21 +184,23 @@ export default function VehicleLocationMap({
 
   return (
     <>
-      <div className={["relative rounded-xl border border-violet-100 bg-slate-100 shadow-sm", className].join(" ")}>
-        <LocationMapCanvas
-          position={position}
-          title={title}
-          address={address}
-          className="h-full w-full"
-          zoom={16}
-          resizeTick={0}
-        />
+      <div className={["relative z-0 isolate overflow-hidden rounded-xl border border-violet-100 bg-slate-100 shadow-sm", className].join(" ")}>
+        {!isExpanded && (
+          <LocationMapCanvas
+            position={position}
+            title={title}
+            address={address}
+            className="h-full w-full"
+            zoom={16}
+            resizeTick={0}
+          />
+        )}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-[900] h-20 bg-gradient-to-b from-violet-900/10 to-transparent" />
         <button
           type="button"
           onClick={() => setIsExpanded(true)}
-          className="absolute right-3 top-3 z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-200 bg-white text-violet-700 shadow-lg backdrop-blur transition-colors hover:bg-violet-50"
-          title="Má»Ÿ rá»™ng báº£n Ä‘á»“"
+          className="absolute right-3 top-3 z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-200 bg-white text-violet-700 shadow-md hover:bg-violet-50"
+          title="Mở rộng bản đồ"
         >
           <Expand className="h-4 w-4" />
         </button>
