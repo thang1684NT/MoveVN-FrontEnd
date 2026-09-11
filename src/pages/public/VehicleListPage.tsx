@@ -1,5 +1,4 @@
 import {
-  CalendarDays,
   Car,
   ChevronDown,
   ChevronLeft,
@@ -11,12 +10,13 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import HomeChatWidget from "@/components/chat/HomeChatWidget";
 import VehicleCard from "@/components/vehicles/VehicleCard";
+import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import { fuelTypeOptions, motorbikeTypeOptions } from "@/features/vehicleModelVariants/options";
@@ -28,8 +28,8 @@ import {
   removeFavoriteVehicle,
 } from "@/features/vehicles/services/favoriteVehicleService";
 import type { CatalogArea, CatalogBrand, CatalogModel, VehicleListItemResponse } from "@/features/vehicles/types";
+import { appendRentalPeriod, calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 
-import { useRef } from "react";
 import useClickOutside from "@/hooks/useClickOutside";
 
 const PAGE_SIZE = 20;
@@ -114,7 +114,7 @@ function FilterDropdown({
       </button>
       {open && (
         <div className={cx(
-          "absolute left-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-white/80 bg-white/95 shadow-xl shadow-slate-900/10 ring-1 ring-slate-200/70 backdrop-blur-xl dark:border-white/10 dark:bg-surface-elevated/95 dark:ring-white/10",
+          "absolute left-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-slate-200/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-white/10",
           searchable ? "w-[min(20rem,calc(100vw-2rem))]" : "w-60",
         )}>
           {searchable ? (
@@ -220,6 +220,14 @@ function toDateTimeLocalValue(value: string | null) {
   return localDate.toISOString().slice(0, 16);
 }
 
+function formatRentalPeriod(startDate: string, endDate: string) {
+  const formatPart = (value: string) => value
+    ? new Date(value).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "...";
+  const rentalDays = calculateRentalDays(startDate, endDate);
+  return `${formatPart(startDate)} → ${formatPart(endDate)}${rentalDays > 0 ? ` · ${rentalDays} ngày` : ""}`;
+}
+
 function FieldLabel({ children }: { children: ReactNode }) {
   return <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">{children}</label>;
 }
@@ -299,6 +307,8 @@ export default function VehicleListPage() {
   const [locationError, setLocationError] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [quickFilterCloseSignal, setQuickFilterCloseSignal] = useState(0);
+  const requestAbortRef = useRef<AbortController | null>(null);
+  const searchTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     getCatalogBrands().then(setBrands).catch(() => setBrands([]));
@@ -375,6 +385,11 @@ export default function VehicleListPage() {
     return "toàn quốc";
   }, [provinceFilter, districtFilter]);
 
+  const selectedRentalDays = useMemo(
+    () => calculateRentalDays(pickupDate, returnDate),
+    [pickupDate, returnDate],
+  );
+
   const hasActiveFilters = Boolean(
     keyword ||
       sortBy ||
@@ -405,8 +420,7 @@ export default function VehicleListPage() {
     districtFilter,
     minPrice,
     maxPrice,
-    pickupDate,
-    returnDate,
+    pickupDate || returnDate,
     fuelTypeFilter,
     seatCountFilter,
     transmissionFilter,
@@ -467,7 +481,7 @@ export default function VehicleListPage() {
     pickupDate || returnDate
       ? {
           key: "date",
-          label: `${pickupDate || "..."} -> ${returnDate || "..."}`,
+          label: formatRentalPeriod(pickupDate, returnDate),
           clear: () => {
             setPickupDate("");
             setReturnDate("");
@@ -504,8 +518,10 @@ export default function VehicleListPage() {
       if (districtFilter) params.district = districtFilter;
       if (minPrice) params.minPrice = Number(minPrice);
       if (maxPrice) params.maxPrice = Number(maxPrice);
-      if (pickupDate) params.startDate = pickupDate;
-      if (returnDate) params.endDate = returnDate;
+      if (pickupDate && returnDate && new Date(returnDate) > new Date(pickupDate)) {
+        params.startDate = pickupDate;
+        params.endDate = returnDate;
+      }
       if (fuelTypeFilter) params.fuelType = fuelTypeFilter;
       if (seatCountFilter) params.seatCount = seatCountFilter;
       if (transmissionFilter) params.transmission = transmissionFilter;
@@ -542,28 +558,42 @@ export default function VehicleListPage() {
   );
 
   const load = useCallback(
-    async (targetPage = page) => {
+    async (targetPage: number) => {
+      requestAbortRef.current?.abort();
+      const controller = new AbortController();
+      requestAbortRef.current = controller;
       setIsLoading(true);
       try {
-        const result = await getPublicVehicles(buildParams(targetPage));
+        const result = await getPublicVehicles(buildParams(targetPage), controller.signal);
+        if (controller.signal.aborted) return;
         setItems(result.items);
         setTotalCount(result.totalCount);
         setTotalPages(result.totalPages);
         setPage(result.page);
       } catch {
+        if (controller.signal.aborted) return;
         setItems([]);
         setTotalCount(0);
         setTotalPages(0);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     },
-    [buildParams, page],
+    [buildParams],
   );
 
   useEffect(() => {
-    void load(1);
-  }, [load]);
+    requestAbortRef.current?.abort();
+    if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = window.setTimeout(() => {
+      void load(page);
+    }, 180);
+    return () => {
+      if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    };
+  }, [load, page]);
+
+  useEffect(() => () => requestAbortRef.current?.abort(), []);
 
   useEffect(() => {
     if (!token || !user?.roles.includes("Customer")) {
@@ -611,6 +641,11 @@ export default function VehicleListPage() {
   }
 
   function handleSearch() {
+    if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    if (page !== 1) {
+      setPage(1);
+      return;
+    }
     setPage(1);
     void load(1);
   }
@@ -666,7 +701,6 @@ export default function VehicleListPage() {
   function goToPage(targetPage: number) {
     if (targetPage < 1 || targetPage > totalPages) return;
     setPage(targetPage);
-    void load(targetPage);
   }
 
   const pageNumbers = useMemo(() => {
@@ -687,7 +721,7 @@ export default function VehicleListPage() {
     <div className="min-h-screen bg-slate-50/80 pb-16 text-slate-950 dark:bg-surface-base dark:text-gray-100">
       <section className="relative z-30 border-b border-brand-100/80 bg-[radial-gradient(circle_at_18%_10%,rgba(196,181,253,0.28),transparent_34%),linear-gradient(110deg,rgba(250,245,255,0.98),rgba(245,243,255,0.92),rgba(253,244,255,0.82))] px-4 pb-4 pt-3 shadow-[0_8px_28px_rgba(109,40,217,0.06)] dark:border-white/10 dark:bg-[radial-gradient(circle_at_18%_10%,rgba(124,58,237,0.16),transparent_34%),linear-gradient(110deg,#111116,#15121d,#111116)] sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1280px]">
-          <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-white/90 bg-white/72 shadow-[0_14px_34px_rgba(91,33,182,0.11)] ring-1 ring-brand-100/80 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:ring-brand-500/15">
+          <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-brand-100 bg-white shadow-sm ring-1 ring-brand-100/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-brand-500/15">
             <div className="flex min-w-0 flex-[1.4] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-white/10 dark:hover:bg-white/[0.035] md:min-w-[230px]">
               <MapPin className="h-5 w-5 shrink-0 text-brand-500 dark:text-brand-300" />
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
@@ -716,36 +750,13 @@ export default function VehicleListPage() {
               </span>
             </div>
 
-            <label className="hidden min-w-[210px] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 md:flex dark:border-white/10 dark:hover:bg-white/[0.035]">
-              <CalendarDays className="h-5 w-5 shrink-0 text-violet-500 dark:text-violet-300" />
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
-                  Ngày nhận xe
-                </span>
-                <input
-                  type="datetime-local"
-                  value={pickupDate}
-                  onChange={(event) => updateFilter(setPickupDate, event.target.value)}
-                  className="mt-0.5 w-full min-w-0 bg-transparent text-sm font-medium text-slate-500 outline-none dark:text-gray-300 dark:[color-scheme:dark]"
-                />
-              </span>
-            </label>
-
-            <label className="hidden min-w-[210px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/45 md:flex dark:hover:bg-white/[0.035]">
-              <CalendarDays className="h-5 w-5 shrink-0 text-fuchsia-500 dark:text-fuchsia-300" />
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
-                  Ngày trả xe
-                </span>
-                <input
-                  type="datetime-local"
-                  min={pickupDate || undefined}
-                  value={returnDate}
-                  onChange={(event) => updateFilter(setReturnDate, event.target.value)}
-                  className="mt-0.5 w-full min-w-0 bg-transparent text-sm font-medium text-slate-500 outline-none dark:text-gray-300 dark:[color-scheme:dark]"
-                />
-              </span>
-            </label>
+            <RentalPeriodPicker
+              className="hidden min-w-[390px] flex-1 md:block"
+              startDate={pickupDate}
+              endDate={returnDate}
+              onStartDateChange={(value) => updateFilter(setPickupDate, value)}
+              onEndDateChange={(value) => updateFilter(setReturnDate, value)}
+            />
 
             <button
               type="button"
@@ -759,9 +770,9 @@ export default function VehicleListPage() {
         </div>
       </section>
 
-      <section className="sticky top-0 z-20 border-b border-slate-200/60 bg-white/70 px-4 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.04)] backdrop-blur-xl dark:border-ui-border dark:bg-surface-base/85 sm:px-6 lg:px-8">
+      <section className="sticky top-0 z-20 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-ui-border dark:bg-surface-base sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-white/80 bg-white/55 p-1.5 shadow-sm ring-1 ring-inset ring-slate-200/60 backdrop-blur-lg dark:border-white/[0.06] dark:bg-white/[0.035] dark:ring-white/10">
+          <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-surface-elevated">
             <button
               type="button"
               onClick={clearAllFilters}
@@ -998,7 +1009,7 @@ export default function VehicleListPage() {
               Xe phù hợp tại {selectedAreaLabel}
             </h1>
             <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
-              Tìm thấy {totalCount} xe sẵn có
+              Tìm thấy {totalCount} xe sẵn có{selectedRentalDays > 0 ? ` cho ${selectedRentalDays} ngày thuê` : ""}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -1019,10 +1030,10 @@ export default function VehicleListPage() {
           </div>
         </div>
 
-        {isLoading ? (
+        {isLoading && items.length === 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: PAGE_SIZE }).map((_, index) => (
-              <div key={index} className="animate-pulse">
+              <div key={index}>
                 <div className="aspect-[4/3] rounded-md bg-slate-100 dark:bg-white/10" />
                 <div className="mt-3 h-4 w-2/3 rounded bg-slate-100 dark:bg-white/10" />
                 <div className="mt-2 h-3 w-1/2 rounded bg-slate-100 dark:bg-white/10" />
@@ -1046,13 +1057,16 @@ export default function VehicleListPage() {
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((vehicle) => {
-              const bookingTarget = token && user ? `/booking/new?vehicleId=${vehicle.id}` : `/vehicle/${vehicle.id}`;
+              const detailTarget = appendRentalPeriod(`/vehicle/${vehicle.id}`, pickupDate, returnDate);
+              const bookingTarget = token && user
+                ? appendRentalPeriod(`/booking/new?vehicleId=${vehicle.id}`, pickupDate, returnDate)
+                : detailTarget;
 
               return (
                 <VehicleCard
                   key={vehicle.id}
                   vehicle={vehicle}
-                  onOpen={() => navigate(`/vehicle/${vehicle.id}`)}
+                  onOpen={() => navigate(detailTarget)}
                   onBook={() => navigate(bookingTarget)}
                   bookLabel={token && user ? "Đặt ngay" : "Thuê ngay"}
                   isFavorite={favoriteIds.has(vehicle.id)}

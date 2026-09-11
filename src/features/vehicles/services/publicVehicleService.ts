@@ -4,8 +4,8 @@ import type { ApiResponse } from "@/features/auth/types";
 import type { PagedResult } from "@/features/admin/types";
 import type { VehicleListItemResponse, VehicleResponse, VehicleAvailabilityResponse, VehicleImageResponse } from "@/features/vehicles/types";
 
-export async function getPublicVehicles(params: Record<string, string | number | boolean | undefined>) {
-  const res = await bareApiClient.get<ApiResponse<PagedResult<VehicleListItemResponse>>>(endpoints.publicVehicles.list, { params });
+export async function getPublicVehicles(params: Record<string, string | number | boolean | undefined>, signal?: AbortSignal) {
+  const res = await bareApiClient.get<ApiResponse<PagedResult<VehicleListItemResponse>>>(endpoints.publicVehicles.list, { params, signal });
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 12, totalPages: 0 };
 }
 
