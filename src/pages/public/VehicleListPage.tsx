@@ -216,6 +216,44 @@ function toDateTimeLocalValue(value: string | null) {
   return localDate.toISOString().slice(0, 16);
 }
 
+function createDefaultRentalPeriod(now = new Date()) {
+  const start = new Date(now);
+  start.setMinutes(0, 0, 0);
+  start.setHours(start.getHours() + 1);
+
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+
+  return {
+    startDate: toDateTimeLocalValue(start.toISOString()),
+    endDate: toDateTimeLocalValue(end.toISOString()),
+  };
+}
+
+function getInitialRentalPeriod(searchParams: URLSearchParams) {
+  const startDateParam = searchParams.get("startDate");
+  const endDateParam = searchParams.get("endDate");
+
+  if (!startDateParam && !endDateParam) return createDefaultRentalPeriod();
+
+  return {
+    startDate: toDateTimeLocalValue(startDateParam),
+    endDate: toDateTimeLocalValue(endDateParam),
+  };
+}
+
+function getLocationFromSearchParams(searchParams: URLSearchParams): CustomerLocation | null {
+  const latitude = Number(searchParams.get("customerLat"));
+  const longitude = Number(searchParams.get("customerLng"));
+
+  return searchParams.has("customerLat")
+    && searchParams.has("customerLng")
+    && Number.isFinite(latitude)
+    && Number.isFinite(longitude)
+    ? { latitude, longitude }
+    : null;
+}
+
 function formatRentalPeriod(startDate: string, endDate: string) {
   const formatPart = (value: string) => value
     ? new Date(value).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -445,9 +483,11 @@ function PanelSelect({
 
 export default function VehicleListPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const initialRentalPeriodRef = useRef(getInitialRentalPeriod(searchParams));
+  const hasHydratedFromUrlRef = useRef(false);
 
   const [items, setItems] = useState<VehicleListItemResponse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -462,24 +502,24 @@ export default function VehicleListPage() {
   const [areas, setAreas] = useState<CatalogArea[]>([]);
 
   const [keyword, setKeyword] = useState(() => searchParams.get("keyword")?.trim() ?? "");
-  const [sortBy, setSortBy] = useState("");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sortBy") ?? "");
   const [typeFilter, setTypeFilter] = useState(() => normalizeVehicleType(searchParams.get("type")));
-  const [brandFilter, setBrandFilter] = useState("");
-  const [modelFilter, setModelFilter] = useState("");
+  const [brandFilter, setBrandFilter] = useState(() => searchParams.get("brandId") ?? "");
+  const [modelFilter, setModelFilter] = useState(() => searchParams.get("modelId") ?? "");
   const [provinceFilter, setProvinceFilter] = useState(() => searchParams.get("province") ?? "");
   const [districtFilter, setDistrictFilter] = useState(() => searchParams.get("district") ?? "");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [pickupDate, setPickupDate] = useState(() => toDateTimeLocalValue(searchParams.get("startDate")));
-  const [returnDate, setReturnDate] = useState(() => toDateTimeLocalValue(searchParams.get("endDate")));
-  const [fuelTypeFilter, setFuelTypeFilter] = useState("");
-  const [seatCountFilter, setSeatCountFilter] = useState("");
-  const [transmissionFilter, setTransmissionFilter] = useState("");
-  const [bodyTypeFilter, setBodyTypeFilter] = useState("");
-  const [bikeTypeFilter, setBikeTypeFilter] = useState("");
-  const [pickupAddress, setPickupAddress] = useState("");
-  const [customerLocation, setCustomerLocation] = useState<CustomerLocation | null>(null);
-  const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
+  const [minPrice, setMinPrice] = useState(() => searchParams.get("minPrice") ?? "");
+  const [maxPrice, setMaxPrice] = useState(() => searchParams.get("maxPrice") ?? "");
+  const [pickupDate, setPickupDate] = useState(() => initialRentalPeriodRef.current.startDate);
+  const [returnDate, setReturnDate] = useState(() => initialRentalPeriodRef.current.endDate);
+  const [fuelTypeFilter, setFuelTypeFilter] = useState(() => searchParams.get("fuelType") ?? "");
+  const [seatCountFilter, setSeatCountFilter] = useState(() => searchParams.get("seatCount") ?? "");
+  const [transmissionFilter, setTransmissionFilter] = useState(() => searchParams.get("transmission") ?? "");
+  const [bodyTypeFilter, setBodyTypeFilter] = useState(() => searchParams.get("bodyType") ?? "");
+  const [bikeTypeFilter, setBikeTypeFilter] = useState(() => searchParams.get("bikeType") ?? "");
+  const [pickupAddress, setPickupAddress] = useState(() => searchParams.get("pickupAddress") ?? "");
+  const [customerLocation, setCustomerLocation] = useState<CustomerLocation | null>(() => getLocationFromSearchParams(searchParams));
+  const [radiusKm, setRadiusKm] = useState(() => searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
   const [locationError, setLocationError] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [quickFilterCloseSignal, setQuickFilterCloseSignal] = useState(0);
@@ -492,13 +532,33 @@ export default function VehicleListPage() {
   }, []);
 
   useEffect(() => {
+    const startDateParam = searchParams.get("startDate");
+    const endDateParam = searchParams.get("endDate");
+    const useInitialDates = !hasHydratedFromUrlRef.current && !startDateParam && !endDateParam;
+
     setKeyword(searchParams.get("keyword")?.trim() ?? "");
+    setSortBy(searchParams.get("sortBy") ?? "");
     setTypeFilter(normalizeVehicleType(searchParams.get("type")));
+    setBrandFilter(searchParams.get("brandId") ?? "");
+    setModelFilter(searchParams.get("modelId") ?? "");
     setProvinceFilter(searchParams.get("province") ?? "");
     setDistrictFilter(searchParams.get("district") ?? "");
-    setPickupDate(toDateTimeLocalValue(searchParams.get("startDate")));
-    setReturnDate(toDateTimeLocalValue(searchParams.get("endDate")));
-    setPage(1);
+    setMinPrice(searchParams.get("minPrice") ?? "");
+    setMaxPrice(searchParams.get("maxPrice") ?? "");
+    setPickupDate(useInitialDates ? initialRentalPeriodRef.current.startDate : toDateTimeLocalValue(startDateParam));
+    setReturnDate(useInitialDates ? initialRentalPeriodRef.current.endDate : toDateTimeLocalValue(endDateParam));
+    setFuelTypeFilter(searchParams.get("fuelType") ?? "");
+    setSeatCountFilter(searchParams.get("seatCount") ?? "");
+    setTransmissionFilter(searchParams.get("transmission") ?? "");
+    setBodyTypeFilter(searchParams.get("bodyType") ?? "");
+    setBikeTypeFilter(searchParams.get("bikeType") ?? "");
+    setPickupAddress(searchParams.get("pickupAddress") ?? "");
+    setCustomerLocation(getLocationFromSearchParams(searchParams));
+    setRadiusKm(searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
+
+    const pageParam = Number(searchParams.get("page"));
+    setPage(Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1);
+    hasHydratedFromUrlRef.current = true;
   }, [searchParams]);
 
   useEffect(() => {
@@ -508,8 +568,18 @@ export default function VehicleListPage() {
       return;
     }
 
-    getCatalogModels(Number(brandFilter)).then(setModels).catch(() => setModels([]));
-    setModelFilter("");
+    let cancelled = false;
+    getCatalogModels(Number(brandFilter))
+      .then((result) => {
+        if (!cancelled) setModels(result);
+      })
+      .catch(() => {
+        if (!cancelled) setModels([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [brandFilter]);
 
   const visibleBrands = useMemo(
@@ -532,6 +602,13 @@ export default function VehicleListPage() {
         .filter((option, index, self) => self.findIndex((o) => o.value === option.value) === index)
         .sort((a, b) => a.label.localeCompare(b.label, "vi")),
     [areas, provinceFilter],
+  );
+
+  const selectedAreaId = useMemo(
+    () => provinceFilter && districtFilter
+      ? areas.find((area) => area.province === provinceFilter && area.district === districtFilter)?.id
+      : undefined,
+    [areas, districtFilter, provinceFilter],
   );
 
   useEffect(() => {
@@ -565,25 +642,98 @@ export default function VehicleListPage() {
     () => calculateRentalDays(pickupDate, returnDate),
     [pickupDate, returnDate],
   );
+  const isSearchReady = Boolean(
+    provinceFilter
+      && pickupDate
+      && returnDate
+      && new Date(returnDate) > new Date(pickupDate),
+  );
 
-  const hasActiveFilters = Boolean(
+  const vehicleSearchQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    const unresolvedAreaId = !provinceFilter && areas.length === 0
+      ? searchParams.get("areaId")
+      : null;
+
+    if (keyword.trim()) params.set("keyword", keyword.trim());
+    if (sortBy && (sortBy !== "distance_asc" || customerLocation)) params.set("sortBy", sortBy);
+    if (typeFilter) params.set("type", typeFilter);
+    if (brandFilter) params.set("brandId", brandFilter);
+    if (modelFilter) params.set("modelId", modelFilter);
+    if (selectedAreaId !== undefined) params.set("areaId", String(selectedAreaId));
+    else if (unresolvedAreaId) params.set("areaId", unresolvedAreaId);
+    if (provinceFilter) params.set("province", provinceFilter);
+    if (districtFilter) params.set("district", districtFilter);
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    if (pickupDate) params.set("startDate", pickupDate);
+    if (returnDate) params.set("endDate", returnDate);
+    if (fuelTypeFilter) params.set("fuelType", fuelTypeFilter);
+    if (seatCountFilter) params.set("seatCount", seatCountFilter);
+    if (transmissionFilter) params.set("transmission", transmissionFilter);
+    if (bodyTypeFilter) params.set("bodyType", bodyTypeFilter);
+    if (bikeTypeFilter) params.set("bikeType", bikeTypeFilter);
+    if (pickupAddress.trim()) params.set("pickupAddress", pickupAddress.trim());
+    if (customerLocation) {
+      params.set("customerLat", String(customerLocation.latitude));
+      params.set("customerLng", String(customerLocation.longitude));
+      params.set("radiusKm", radiusKm);
+    }
+    if (page > 1) params.set("page", String(page));
+
+    return params.toString();
+  }, [
+    areas.length,
+    bikeTypeFilter,
+    bodyTypeFilter,
+    brandFilter,
+    customerLocation,
+    districtFilter,
+    fuelTypeFilter,
+    keyword,
+    maxPrice,
+    minPrice,
+    modelFilter,
+    page,
+    pickupAddress,
+    pickupDate,
+    provinceFilter,
+    radiusKm,
+    returnDate,
+    searchParams,
+    seatCountFilter,
+    selectedAreaId,
+    sortBy,
+    transmissionFilter,
+    typeFilter,
+  ]);
+
+  useEffect(() => {
+    if (searchParams.toString() === vehicleSearchQuery) return;
+
+    const timer = window.setTimeout(() => {
+      setSearchParams(vehicleSearchQuery, { replace: true });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [searchParams, setSearchParams, vehicleSearchQuery]);
+
+  const hasResettableFilters = Boolean(
     keyword ||
       sortBy ||
       typeFilter ||
       brandFilter ||
       modelFilter ||
-      provinceFilter ||
-      districtFilter ||
       minPrice ||
       maxPrice ||
-      pickupDate ||
-      returnDate ||
       fuelTypeFilter ||
       seatCountFilter ||
       transmissionFilter ||
       bodyTypeFilter ||
       bikeTypeFilter ||
-      customerLocation,
+      pickupAddress ||
+      customerLocation ||
+      radiusKm !== DEFAULT_RADIUS_KM,
   );
 
   const activeFilterCount = [
@@ -690,8 +840,12 @@ export default function VehicleListPage() {
       if (typeFilter) params.type = typeFilter;
       if (brandFilter) params.brandId = Number(brandFilter);
       if (modelFilter) params.modelId = Number(modelFilter);
-      if (provinceFilter) params.province = provinceFilter;
-      if (districtFilter) params.district = districtFilter;
+      if (selectedAreaId !== undefined) {
+        params.areaId = selectedAreaId;
+      } else {
+        if (provinceFilter) params.province = provinceFilter;
+        if (districtFilter) params.district = districtFilter;
+      }
       if (minPrice) params.minPrice = Number(minPrice);
       if (maxPrice) params.maxPrice = Number(maxPrice);
       if (pickupDate && returnDate && new Date(returnDate) > new Date(pickupDate)) {
@@ -727,6 +881,7 @@ export default function VehicleListPage() {
       returnDate,
       radiusKm,
       seatCountFilter,
+      selectedAreaId,
       sortBy,
       transmissionFilter,
       typeFilter,
@@ -736,6 +891,15 @@ export default function VehicleListPage() {
   const load = useCallback(
     async (targetPage: number) => {
       requestAbortRef.current?.abort();
+      if (!isSearchReady) {
+        setItems([]);
+        setTotalCount(0);
+        setTotalPages(0);
+        setPage(1);
+        setIsLoading(false);
+        return;
+      }
+
       const controller = new AbortController();
       requestAbortRef.current = controller;
       setIsLoading(true);
@@ -755,7 +919,7 @@ export default function VehicleListPage() {
         if (!controller.signal.aborted) setIsLoading(false);
       }
     },
-    [buildParams],
+    [buildParams, isSearchReady],
   );
 
   useEffect(() => {
@@ -832,12 +996,8 @@ export default function VehicleListPage() {
     setTypeFilter("");
     setBrandFilter("");
     setModelFilter("");
-    setProvinceFilter("");
-    setDistrictFilter("");
     setMinPrice("");
     setMaxPrice("");
-    setPickupDate("");
-    setReturnDate("");
     setFuelTypeFilter("");
     setSeatCountFilter("");
     setTransmissionFilter("");
@@ -952,10 +1112,10 @@ export default function VehicleListPage() {
             <button
               type="button"
               onClick={clearAllFilters}
-              disabled={!hasActiveFilters}
-              title="Xóa toàn bộ bộ lọc"
+              disabled={!hasResettableFilters}
+              title="Đặt lại bộ lọc phụ"
               className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
-              aria-label="Xóa bộ lọc"
+              aria-label="Đặt lại bộ lọc phụ"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -983,7 +1143,10 @@ export default function VehicleListPage() {
               onOpen={() => setAdvancedOpen(false)}
               closeSignal={quickFilterCloseSignal}
               value={brandFilter}
-              onChange={(value) => updateFilter(setBrandFilter, value)}
+              onChange={(value) => {
+                updateFilter(setBrandFilter, value);
+                setModelFilter("");
+              }}
               options={[{ value: "", label: "Tất cả" }, ...visibleBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))]}
             />
             <FilterDropdown
@@ -1124,7 +1287,7 @@ export default function VehicleListPage() {
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  disabled={!hasActiveFilters}
+                  disabled={!hasResettableFilters}
                   className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-gray-400 dark:hover:bg-white/10"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1153,9 +1316,11 @@ export default function VehicleListPage() {
             <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 dark:text-white">
               Xe phù hợp tại {selectedAreaLabel}
             </h1>
-            <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
-              Tìm thấy {totalCount} xe sẵn có{selectedRentalDays > 0 ? ` cho ${selectedRentalDays} ngày thuê` : ""}
-            </p>
+            {isSearchReady ? (
+              <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
+                Tìm thấy {totalCount} xe sẵn có{selectedRentalDays > 0 ? ` cho ${selectedRentalDays} ngày thuê` : ""}
+              </p>
+            ) : null}
           </div>
           <div className="flex items-center gap-3">
             {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
@@ -1175,7 +1340,14 @@ export default function VehicleListPage() {
           </div>
         </div>
 
-        {isLoading && items.length === 0 ? (
+        {!isSearchReady ? (
+          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-slate-200 bg-white p-12 text-center shadow-sm dark:border-white/10 dark:bg-white/5">
+            <MapPin className="h-16 w-16 text-brand-300 dark:text-brand-700" />
+            <p className="mt-4 text-base font-semibold text-slate-700 dark:text-gray-200">
+              Vui lòng chọn địa điểm thuê và ngày giờ thuê.
+            </p>
+          </div>
+        ) : isLoading && items.length === 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: PAGE_SIZE }).map((_, index) => (
               <div key={index}>
@@ -1196,13 +1368,13 @@ export default function VehicleListPage() {
               onClick={clearAllFilters}
               className="mt-6 inline-flex h-10 items-center justify-center rounded-md bg-app-blue px-5 text-xs font-semibold text-white shadow-md transition hover:bg-blue-700"
             >
-              Xóa bộ lọc
+              Đặt lại bộ lọc
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((vehicle) => {
-              const detailTarget = appendRentalPeriod(`/vehicle/${vehicle.id}`, pickupDate, returnDate);
+              const detailTarget = `/vehicle/${vehicle.id}${vehicleSearchQuery ? `?${vehicleSearchQuery}` : ""}`;
               const bookingTarget = token && user
                 ? appendRentalPeriod(`/booking/new?vehicleId=${vehicle.id}`, pickupDate, returnDate)
                 : detailTarget;

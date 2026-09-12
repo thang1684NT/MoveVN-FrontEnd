@@ -159,8 +159,8 @@ export default function VehicleCard({
             </div>
 
             <p className="shrink-0 text-right text-base font-bold leading-tight text-brand-600 dark:text-brand-300">
-              {formatCurrency(vehicle.pricePerDay)}
-              {vehicle.pricePerDay > 0 ? <span className="text-xs font-medium text-slate-500 dark:text-gray-400">/ngày</span> : null}
+              {formatCurrency(vehicle.totalDynamicPrice || vehicle.pricePerDay)}
+              {(vehicle.totalDynamicPrice || vehicle.pricePerDay) > 0 ? <span className="block text-xs font-medium text-slate-500 dark:text-gray-400">{vehicle.rentalDays || 1} ngày · TB {formatCurrency(vehicle.averageDailyPrice || vehicle.pricePerDay)}/ngày</span> : null}
             </p>
           </div>
 

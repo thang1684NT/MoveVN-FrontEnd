@@ -1,6 +1,8 @@
 export type PricingRuleResponse = {
   id: number;
   name: string;
+  category: "Holiday" | "Tet" | "SpecialEvent";
+  adjustmentPercent: number;
   ruleType: "Multiplier" | "FixedPrice";
   multiplier: number | null;
   fixedPrice: number | null;
@@ -18,15 +20,11 @@ export type PricingRuleResponse = {
 
 export type CreatePricingRuleRequest = {
   name: string;
-  ruleType: "Multiplier" | "FixedPrice";
-  multiplier?: number | null;
-  fixedPrice?: number | null;
-  brandId?: number | null;
-  modelId?: number | null;
+  category: "Holiday" | "Tet" | "SpecialEvent";
+  adjustmentPercent: number;
   pricingRegionId?: number | null;
-  priority: number;
-  startDate?: string | null;
-  endDate?: string | null;
+  startDate: string;
+  endDate: string;
 };
 
 export type UpdatePricingRuleRequest = CreatePricingRuleRequest & {

@@ -218,8 +218,8 @@ export default function HomePage() {
     const startDate = new Date(searchStartDate);
     const endDate = new Date(searchEndDate);
 
-    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
-      setSearchError("Vui lòng chọn đầy đủ thời gian nhận và trả xe.");
+    if (!searchProvince || Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      setSearchError("Vui lòng chọn địa điểm thuê và ngày giờ thuê.");
       return;
     }
 
@@ -234,11 +234,19 @@ export default function HomePage() {
       endDate: endDate.toISOString(),
     });
 
-    if (searchProvince) {
-      params.set("province", searchProvince);
-    }
-    if (searchDistrict) {
-      params.set("district", searchDistrict);
+    const selectedArea = searchProvince && searchDistrict
+      ? areas.find((area) => area.province === searchProvince && area.district === searchDistrict)
+      : undefined;
+
+    if (selectedArea) {
+      params.set("areaId", String(selectedArea.id));
+    } else {
+      if (searchProvince) {
+        params.set("province", searchProvince);
+      }
+      if (searchDistrict) {
+        params.set("district", searchDistrict);
+      }
     }
 
     setSearchError("");

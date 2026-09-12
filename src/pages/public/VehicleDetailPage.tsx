@@ -1,7 +1,8 @@
 import { ArrowLeft, Car, Bike, AlertCircle, MapPin, Gauge, BadgeInfo, Image as ImageIcon, CheckCircle, Phone, CalendarCheck, Star, CalendarDays, ChevronLeft, ChevronRight, User, Clock, ExternalLink, TicketPercent, Tag, X, Wallet, PenLine, CreditCard, DollarSign, Settings, Info } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
-import { getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
+import { createPricingQuote, getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
+import type { PricingQuoteResponse } from "@/features/vehicles/types";
 import type { VehicleResponse, VehicleImageResponse, BusyPeriod } from "@/features/vehicles/types";
 import { showToast } from "@/components/common/toastStore";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -217,6 +218,8 @@ export default function VehicleDetailPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const vehicleListQuery = searchParams.toString();
+  const vehicleListTarget = `/vehicle${vehicleListQuery ? `?${vehicleListQuery}` : ""}`;
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const [vehicle, setVehicle] = useState<VehicleResponse | null>(null);
@@ -242,6 +245,8 @@ export default function VehicleDetailPage() {
   const [extraHelmet, setExtraHelmet] = useState(true);
   const [pickupHour, setPickupHour] = useState("08:00");
   const [returnHour, setReturnHour] = useState("08:00");
+  const [pricingQuote, setPricingQuote] = useState<PricingQuoteResponse | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
 
   const [promoCode, setPromoCode] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
@@ -353,10 +358,30 @@ export default function VehicleDetailPage() {
 
   const dateError = startDateISO && endDateISO && new Date(endDateISO) <= new Date(startDateISO) ? "Ngày trả phải sau ngày nhận." : null;
 
+  useEffect(() => {
+    if (!id || !startDateISO || !endDateISO || dateError) {
+      setPricingQuote(null);
+      return;
+    }
+
+    let cancelled = false;
+    setQuoteLoading(true);
+    const timer = window.setTimeout(() => {
+      createPricingQuote(Number(id), startDateISO, endDateISO)
+        .then((quote) => { if (!cancelled) setPricingQuote(quote); })
+        .catch(() => { if (!cancelled) setPricingQuote(null); })
+        .finally(() => { if (!cancelled) setQuoteLoading(false); });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, startDateISO, endDateISO, dateError]);
+
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
     const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
-    const base = displayPrice * totalDays;
+    const base = pricingQuote?.totalDynamicPrice ?? displayPrice * totalDays;
     const discPct = getDiscountPercent(totalDays);
     const discAmt = Math.round(base * discPct / 100);
     const afterDisc = base - discAmt;
@@ -370,7 +395,7 @@ export default function VehicleDetailPage() {
     const deposit = Math.round(total * depositPercent / 100);
     const remaining = Math.max(total - deposit, 0);
     return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, displayPrice };
-  }, [vehicle, totalDays, promoResult]);
+  }, [vehicle, totalDays, promoResult, pricingQuote]);
 
   const handleValidatePromo = useCallback(async () => {
     if (!promoCode.trim() || !id || totalDays <= 0) return;
@@ -431,6 +456,7 @@ export default function VehicleDetailPage() {
     setBookingError(null);
     try {
       const result = await createBooking({
+        quoteId: pricingQuote?.quoteId,
         vehicleId: Number(id),
         startDate: startDateISO,
         endDate: endDateISO,
@@ -448,7 +474,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [id, startDateISO, endDateISO, pickupAddress, returnAddress, customerNote, promoCode, promoResult, navigate]);
+  }, [id, startDateISO, endDateISO, pickupAddress, returnAddress, customerNote, promoCode, promoResult, pricingQuote, navigate]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -461,7 +487,7 @@ export default function VehicleDetailPage() {
                   <AlertCircle className="h-8 w-8 text-red-400" />
                 </div>
                 <p className="mt-4 text-sm text-red-600">{vehicleLoadError}</p>
-                <button type="button" onClick={() => navigate("/vehicle")} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800">
+                <button type="button" onClick={() => navigate(vehicleListTarget)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800">
                   <ArrowLeft className="h-4 w-4" /> Quay lại
                 </button>
               </div>
@@ -491,7 +517,7 @@ export default function VehicleDetailPage() {
     <div className="min-h-screen bg-gradient-to-br from-app-page-start via-white to-app-page-end pb-16 text-slate-900 dark:text-white transition-colors duration-300 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white">
       <div className="mx-auto max-w-6xl space-y-4 px-4 pt-6">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => navigate("/vehicle")} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400 transition-all hover:bg-slate-100 dark:bg-white/5 hover:text-slate-700 dark:text-gray-300">
+        <button type="button" onClick={() => navigate(vehicleListTarget)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 text-slate-500 dark:text-gray-400 transition-all hover:bg-slate-100 dark:bg-white/5 hover:text-slate-700 dark:text-gray-300">
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="flex-1">
@@ -782,6 +808,13 @@ export default function VehicleDetailPage() {
                     <span className="text-slate-500">{vehicle.brandName} {vehicle.modelName} ({totalDays} ngày)</span>
                     <span className="font-medium text-slate-800">{formatCurrencyVND(pricePreview.base)}</span>
                   </div>
+                  {quoteLoading && <p className="text-xs text-slate-400">Đang tính giá theo từng ngày...</p>}
+                  {pricingQuote?.dailyPrices.map((day) => (
+                    <div key={day.rentalDate} className="flex justify-between text-xs text-slate-500">
+                      <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+                      <span>{formatCurrencyVND(day.finalDailyPrice)}</span>
+                    </div>
+                  ))}
                   {pricePreview.discPct > 0 && (
                     <div className="flex justify-between">
                       <span className="text-slate-500">Giảm giá ({pricePreview.discPct}%)</span>

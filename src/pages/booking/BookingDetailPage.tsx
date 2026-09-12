@@ -834,6 +834,12 @@ export default function BookingDetailPage() {
                   <span className="text-slate-500">Giá thuê xe</span>
                   <span className="font-semibold text-slate-900">{formatCurrency(booking.basePrice)}</span>
                 </div>
+                {booking.pricingDetails?.map((day) => (
+                  <div key={day.rentalDate} className="flex justify-between items-center text-xs text-slate-500 pl-3">
+                    <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+                    <span>{formatCurrency(day.finalDailyPrice)}</span>
+                  </div>
+                ))}
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-slate-500">Thời gian thuê</span>
                   <span className="font-bold text-slate-800">{booking.totalDays} ngày</span>

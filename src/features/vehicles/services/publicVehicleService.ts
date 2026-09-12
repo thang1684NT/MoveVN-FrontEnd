@@ -2,7 +2,7 @@ import { bareApiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 import type { PagedResult } from "@/features/admin/types";
-import type { VehicleListItemResponse, VehicleResponse, VehicleAvailabilityResponse, VehicleImageResponse } from "@/features/vehicles/types";
+import type { VehicleListItemResponse, VehicleResponse, VehicleAvailabilityResponse, VehicleImageResponse, PricingQuoteResponse } from "@/features/vehicles/types";
 
 export async function getPublicVehicles(params: Record<string, string | number | boolean | undefined>, signal?: AbortSignal) {
   const res = await bareApiClient.get<ApiResponse<PagedResult<VehicleListItemResponse>>>(endpoints.publicVehicles.list, { params, signal });
@@ -22,4 +22,12 @@ export async function getPublicVehicleById(id: number) {
 export async function getPublicVehicleImages(id: number) {
   const res = await bareApiClient.get<ApiResponse<VehicleImageResponse[]>>(endpoints.publicVehicles.images(id));
   return res.data.data ?? [];
+}
+
+export async function createPricingQuote(id: number, startDateTime: string, endDateTime: string) {
+  const res = await bareApiClient.post<ApiResponse<PricingQuoteResponse>>(endpoints.publicVehicles.pricingQuote(id), {
+    startDateTime,
+    endDateTime,
+  });
+  return res.data.data!;
 }

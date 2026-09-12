@@ -7,6 +7,9 @@ export type VehicleListItemResponse = {
   year: number;
   licensePlate: string;
   pricePerDay: number;
+  totalDynamicPrice: number;
+  rentalDays: number;
+  averageDailyPrice: number;
   depositPercent: number;
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
@@ -288,6 +291,32 @@ export type BusyPeriod = {
 export type VehicleAvailabilityResponse = {
   vehicleId: number;
   busyPeriods: BusyPeriod[];
+};
+
+export type DailyPriceResponse = {
+  rentalDate: string;
+  basePrice: number;
+  dateAdjustment: number;
+  demandRate: number;
+  demandAdjustment: number;
+  idleDays: number;
+  idleAdjustment: number;
+  totalAdjustment: number;
+  finalMultiplier: number;
+  finalDailyPrice: number;
+  appliedRuleNames: string[];
+};
+
+export type PricingQuoteResponse = {
+  quoteId: string;
+  vehicleId: number;
+  startDateTime: string;
+  endDateTime: string;
+  dailyPrices: DailyPriceResponse[];
+  totalDynamicPrice: number;
+  rentalDays: number;
+  averageDailyPrice: number;
+  expiresAt: string;
 };
 
 export type VehicleModerationDetailResponse = VehicleResponse & {
