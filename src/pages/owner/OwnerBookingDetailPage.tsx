@@ -413,6 +413,12 @@ export default function OwnerBookingDetailPage() {
             <span className="text-slate-600">Giá thuê ({booking.totalDays} ngày)</span>
             <span className="font-medium text-slate-900">{formatCurrency(booking.basePrice)}</span>
           </div>
+          {booking.pricingDetails?.map((day) => (
+            <div key={day.rentalDate} className="flex items-center justify-between pl-3 text-xs text-slate-500">
+              <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+              <span>{formatCurrency(day.finalDailyPrice)}</span>
+            </div>
+          ))}
           {booking.discountPercent > 0 && (
             <div className="flex items-center justify-between text-sm">
               <span className="flex items-center gap-1 text-slate-600">

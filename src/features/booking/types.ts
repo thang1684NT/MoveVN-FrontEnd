@@ -42,6 +42,21 @@ export interface BookingResponse {
   createdAt: string;
   updatedAt: string;
   statusHistory: BookingStatusHistoryDto[];
+  pricingDetails: BookingPricingDetailResponse[];
+}
+
+export interface BookingPricingDetailResponse {
+  rentalDate: string;
+  basePrice: number;
+  dateAdjustment: number;
+  demandRate: number;
+  demandAdjustment: number;
+  idleDays: number;
+  idleAdjustment: number;
+  totalAdjustment: number;
+  finalMultiplier: number;
+  finalDailyPrice: number;
+  appliedRuleNames: string[];
 }
 
 export interface BookingStatusHistoryDto {
@@ -65,6 +80,7 @@ export interface BookingCancellationQuote {
 }
 
 export interface CreateBookingRequest {
+  quoteId?: string;
   vehicleId: number;
   startDate: string;
   endDate: string;

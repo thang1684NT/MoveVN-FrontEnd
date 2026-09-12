@@ -6,7 +6,8 @@ import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
 import { createBooking } from "@/features/booking/bookingService";
-import { getPublicVehicleById } from "@/features/vehicles/services/publicVehicleService";
+import { createPricingQuote, getPublicVehicleById } from "@/features/vehicles/services/publicVehicleService";
+import type { PricingQuoteResponse } from "@/features/vehicles/types";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
@@ -38,6 +39,7 @@ export default function CustomerCreateBookingPage() {
   const [vehicle, setVehicle] = useState<{ pricePerDay: number; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number } | null>(null);
   const [vehicleName, setVehicleName] = useState("");
   const [loadingVehicle, setLoadingVehicle] = useState(true);
+  const [pricingQuote, setPricingQuote] = useState<PricingQuoteResponse | null>(null);
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -61,8 +63,8 @@ export default function CustomerCreateBookingPage() {
   useEffect(() => {
     const qStart = searchParams.get("startDate");
     const qEnd = searchParams.get("endDate");
-    if (qStart) setStartDate(qStart + "T00:00");
-    if (qEnd) setEndDate(qEnd + "T00:00");
+    if (qStart) setStartDate(qStart.includes("T") ? qStart : qStart + "T00:00");
+    if (qEnd) setEndDate(qEnd.includes("T") ? qEnd : qEnd + "T00:00");
   }, [searchParams]);
 
   useEffect(() => {
@@ -85,9 +87,26 @@ export default function CustomerCreateBookingPage() {
     return Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
   }, [startDate, endDate]);
 
+  useEffect(() => {
+    if (!vehicleId || !startDate || !endDate || new Date(endDate) <= new Date(startDate)) {
+      setPricingQuote(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      createPricingQuote(vehicleId, startDate, endDate)
+        .then((quote) => { if (!cancelled) setPricingQuote(quote); })
+        .catch(() => { if (!cancelled) setPricingQuote(null); });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [vehicleId, startDate, endDate]);
+
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
-    const base = vehicle.pricePerDay * totalDays;
+    const base = pricingQuote?.totalDynamicPrice ?? vehicle.pricePerDay * totalDays;
     const discPct = getDiscountPercent(totalDays);
     const discAmt = Math.round(base * discPct / 100);
     const afterDisc = base - discAmt;
@@ -99,7 +118,7 @@ export default function CustomerCreateBookingPage() {
     const deposit = Math.round(total * depositPercent / 100);
     const remaining = Math.max(total - deposit, 0);
     return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total };
-  }, [vehicle, totalDays, promoResult]);
+  }, [vehicle, totalDays, promoResult, pricingQuote]);
 
   const handleValidatePromo = useCallback(async () => {
     if (!promoCode.trim() || !vehicleId || totalDays <= 0) return;
@@ -185,6 +204,7 @@ export default function CustomerCreateBookingPage() {
     setError(null);
     try {
       const result = await createBooking({
+        quoteId: pricingQuote?.quoteId,
         vehicleId,
         startDate,
         endDate,
@@ -211,7 +231,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [vehicleId, startDate, endDate, pickupAddress, returnAddress, customerNote, navigate]);
+  }, [vehicleId, startDate, endDate, pickupAddress, returnAddress, customerNote, promoResult, promoCode, pricingQuote, navigate]);
 
   if (!vehicleId) {
     return (
@@ -412,6 +432,12 @@ export default function CustomerCreateBookingPage() {
                 <span className="text-slate-600">{vehicleName && `${vehicleName} · `}{totalDays} ngày</span>
                 <span className="font-medium text-slate-900">{formatCurrency(pricePreview.base)}</span>
               </div>
+              {pricingQuote?.dailyPrices.map((day) => (
+                <div key={day.rentalDate} className="flex items-center justify-between text-xs text-slate-500">
+                  <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+                  <span>{formatCurrency(day.finalDailyPrice)}</span>
+                </div>
+              ))}
               {pricePreview.discPct > 0 && (
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1 text-slate-600">

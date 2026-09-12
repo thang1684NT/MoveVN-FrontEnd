@@ -107,6 +107,7 @@ export const endpoints = {
     byId: (id: number) => `/api/public/vehicles/${id}`,
     availability: (id: number) => `/api/public/vehicles/${id}/availability`,
     images: (id: number) => `/api/public/vehicles/${id}/images`,
+    pricingQuote: (id: number) => `/api/public/vehicles/${id}/pricing-quote`,
   },
   bookings: {
     base: "/api/bookings",

@@ -1,7 +1,8 @@
 import { ArrowLeft, Car, Bike, AlertCircle, MapPin, Gauge, BadgeInfo, Image as ImageIcon, CheckCircle, Phone, CalendarCheck, Star, CalendarDays, ChevronLeft, ChevronRight, User, Clock, ExternalLink, TicketPercent, Tag, X, Wallet, PenLine, CreditCard, DollarSign, Settings, Info } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
-import { getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
+import { createPricingQuote, getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
+import type { PricingQuoteResponse } from "@/features/vehicles/types";
 import type { VehicleResponse, VehicleImageResponse, BusyPeriod } from "@/features/vehicles/types";
 import { showToast } from "@/components/common/toastStore";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -226,6 +227,8 @@ export default function VehicleDetailPage() {
   const [extraHelmet, setExtraHelmet] = useState(true);
   const [pickupHour, setPickupHour] = useState("08:00");
   const [returnHour, setReturnHour] = useState("08:00");
+  const [pricingQuote, setPricingQuote] = useState<PricingQuoteResponse | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
 
   const [promoCode, setPromoCode] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
@@ -331,10 +334,30 @@ export default function VehicleDetailPage() {
 
   const dateError = startDateISO && endDateISO && new Date(endDateISO) <= new Date(startDateISO) ? "Ngày trả phải sau ngày nhận." : null;
 
+  useEffect(() => {
+    if (!id || !startDateISO || !endDateISO || dateError) {
+      setPricingQuote(null);
+      return;
+    }
+
+    let cancelled = false;
+    setQuoteLoading(true);
+    const timer = window.setTimeout(() => {
+      createPricingQuote(Number(id), startDateISO, endDateISO)
+        .then((quote) => { if (!cancelled) setPricingQuote(quote); })
+        .catch(() => { if (!cancelled) setPricingQuote(null); })
+        .finally(() => { if (!cancelled) setQuoteLoading(false); });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [id, startDateISO, endDateISO, dateError]);
+
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
     const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
-    const base = displayPrice * totalDays;
+    const base = pricingQuote?.totalDynamicPrice ?? displayPrice * totalDays;
     const discPct = getDiscountPercent(totalDays);
     const discAmt = Math.round(base * discPct / 100);
     const afterDisc = base - discAmt;
@@ -348,7 +371,7 @@ export default function VehicleDetailPage() {
     const deposit = Math.round(total * depositPercent / 100);
     const remaining = Math.max(total - deposit, 0);
     return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, displayPrice };
-  }, [vehicle, totalDays, promoResult]);
+  }, [vehicle, totalDays, promoResult, pricingQuote]);
 
   const handleValidatePromo = useCallback(async () => {
     if (!promoCode.trim() || !id || totalDays <= 0) return;
@@ -409,6 +432,7 @@ export default function VehicleDetailPage() {
     setBookingError(null);
     try {
       const result = await createBooking({
+        quoteId: pricingQuote?.quoteId,
         vehicleId: Number(id),
         startDate: startDateISO,
         endDate: endDateISO,
@@ -426,7 +450,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [id, startDateISO, endDateISO, pickupAddress, returnAddress, customerNote, promoCode, promoResult, navigate]);
+  }, [id, startDateISO, endDateISO, pickupAddress, returnAddress, customerNote, promoCode, promoResult, pricingQuote, navigate]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -760,6 +784,13 @@ export default function VehicleDetailPage() {
                     <span className="text-slate-500">{vehicle.brandName} {vehicle.modelName} ({totalDays} ngày)</span>
                     <span className="font-medium text-slate-800">{formatCurrencyVND(pricePreview.base)}</span>
                   </div>
+                  {quoteLoading && <p className="text-xs text-slate-400">Đang tính giá theo từng ngày...</p>}
+                  {pricingQuote?.dailyPrices.map((day) => (
+                    <div key={day.rentalDate} className="flex justify-between text-xs text-slate-500">
+                      <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+                      <span>{formatCurrencyVND(day.finalDailyPrice)}</span>
+                    </div>
+                  ))}
                   {pricePreview.discPct > 0 && (
                     <div className="flex justify-between">
                       <span className="text-slate-500">Giảm giá ({pricePreview.discPct}%)</span>
