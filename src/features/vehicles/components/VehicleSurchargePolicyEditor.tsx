@@ -29,16 +29,22 @@ const defaultByType: Record<VehicleSurchargePolicy["feeType"], Pick<VehicleSurch
   Custom: { name: "Phí khác", calculationMethod: "Fixed", description: "" },
 };
 
-function minutesToHoursInput(minutes?: number | null) {
-  if (minutes == null) return "";
-  const hours = Number(minutes) / 60;
-  return Number.isInteger(hours) ? String(hours) : String(Number(hours.toFixed(2)));
+/** Ưu tiên giờ, fallback sang phút (dữ liệu cũ) rồi quy đổi ra giờ. */
+function resolveHours(hours?: number | null, minutes?: number | null) {
+  if (hours != null && Number(hours) >= 0) return Number(hours);
+  if (minutes != null && Number(minutes) >= 0) return Number(Number(minutes) / 60);
+  return null;
 }
 
-function hoursInputToMinutes(value: string) {
+function hoursInputValue(hours?: number | null) {
+  if (hours == null) return "";
+  return Number.isInteger(hours) ? String(hours) : String(Number(Number(hours).toFixed(2)));
+}
+
+function parseHoursInput(value: string) {
   if (!value) return null;
   const hours = Number(value);
-  return Number.isFinite(hours) && hours >= 0 ? Math.round(hours * 60) : null;
+  return Number.isFinite(hours) && hours >= 0 ? hours : null;
 }
 
 export function isSurchargePoliciesValid(policies: VehicleSurchargePolicy[]) {
@@ -48,15 +54,28 @@ export function isSurchargePoliciesValid(policies: VehicleSurchargePolicy[]) {
 export function normalizeSurchargePolicies(policies: VehicleSurchargePolicy[]) {
   return policies
     .filter((policy) => policy.name.trim() && Number(policy.unitPrice) > 0)
-    .map((policy) => ({
-      ...policy,
-      unitPrice: Number(policy.unitPrice),
-      includedKm: policy.includedKm != null && Number(policy.includedKm) >= 0 ? Number(policy.includedKm) : null,
-      lateGraceMinutes: policy.lateGraceMinutes != null && Number(policy.lateGraceMinutes) >= 0 ? Number(policy.lateGraceMinutes) : null,
-      lateDayThresholdMinutes: policy.lateDayThresholdMinutes != null && Number(policy.lateDayThresholdMinutes) >= 0 ? Number(policy.lateDayThresholdMinutes) : null,
-      lateDailyRate: policy.lateDailyRate != null && Number(policy.lateDailyRate) > 0 ? Number(policy.lateDailyRate) : null,
-      maxAmount: policy.maxAmount != null && Number(policy.maxAmount) > 0 ? Number(policy.maxAmount) : null,
-    }));
+    .map((policy) => {
+      const lateGraceHours =
+        policy.lateGraceHours != null && Number(policy.lateGraceHours) >= 0
+          ? Number(policy.lateGraceHours)
+          : resolveHours(policy.lateGraceHours, policy.lateGraceMinutes);
+      const lateDayThresholdHours =
+        policy.lateDayThresholdHours != null && Number(policy.lateDayThresholdHours) >= 0
+          ? Number(policy.lateDayThresholdHours)
+          : resolveHours(policy.lateDayThresholdHours, policy.lateDayThresholdMinutes);
+      return {
+        ...policy,
+        unitPrice: Number(policy.unitPrice),
+        includedKm: policy.includedKm != null && Number(policy.includedKm) >= 0 ? Number(policy.includedKm) : null,
+        lateGraceHours,
+        lateDayThresholdHours,
+        // Gửi kèm phút để backend cũ vẫn hiểu (backend mới sẽ ưu tiên giờ).
+        lateGraceMinutes: lateGraceHours != null ? Math.round(lateGraceHours * 60) : null,
+        lateDayThresholdMinutes: lateDayThresholdHours != null ? Math.round(lateDayThresholdHours * 60) : null,
+        lateDailyRate: policy.lateDailyRate != null && Number(policy.lateDailyRate) > 0 ? Number(policy.lateDailyRate) : null,
+        maxAmount: policy.maxAmount != null && Number(policy.maxAmount) > 0 ? Number(policy.maxAmount) : null,
+      };
+    });
 }
 
 export default function VehicleSurchargePolicyEditor({ value, onChange }: Props) {
@@ -76,6 +95,8 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
         unitPrice: 0,
         includedKm: type === "ExcessMileage" ? 300 : null,
         allowanceScope: type === "ExcessMileage" ? "PerDay" : null,
+        lateGraceHours: type === "LateReturn" ? 1 : null,
+        lateDayThresholdHours: type === "LateReturn" ? 6 : null,
         lateGraceMinutes: type === "LateReturn" ? 60 : null,
         lateDayThresholdMinutes: type === "LateReturn" ? 360 : null,
         lateDailyRate: null,
@@ -99,7 +120,7 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-800">Phụ phí có thể phát sinh</h3>
-          <p className="mt-0.5 text-xs text-slate-500">Các khoản này chỉ là quy định trước cho xe, chưa tính vào booking ở bước hiện tại.</p>
+          <p className="mt-0.5 text-xs text-slate-500">Các khoản này chỉ là quy định trước cho xe, chưa tính vào booking ở bước hiện tại. Thời gian tính theo giờ.</p>
         </div>
         <button type="button" onClick={() => addPolicy()} className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
           <Plus className="h-3.5 w-3.5" /> Thêm phí
@@ -174,11 +195,11 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
               <div className="mt-3 grid gap-3 md:grid-cols-3">
                 <label className="space-y-1">
                   <span className="text-xs font-semibold text-slate-600">Miễn trễ (giờ)</span>
-                  <input type="number" min={0} step={0.5} value={minutesToHoursInput(policy.lateGraceMinutes)} onChange={(event) => update(index, { lateGraceMinutes: hoursInputToMinutes(event.target.value) })} className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+                  <input type="number" min={0} step={0.5} value={hoursInputValue(resolveHours(policy.lateGraceHours, policy.lateGraceMinutes))} onChange={(event) => { const hours = parseHoursInput(event.target.value); update(index, { lateGraceHours: hours, lateGraceMinutes: hours != null ? Math.round(hours * 60) : null }); }} placeholder="VD: 1" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
                 </label>
                 <label className="space-y-1">
                   <span className="text-xs font-semibold text-slate-600">Ngưỡng tính 1 ngày (giờ)</span>
-                  <input type="number" min={0} step={0.5} value={minutesToHoursInput(policy.lateDayThresholdMinutes)} onChange={(event) => update(index, { lateDayThresholdMinutes: hoursInputToMinutes(event.target.value) })} placeholder="VD: 6" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+                  <input type="number" min={0} step={0.5} value={hoursInputValue(resolveHours(policy.lateDayThresholdHours, policy.lateDayThresholdMinutes))} onChange={(event) => { const hours = parseHoursInput(event.target.value); update(index, { lateDayThresholdHours: hours, lateDayThresholdMinutes: hours != null ? Math.round(hours * 60) : null }); }} placeholder="VD: 6" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
                 </label>
                 <label className="space-y-1">
                   <span className="text-xs font-semibold text-slate-600">Giá/ngày trễ</span>
