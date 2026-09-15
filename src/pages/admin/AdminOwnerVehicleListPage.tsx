@@ -36,6 +36,7 @@ export default function AdminOwnerVehicleListPage() {
   const [ownerLoading, setOwnerLoading] = useState(true);
   const [vehicleType, setVehicleType] = useState<string>("");
   const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editVehicleId, setEditVehicleId] = useState<number | null>(null);
   const pageSize = 10;
@@ -60,7 +61,7 @@ export default function AdminOwnerVehicleListPage() {
       .catch(() => {})
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [numericOwnerId, vehicleType, page]);
+  }, [numericOwnerId, vehicleType, page, refreshKey]);
 
   const displayName = ownerName || `chủ xe #${numericOwnerId}`;
 
@@ -206,7 +207,7 @@ export default function AdminOwnerVehicleListPage() {
           ownerId={numericOwnerId}
           ownerName={displayName}
           onClose={() => setShowCreateModal(false)}
-          onCreated={() => { setShowCreateModal(false); setPage(1); }}
+          onCreated={() => { setShowCreateModal(false); setPage(1); setRefreshKey((key) => key + 1); }}
         />
       )}
 
@@ -214,7 +215,7 @@ export default function AdminOwnerVehicleListPage() {
         <EditVehicleModal
           vehicleId={editVehicleId}
           onClose={() => setEditVehicleId(null)}
-          onUpdated={() => { setEditVehicleId(null); setPage(1); }}
+          onUpdated={() => { setEditVehicleId(null); setPage(1); setRefreshKey((key) => key + 1); }}
         />
       )}
     </div>

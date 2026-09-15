@@ -202,10 +202,8 @@ export default function OwnerVehicleAddPage() {
     const files = e.target.files;
     if (!files) return;
     try {
-      for (const file of Array.from(files)) {
-        const url = await uploadVehicleImage(file);
-        if (url) setImageUrls((prev) => [...prev, url]);
-      }
+      const uploadedUrls = (await Promise.all(Array.from(files).map((file) => uploadVehicleImage(file)))).filter(Boolean);
+      if (uploadedUrls.length > 0) setImageUrls((prev) => [...prev, ...uploadedUrls]);
     } finally {
       e.target.value = "";
     }

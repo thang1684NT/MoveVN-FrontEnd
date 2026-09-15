@@ -66,6 +66,7 @@ function OwnerVehicleEditSkeleton() {
 export default function OwnerVehicleEditPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const detailPath = id ? `/owner/vehicles/${id}` : "/owner/vehicles";
 
   const [vehicle, setVehicle] = useState<VehicleResponse | null>(null);
   const [pricing, setPricing] = useState<VehiclePricingResponse | null>(null);
@@ -206,6 +207,7 @@ export default function OwnerVehicleEditPage() {
         surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
       });
       if (updated) setVehicle(updated);
+      navigate(detailPath);
     } catch {
       setError("Cập nhật thông tin xe thất bại.");
     } finally {
@@ -238,6 +240,7 @@ export default function OwnerVehicleEditPage() {
         setVehicle(updated);
         setSelectedFeatureIds(updated.features.map((f) => f.id));
       }
+      navigate(detailPath);
     } catch {
       setError("Cập nhật tính năng thất bại.");
     } finally {
@@ -274,6 +277,7 @@ export default function OwnerVehicleEditPage() {
       });
       setPricing(updated ?? null);
       if (updatedVehicle) setVehicle(updatedVehicle);
+      navigate(detailPath);
     } catch {
       setError("Cập nhật giá xe thất bại.");
     } finally {
@@ -298,7 +302,7 @@ export default function OwnerVehicleEditPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <div className="flex items-center gap-3 mb-6">
-        <button type="button" onClick={() => navigate(`/owner/vehicles/${id}`)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100">
+        <button type="button" onClick={() => navigate(detailPath)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100">
           <ArrowLeft className="h-4 w-4" />
         </button>
         <h1 className="text-xl font-bold text-slate-900">Sửa thông tin xe</h1>

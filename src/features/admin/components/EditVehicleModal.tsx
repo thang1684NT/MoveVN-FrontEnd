@@ -14,6 +14,20 @@ type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
 
 const steps = ["Thông tin xe", "Địa điểm & Giá", "Hình ảnh", "Xác nhận"];
 
+function isRegistrationDocument(docType: string) {
+  const normalized = docType.trim().toLowerCase();
+  return normalized === "registration" || normalized === "vehicleregistration";
+}
+
+function findRegistrationDocument(documents: VehicleResponse["documents"]) {
+  return (
+    documents.find((doc) => doc.isCurrent && isRegistrationDocument(doc.docType)) ??
+    documents.find((doc) => isRegistrationDocument(doc.docType)) ??
+    documents.find((doc) => doc.isCurrent) ??
+    documents[0]
+  );
+}
+
 export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Props) {
   const hydratingInitialVehicleRef = useRef(false);
   const [step, setStep] = useState(1);
@@ -68,8 +82,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const [loadedAreaId, setLoadedAreaId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (step !== 2 || areas.length > 0) return;
     getCatalogAreas().then(setAreas).catch(() => {});
-  }, []);
+  }, [step, areas.length]);
 
   useEffect(() => {
     if (!loadedAreaId || areas.length === 0) return;
@@ -121,10 +136,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   useEffect(() => {
     setPricingSuggestion(null);
-    if (modelId && areaId) {
+    if (step === 2 && modelId && areaId) {
       getPricingSuggestion(modelId, areaId).then((result) => setPricingSuggestion(result ?? null)).catch(() => {});
     }
-  }, [modelId, areaId]);
+  }, [step, modelId, areaId]);
 
   useEffect(() => {
     if (
@@ -143,10 +158,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     setLoadError(null);
     setLoading(true);
     getAdminVehicleDetail(vehicleId)
-      .then(async (v) => {
+      .then((v) => {
         if (cancelled) return;
         if (!v) { setLoadError("Không tìm thấy xe."); return; }
-        await populateFromVehicle(v);
+        populateFromVehicle(v);
       })
       .catch((err: any) => {
         if (cancelled) return;
@@ -167,17 +182,24 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       }).catch(() => {}).finally(() => setCavetUploading(false));
       return () => URL.revokeObjectURL(url);
     }
-    setCavetPreview(null);
-    setDocumentFileUrl(null);
   }, [cavetFile]);
 
-  async function populateFromVehicle(v: VehicleResponse) {
+  function populateFromVehicle(v: VehicleResponse) {
     hydratingInitialVehicleRef.current = true;
     setVehicleType(v.vehicleType);
+    setBrands([{ id: v.brandId, name: v.brandName, vehicleType: v.vehicleType }]);
+    setModels([{ id: v.modelId, name: v.modelName, brandId: v.brandId }]);
+    setVariants(v.variantId ? [{ id: v.variantId, name: v.variantName ?? `#${v.variantId}`, modelId: v.modelId }] : []);
+    setBrandId(v.brandId);
+    setModelId(v.modelId);
+    setVariantId(v.variantId);
     setYear(String(v.year));
     setLicensePlate(v.licensePlate);
     setOdometerKm(v.odometerKm != null ? String(v.odometerKm) : "");
-    const doc = v.documents.find((d) => d.isCurrent && d.docType === "Registration");
+    const doc = findRegistrationDocument(v.documents);
+    setCavetFile(null);
+    setCavetPreview(doc?.fileUrl ?? null);
+    setDocumentFileUrl(null);
     setEngineNumber(doc?.ocrEngineNumber ?? "");
     setChassisNumber(doc?.ocrChassisNumber ?? "");
     setDescription(v.description ?? "");
@@ -204,26 +226,23 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       setPricePerDay(String(v.fixedPricePerDay ?? v.pricePerDay));
     }
 
-    try {
-      const [brandList, modelList, varList, featureList] = await Promise.all([
-        getCatalogBrands(v.vehicleType),
-        getCatalogModels(v.brandId),
-        v.variantId ? getCatalogVariants(v.modelId, v.vehicleType) : Promise.resolve([]),
-        getCatalogFeatures(v.vehicleType),
-      ]);
+    void Promise.all([
+      getCatalogBrands(v.vehicleType),
+      getCatalogModels(v.brandId),
+      getCatalogVariants(v.modelId, v.vehicleType),
+      getCatalogFeatures(v.vehicleType),
+    ])
+      .then(([brandList, modelList, varList, featureList]) => {
+        setBrands(brandList);
+        setModels(modelList);
+        setVariants(varList);
+        setFeatures(featureList);
+      })
+      .catch(() => {});
 
-      setBrands(brandList);
-      setModels(modelList);
-      setVariants(varList);
-      setFeatures(featureList);
-      if (brandList.some((b) => b.id === v.brandId)) setBrandId(v.brandId);
-      if (modelList.some((m) => m.id === v.modelId)) setModelId(v.modelId);
-      if (v.variantId && varList.some((vr) => vr.id === v.variantId)) setVariantId(v.variantId);
-    } finally {
-      window.setTimeout(() => {
-        hydratingInitialVehicleRef.current = false;
-      }, 0);
-    }
+    window.setTimeout(() => {
+      hydratingInitialVehicleRef.current = false;
+    }, 0);
   }
 
   function isPriceInSuggestion(value: number) {
@@ -279,11 +298,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     if (!files) return;
     setImageUploading(true);
     try {
-      for (const file of Array.from(files)) {
-        const url = await uploadVehicleImage(file);
-        if (url) setImageUrls((prev) => [...prev, url]);
-      }
-    } catch {} finally { setImageUploading(false); }
+      const uploadedUrls = (await Promise.all(Array.from(files).map((file) => uploadVehicleImage(file)))).filter(Boolean);
+      if (uploadedUrls.length > 0) setImageUrls((prev) => [...prev, ...uploadedUrls]);
+    } catch {} finally { setImageUploading(false); e.target.value = ""; }
   }
 
   function toggleFeature(id: number) {
@@ -363,7 +380,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (loading) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
           <p className="text-sm text-slate-500">Đang tải thông tin xe...</p>
@@ -375,7 +392,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (loadError) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <AlertCircle className="h-10 w-10 text-red-500" />
           <p className="text-sm text-red-600">{loadError}</p>
@@ -388,7 +405,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (success) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <CheckCircle className="h-12 w-12 text-emerald-500" />
           <p className="text-lg font-semibold text-slate-900">Cập nhật xe thành công!</p>
@@ -399,9 +416,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
+        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-xl [contain:content]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

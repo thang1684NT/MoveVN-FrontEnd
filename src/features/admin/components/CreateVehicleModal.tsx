@@ -67,8 +67,9 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
+    if (step !== 2 || areas.length > 0) return;
     getCatalogAreas().then(setAreas).catch(() => {});
-  }, []);
+  }, [step, areas.length]);
 
   const provinces = useMemo(() => {
     const unique = [...new Set(areas.map((a) => a.province))];
@@ -108,10 +109,10 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
 
   useEffect(() => {
     setPricingSuggestion(null);
-    if (modelId && areaId) {
+    if (step === 2 && modelId && areaId) {
       getPricingSuggestion(modelId, areaId).then((result) => setPricingSuggestion(result ?? null)).catch(() => {});
     }
-  }, [modelId, areaId]);
+  }, [step, modelId, areaId]);
 
   useEffect(() => {
     if (
@@ -225,11 +226,9 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
     if (!files) return;
     setImageUploading(true);
     try {
-      for (const file of Array.from(files)) {
-        const url = await uploadVehicleImage(file);
-        if (url) setImageUrls((prev) => [...prev, url]);
-      }
-    } catch {} finally { setImageUploading(false); }
+      const uploadedUrls = (await Promise.all(Array.from(files).map((file) => uploadVehicleImage(file)))).filter(Boolean);
+      if (uploadedUrls.length > 0) setImageUrls((prev) => [...prev, ...uploadedUrls]);
+    } catch {} finally { setImageUploading(false); e.target.value = ""; }
   }
 
   function toggleFeature(id: number) {
@@ -306,7 +305,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
 
   if (success) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <CheckCircle className="h-12 w-12 text-emerald-500" />
           <p className="text-lg font-semibold text-slate-900">Tạo xe thành công!</p>
@@ -317,9 +316,9 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
+        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-xl [contain:content]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
