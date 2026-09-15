@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import FormDropdown from "@/components/common/FormDropdown";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
+import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import { createVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, uploadVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse } from "@/features/vehicles/types";
 import { getVehicleErrorMessage } from "@/features/vehicles/vehicleDisplay";
@@ -419,7 +420,10 @@ export default function OwnerVehicleAddPage() {
                     </div>
                   )}
                   <div className="space-y-1">
-                    <label className="block text-sm font-medium text-slate-700">Hình thức định giá</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="block text-sm font-medium text-slate-700">Hình thức định giá</label>
+                      <PricingModeHelp />
+                    </div>
                     <div className="flex gap-3">
                       <button type="button" onClick={() => handlePricingModeChange("Fixed")} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>

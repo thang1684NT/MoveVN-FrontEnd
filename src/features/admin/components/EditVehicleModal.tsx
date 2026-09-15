@@ -7,6 +7,7 @@ import { getCatalogBrands, getCatalogModels, getCatalogVariants, getCatalogFeatu
 import { getAdminVehicleDetail, updateAdminVehicle } from "@/features/admin/services/adminPostManagementService";
 import type { UpdateAdminVehicleRequest } from "@/features/admin/types";
 import type { CatalogArea, PricingSuggestionResponse, VehicleResponse } from "@/features/vehicles/types";
+import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 
 type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
 
@@ -582,7 +583,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
               {areaId && (
                 <>
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hình thức định giá</label>
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <label className="block text-sm font-semibold text-slate-800">Hình thức định giá</label>
+                      <PricingModeHelp />
+                    </div>
                     <div className="flex gap-3">
                       <button type="button" onClick={() => handlePricingModeChange("Fixed")}
                         className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>

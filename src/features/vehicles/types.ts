@@ -7,9 +7,9 @@ export type VehicleListItemResponse = {
   year: number;
   licensePlate: string;
   pricePerDay: number;
-  totalDynamicPrice: number;
-  rentalDays: number;
-  averageDailyPrice: number;
+  totalDynamicPrice: number | null;
+  rentalDays: number | null;
+  averageDailyPrice: number | null;
   depositPercent: number;
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
