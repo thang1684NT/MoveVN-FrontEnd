@@ -1,0 +1,199 @@
+import { Plus, Trash2 } from "lucide-react";
+import type { VehicleSurchargePolicy } from "@/features/vehicles/types";
+
+type Props = {
+  value: VehicleSurchargePolicy[];
+  onChange: (value: VehicleSurchargePolicy[]) => void;
+};
+
+const feeTypeOptions = [
+  { value: "ExcessMileage", label: "Phí vượt km" },
+  { value: "LateReturn", label: "Phí quá giờ" },
+  { value: "Cleaning", label: "Phí vệ sinh" },
+  { value: "Deodorization", label: "Phí khử mùi" },
+  { value: "Custom", label: "Phí khác" },
+] as const;
+
+const calculationOptions = [
+  { value: "PerKm", label: "Theo km" },
+  { value: "PerHour", label: "Theo giờ" },
+  { value: "PerDay", label: "Theo ngày" },
+  { value: "Fixed", label: "Cố định" },
+] as const;
+
+const defaultByType: Record<VehicleSurchargePolicy["feeType"], Pick<VehicleSurchargePolicy, "name" | "calculationMethod" | "description">> = {
+  ExcessMileage: { name: "Phí vượt giới hạn", calculationMethod: "PerKm", description: "Phụ phí phát sinh nếu di chuyển quá số km được bao gồm khi thuê xe." },
+  LateReturn: { name: "Phí quá giờ", calculationMethod: "PerHour", description: "Phụ phí phát sinh nếu hoàn trả xe trễ giờ." },
+  Cleaning: { name: "Phí vệ sinh", calculationMethod: "Fixed", description: "Áp dụng khi xe hoàn trả không đảm bảo vệ sinh." },
+  Deodorization: { name: "Phí khử mùi", calculationMethod: "Fixed", description: "Áp dụng khi xe có mùi thuốc lá hoặc thực phẩm nặng mùi." },
+  Custom: { name: "Phí khác", calculationMethod: "Fixed", description: "" },
+};
+
+function minutesToHoursInput(minutes?: number | null) {
+  if (minutes == null) return "";
+  const hours = Number(minutes) / 60;
+  return Number.isInteger(hours) ? String(hours) : String(Number(hours.toFixed(2)));
+}
+
+function hoursInputToMinutes(value: string) {
+  if (!value) return null;
+  const hours = Number(value);
+  return Number.isFinite(hours) && hours >= 0 ? Math.round(hours * 60) : null;
+}
+
+export function isSurchargePoliciesValid(policies: VehicleSurchargePolicy[]) {
+  return policies.every((policy) => policy.name.trim() && policy.feeType && policy.calculationMethod && Number(policy.unitPrice) > 0);
+}
+
+export function normalizeSurchargePolicies(policies: VehicleSurchargePolicy[]) {
+  return policies
+    .filter((policy) => policy.name.trim() && Number(policy.unitPrice) > 0)
+    .map((policy) => ({
+      ...policy,
+      unitPrice: Number(policy.unitPrice),
+      includedKm: policy.includedKm != null && Number(policy.includedKm) >= 0 ? Number(policy.includedKm) : null,
+      lateGraceMinutes: policy.lateGraceMinutes != null && Number(policy.lateGraceMinutes) >= 0 ? Number(policy.lateGraceMinutes) : null,
+      lateDayThresholdMinutes: policy.lateDayThresholdMinutes != null && Number(policy.lateDayThresholdMinutes) >= 0 ? Number(policy.lateDayThresholdMinutes) : null,
+      lateDailyRate: policy.lateDailyRate != null && Number(policy.lateDailyRate) > 0 ? Number(policy.lateDailyRate) : null,
+      maxAmount: policy.maxAmount != null && Number(policy.maxAmount) > 0 ? Number(policy.maxAmount) : null,
+    }));
+}
+
+export default function VehicleSurchargePolicyEditor({ value, onChange }: Props) {
+  function update(index: number, patch: Partial<VehicleSurchargePolicy>) {
+    onChange(value.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
+  }
+
+  function addPolicy(type: VehicleSurchargePolicy["feeType"] = "ExcessMileage") {
+    const preset = defaultByType[type];
+    onChange([
+      ...value,
+      {
+        feeType: type,
+        name: preset.name,
+        description: preset.description,
+        calculationMethod: preset.calculationMethod,
+        unitPrice: 0,
+        includedKm: type === "ExcessMileage" ? 300 : null,
+        allowanceScope: type === "ExcessMileage" ? "PerDay" : null,
+        lateGraceMinutes: type === "LateReturn" ? 60 : null,
+        lateDayThresholdMinutes: type === "LateReturn" ? 360 : null,
+        lateDailyRate: null,
+        maxAmount: null,
+        isActive: true,
+      },
+    ]);
+  }
+
+  function removePolicy(index: number) {
+    const policy = value[index];
+    if (policy.id) {
+      update(index, { isActive: false });
+      return;
+    }
+    onChange(value.filter((_, itemIndex) => itemIndex !== index));
+  }
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-800">Phụ phí có thể phát sinh</h3>
+          <p className="mt-0.5 text-xs text-slate-500">Các khoản này chỉ là quy định trước cho xe, chưa tính vào booking ở bước hiện tại.</p>
+        </div>
+        <button type="button" onClick={() => addPolicy()} className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
+          <Plus className="h-3.5 w-3.5" /> Thêm phí
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {value.length === 0 && <p className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-400">Chưa cấu hình phụ phí.</p>}
+        {value.map((policy, index) => (
+          <div key={policy.id ?? index} className={`rounded-md border bg-white p-3 ${policy.isActive ? "border-slate-200" : "border-slate-100 opacity-60"}`}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <select
+                value={policy.feeType}
+                onChange={(event) => {
+                  const feeType = event.target.value as VehicleSurchargePolicy["feeType"];
+                  const preset = defaultByType[feeType];
+                  update(index, { feeType, name: preset.name, description: preset.description, calculationMethod: preset.calculationMethod });
+                }}
+                className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+              >
+                {feeTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                  <input type="checkbox" checked={policy.isActive} onChange={(event) => update(index, { isActive: event.target.checked })} className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600" />
+                  Đang áp dụng
+                </label>
+                <button type="button" onClick={() => removePolicy(index)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-slate-600">Tên phí *</span>
+                <input value={policy.name} onChange={(event) => update(index, { name: event.target.value })} className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-slate-600">Cách tính *</span>
+                <select value={policy.calculationMethod} onChange={(event) => update(index, { calculationMethod: event.target.value as VehicleSurchargePolicy["calculationMethod"] })} className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm outline-none focus:border-brand-500">
+                  {calculationOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-slate-600">Đơn giá *</span>
+                <input type="number" min={0} value={policy.unitPrice || ""} onChange={(event) => update(index, { unitPrice: Number(event.target.value) })} placeholder="VD: 5000" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-slate-600">Giới hạn tối đa</span>
+                <input type="number" min={0} value={policy.maxAmount ?? ""} onChange={(event) => update(index, { maxAmount: event.target.value ? Number(event.target.value) : null })} placeholder="Không bắt buộc" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+              </label>
+            </div>
+
+            {policy.feeType === "ExcessMileage" && (
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="text-xs font-semibold text-slate-600">Km bao gồm</span>
+                  <input type="number" min={0} value={policy.includedKm ?? ""} onChange={(event) => update(index, { includedKm: event.target.value ? Number(event.target.value) : null })} placeholder="VD: 300" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs font-semibold text-slate-600">Phạm vi</span>
+                  <select value={policy.allowanceScope ?? "PerBooking"} onChange={(event) => update(index, { allowanceScope: event.target.value as "PerBooking" | "PerDay" })} className="h-9 w-full rounded-md border border-slate-200 bg-white px-2 text-sm outline-none focus:border-brand-500">
+                    <option value="PerBooking">Theo chuyến</option>
+                    <option value="PerDay">Theo ngày</option>
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {policy.feeType === "LateReturn" && (
+              <div className="mt-3 grid gap-3 md:grid-cols-3">
+                <label className="space-y-1">
+                  <span className="text-xs font-semibold text-slate-600">Miễn trễ (giờ)</span>
+                  <input type="number" min={0} step={0.5} value={minutesToHoursInput(policy.lateGraceMinutes)} onChange={(event) => update(index, { lateGraceMinutes: hoursInputToMinutes(event.target.value) })} className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs font-semibold text-slate-600">Ngưỡng tính 1 ngày (giờ)</span>
+                  <input type="number" min={0} step={0.5} value={minutesToHoursInput(policy.lateDayThresholdMinutes)} onChange={(event) => update(index, { lateDayThresholdMinutes: hoursInputToMinutes(event.target.value) })} placeholder="VD: 6" className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-xs font-semibold text-slate-600">Giá/ngày trễ</span>
+                  <input type="number" min={0} value={policy.lateDailyRate ?? ""} onChange={(event) => update(index, { lateDailyRate: event.target.value ? Number(event.target.value) : null })} className="h-9 w-full rounded-md border border-slate-200 px-2 text-sm outline-none focus:border-brand-500" />
+                </label>
+              </div>
+            )}
+
+            <label className="mt-3 block space-y-1">
+              <span className="text-xs font-semibold text-slate-600">Mô tả</span>
+              <textarea value={policy.description ?? ""} onChange={(event) => update(index, { description: event.target.value })} rows={2} className="w-full rounded-md border border-slate-200 px-2 py-2 text-sm outline-none focus:border-brand-500" />
+            </label>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

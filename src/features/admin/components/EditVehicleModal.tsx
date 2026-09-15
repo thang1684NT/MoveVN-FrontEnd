@@ -6,8 +6,9 @@ import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/
 import { getCatalogBrands, getCatalogModels, getCatalogVariants, getCatalogFeatures, getCatalogAreas, getPricingSuggestion, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import { getAdminVehicleDetail, updateAdminVehicle } from "@/features/admin/services/adminPostManagementService";
 import type { UpdateAdminVehicleRequest } from "@/features/admin/types";
-import type { CatalogArea, PricingSuggestionResponse, VehicleResponse } from "@/features/vehicles/types";
+import type { CatalogArea, PricingSuggestionResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 
 type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
 
@@ -46,6 +47,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const [depositPercent, setDepositPercent] = useState(20);
   const [securityRequiresDeposit, setSecurityRequiresDeposit] = useState(false);
   const [securityDepositAmount, setSecurityDepositAmount] = useState("");
+  const [surchargePolicies, setSurchargePolicies] = useState<VehicleSurchargePolicy[]>([]);
   const [pricingSuggestion, setPricingSuggestion] = useState<PricingSuggestionResponse | null>(null);
 
   const [featureIds, setFeatureIds] = useState<number[]>([]);
@@ -187,6 +189,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     setDepositPercent(v.depositPercent);
     setSecurityRequiresDeposit(v.securityRequiresDeposit);
     setSecurityDepositAmount(v.securityRequiresDeposit ? String(v.securityDepositAmount) : "");
+    setSurchargePolicies(v.surchargePolicies ?? []);
     setFeatureIds(v.features.map((f) => f.id));
     setImageUrls(v.images.map((i) => i.imageUrl));
     setFeaturedImageIndex(v.images.findIndex((i) => i.isPrimary) >= 0 ? v.images.findIndex((i) => i.isPrimary) : 0);
@@ -289,7 +292,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   function canNext() {
     if (step === 1) return !!vehicleType && !!brandId && !!modelId && !!year && !!licensePlate;
-    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isCollateralValid();
+    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isCollateralValid() && isSurchargePoliciesValid(surchargePolicies);
     if (step === 3) return imageUrls.length > 0;
     return true;
   }
@@ -306,6 +309,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       if (!isPricingValid()) { setError("Giá phải hợp lệ và nằm trong khung gợi ý."); return false; }
       if (!isDepositValid()) { setError("Tiền cọc phải từ 20% đến 50%."); return false; }
       if (!isCollateralValid()) { setError("Số tiền thế chấp phải lớn hơn 0."); return false; }
+      if (!isSurchargePoliciesValid(surchargePolicies)) { setError("Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0."); return false; }
     }
     if (step === 3 && imageUrls.length === 0) { setError("Vui lòng thêm ít nhất 1 hình ảnh."); return false; }
     return true;
@@ -345,6 +349,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
         featureIds,
         documentFileUrl: documentFileUrl || undefined,
         useOcr: false,
+        surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
       };
       await updateAdminVehicle(vehicleId, request);
       setSuccess(true);
@@ -685,6 +690,8 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                 )}
                 {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
               </div>
+              <VehicleSurchargePolicyEditor value={surchargePolicies} onChange={setSurchargePolicies} />
+              {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0.</p>}
             </div>
           )}
 
@@ -746,6 +753,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                   <p><span className="text-slate-500">Giá:</span> {pricingMode === "Fixed" ? `${Number(pricePerDay).toLocaleString("vi-VN")}đ/ngày` : `${Number(autoMinPrice).toLocaleString("vi-VN")} - ${Number(autoMaxPrice).toLocaleString("vi-VN")}đ`}</p>
                   <p><span className="text-slate-500">Cọc:</span> {depositPercent}%</p>
                   <p><span className="text-slate-500">Thế chấp:</span> {securityRequiresDeposit ? `${Number(securityDepositAmount).toLocaleString("vi-VN")}đ` : "Không"}</p>
+                  <p><span className="text-slate-500">Phụ phí:</span> {surchargePolicies.filter((policy) => policy.isActive).length} khoản</p>
                   <p><span className="text-slate-500">Ảnh:</span> {imageUrls.length} ảnh</p>
                   <p><span className="text-slate-500">Tính năng:</span> {featureIds.length > 0 ? `${featureIds.length} mục` : "Không"}</p>
                   <p><span className="text-slate-500">Độ tin cậy:</span> 100%</p>

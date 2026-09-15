@@ -1,4 +1,5 @@
 import type { UserRole } from "@/features/auth/types";
+import type { VehicleSurchargePolicy } from "@/features/vehicles/types";
 
 export type AdminUserListItem = {
   userId: number;
@@ -250,6 +251,7 @@ export type CreateAdminVehicleRequest = {
   featuredImageIndex?: number | null;
   documentFileUrl?: string | null;
   useOcr?: boolean;
+  surchargePolicies?: VehicleSurchargePolicy[];
 };
 
 export type AdminVehicleOcrPreviewResponse = {
@@ -291,4 +293,5 @@ export type UpdateAdminVehicleRequest = {
   featureIds: number[];
   documentFileUrl?: string | null;
   useOcr: boolean;
+  surchargePolicies?: VehicleSurchargePolicy[];
 };

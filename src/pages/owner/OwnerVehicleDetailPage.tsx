@@ -14,6 +14,7 @@ import { showToast } from "@/components/common/toastStore";
 import { Skeleton } from "@/components/common/Skeleton";
 import { getVehicleErrorMessage } from "@/features/vehicles/vehicleDisplay";
 import VehicleLocationMap from "@/features/locations/components/VehicleLocationMap";
+import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
 
 const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
 
@@ -401,6 +402,8 @@ export default function OwnerVehicleDetailPage() {
               </>
             )}
           </div>
+
+          <VehicleSurchargeSummary policies={vehicle.surchargePolicies} showInactive />
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-4">

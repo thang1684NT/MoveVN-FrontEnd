@@ -5,8 +5,9 @@ import FormDropdown from "@/components/common/FormDropdown";
 import { Skeleton } from "@/components/common/Skeleton";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { getCatalogAreas, getCatalogFeatures, getVehicleById, getVehiclePricing, updateVehicle, updateVehiclePricing } from "@/features/vehicles/services/vehicleService";
-import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse } from "@/features/vehicles/types";
+import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 
 const steps = ["Loại xe", "Hãng & dòng xe", "Thông tin", "Giá & địa chỉ", "Tính năng"];
 
@@ -92,6 +93,7 @@ export default function OwnerVehicleEditPage() {
   const [depositPercent, setDepositPercent] = useState(20);
   const [securityRequiresDeposit, setSecurityRequiresDeposit] = useState(false);
   const [securityDepositAmount, setSecurityDepositAmount] = useState("");
+  const [surchargePolicies, setSurchargePolicies] = useState<VehicleSurchargePolicy[]>([]);
   const [saving, setSaving] = useState<string | null>(null);
 
   const provinces = useMemo(() => [...new Set(areas.map((area) => area.province))].sort(), [areas]);
@@ -133,6 +135,7 @@ export default function OwnerVehicleEditPage() {
       setDepositPercent(Math.max(20, vehicleData.depositPercent ?? 20));
       setSecurityRequiresDeposit(vehicleData.securityRequiresDeposit ?? false);
       setSecurityDepositAmount(vehicleData.securityDepositAmount ? String(vehicleData.securityDepositAmount) : "");
+      setSurchargePolicies(vehicleData.surchargePolicies ?? []);
     } catch {
       setError("Không thể tải thông tin xe.");
     } finally {
@@ -182,7 +185,7 @@ export default function OwnerVehicleEditPage() {
   }
 
   async function handleSaveInfo() {
-    if (!vehicle || !id || !isDepositValid() || !isCollateralValid()) return;
+    if (!vehicle || !id || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
     setSaving("info");
     setError(null);
     try {
@@ -200,6 +203,7 @@ export default function OwnerVehicleEditPage() {
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds: selectedFeatureIds,
+        surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
       });
       if (updated) setVehicle(updated);
     } catch {
@@ -210,7 +214,7 @@ export default function OwnerVehicleEditPage() {
   }
 
   async function handleSaveFeatures() {
-    if (!vehicle || !id || !isDepositValid() || !isCollateralValid()) return;
+    if (!vehicle || !id || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
     setSaving("features");
     setError(null);
     try {
@@ -228,6 +232,7 @@ export default function OwnerVehicleEditPage() {
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds: selectedFeatureIds,
+        surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
       });
       if (updated) {
         setVehicle(updated);
@@ -241,7 +246,7 @@ export default function OwnerVehicleEditPage() {
   }
 
   async function handleSavePricing() {
-    if (!vehicle || !id || !isPricingValid() || !isDepositValid() || !isCollateralValid()) return;
+    if (!vehicle || !id || !isPricingValid() || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
     setSaving("pricing");
     setError(null);
     try {
@@ -259,6 +264,7 @@ export default function OwnerVehicleEditPage() {
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds: selectedFeatureIds,
+        surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
       });
       const updated = await updateVehiclePricing(Number(id), {
         pricingMode,
@@ -535,6 +541,8 @@ export default function OwnerVehicleEditPage() {
                 )}
                 {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
               </div>
+              <VehicleSurchargePolicyEditor value={surchargePolicies} onChange={setSurchargePolicies} />
+              {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0.</p>}
             </div>
           )}
 
@@ -571,7 +579,7 @@ export default function OwnerVehicleEditPage() {
               </button>
             )}
             {step === 3 && (
-              <button type="button" onClick={handleSavePricing} disabled={saving === "pricing" || !isPricingValid() || !isDepositValid() || !isCollateralValid()} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button type="button" onClick={handleSavePricing} disabled={saving === "pricing" || !isPricingValid() || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed">
                 {saving === "pricing" ? "Đang lưu..." : <><Save className="h-4 w-4" /> Lưu giá & địa chỉ</>}
               </button>
             )}
