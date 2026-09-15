@@ -21,6 +21,29 @@ import type {
   VehicleModerationOverviewResponse,
 } from "@/features/vehicles/types";
 
+const catalogRequestCache = new Map<string, Promise<unknown>>();
+
+function getCachedCatalog<T>(key: string, loader: () => Promise<T>) {
+  const cached = catalogRequestCache.get(key) as Promise<T> | undefined;
+  if (cached) return cached;
+
+  const request = loader().catch((error) => {
+    catalogRequestCache.delete(key);
+    throw error;
+  });
+  catalogRequestCache.set(key, request);
+  return request;
+}
+
+function paramsCacheKey(params?: Record<string, string | number | undefined>) {
+  if (!params) return "";
+  return Object.entries(params)
+    .filter(([, value]) => value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}:${value}`)
+    .join("|");
+}
+
 export async function getMyVehicles(params: Record<string, string | number | boolean | undefined>) {
   const res = await apiClient.get<ApiResponse<PagedResult<VehicleListItemResponse>>>(endpoints.vehicles.my, { params });
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 };
@@ -90,39 +113,51 @@ export async function updateVehiclePricing(id: number, data: UpdateVehiclePricin
 }
 
 export async function getCatalogBrands(vehicleType?: string) {
-  const params = vehicleType ? { vehicleType } : undefined;
-  const res = await apiClient.get<ApiResponse<CatalogBrand[]>>(endpoints.catalog.brands, { params });
-  return res.data.data ?? [];
+  return getCachedCatalog(`brands:${vehicleType ?? ""}`, async () => {
+    const params = vehicleType ? { vehicleType } : undefined;
+    const res = await apiClient.get<ApiResponse<CatalogBrand[]>>(endpoints.catalog.brands, { params });
+    return res.data.data ?? [];
+  });
 }
 
 export async function getCatalogModels(brandId?: number) {
-  const params = brandId ? { brandId } : undefined;
-  const res = await apiClient.get<ApiResponse<CatalogModel[]>>(endpoints.catalog.models, { params });
-  return res.data.data ?? [];
+  return getCachedCatalog(`models:${brandId ?? ""}`, async () => {
+    const params = brandId ? { brandId } : undefined;
+    const res = await apiClient.get<ApiResponse<CatalogModel[]>>(endpoints.catalog.models, { params });
+    return res.data.data ?? [];
+  });
 }
 
 export async function getCatalogVariants(modelId?: number, vehicleType?: string) {
-  const params: Record<string, string | number> = {};
-  if (modelId) params.modelId = modelId;
-  if (vehicleType) params.vehicleType = vehicleType;
-  const res = await apiClient.get<ApiResponse<CatalogVariant[]>>(endpoints.catalog.variants, { params });
-  return res.data.data ?? [];
+  return getCachedCatalog(`variants:${modelId ?? ""}:${vehicleType ?? ""}`, async () => {
+    const params: Record<string, string | number> = {};
+    if (modelId) params.modelId = modelId;
+    if (vehicleType) params.vehicleType = vehicleType;
+    const res = await apiClient.get<ApiResponse<CatalogVariant[]>>(endpoints.catalog.variants, { params });
+    return res.data.data ?? [];
+  });
 }
 
 export async function getCatalogFeatures(vehicleType?: string) {
-  const params = vehicleType ? { vehicleType } : undefined;
-  const res = await apiClient.get<ApiResponse<CatalogFeature[]>>(endpoints.catalog.features, { params });
-  return res.data.data ?? [];
+  return getCachedCatalog(`features:${vehicleType ?? ""}`, async () => {
+    const params = vehicleType ? { vehicleType } : undefined;
+    const res = await apiClient.get<ApiResponse<CatalogFeature[]>>(endpoints.catalog.features, { params });
+    return res.data.data ?? [];
+  });
 }
 
 export async function getCatalogAreas(params?: Record<string, string | number | undefined>) {
-  const res = await apiClient.get<ApiResponse<CatalogArea[]>>(endpoints.catalog.areas, { params });
-  return res.data.data ?? [];
+  return getCachedCatalog(`areas:${paramsCacheKey(params)}`, async () => {
+    const res = await apiClient.get<ApiResponse<CatalogArea[]>>(endpoints.catalog.areas, { params });
+    return res.data.data ?? [];
+  });
 }
 
 export async function getCatalogPricingRegions() {
-  const res = await apiClient.get<ApiResponse<CatalogPricingRegion[]>>(endpoints.catalog.pricingRegions);
-  return res.data.data ?? [];
+  return getCachedCatalog("pricing-regions", async () => {
+    const res = await apiClient.get<ApiResponse<CatalogPricingRegion[]>>(endpoints.catalog.pricingRegions);
+    return res.data.data ?? [];
+  });
 }
 
 export async function getModerationVehicles(

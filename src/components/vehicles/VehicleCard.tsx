@@ -14,8 +14,12 @@ type VehicleCardProps = {
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN");
 
-function formatCurrency(price: number) {
-  return Number.isFinite(price) && price > 0 ? `${currencyFormatter.format(price)}đ` : "Liên hệ";
+function formatCurrency(price: number | null | undefined) {
+  return Number.isFinite(price) && Number(price) > 0 ? `${currencyFormatter.format(Number(price))}đ` : "Liên hệ";
+}
+
+function getPositivePrice(price: number | null | undefined) {
+  return Number.isFinite(price) && Number(price) > 0 ? Number(price) : null;
 }
 
 function formatLocation(areaName: string | null) {
@@ -60,6 +64,9 @@ export default function VehicleCard({
   const hasRating = vehicle.averageRating > 0 && vehicle.reviewCount > 0;
   const distanceLabel = formatDistance(vehicle.distanceKm);
   const VehicleIcon = vehicle.vehicleType === "Car" ? Car : Bike;
+  const totalPrice = getPositivePrice(vehicle.totalDynamicPrice) ?? getPositivePrice(vehicle.pricePerDay);
+  const avgPrice = getPositivePrice(vehicle.averageDailyPrice) ?? getPositivePrice(vehicle.pricePerDay);
+  const days = vehicle.rentalDays || 1;
 
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [contain-intrinsic-size:auto_340px] [content-visibility:auto] hover:border-brand-200 hover:shadow-md dark:border-white/10 dark:bg-surface-card dark:hover:border-brand-500/40">
@@ -159,8 +166,12 @@ export default function VehicleCard({
             </div>
 
             <p className="shrink-0 text-right text-base font-bold leading-tight text-brand-600 dark:text-brand-300">
-              {formatCurrency(vehicle.totalDynamicPrice || vehicle.pricePerDay)}
-              {(vehicle.totalDynamicPrice || vehicle.pricePerDay) > 0 ? <span className="block text-xs font-medium text-slate-500 dark:text-gray-400">{vehicle.rentalDays || 1} ngày · TB {formatCurrency(vehicle.averageDailyPrice || vehicle.pricePerDay)}/ngày</span> : null}
+              {formatCurrency(totalPrice)}
+              {totalPrice && totalPrice > 0 ? (
+                <span className="block text-xs font-medium text-slate-500 dark:text-gray-400">
+                  {days} ngày · TB {formatCurrency(avgPrice)}/ngày
+                </span>
+              ) : null}
             </p>
           </div>
 

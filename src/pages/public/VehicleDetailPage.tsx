@@ -20,6 +20,7 @@ import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaim
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
+import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
 
 const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
 const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -646,6 +647,8 @@ export default function VehicleDetailPage() {
               </>
             )}
           </div>
+
+          <VehicleSurchargeSummary policies={vehicle.surchargePolicies} />
 
           {vehicle.latitude != null && vehicle.longitude != null && (
             <div className="rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-white/5 p-5">
