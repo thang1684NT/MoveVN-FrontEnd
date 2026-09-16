@@ -43,6 +43,24 @@ export interface BookingResponse {
   updatedAt: string;
   statusHistory: BookingStatusHistoryDto[];
   pricingDetails: BookingPricingDetailResponse[];
+  surchargeTerms: BookingSurchargeTermResponse[];
+}
+
+export interface BookingSurchargeTermResponse {
+  id: number;
+  feeType: string;
+  name: string;
+  description?: string;
+  calculationMethod: string;
+  unitPrice: number;
+  includedKm?: number;
+  allowanceScope?: string;
+  lateGraceHours?: number;
+  lateDayThresholdHours?: number;
+  lateDailyRate?: number;
+  maxAmount?: number;
+  createdAt: string;
+  vehicleSurchargePolicyId?: number;
 }
 
 export interface BookingPricingDetailResponse {

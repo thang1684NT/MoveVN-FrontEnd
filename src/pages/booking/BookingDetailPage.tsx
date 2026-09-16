@@ -622,6 +622,65 @@ export default function BookingDetailPage() {
             </Card>
           )}
 
+          {/* Surcharge Terms (snapshot tại thời điểm đặt xe) */}
+          <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+              <Tag className="h-5 w-5 text-brand-600" />
+              <h2 className="text-base font-bold text-slate-900">Quy định phí phụ thu</h2>
+            </div>
+            <div className="p-5">
+              <div className="flex gap-2 items-start rounded-lg bg-brand-50/40 border border-brand-100 p-3 text-xs text-brand-800">
+                <Info className="h-4 w-4 shrink-0 text-brand-600 mt-0.5" />
+                <span>
+                  Bản quy định phí được <strong>chốt tại thời điểm đặt xe</strong> (snapshot). Phí thực thu (nếu có) sẽ được đối chiếu với bản này.
+                </span>
+              </div>
+
+              {booking.surchargeTerms?.length > 0 ? (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <th className="px-3 py-2.5">Phí</th>
+                        <th className="px-3 py-2.5">Cách tính</th>
+                        <th className="px-3 py-2.5 text-right">Đơn giá</th>
+                        <th className="px-3 py-2.5">Định mức</th>
+                        <th className="px-3 py-2.5 text-right">Tối đa</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {booking.surchargeTerms.map((term) => (
+                        <tr key={term.id} className="hover:bg-slate-50/60 transition">
+                          <td className="px-3 py-3">
+                            <p className="font-bold text-slate-900">{term.name}</p>
+                            <p className="text-xs text-slate-400 font-medium uppercase tracking-wide">{term.feeType}</p>
+                          </td>
+                          <td className="px-3 py-3 text-slate-600">
+                            {term.calculationMethod === "Fixed" ? "Cố định" : term.calculationMethod === "PerKm" ? "Theo km" : "Theo giờ"}
+                          </td>
+                          <td className="px-3 py-3 text-right font-semibold text-slate-900 whitespace-nowrap">
+                            {formatCurrency(term.unitPrice)}
+                          </td>
+                          <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
+                            {term.includedKm ? `${term.includedKm} km` : "-"}
+                            <span className="text-xs text-slate-400 block">
+                              {term.allowanceScope === "PerDay" ? "mỗi ngày" : term.allowanceScope === "PerBooking" ? "mỗi lần thuê" : ""}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 text-right text-slate-700 whitespace-nowrap">
+                            {term.maxAmount ? formatCurrency(term.maxAmount) : "-"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-slate-500 italic">Không có quy định phí phụ thu nào cho booking này.</p>
+              )}
+            </div>
+          </Card>
+
           {/* Status Transitions Timeline */}
           <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
