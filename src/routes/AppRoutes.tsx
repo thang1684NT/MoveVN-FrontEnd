@@ -33,6 +33,7 @@ import AdminPricingRulesPage from "@/pages/admin/AdminPricingRulesPage";
 import AdminPlatformFeeRulesPage from "@/pages/admin/AdminPlatformFeeRulesPage";
 import AdminPromotionsPage from "@/pages/admin/AdminPromotionsPage";
 import AdminSystemConfigPage from "@/pages/admin/AdminSystemConfigPage";
+import AdminAiSystemPage from "@/pages/admin/AdminAiSystemPage";
 import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
 import AdminWithdrawalsPage from "@/pages/admin/AdminWithdrawalsPage";
 import AdminWalletsPage from "@/pages/admin/AdminWalletsPage";
@@ -269,6 +270,7 @@ export default function AppRoutes() {
             <Route path="/admin/platform-fee-rules" element={<AdminPlatformFeeRulesPage />} />
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
+            <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
