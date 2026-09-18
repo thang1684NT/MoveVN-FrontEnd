@@ -32,6 +32,7 @@ import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import ContractSection from "@/features/contract/components/ContractSection";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -680,6 +681,9 @@ export default function BookingDetailPage() {
               )}
             </div>
           </Card>
+
+          {/* Hợp đồng thuê xe */}
+          <ContractSection booking={booking} />
 
           {/* Status Transitions Timeline */}
           <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">

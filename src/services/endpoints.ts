@@ -141,6 +141,17 @@ export const endpoints = {
     cancellationQuote: (id: number) => `/api/bookings/${id}/cancellation-quote`,
     cancel: (id: number) => `/api/bookings/${id}/cancel`,
   },
+  contracts: {
+    base: "/api/contracts",
+    byId: (id: number) => `/api/contracts/${id}`,
+    byBooking: (bookingId: number) => `/api/contracts/by-booking/${bookingId}`,
+    sendForSigning: (id: number) => `/api/contracts/${id}/send-for-signing`,
+    requestViewOtp: (id: number) => `/api/contracts/${id}/request-view-otp`,
+    verifyViewOtp: (id: number) => `/api/contracts/${id}/verify-view-otp`,
+    requestSignOtp: (id: number) => `/api/contracts/${id}/request-sign-otp`,
+    verifySignOtp: (id: number) => `/api/contracts/${id}/verify-sign-otp`,
+    extend: (id: number) => `/api/contracts/${id}/extend`,
+  },
   reviews: {
     customer: "/api/reviews/customer",
     owner: "/api/reviews/owner",
