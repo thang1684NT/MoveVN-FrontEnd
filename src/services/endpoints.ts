@@ -37,6 +37,13 @@ export const endpoints = {
     nationalIdVerifications: "/api/admin/national-id-verifications",
     dashboardStats: "/api/admin/dashboard/stats",
     systemConfig: "/api/admin/config",
+    aiSystem: "/api/admin/ai/system-config",
+    aiProviders: "/api/admin/ai/providers",
+    aiProviderKeys: "/api/admin/ai/provider-keys",
+    aiModels: "/api/admin/ai/models",
+    aiTasks: "/api/admin/ai/tasks",
+    aiPromptTemplates: "/api/admin/ai/prompt-templates",
+    aiTaskConfigs: "/api/admin/ai/task-configs",
     createStaff: "/api/admin/staff",
     createCustomer: "/api/admin/customers",
     createOwner: "/api/admin/owners",
@@ -79,6 +86,14 @@ export const endpoints = {
   },
   owner: {
     dashboardStats: "/api/owner/dashboard/stats",
+  },
+  userSecurity: {
+    pinStatus: "/api/v1/user/pin/status",
+    pinSetup: "/api/v1/user/pin/setup",
+    pinChange: "/api/v1/user/pin/change",
+    pinVerifyViewDocument: "/api/v1/user/pin/verify-view-document",
+    pinForgotRequestOtp: "/api/v1/user/pin/forgot/request-otp",
+    pinForgotReset: "/api/v1/user/pin/forgot/reset",
   },
   favoriteVehicles: {
     list: "/api/customer/favorite-vehicles",
