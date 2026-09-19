@@ -65,6 +65,7 @@ export const endpoints = {
     my: "/api/vehicles/my",
     byId: (id: number) => `/api/vehicles/${id}`,
     uploadDocument: (id: number) => `/api/vehicles/${id}/documents`,
+    previewDocument: "/api/vehicles/documents/preview",
     uploadImage: "/api/vehicles/images",
     pricing: (id: number) => `/api/vehicles/${id}/pricing`,
     pricingSuggestion: "/api/vehicles/pricing/suggestion",

@@ -5,7 +5,7 @@ import FormDropdown from "@/components/common/FormDropdown";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
-import { createVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, uploadVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
+import { createVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import { getVehicleErrorMessage } from "@/features/vehicles/vehicleDisplay";
 
@@ -19,6 +19,7 @@ export default function OwnerVehicleAddPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
+  const createdVehicleIdRef = useRef<number | null>(null);
 
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -59,8 +60,23 @@ export default function OwnerVehicleAddPage() {
   const [featuredImageIndex, setFeaturedImageIndex] = useState(0);
   const [documentFileUrl, setDocumentFileUrl] = useState<string | null>(null);
   const [documentFile, setDocumentFile] = useState<File | null>(null);
-  const [verificationResult, setVerificationResult] = useState<string | null>(null);
+  const [verificationResult, setVerificationResult] = useState<{
+    file: File;
+    vehicleType: string;
+    brandId: number;
+    modelId: number;
+    licensePlate: string;
+    recommendation: "Pass" | "ManualReview";
+  } | null>(null);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+
+  const verifiedForCurrentInputs = verificationResult != null
+    && verificationResult.file === documentFile
+    && verificationResult.vehicleType === vehicleType
+    && verificationResult.brandId === brandId
+    && verificationResult.modelId === modelId
+    && verificationResult.licensePlate === licensePlate.trim();
 
   useEffect(() => {
     getCatalogAreas().then(setAreas).catch(() => {});
@@ -189,7 +205,7 @@ export default function OwnerVehicleAddPage() {
       case 3: return address.trim() !== "" && isPricingValid() && isDepositValid() && isCollateralValid() && isSurchargePoliciesValid(surchargePolicies);
       case 4: return true;
       case 5: return imageUrls.length > 0;
-      case 6: return true;
+      case 6: return verifiedForCurrentInputs;
       default: return false;
     }
   }
@@ -225,21 +241,48 @@ export default function OwnerVehicleAddPage() {
     setDocumentFile(file);
     setDocumentFileUrl(URL.createObjectURL(file));
     setVerificationResult(null);
+    setVerificationError(null);
     e.target.value = "";
   }
 
   async function handleVerifyDocument() {
+    if (!documentFile || !vehicleType || brandId == null || modelId == null || !licensePlate.trim()) return;
+    const file = documentFile;
+    const expectedVehicleType = vehicleType;
+    const expectedBrandId = brandId;
+    const expectedModelId = modelId;
+    const expectedLicensePlate = licensePlate.trim();
     setIsVerifying(true);
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    setVerificationResult("verified");
-    setIsVerifying(false);
+    setVerificationResult(null);
+    setVerificationError(null);
+    setSubmitError(null);
+    try {
+      const result = await previewVehicleDocument(file, expectedVehicleType, expectedBrandId, expectedModelId, expectedLicensePlate);
+      if (result?.recommendation === "Pass" || result?.recommendation === "ManualReview") {
+        setVerificationResult({
+          file,
+          vehicleType: expectedVehicleType,
+          brandId: expectedBrandId,
+          modelId: expectedModelId,
+          licensePlate: expectedLicensePlate,
+          recommendation: result.recommendation,
+        });
+      } else {
+        setVerificationError(result?.message || "Cà vẹt chưa đạt yêu cầu. Vui lòng kiểm tra và thử lại.");
+      }
+    } catch (error) {
+      setVerificationError(getVehicleErrorMessage(error));
+    } finally {
+      setIsVerifying(false);
+    }
   }
 
   async function handleSubmit() {
+    if (!canProceed() || isVerifying) return;
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      const created = await createVehicle({
+      const created = createdVehicleIdRef.current == null ? await createVehicle({
         brandId: brandId!,
         modelId: modelId!,
         variantId,
@@ -265,9 +308,16 @@ export default function OwnerVehicleAddPage() {
         featuredImageIndex,
         documentFileUrl: null,
         surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
-      });
-      if (created?.id && documentFile) {
-        await uploadVehicleDocument(created.id, documentFile);
+      }) : null;
+      const vehicleId = createdVehicleIdRef.current ?? created?.id;
+      if (!vehicleId || !documentFile) throw new Error("Vehicle or document is missing.");
+      createdVehicleIdRef.current = vehicleId;
+      const updated = await uploadVehicleDocument(vehicleId, documentFile);
+      const documentStatus = updated?.documents.find((document) => document.isCurrent)?.verificationStatus;
+      if (documentStatus !== "Verified" && documentStatus !== "ManualReview") {
+        setVerificationResult(null);
+        setVerificationError("Cà vẹt chưa đạt yêu cầu khi gửi xe. Vui lòng chọn ảnh khác và xác thực lại.");
+        return;
       }
       navigate("/owner/vehicles");
     } catch (error) {
@@ -605,17 +655,22 @@ export default function OwnerVehicleAddPage() {
               </div>
               <input ref={docInputRef} type="file" accept="image/*" onChange={handleDocUpload} className="hidden" />
               <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => docInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50"><Upload className="h-4 w-4" /> Chọn ảnh cavet</button>
-                {documentFileUrl && !verificationResult && (
-                  <button type="button" onClick={handleVerifyDocument} className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm text-white transition-colors hover:bg-brand-800">
-                    {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Xác thực AI
+                <button type="button" onClick={() => docInputRef.current?.click()} disabled={isVerifying || isSubmitting} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"><Upload className="h-4 w-4" /> Chọn ảnh cavet</button>
+                {documentFileUrl && !verifiedForCurrentInputs && (
+                  <button type="button" onClick={handleVerifyDocument} disabled={isVerifying || isSubmitting} className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm text-white transition-colors hover:bg-brand-800 disabled:opacity-50">
+                    {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Xác thực
                   </button>
                 )}
               </div>
               {documentFileUrl && <img src={documentFileUrl} alt="Cavet" className="max-h-48 rounded-lg border border-slate-200 object-contain" />}
-              {verificationResult === "verified" && (
-                <div className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
-                  <Check className="h-4 w-4" /> Xác thực thành công
+              {verifiedForCurrentInputs && (
+                <div className={`flex items-center gap-2 rounded-lg border p-3 text-sm ${verificationResult.recommendation === "Pass" ? "border-green-200 bg-green-50 text-green-700" : "border-blue-200 bg-blue-50 text-blue-700"}`}>
+                  <Check className="h-4 w-4" /> {verificationResult.recommendation === "Pass" ? "Cà vẹt hợp lệ, xe chờ duyệt" : "Cà vẹt chờ nhân viên duyệt"}
+                </div>
+              )}
+              {verificationError && (
+                <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  <AlertCircle className="h-4 w-4" /> {verificationError}
                 </div>
               )}
               {submitError && (
@@ -630,7 +685,7 @@ export default function OwnerVehicleAddPage() {
         <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
           <div>
             {step > 0 && (
-              <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
+              <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={isVerifying || isSubmitting || createdVehicleIdRef.current != null} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50">
                 <ChevronLeft className="h-4 w-4" /> Quay lại
               </button>
             )}
@@ -640,7 +695,7 @@ export default function OwnerVehicleAddPage() {
               Tiếp theo <ChevronRight className="h-4 w-4" />
             </button>
           ) : (
-            <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="button" onClick={handleSubmit} disabled={isSubmitting || isVerifying || !canProceed()} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Hoàn tất đăng ký
             </button>
           )}
