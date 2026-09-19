@@ -12,9 +12,21 @@ import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import type { BusyPeriod } from "@/features/vehicles/types";
 import { showToast } from "@/components/common/toastStore";
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
+import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+}
+
+function toDateTimeLocalParam(value: string | null) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T08:00`;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return value;
+
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const localDate = new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 16);
 }
 
 const discountTiers: { min: number; max: number; pct: number }[] = [
@@ -41,12 +53,10 @@ export default function BookingNewPage() {
   const [loadingVehicle, setLoadingVehicle] = useState(true);
 
   const [startDate, setStartDate] = useState(() => {
-    const d = searchParams.get("startDate");
-    return d ? d + "T00:00" : "";
+    return toDateTimeLocalParam(searchParams.get("startDate"));
   });
   const [endDate, setEndDate] = useState(() => {
-    const d = searchParams.get("endDate");
-    return d ? d + "T00:00" : "";
+    return toDateTimeLocalParam(searchParams.get("endDate"));
   });
   const [pickupAddress, setPickupAddress] = useState("");
   const [returnAddress, setReturnAddress] = useState("");
@@ -150,12 +160,7 @@ export default function BookingNewPage() {
   }, [calSelection]);
 
   const totalDays = useMemo(() => {
-    if (!startDate || !endDate) return 0;
-    const s = new Date(startDate);
-    const e = new Date(endDate);
-    const diffMs = e.getTime() - s.getTime();
-    if (diffMs <= 0) return 0;
-    return Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+    return calculateRentalDays(startDate, endDate);
   }, [startDate, endDate]);
 
   const [promoCode, setPromoCode] = useState("");

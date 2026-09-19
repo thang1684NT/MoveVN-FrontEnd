@@ -1,0 +1,356 @@
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import useClickOutside from "@/hooks/useClickOutside";
+import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
+
+const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
+const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const DEFAULT_HOUR = "08:00";
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
+
+function formatDateValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateValue(value: string) {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  if (!year || !month || !day) return null;
+  const date = new Date(year, month - 1, day);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function getHour(value: string) {
+  return value.slice(11, 16) || DEFAULT_HOUR;
+}
+
+function withDateAndHour(date: Date, hour: string) {
+  return `${formatDateValue(date)}T${hour}`;
+}
+
+function formatPeriodPart(value: string) {
+  const date = parseDateValue(value);
+  if (!date) return "...";
+  return `${date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${getHour(value)}`;
+}
+
+function formatPeriodDetail(value: string) {
+  const date = parseDateValue(value);
+  if (!date) return { date: "Chưa chọn ngày", hour: "--:--" };
+  return {
+    date: date.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }),
+    hour: getHour(value),
+  };
+}
+
+function isPastHour(dateValue: string, hour: string, now = Date.now()) {
+  const date = parseDateValue(dateValue);
+  if (!date) return false;
+  const [hours, minutes] = hour.split(":").map(Number);
+  date.setHours(hours, minutes, 0, 0);
+  return date.getTime() <= now;
+}
+
+function getFirstAvailableHour(date: Date, preferredHour: string) {
+  const dateValue = formatDateValue(date);
+  if (!isPastHour(dateValue, preferredHour)) return preferredHour;
+  return HOUR_OPTIONS.find((hour) => !isPastHour(dateValue, hour)) ?? null;
+}
+
+function TimeDropdown({
+  label,
+  dateValue,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  dateValue: string;
+  value: string;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useClickOutside(ref, () => setOpen(false));
+  const now = Date.now();
+
+  return (
+    <div ref={ref} className="relative space-y-1.5">
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-gray-300">
+        <Clock className="h-3.5 w-3.5" /> {label}
+      </span>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50/60 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15"
+      >
+        <span>{value}</span>
+        <ChevronDown className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+      </button>
+
+      {open ? (
+        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-2 max-h-52 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg ring-1 ring-slate-200/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-white/10">
+          {HOUR_OPTIONS.map((hour) => {
+            const hourDisabled = isPastHour(dateValue, hour, now);
+            const selected = hour === value;
+            return (
+              <button
+                key={hour}
+                type="button"
+                disabled={hourDisabled}
+                onClick={() => {
+                  onChange(hour);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors ${
+                  hourDisabled
+                    ? "cursor-not-allowed text-slate-300 dark:text-gray-600"
+                    : selected
+                      ? "bg-brand-100/80 font-semibold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
+                      : "text-slate-700 hover:bg-brand-50/80 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-white/[0.07] dark:hover:text-white"
+                }`}
+              >
+                <span>{hour}</span>
+                {selected ? <Check className="h-4 w-4" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type RentalPeriodPickerProps = {
+  startDate: string;
+  endDate: string;
+  onStartDateChange: (value: string) => void;
+  onEndDateChange: (value: string) => void;
+  className?: string;
+};
+
+export default function RentalPeriodPicker({
+  startDate,
+  endDate,
+  onStartDateChange,
+  onEndDateChange,
+  className,
+}: RentalPeriodPickerProps) {
+  const [open, setOpen] = useState(false);
+  const initialDate = parseDateValue(startDate) ?? new Date();
+  const [month, setMonth] = useState(initialDate.getMonth());
+  const [year, setYear] = useState(initialDate.getFullYear());
+
+  const start = useMemo(() => parseDateValue(startDate), [startDate]);
+  const end = useMemo(() => parseDateValue(endDate), [endDate]);
+  const startValue = start ? formatDateValue(start) : "";
+  const endValue = end ? formatDateValue(end) : "";
+  const today = new Date();
+  const todayValue = formatDateValue(today);
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const currentMonthValue = today.getFullYear() * 12 + today.getMonth();
+  const visibleMonthValue = year * 12 + month;
+  const rangeError = startDate && endDate && new Date(endDate) <= new Date(startDate)
+    ? "Thời gian trả xe phải sau thời gian nhận xe."
+    : "";
+  const selectedStart = useMemo(() => formatPeriodDetail(startDate), [startDate]);
+  const selectedEnd = useMemo(() => formatPeriodDetail(endDate), [endDate]);
+  const rentalDays = useMemo(() => calculateRentalDays(startDate, endDate), [startDate, endDate]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
+
+  function selectDate(date: Date) {
+    const selectedValue = formatDateValue(date);
+
+    if (!start || end) {
+      const availableHour = getFirstAvailableHour(date, getHour(startDate));
+      if (!availableHour) return;
+      onStartDateChange(withDateAndHour(date, availableHour));
+      onEndDateChange("");
+      return;
+    }
+
+    if (selectedValue === startValue) {
+      onStartDateChange("");
+      onEndDateChange("");
+      return;
+    }
+
+    if (selectedValue < startValue) {
+      const availableHour = getFirstAvailableHour(date, getHour(startDate));
+      if (!availableHour) return;
+      onStartDateChange(withDateAndHour(date, availableHour));
+      onEndDateChange("");
+      return;
+    }
+
+    onEndDateChange(withDateAndHour(date, getHour(endDate)));
+  }
+
+  function moveMonth(offset: number) {
+    const next = new Date(year, month + offset, 1);
+    setMonth(next.getMonth());
+    setYear(next.getFullYear());
+  }
+
+  function togglePicker() {
+    if (!open) {
+      const selectedDate = parseDateValue(startDate) ?? new Date();
+      setMonth(selectedDate.getMonth());
+      setYear(selectedDate.getFullYear());
+    }
+    setOpen((value) => !value);
+  }
+
+  const calendarDays = [];
+  for (let index = 0; index < firstDay; index += 1) {
+    calendarDays.push(<div key={`empty-${index}`} />);
+  }
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = new Date(year, month, day);
+    const dateValue = formatDateValue(date);
+    const isPast = dateValue < todayValue || (dateValue === todayValue && isPastHour(dateValue, "23:00"));
+    const isStart = dateValue === startValue;
+    const isEnd = dateValue === endValue;
+    const isInRange = Boolean(startValue && endValue && dateValue > startValue && dateValue < endValue);
+    const isToday = dateValue === todayValue;
+
+    const dayClassName = [
+      "flex h-9 w-9 items-center justify-center text-xs transition-colors",
+      isStart || isEnd
+        ? "rounded-full bg-brand-600 font-bold text-white shadow-sm"
+        : isInRange
+          ? "rounded-md bg-brand-100 font-semibold text-brand-800 dark:bg-brand-900/40 dark:text-brand-300"
+          : isPast
+            ? "cursor-not-allowed text-slate-300 dark:text-gray-700"
+            : isToday
+              ? "rounded-full font-bold text-brand-700 ring-1 ring-brand-300 dark:text-brand-300"
+              : "cursor-pointer rounded-full text-slate-700 hover:bg-brand-50 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-brand-900/30 dark:hover:text-brand-300",
+    ].join(" ");
+
+    calendarDays.push(
+      <div key={day} className="flex justify-center">
+        <button type="button" disabled={isPast} onClick={() => selectDate(date)} className={dayClassName}>
+          {day}
+        </button>
+      </div>,
+    );
+  }
+
+  return (
+    <div className={`relative ${className ?? ""}`}>
+      <button
+        type="button"
+        onClick={togglePicker}
+        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/45 dark:hover:bg-white/[0.035]"
+        aria-expanded={open}
+      >
+        <CalendarDays className="h-5 w-5 shrink-0 text-violet-500 dark:text-violet-300" />
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold text-slate-900 dark:text-white">Thời gian thuê</span>
+          <span className="mt-0.5 block truncate text-sm font-medium text-slate-500 dark:text-gray-300">
+            {startDate || endDate
+              ? `${formatPeriodPart(startDate)} → ${formatPeriodPart(endDate)}${rentalDays > 0 ? ` · ${rentalDays} ngày` : ""}`
+              : "Chọn ngày và giờ thuê xe"}
+          </span>
+        </span>
+      </button>
+
+      {open ? createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <button type="button" onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/25" aria-label="Đóng lịch" />
+          <div role="dialog" aria-modal="true" aria-label="Chọn thời gian thuê" className="hide-scrollbar relative z-10 max-h-[calc(100vh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-surface-elevated">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Chọn thời gian thuê</p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">Chọn ngày nhận trước, sau đó chọn ngày trả.</p>
+            </div>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Đóng lịch">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/5">
+            <div className="mb-3 flex items-center justify-between">
+              <button type="button" disabled={visibleMonthValue <= currentMonthValue} onClick={() => moveMonth(-1)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="text-sm font-semibold text-slate-700 dark:text-gray-200">{MONTHS[month]} {year}</span>
+              <button type="button" onClick={() => moveMonth(1)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-white/10">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-7 gap-y-1 text-center">
+              {DAYS.map((day) => <div key={day} className="py-1 text-xs font-medium text-slate-400 dark:text-gray-500">{day}</div>)}
+              {calendarDays}
+            </div>
+            <div className="mt-3 flex items-center gap-4 text-xs text-slate-500 dark:text-gray-400">
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> Ngày đã chọn</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100 dark:bg-brand-900/40" /> Trong khoảng</span>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <TimeDropdown
+              label="Giờ nhận xe"
+              dateValue={startDate}
+              value={getHour(startDate)}
+              disabled={!startDate}
+              onChange={(hour) => start && onStartDateChange(withDateAndHour(start, hour))}
+            />
+            <TimeDropdown
+              label="Giờ trả xe"
+              dateValue={endDate}
+              value={getHour(endDate)}
+              disabled={!endDate}
+              onChange={(hour) => end && onEndDateChange(withDateAndHour(end, hour))}
+            />
+          </div>
+
+          {rangeError ? <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">{rangeError}</p> : null}
+
+          <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/70 p-3 dark:border-brand-500/20 dark:bg-brand-900/15">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300">Thời gian đã chọn</p>
+            <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-gray-400">Nhận xe</p>
+                <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-slate-800 dark:text-gray-100">{selectedStart.date}</p>
+                <p className="mt-1 text-base font-bold text-brand-700 dark:text-brand-300">{selectedStart.hour}</p>
+              </div>
+              <span className="text-lg text-brand-300">→</span>
+              <div className="min-w-0 text-right">
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-gray-400">Trả xe</p>
+                <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-slate-800 dark:text-gray-100">{selectedEnd.date}</p>
+                <p className="mt-1 text-base font-bold text-brand-700 dark:text-brand-300">{selectedEnd.hour}</p>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-brand-100 pt-3 text-sm dark:border-brand-500/20">
+              <span className="font-medium text-slate-600 dark:text-gray-300">Số ngày</span>
+              <span className="font-bold text-slate-900 dark:text-white">{rentalDays > 0 ? `${rentalDays} ngày` : "-"}</span>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <button type="button" onClick={() => { onStartDateChange(""); onEndDateChange(""); }} disabled={!startDate && !endDate} className="text-xs font-semibold text-slate-500 transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">Xóa thời gian</button>
+            <button type="button" onClick={() => setOpen(false)} disabled={!startDate || !endDate || Boolean(rangeError)} className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">Hoàn tất</button>
+          </div>
+          </div>
+        </div>,
+        document.body,
+      ) : null}
+    </div>
+  );
+}

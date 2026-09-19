@@ -14,8 +14,12 @@ type VehicleCardProps = {
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN");
 
-function formatCurrency(price: number) {
-  return Number.isFinite(price) && price > 0 ? `${currencyFormatter.format(price)}đ` : "Liên hệ";
+function formatCurrency(price: number | null | undefined) {
+  return Number.isFinite(price) && Number(price) > 0 ? `${currencyFormatter.format(Number(price))}đ` : "Liên hệ";
+}
+
+function getPositivePrice(price: number | null | undefined) {
+  return Number.isFinite(price) && Number(price) > 0 ? Number(price) : null;
 }
 
 function formatLocation(areaName: string | null) {
@@ -39,6 +43,12 @@ function getStatusLabel(vehicle: VehicleListItemResponse) {
   return null;
 }
 
+function formatDistance(distanceKm: number | null | undefined) {
+  if (distanceKm == null || !Number.isFinite(distanceKm)) return null;
+  if (distanceKm < 1) return `${Math.round(distanceKm * 1000)} m`;
+  return `${distanceKm.toFixed(distanceKm < 10 ? 1 : 0)} km`;
+}
+
 export default function VehicleCard({
   vehicle,
   onOpen,
@@ -52,17 +62,21 @@ export default function VehicleCard({
   const title = getVehicleTitle(vehicle);
   const statusLabel = getStatusLabel(vehicle);
   const hasRating = vehicle.averageRating > 0 && vehicle.reviewCount > 0;
+  const distanceLabel = formatDistance(vehicle.distanceKm);
   const VehicleIcon = vehicle.vehicleType === "Car" ? Car : Bike;
+  const totalPrice = getPositivePrice(vehicle.totalDynamicPrice) ?? getPositivePrice(vehicle.pricePerDay);
+  const avgPrice = getPositivePrice(vehicle.averageDailyPrice) ?? getPositivePrice(vehicle.pricePerDay);
+  const days = vehicle.rentalDays || 1;
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-brand-200 hover:shadow-xl hover:shadow-slate-900/10 dark:border-white/10 dark:bg-surface-card dark:hover:border-brand-500/40 dark:hover:shadow-black/30">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [contain-intrinsic-size:auto_340px] [content-visibility:auto] hover:border-brand-200 hover:shadow-md dark:border-white/10 dark:bg-surface-card dark:hover:border-brand-500/40">
       {onToggleFavorite ? (
         <button
           type="button"
           disabled={favoriteLoading}
           onClick={onToggleFavorite}
           aria-label={isFavorite ? `Bỏ yêu thích ${title}` : `Yêu thích ${title}`}
-          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 text-slate-500 shadow-md backdrop-blur transition hover:scale-105 hover:text-rose-500 disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-slate-950/80"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 shadow-sm hover:text-rose-500 disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-slate-950"
         >
           <Heart className={`h-4.5 w-4.5 ${isFavorite ? "fill-rose-500 text-rose-500" : ""}`} />
         </button>
@@ -77,8 +91,10 @@ export default function VehicleCard({
           <img
             src={vehicle.featuredImage}
             alt={title}
+            loading="lazy"
+            decoding="async"
             onError={() => setImageFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.035]"
+            className="h-full w-full object-cover"
           />
         ) : (
           <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200/70 text-slate-400 dark:from-surface-hover dark:to-surface-elevated dark:text-gray-600">
@@ -88,7 +104,7 @@ export default function VehicleCard({
         )}
 
         {statusLabel ? (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white/90 px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-950/80 dark:text-white">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm dark:border-white/10 dark:bg-slate-950 dark:text-white">
             <Sparkles className="h-3.5 w-3.5 text-amber-500" />
             {statusLabel}
           </span>
@@ -130,7 +146,7 @@ export default function VehicleCard({
 
         <p className="mt-2.5 flex items-center gap-2 text-sm text-slate-500 dark:text-gray-400" title={formatLocation(vehicle.areaName)}>
           <MapPin className="h-4 w-4 shrink-0 text-brand-500" />
-          <span className="truncate">{formatLocation(vehicle.areaName)}</span>
+          <span className="truncate">{distanceLabel ? `${distanceLabel} - ${formatLocation(vehicle.areaName)}` : formatLocation(vehicle.areaName)}</span>
         </p>
 
         <div className="mt-auto border-t border-slate-100 pt-3 dark:border-white/10">
@@ -150,15 +166,19 @@ export default function VehicleCard({
             </div>
 
             <p className="shrink-0 text-right text-base font-bold leading-tight text-brand-600 dark:text-brand-300">
-              {formatCurrency(vehicle.pricePerDay)}
-              {vehicle.pricePerDay > 0 ? <span className="text-xs font-medium text-slate-500 dark:text-gray-400">/ngày</span> : null}
+              {formatCurrency(totalPrice)}
+              {totalPrice && totalPrice > 0 ? (
+                <span className="block text-xs font-medium text-slate-500 dark:text-gray-400">
+                  {days} ngày · TB {formatCurrency(avgPrice)}/ngày
+                </span>
+              ) : null}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onBook}
-            className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-1.5 text-sm font-medium text-white shadow-md shadow-brand-600/20 transition-all duration-200 hover:from-brand-700 hover:to-violet-700 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.99]"
+            className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             aria-label={`${bookLabel} ${title}`}
           >
             {bookLabel}

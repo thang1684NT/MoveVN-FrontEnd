@@ -7,6 +7,9 @@ export type VehicleListItemResponse = {
   year: number;
   licensePlate: string;
   pricePerDay: number;
+  totalDynamicPrice: number | null;
+  rentalDays: number | null;
+  averageDailyPrice: number | null;
   depositPercent: number;
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
@@ -16,6 +19,7 @@ export type VehicleListItemResponse = {
   featuredImage: string | null;
   averageRating: number;
   reviewCount: number;
+  distanceKm: number | null;
   nextAvailableDate: string | null;
   createdAt: string;
 };
@@ -30,6 +34,29 @@ export type VehicleImageResponse = {
 export type VehicleFeatureResponse = {
   id: number;
   name: string;
+};
+
+export type VehicleSurchargePolicy = {
+  id?: number | null;
+  vehicleId?: number;
+  feeType: "ExcessMileage" | "LateReturn" | "Cleaning" | "Deodorization" | "Custom";
+  name: string;
+  description?: string | null;
+  calculationMethod: "PerKm" | "PerHour" | "PerDay" | "Fixed";
+  unitPrice: number;
+  includedKm?: number | null;
+  allowanceScope?: "PerBooking" | "PerDay" | null;
+  lateGraceHours?: number | null;
+  lateDayThresholdHours?: number | null;
+  /** @deprecated Chỉ giữ để đọc dữ liệu cũ (phút). Luôn dùng giờ khi ghi mới. */
+  lateGraceMinutes?: number | null;
+  /** @deprecated Chỉ giữ để đọc dữ liệu cũ (phút). Luôn dùng giờ khi ghi mới. */
+  lateDayThresholdMinutes?: number | null;
+  lateDailyRate?: number | null;
+  maxAmount?: number | null;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 export type VehicleDocumentResponse = {
@@ -95,6 +122,7 @@ export type VehicleResponse = {
   featuredImage: string | null;
   images: VehicleImageResponse[];
   features: VehicleFeatureResponse[];
+  surchargePolicies: VehicleSurchargePolicy[];
   documents: VehicleDocumentResponse[];
   busyPeriods: BusyPeriod[];
   createdAt: string;
@@ -125,6 +153,7 @@ export type CreateVehicleRequest = {
   imageUrls: string[];
   featuredImageIndex: number;
   documentFileUrl?: string | null;
+  surchargePolicies?: VehicleSurchargePolicy[];
 };
 
 export type UpdateVehicleRequest = {
@@ -141,6 +170,7 @@ export type UpdateVehicleRequest = {
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
   featureIds: number[];
+  surchargePolicies?: VehicleSurchargePolicy[];
 };
 
 export type CatalogBrand = {
@@ -287,6 +317,32 @@ export type BusyPeriod = {
 export type VehicleAvailabilityResponse = {
   vehicleId: number;
   busyPeriods: BusyPeriod[];
+};
+
+export type DailyPriceResponse = {
+  rentalDate: string;
+  basePrice: number;
+  dateAdjustment: number;
+  demandRate: number;
+  demandAdjustment: number;
+  idleDays: number;
+  idleAdjustment: number;
+  totalAdjustment: number;
+  finalMultiplier: number;
+  finalDailyPrice: number;
+  appliedRuleNames: string[];
+};
+
+export type PricingQuoteResponse = {
+  quoteId: string;
+  vehicleId: number;
+  startDateTime: string;
+  endDateTime: string;
+  dailyPrices: DailyPriceResponse[];
+  totalDynamicPrice: number;
+  rentalDays: number;
+  averageDailyPrice: number;
+  expiresAt: string;
 };
 
 export type VehicleModerationDetailResponse = VehicleResponse & {

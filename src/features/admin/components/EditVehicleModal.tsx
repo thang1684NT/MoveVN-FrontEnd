@@ -6,11 +6,27 @@ import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/
 import { getCatalogBrands, getCatalogModels, getCatalogVariants, getCatalogFeatures, getCatalogAreas, getPricingSuggestion, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import { getAdminVehicleDetail, updateAdminVehicle } from "@/features/admin/services/adminPostManagementService";
 import type { UpdateAdminVehicleRequest } from "@/features/admin/types";
-import type { CatalogArea, PricingSuggestionResponse, VehicleResponse } from "@/features/vehicles/types";
+import type { CatalogArea, PricingSuggestionResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
+import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 
 type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
 
 const steps = ["Thông tin xe", "Địa điểm & Giá", "Hình ảnh", "Xác nhận"];
+
+function isRegistrationDocument(docType: string) {
+  const normalized = docType.trim().toLowerCase();
+  return normalized === "registration" || normalized === "vehicleregistration";
+}
+
+function findRegistrationDocument(documents: VehicleResponse["documents"]) {
+  return (
+    documents.find((doc) => doc.isCurrent && isRegistrationDocument(doc.docType)) ??
+    documents.find((doc) => isRegistrationDocument(doc.docType)) ??
+    documents.find((doc) => doc.isCurrent) ??
+    documents[0]
+  );
+}
 
 export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Props) {
   const hydratingInitialVehicleRef = useRef(false);
@@ -45,6 +61,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const [depositPercent, setDepositPercent] = useState(20);
   const [securityRequiresDeposit, setSecurityRequiresDeposit] = useState(false);
   const [securityDepositAmount, setSecurityDepositAmount] = useState("");
+  const [surchargePolicies, setSurchargePolicies] = useState<VehicleSurchargePolicy[]>([]);
   const [pricingSuggestion, setPricingSuggestion] = useState<PricingSuggestionResponse | null>(null);
 
   const [featureIds, setFeatureIds] = useState<number[]>([]);
@@ -65,8 +82,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const [loadedAreaId, setLoadedAreaId] = useState<number | null>(null);
 
   useEffect(() => {
+    if (step !== 2 || areas.length > 0) return;
     getCatalogAreas().then(setAreas).catch(() => {});
-  }, []);
+  }, [step, areas.length]);
 
   useEffect(() => {
     if (!loadedAreaId || areas.length === 0) return;
@@ -118,10 +136,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   useEffect(() => {
     setPricingSuggestion(null);
-    if (modelId && areaId) {
+    if (step === 2 && modelId && areaId) {
       getPricingSuggestion(modelId, areaId).then((result) => setPricingSuggestion(result ?? null)).catch(() => {});
     }
-  }, [modelId, areaId]);
+  }, [step, modelId, areaId]);
 
   useEffect(() => {
     if (
@@ -140,10 +158,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     setLoadError(null);
     setLoading(true);
     getAdminVehicleDetail(vehicleId)
-      .then(async (v) => {
+      .then((v) => {
         if (cancelled) return;
         if (!v) { setLoadError("Không tìm thấy xe."); return; }
-        await populateFromVehicle(v);
+        populateFromVehicle(v);
       })
       .catch((err: any) => {
         if (cancelled) return;
@@ -164,17 +182,24 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       }).catch(() => {}).finally(() => setCavetUploading(false));
       return () => URL.revokeObjectURL(url);
     }
-    setCavetPreview(null);
-    setDocumentFileUrl(null);
   }, [cavetFile]);
 
-  async function populateFromVehicle(v: VehicleResponse) {
+  function populateFromVehicle(v: VehicleResponse) {
     hydratingInitialVehicleRef.current = true;
     setVehicleType(v.vehicleType);
+    setBrands([{ id: v.brandId, name: v.brandName, vehicleType: v.vehicleType }]);
+    setModels([{ id: v.modelId, name: v.modelName, brandId: v.brandId }]);
+    setVariants(v.variantId ? [{ id: v.variantId, name: v.variantName ?? `#${v.variantId}`, modelId: v.modelId }] : []);
+    setBrandId(v.brandId);
+    setModelId(v.modelId);
+    setVariantId(v.variantId);
     setYear(String(v.year));
     setLicensePlate(v.licensePlate);
     setOdometerKm(v.odometerKm != null ? String(v.odometerKm) : "");
-    const doc = v.documents.find((d) => d.isCurrent && d.docType === "Registration");
+    const doc = findRegistrationDocument(v.documents);
+    setCavetFile(null);
+    setCavetPreview(doc?.fileUrl ?? null);
+    setDocumentFileUrl(null);
     setEngineNumber(doc?.ocrEngineNumber ?? "");
     setChassisNumber(doc?.ocrChassisNumber ?? "");
     setDescription(v.description ?? "");
@@ -186,6 +211,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     setDepositPercent(v.depositPercent);
     setSecurityRequiresDeposit(v.securityRequiresDeposit);
     setSecurityDepositAmount(v.securityRequiresDeposit ? String(v.securityDepositAmount) : "");
+    setSurchargePolicies(v.surchargePolicies ?? []);
     setFeatureIds(v.features.map((f) => f.id));
     setImageUrls(v.images.map((i) => i.imageUrl));
     setFeaturedImageIndex(v.images.findIndex((i) => i.isPrimary) >= 0 ? v.images.findIndex((i) => i.isPrimary) : 0);
@@ -200,26 +226,23 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       setPricePerDay(String(v.fixedPricePerDay ?? v.pricePerDay));
     }
 
-    try {
-      const [brandList, modelList, varList, featureList] = await Promise.all([
-        getCatalogBrands(v.vehicleType),
-        getCatalogModels(v.brandId),
-        v.variantId ? getCatalogVariants(v.modelId, v.vehicleType) : Promise.resolve([]),
-        getCatalogFeatures(v.vehicleType),
-      ]);
+    void Promise.all([
+      getCatalogBrands(v.vehicleType),
+      getCatalogModels(v.brandId),
+      getCatalogVariants(v.modelId, v.vehicleType),
+      getCatalogFeatures(v.vehicleType),
+    ])
+      .then(([brandList, modelList, varList, featureList]) => {
+        setBrands(brandList);
+        setModels(modelList);
+        setVariants(varList);
+        setFeatures(featureList);
+      })
+      .catch(() => {});
 
-      setBrands(brandList);
-      setModels(modelList);
-      setVariants(varList);
-      setFeatures(featureList);
-      if (brandList.some((b) => b.id === v.brandId)) setBrandId(v.brandId);
-      if (modelList.some((m) => m.id === v.modelId)) setModelId(v.modelId);
-      if (v.variantId && varList.some((vr) => vr.id === v.variantId)) setVariantId(v.variantId);
-    } finally {
-      window.setTimeout(() => {
-        hydratingInitialVehicleRef.current = false;
-      }, 0);
-    }
+    window.setTimeout(() => {
+      hydratingInitialVehicleRef.current = false;
+    }, 0);
   }
 
   function isPriceInSuggestion(value: number) {
@@ -275,11 +298,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     if (!files) return;
     setImageUploading(true);
     try {
-      for (const file of Array.from(files)) {
-        const url = await uploadVehicleImage(file);
-        if (url) setImageUrls((prev) => [...prev, url]);
-      }
-    } catch {} finally { setImageUploading(false); }
+      const uploadedUrls = (await Promise.all(Array.from(files).map((file) => uploadVehicleImage(file)))).filter(Boolean);
+      if (uploadedUrls.length > 0) setImageUrls((prev) => [...prev, ...uploadedUrls]);
+    } catch {} finally { setImageUploading(false); e.target.value = ""; }
   }
 
   function toggleFeature(id: number) {
@@ -288,7 +309,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   function canNext() {
     if (step === 1) return !!vehicleType && !!brandId && !!modelId && !!year && !!licensePlate;
-    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isCollateralValid();
+    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isCollateralValid() && isSurchargePoliciesValid(surchargePolicies);
     if (step === 3) return imageUrls.length > 0;
     return true;
   }
@@ -305,6 +326,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       if (!isPricingValid()) { setError("Giá phải hợp lệ và nằm trong khung gợi ý."); return false; }
       if (!isDepositValid()) { setError("Tiền cọc phải từ 20% đến 50%."); return false; }
       if (!isCollateralValid()) { setError("Số tiền thế chấp phải lớn hơn 0."); return false; }
+      if (!isSurchargePoliciesValid(surchargePolicies)) { setError("Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0."); return false; }
     }
     if (step === 3 && imageUrls.length === 0) { setError("Vui lòng thêm ít nhất 1 hình ảnh."); return false; }
     return true;
@@ -344,6 +366,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
         featureIds,
         documentFileUrl: documentFileUrl || undefined,
         useOcr: false,
+        surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
       };
       await updateAdminVehicle(vehicleId, request);
       setSuccess(true);
@@ -357,7 +380,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (loading) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
           <p className="text-sm text-slate-500">Đang tải thông tin xe...</p>
@@ -369,7 +392,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (loadError) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <AlertCircle className="h-10 w-10 text-red-500" />
           <p className="text-sm text-red-600">{loadError}</p>
@@ -382,7 +405,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (success) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 backdrop-blur-sm" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <CheckCircle className="h-12 w-12 text-emerald-500" />
           <p className="text-lg font-semibold text-slate-900">Cập nhật xe thành công!</p>
@@ -393,9 +416,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
+        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-xl [contain:content]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -582,7 +605,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
               {areaId && (
                 <>
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-slate-800">Hình thức định giá</label>
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <label className="block text-sm font-semibold text-slate-800">Hình thức định giá</label>
+                      <PricingModeHelp />
+                    </div>
                     <div className="flex gap-3">
                       <button type="button" onClick={() => handlePricingModeChange("Fixed")}
                         className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
@@ -681,6 +707,8 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                 )}
                 {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
               </div>
+              <VehicleSurchargePolicyEditor value={surchargePolicies} onChange={setSurchargePolicies} />
+              {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0.</p>}
             </div>
           )}
 
@@ -742,6 +770,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                   <p><span className="text-slate-500">Giá:</span> {pricingMode === "Fixed" ? `${Number(pricePerDay).toLocaleString("vi-VN")}đ/ngày` : `${Number(autoMinPrice).toLocaleString("vi-VN")} - ${Number(autoMaxPrice).toLocaleString("vi-VN")}đ`}</p>
                   <p><span className="text-slate-500">Cọc:</span> {depositPercent}%</p>
                   <p><span className="text-slate-500">Thế chấp:</span> {securityRequiresDeposit ? `${Number(securityDepositAmount).toLocaleString("vi-VN")}đ` : "Không"}</p>
+                  <p><span className="text-slate-500">Phụ phí:</span> {surchargePolicies.filter((policy) => policy.isActive).length} khoản</p>
                   <p><span className="text-slate-500">Ảnh:</span> {imageUrls.length} ảnh</p>
                   <p><span className="text-slate-500">Tính năng:</span> {featureIds.length > 0 ? `${featureIds.length} mục` : "Không"}</p>
                   <p><span className="text-slate-500">Độ tin cậy:</span> 100%</p>

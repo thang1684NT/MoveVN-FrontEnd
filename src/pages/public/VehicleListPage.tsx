@@ -1,5 +1,4 @@
 import {
-  CalendarDays,
   Car,
   ChevronDown,
   ChevronLeft,
@@ -11,13 +10,15 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import HomeChatWidget from "@/components/chat/HomeChatWidget";
 import VehicleCard from "@/components/vehicles/VehicleCard";
+import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import { fuelTypeOptions, motorbikeTypeOptions } from "@/features/vehicleModelVariants/options";
 import { getCatalogAreas, getCatalogBrands, getCatalogModels } from "@/features/vehicles/services/vehicleService";
 import { getPublicVehicles } from "@/features/vehicles/services/publicVehicleService";
@@ -27,14 +28,23 @@ import {
   removeFavoriteVehicle,
 } from "@/features/vehicles/services/favoriteVehicleService";
 import type { CatalogArea, CatalogBrand, CatalogModel, VehicleListItemResponse } from "@/features/vehicles/types";
+import { appendRentalPeriod, calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 
-import { useRef } from "react";
 import useClickOutside from "@/hooks/useClickOutside";
 
 const PAGE_SIZE = 20;
 const MIN_PRICE_LIMIT = 0;
 const MAX_PRICE_LIMIT = 2_000_000;
 const PRICE_STEP = 50_000;
+const DEFAULT_RADIUS_KM = "10";
+const MIN_RADIUS_KM = 1;
+const MAX_RADIUS_KM = 200;
+const RADIUS_STEP_KM = 1;
+
+type CustomerLocation = {
+  latitude: number;
+  longitude: number;
+};
 
 function normalizeSearchText(value: string) {
   return value
@@ -107,7 +117,7 @@ function FilterDropdown({
       </button>
       {open && (
         <div className={cx(
-          "absolute left-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-white/80 bg-white/95 shadow-xl shadow-slate-900/10 ring-1 ring-slate-200/70 backdrop-blur-xl dark:border-white/10 dark:bg-surface-elevated/95 dark:ring-white/10",
+          "absolute left-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-slate-200/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-white/10",
           searchable ? "w-[min(20rem,calc(100vw-2rem))]" : "w-60",
         )}>
           {searchable ? (
@@ -182,6 +192,7 @@ const sortOptions = [
   { value: "price_asc", label: "Giá thấp đến cao" },
   { value: "price_desc", label: "Giá cao đến thấp" },
   { value: "rating_desc", label: "Đánh giá tốt nhất" },
+  { value: "distance_asc", label: "Gần bạn nhất" },
 ];
 
 function cx(...classes: Array<string | false | null | undefined>) {
@@ -205,8 +216,234 @@ function toDateTimeLocalValue(value: string | null) {
   return localDate.toISOString().slice(0, 16);
 }
 
+function createDefaultRentalPeriod(now = new Date()) {
+  const start = new Date(now);
+  start.setMinutes(0, 0, 0);
+  start.setHours(start.getHours() + 1);
+
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+
+  return {
+    startDate: toDateTimeLocalValue(start.toISOString()),
+    endDate: toDateTimeLocalValue(end.toISOString()),
+  };
+}
+
+function getInitialRentalPeriod(searchParams: URLSearchParams) {
+  const startDateParam = searchParams.get("startDate");
+  const endDateParam = searchParams.get("endDate");
+
+  if (!startDateParam && !endDateParam) return createDefaultRentalPeriod();
+
+  return {
+    startDate: toDateTimeLocalValue(startDateParam),
+    endDate: toDateTimeLocalValue(endDateParam),
+  };
+}
+
+function getLocationFromSearchParams(searchParams: URLSearchParams): CustomerLocation | null {
+  const latitude = Number(searchParams.get("customerLat"));
+  const longitude = Number(searchParams.get("customerLng"));
+
+  return searchParams.has("customerLat")
+    && searchParams.has("customerLng")
+    && Number.isFinite(latitude)
+    && Number.isFinite(longitude)
+    ? { latitude, longitude }
+    : null;
+}
+
+function formatRentalPeriod(startDate: string, endDate: string) {
+  const formatPart = (value: string) => value
+    ? new Date(value).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    : "...";
+  const rentalDays = calculateRentalDays(startDate, endDate);
+  return `${formatPart(startDate)} → ${formatPart(endDate)}${rentalDays > 0 ? ` · ${rentalDays} ngày` : ""}`;
+}
+
 function FieldLabel({ children }: { children: ReactNode }) {
   return <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">{children}</label>;
+}
+
+function clampNumber(value: number, minimum: number, maximum: number) {
+  return Math.min(Math.max(value, minimum), maximum);
+}
+
+function parseBoundedNumber(value: string, fallback: number, minimum: number, maximum: number) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && value !== ""
+    ? clampNumber(parsed, minimum, maximum)
+    : fallback;
+}
+
+function PriceRangeFilter({
+  minimumValue,
+  maximumValue,
+  onMinimumChange,
+  onMaximumChange,
+}: {
+  minimumValue: string;
+  maximumValue: string;
+  onMinimumChange: (value: string) => void;
+  onMaximumChange: (value: string) => void;
+}) {
+  const selectedMinimum = Math.min(
+    parseBoundedNumber(minimumValue, MIN_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+    parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+  );
+  const selectedMaximum = Math.max(
+    parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+    selectedMinimum,
+  );
+  const minimumPercent = ((selectedMinimum - MIN_PRICE_LIMIT) / (MAX_PRICE_LIMIT - MIN_PRICE_LIMIT)) * 100;
+  const maximumPercent = ((selectedMaximum - MIN_PRICE_LIMIT) / (MAX_PRICE_LIMIT - MIN_PRICE_LIMIT)) * 100;
+
+  const normalizeMinimum = () => {
+    if (!minimumValue) return;
+    const normalized = Math.min(
+      parseBoundedNumber(minimumValue, MIN_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+      selectedMaximum,
+    );
+    onMinimumChange(normalized === MIN_PRICE_LIMIT ? "" : String(normalized));
+  };
+
+  const normalizeMaximum = () => {
+    if (!maximumValue) return;
+    const normalized = Math.max(
+      parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
+      selectedMinimum,
+    );
+    onMaximumChange(normalized === MAX_PRICE_LIMIT ? "" : String(normalized));
+  };
+
+  return (
+    <div className="space-y-3 sm:col-span-2">
+      <div className="flex items-center justify-between gap-3">
+        <FieldLabel>Khoảng giá</FieldLabel>
+        <span className="text-[11px] font-medium text-slate-400">
+          {selectedMinimum.toLocaleString("vi-VN")}đ – {selectedMaximum.toLocaleString("vi-VN")}đ
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400">Giá từ</span>
+          <input
+            type="number"
+            min={MIN_PRICE_LIMIT}
+            max={selectedMaximum}
+            step={PRICE_STEP}
+            value={minimumValue}
+            onChange={(event) => onMinimumChange(event.target.value)}
+            onBlur={normalizeMinimum}
+            placeholder="0"
+            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+          />
+        </label>
+        <label className="space-y-1">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400">Giá đến</span>
+          <input
+            type="number"
+            min={selectedMinimum}
+            max={MAX_PRICE_LIMIT}
+            step={PRICE_STEP}
+            value={maximumValue}
+            onChange={(event) => onMaximumChange(event.target.value)}
+            onBlur={normalizeMaximum}
+            placeholder={String(MAX_PRICE_LIMIT)}
+            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+          />
+        </label>
+      </div>
+
+      <div className="px-1 pb-1">
+        <div className="relative h-5">
+          <div className="absolute inset-x-0 top-2 h-1.5 rounded-full bg-slate-200 dark:bg-white/15" />
+          <div
+            className="absolute top-2 h-1.5 rounded-full bg-brand-500"
+            style={{ left: `${minimumPercent}%`, right: `${100 - maximumPercent}%` }}
+          />
+          <input
+            type="range"
+            min={MIN_PRICE_LIMIT}
+            max={MAX_PRICE_LIMIT}
+            step={PRICE_STEP}
+            value={selectedMinimum}
+            onChange={(event) => {
+              const nextValue = Math.min(Number(event.target.value), selectedMaximum);
+              onMinimumChange(nextValue === MIN_PRICE_LIMIT ? "" : String(nextValue));
+            }}
+            aria-label="Giá thấp nhất"
+            className={cx("filter-range-input", selectedMinimum >= MAX_PRICE_LIMIT - PRICE_STEP && "z-20")}
+          />
+          <input
+            type="range"
+            min={MIN_PRICE_LIMIT}
+            max={MAX_PRICE_LIMIT}
+            step={PRICE_STEP}
+            value={selectedMaximum}
+            onChange={(event) => {
+              const nextValue = Math.max(Number(event.target.value), selectedMinimum);
+              onMaximumChange(nextValue === MAX_PRICE_LIMIT ? "" : String(nextValue));
+            }}
+            aria-label="Giá cao nhất"
+            className="filter-range-input z-10"
+          />
+        </div>
+        <div className="flex justify-between text-[10px] font-medium text-slate-400">
+          <span>0đ</span>
+          <span>2.000.000đ</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RadiusFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const numericValue = parseBoundedNumber(
+    value,
+    Number(DEFAULT_RADIUS_KM),
+    MIN_RADIUS_KM,
+    MAX_RADIUS_KM,
+  );
+
+  return (
+    <div className="space-y-3 sm:col-span-2">
+      <div className="flex items-center justify-between gap-3">
+        <FieldLabel>Bán kính tìm kiếm</FieldLabel>
+        <label className="relative block w-28">
+          <input
+            type="number"
+            min={MIN_RADIUS_KM}
+            max={MAX_RADIUS_KM}
+            step={RADIUS_STEP_KM}
+            value={value}
+            onChange={(event) => {
+              if (event.target.value === "") return;
+              onChange(String(clampNumber(Number(event.target.value), MIN_RADIUS_KM, MAX_RADIUS_KM)));
+            }}
+            className="h-9 w-full rounded-md border border-slate-200 bg-white pl-3 pr-9 text-sm font-semibold outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+          />
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">km</span>
+        </label>
+      </div>
+      <input
+        type="range"
+        min={MIN_RADIUS_KM}
+        max={MAX_RADIUS_KM}
+        step={RADIUS_STEP_KM}
+        value={numericValue}
+        onChange={(event) => onChange(event.target.value)}
+        aria-label="Bán kính tìm kiếm"
+        className="single-range-input"
+      />
+      <div className="flex justify-between text-[10px] font-medium text-slate-400">
+        <span>{MIN_RADIUS_KM} km</span>
+        <span>{MAX_RADIUS_KM} km</span>
+      </div>
+    </div>
+  );
 }
 
 function PanelSelect({
@@ -246,9 +483,11 @@ function PanelSelect({
 
 export default function VehicleListPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const initialRentalPeriodRef = useRef(getInitialRentalPeriod(searchParams));
+  const hasHydratedFromUrlRef = useRef(false);
 
   const [items, setItems] = useState<VehicleListItemResponse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -263,22 +502,29 @@ export default function VehicleListPage() {
   const [areas, setAreas] = useState<CatalogArea[]>([]);
 
   const [keyword, setKeyword] = useState(() => searchParams.get("keyword")?.trim() ?? "");
-  const [sortBy, setSortBy] = useState("");
+  const [sortBy, setSortBy] = useState(() => searchParams.get("sortBy") ?? "");
   const [typeFilter, setTypeFilter] = useState(() => normalizeVehicleType(searchParams.get("type")));
-  const [brandFilter, setBrandFilter] = useState("");
-  const [modelFilter, setModelFilter] = useState("");
-  const [areaFilter, setAreaFilter] = useState(() => searchParams.get("areaId") ?? "");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [pickupDate, setPickupDate] = useState(() => toDateTimeLocalValue(searchParams.get("startDate")));
-  const [returnDate, setReturnDate] = useState(() => toDateTimeLocalValue(searchParams.get("endDate")));
-  const [fuelTypeFilter, setFuelTypeFilter] = useState("");
-  const [seatCountFilter, setSeatCountFilter] = useState("");
-  const [transmissionFilter, setTransmissionFilter] = useState("");
-  const [bodyTypeFilter, setBodyTypeFilter] = useState("");
-  const [bikeTypeFilter, setBikeTypeFilter] = useState("");
+  const [brandFilter, setBrandFilter] = useState(() => searchParams.get("brandId") ?? "");
+  const [modelFilter, setModelFilter] = useState(() => searchParams.get("modelId") ?? "");
+  const [provinceFilter, setProvinceFilter] = useState(() => searchParams.get("province") ?? "");
+  const [districtFilter, setDistrictFilter] = useState(() => searchParams.get("district") ?? "");
+  const [minPrice, setMinPrice] = useState(() => searchParams.get("minPrice") ?? "");
+  const [maxPrice, setMaxPrice] = useState(() => searchParams.get("maxPrice") ?? "");
+  const [pickupDate, setPickupDate] = useState(() => initialRentalPeriodRef.current.startDate);
+  const [returnDate, setReturnDate] = useState(() => initialRentalPeriodRef.current.endDate);
+  const [fuelTypeFilter, setFuelTypeFilter] = useState(() => searchParams.get("fuelType") ?? "");
+  const [seatCountFilter, setSeatCountFilter] = useState(() => searchParams.get("seatCount") ?? "");
+  const [transmissionFilter, setTransmissionFilter] = useState(() => searchParams.get("transmission") ?? "");
+  const [bodyTypeFilter, setBodyTypeFilter] = useState(() => searchParams.get("bodyType") ?? "");
+  const [bikeTypeFilter, setBikeTypeFilter] = useState(() => searchParams.get("bikeType") ?? "");
+  const [pickupAddress, setPickupAddress] = useState(() => searchParams.get("pickupAddress") ?? "");
+  const [customerLocation, setCustomerLocation] = useState<CustomerLocation | null>(() => getLocationFromSearchParams(searchParams));
+  const [radiusKm, setRadiusKm] = useState(() => searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
+  const [locationError, setLocationError] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [quickFilterCloseSignal, setQuickFilterCloseSignal] = useState(0);
+  const requestAbortRef = useRef<AbortController | null>(null);
+  const searchTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     getCatalogBrands().then(setBrands).catch(() => setBrands([]));
@@ -286,12 +532,33 @@ export default function VehicleListPage() {
   }, []);
 
   useEffect(() => {
+    const startDateParam = searchParams.get("startDate");
+    const endDateParam = searchParams.get("endDate");
+    const useInitialDates = !hasHydratedFromUrlRef.current && !startDateParam && !endDateParam;
+
     setKeyword(searchParams.get("keyword")?.trim() ?? "");
+    setSortBy(searchParams.get("sortBy") ?? "");
     setTypeFilter(normalizeVehicleType(searchParams.get("type")));
-    setAreaFilter(searchParams.get("areaId") ?? "");
-    setPickupDate(toDateTimeLocalValue(searchParams.get("startDate")));
-    setReturnDate(toDateTimeLocalValue(searchParams.get("endDate")));
-    setPage(1);
+    setBrandFilter(searchParams.get("brandId") ?? "");
+    setModelFilter(searchParams.get("modelId") ?? "");
+    setProvinceFilter(searchParams.get("province") ?? "");
+    setDistrictFilter(searchParams.get("district") ?? "");
+    setMinPrice(searchParams.get("minPrice") ?? "");
+    setMaxPrice(searchParams.get("maxPrice") ?? "");
+    setPickupDate(useInitialDates ? initialRentalPeriodRef.current.startDate : toDateTimeLocalValue(startDateParam));
+    setReturnDate(useInitialDates ? initialRentalPeriodRef.current.endDate : toDateTimeLocalValue(endDateParam));
+    setFuelTypeFilter(searchParams.get("fuelType") ?? "");
+    setSeatCountFilter(searchParams.get("seatCount") ?? "");
+    setTransmissionFilter(searchParams.get("transmission") ?? "");
+    setBodyTypeFilter(searchParams.get("bodyType") ?? "");
+    setBikeTypeFilter(searchParams.get("bikeType") ?? "");
+    setPickupAddress(searchParams.get("pickupAddress") ?? "");
+    setCustomerLocation(getLocationFromSearchParams(searchParams));
+    setRadiusKm(searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
+
+    const pageParam = Number(searchParams.get("page"));
+    setPage(Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1);
+    hasHydratedFromUrlRef.current = true;
   }, [searchParams]);
 
   useEffect(() => {
@@ -301,8 +568,18 @@ export default function VehicleListPage() {
       return;
     }
 
-    getCatalogModels(Number(brandFilter)).then(setModels).catch(() => setModels([]));
-    setModelFilter("");
+    let cancelled = false;
+    getCatalogModels(Number(brandFilter))
+      .then((result) => {
+        if (!cancelled) setModels(result);
+      })
+      .catch(() => {
+        if (!cancelled) setModels([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [brandFilter]);
 
   const visibleBrands = useMemo(
@@ -310,27 +587,153 @@ export default function VehicleListPage() {
     [brands, typeFilter],
   );
 
-  const selectedAreaLabel = useMemo(() => {
-    const area = areas.find((item) => String(item.id) === areaFilter);
-    return area ? area.province : "Đà Nẵng";
-  }, [areaFilter, areas]);
+  const provinceOptions = useMemo(() => {
+    const seen = new Set<string>();
+    return areas
+      .filter((area) => (seen.has(area.province) ? false : (seen.add(area.province), true)))
+      .map((area) => ({ value: area.province, label: area.province }))
+      .sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  }, [areas]);
 
-  const hasActiveFilters = Boolean(
+  const wardOptions = useMemo(
+    () =>
+      (provinceFilter ? areas.filter((area) => area.province === provinceFilter) : areas)
+        .map((area) => ({ value: area.district, label: area.district }))
+        .filter((option, index, self) => self.findIndex((o) => o.value === option.value) === index)
+        .sort((a, b) => a.label.localeCompare(b.label, "vi")),
+    [areas, provinceFilter],
+  );
+
+  const selectedAreaId = useMemo(
+    () => provinceFilter && districtFilter
+      ? areas.find((area) => area.province === provinceFilter && area.district === districtFilter)?.id
+      : undefined,
+    [areas, districtFilter, provinceFilter],
+  );
+
+  useEffect(() => {
+    const areaIdParam = searchParams.get("areaId");
+    if (areaIdParam && !searchParams.get("province") && areas.length > 0) {
+      const area = areas.find((item) => String(item.id) === areaIdParam);
+      if (area) {
+        setProvinceFilter(area.province);
+        setDistrictFilter(area.district);
+      }
+    }
+  }, [areas, searchParams]);
+
+  useEffect(() => {
+    if (!provinceFilter) {
+      setDistrictFilter("");
+      return;
+    }
+    if (districtFilter && !wardOptions.some((option) => option.value === districtFilter)) {
+      setDistrictFilter("");
+    }
+  }, [provinceFilter, districtFilter, wardOptions]);
+
+  const selectedAreaLabel = useMemo(() => {
+    if (provinceFilter && districtFilter) return `${provinceFilter} - ${districtFilter}`;
+    if (provinceFilter) return provinceFilter;
+    return "toàn quốc";
+  }, [provinceFilter, districtFilter]);
+
+  const selectedRentalDays = useMemo(
+    () => calculateRentalDays(pickupDate, returnDate),
+    [pickupDate, returnDate],
+  );
+  const isSearchReady = Boolean(
+    provinceFilter
+      && pickupDate
+      && returnDate
+      && new Date(returnDate) > new Date(pickupDate),
+  );
+
+  const vehicleSearchQuery = useMemo(() => {
+    const params = new URLSearchParams();
+    const unresolvedAreaId = !provinceFilter && areas.length === 0
+      ? searchParams.get("areaId")
+      : null;
+
+    if (keyword.trim()) params.set("keyword", keyword.trim());
+    if (sortBy && (sortBy !== "distance_asc" || customerLocation)) params.set("sortBy", sortBy);
+    if (typeFilter) params.set("type", typeFilter);
+    if (brandFilter) params.set("brandId", brandFilter);
+    if (modelFilter) params.set("modelId", modelFilter);
+    if (selectedAreaId !== undefined) params.set("areaId", String(selectedAreaId));
+    else if (unresolvedAreaId) params.set("areaId", unresolvedAreaId);
+    if (provinceFilter) params.set("province", provinceFilter);
+    if (districtFilter) params.set("district", districtFilter);
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    if (pickupDate) params.set("startDate", pickupDate);
+    if (returnDate) params.set("endDate", returnDate);
+    if (fuelTypeFilter) params.set("fuelType", fuelTypeFilter);
+    if (seatCountFilter) params.set("seatCount", seatCountFilter);
+    if (transmissionFilter) params.set("transmission", transmissionFilter);
+    if (bodyTypeFilter) params.set("bodyType", bodyTypeFilter);
+    if (bikeTypeFilter) params.set("bikeType", bikeTypeFilter);
+    if (pickupAddress.trim()) params.set("pickupAddress", pickupAddress.trim());
+    if (customerLocation) {
+      params.set("customerLat", String(customerLocation.latitude));
+      params.set("customerLng", String(customerLocation.longitude));
+      params.set("radiusKm", radiusKm);
+    }
+    if (page > 1) params.set("page", String(page));
+
+    return params.toString();
+  }, [
+    areas.length,
+    bikeTypeFilter,
+    bodyTypeFilter,
+    brandFilter,
+    customerLocation,
+    districtFilter,
+    fuelTypeFilter,
+    keyword,
+    maxPrice,
+    minPrice,
+    modelFilter,
+    page,
+    pickupAddress,
+    pickupDate,
+    provinceFilter,
+    radiusKm,
+    returnDate,
+    searchParams,
+    seatCountFilter,
+    selectedAreaId,
+    sortBy,
+    transmissionFilter,
+    typeFilter,
+  ]);
+
+  useEffect(() => {
+    if (searchParams.toString() === vehicleSearchQuery) return;
+
+    const timer = window.setTimeout(() => {
+      setSearchParams(vehicleSearchQuery, { replace: true });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [searchParams, setSearchParams, vehicleSearchQuery]);
+
+  const hasResettableFilters = Boolean(
     keyword ||
       sortBy ||
       typeFilter ||
       brandFilter ||
       modelFilter ||
-      areaFilter ||
       minPrice ||
       maxPrice ||
-      pickupDate ||
-      returnDate ||
       fuelTypeFilter ||
       seatCountFilter ||
       transmissionFilter ||
       bodyTypeFilter ||
-      bikeTypeFilter,
+      bikeTypeFilter ||
+      pickupAddress ||
+      customerLocation ||
+      radiusKm !== DEFAULT_RADIUS_KM,
   );
 
   const activeFilterCount = [
@@ -339,16 +742,17 @@ export default function VehicleListPage() {
     typeFilter,
     brandFilter,
     modelFilter,
-    areaFilter,
+    provinceFilter,
+    districtFilter,
     minPrice,
     maxPrice,
-    pickupDate,
-    returnDate,
+    pickupDate || returnDate,
     fuelTypeFilter,
     seatCountFilter,
     transmissionFilter,
     bodyTypeFilter,
     bikeTypeFilter,
+    customerLocation ? radiusKm : "",
   ].filter(Boolean).length;
 
   const formatPrice = (value: string) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
@@ -358,14 +762,21 @@ export default function VehicleListPage() {
 
   const activeChips = [
     keyword ? { key: "keyword", label: keyword, clear: () => setKeyword("") } : null,
-    areaFilter
+    provinceFilter
       ? {
-          key: "area",
-          label: getOptionLabel(
-            areas.map((area) => ({ value: String(area.id), label: `${area.province} - ${area.district}` })),
-            areaFilter,
-          ),
-          clear: () => setAreaFilter(""),
+          key: "province",
+          label: provinceFilter,
+          clear: () => {
+            setProvinceFilter("");
+            setDistrictFilter("");
+          },
+        }
+      : null,
+    districtFilter
+      ? {
+          key: "district",
+          label: districtFilter,
+          clear: () => setDistrictFilter(""),
         }
       : null,
     typeFilter ? { key: "type", label: typeFilter === "Car" ? "Ô tô" : "Xe máy", clear: () => setTypeFilter("") } : null,
@@ -396,10 +807,22 @@ export default function VehicleListPage() {
     pickupDate || returnDate
       ? {
           key: "date",
-          label: `${pickupDate || "..."} -> ${returnDate || "..."}`,
+          label: formatRentalPeriod(pickupDate, returnDate),
           clear: () => {
             setPickupDate("");
             setReturnDate("");
+          },
+        }
+      : null,
+    customerLocation
+      ? {
+          key: "nearby",
+          label: `${pickupAddress || "Địa chỉ nhận xe"} - ${radiusKm} km`,
+          clear: () => {
+            setPickupAddress("");
+            setCustomerLocation(null);
+            setLocationError("");
+            if (sortBy === "distance_asc") setSortBy("");
           },
         }
       : null,
@@ -413,25 +836,39 @@ export default function VehicleListPage() {
       };
 
       if (keyword.trim()) params.keyword = keyword.trim();
-      if (sortBy) params.sortBy = sortBy;
+      if (sortBy && (sortBy !== "distance_asc" || customerLocation)) params.sortBy = sortBy;
       if (typeFilter) params.type = typeFilter;
       if (brandFilter) params.brandId = Number(brandFilter);
       if (modelFilter) params.modelId = Number(modelFilter);
-      if (areaFilter) params.areaId = Number(areaFilter);
+      if (selectedAreaId !== undefined) {
+        params.areaId = selectedAreaId;
+      } else {
+        if (provinceFilter) params.province = provinceFilter;
+        if (districtFilter) params.district = districtFilter;
+      }
       if (minPrice) params.minPrice = Number(minPrice);
       if (maxPrice) params.maxPrice = Number(maxPrice);
-      if (pickupDate) params.startDate = pickupDate;
-      if (returnDate) params.endDate = returnDate;
+      if (pickupDate && returnDate && new Date(returnDate) > new Date(pickupDate)) {
+        params.startDate = pickupDate;
+        params.endDate = returnDate;
+      }
       if (fuelTypeFilter) params.fuelType = fuelTypeFilter;
       if (seatCountFilter) params.seatCount = seatCountFilter;
       if (transmissionFilter) params.transmission = transmissionFilter;
       if (bodyTypeFilter) params.bodyType = bodyTypeFilter;
       if (bikeTypeFilter) params.bikeType = bikeTypeFilter;
+      if (customerLocation) {
+        params.customerLat = customerLocation.latitude;
+        params.customerLng = customerLocation.longitude;
+        params.radiusKm = Number(radiusKm);
+      }
 
       return params;
     },
     [
-      areaFilter,
+      customerLocation,
+      districtFilter,
+      provinceFilter,
       bikeTypeFilter,
       bodyTypeFilter,
       brandFilter,
@@ -442,7 +879,9 @@ export default function VehicleListPage() {
       modelFilter,
       pickupDate,
       returnDate,
+      radiusKm,
       seatCountFilter,
+      selectedAreaId,
       sortBy,
       transmissionFilter,
       typeFilter,
@@ -450,28 +889,51 @@ export default function VehicleListPage() {
   );
 
   const load = useCallback(
-    async (targetPage = page) => {
+    async (targetPage: number) => {
+      requestAbortRef.current?.abort();
+      if (!isSearchReady) {
+        setItems([]);
+        setTotalCount(0);
+        setTotalPages(0);
+        setPage(1);
+        setIsLoading(false);
+        return;
+      }
+
+      const controller = new AbortController();
+      requestAbortRef.current = controller;
       setIsLoading(true);
       try {
-        const result = await getPublicVehicles(buildParams(targetPage));
+        const result = await getPublicVehicles(buildParams(targetPage), controller.signal);
+        if (controller.signal.aborted) return;
         setItems(result.items);
         setTotalCount(result.totalCount);
         setTotalPages(result.totalPages);
         setPage(result.page);
       } catch {
+        if (controller.signal.aborted) return;
         setItems([]);
         setTotalCount(0);
         setTotalPages(0);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     },
-    [buildParams, page],
+    [buildParams, isSearchReady],
   );
 
   useEffect(() => {
-    void load(1);
-  }, [load]);
+    requestAbortRef.current?.abort();
+    if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = window.setTimeout(() => {
+      void load(page);
+    }, 180);
+    return () => {
+      if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    };
+  }, [load, page]);
+
+  useEffect(() => () => requestAbortRef.current?.abort(), []);
 
   useEffect(() => {
     if (!token || !user?.roles.includes("Customer")) {
@@ -519,6 +981,11 @@ export default function VehicleListPage() {
   }
 
   function handleSearch() {
+    if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
+    if (page !== 1) {
+      setPage(1);
+      return;
+    }
     setPage(1);
     void load(1);
   }
@@ -529,23 +996,47 @@ export default function VehicleListPage() {
     setTypeFilter("");
     setBrandFilter("");
     setModelFilter("");
-    setAreaFilter("");
     setMinPrice("");
     setMaxPrice("");
-    setPickupDate("");
-    setReturnDate("");
     setFuelTypeFilter("");
     setSeatCountFilter("");
     setTransmissionFilter("");
     setBodyTypeFilter("");
     setBikeTypeFilter("");
+    setPickupAddress("");
+    setCustomerLocation(null);
+    setRadiusKm(DEFAULT_RADIUS_KM);
+    setLocationError("");
     setPage(1);
+  }
+
+  function handlePickupAddressSelect(address: SelectedAddress) {
+    setLocationError("");
+    setPickupAddress(address.address);
+
+    if (address.latitude == null || address.longitude == null) {
+      setCustomerLocation(null);
+      setLocationError("Không lấy được tọa độ địa chỉ nhận xe.");
+      return;
+    }
+
+    setCustomerLocation({
+      latitude: address.latitude,
+      longitude: address.longitude,
+    });
+    setSortBy("distance_asc");
+    setPage(1);
+  }
+
+  function handlePickupAddressManualChange() {
+    setCustomerLocation(null);
+    setLocationError("");
+    if (sortBy === "distance_asc") setSortBy("");
   }
 
   function goToPage(targetPage: number) {
     if (targetPage < 1 || targetPage > totalPages) return;
     setPage(targetPage);
-    void load(targetPage);
   }
 
   const pageNumbers = useMemo(() => {
@@ -566,60 +1057,42 @@ export default function VehicleListPage() {
     <div className="min-h-screen bg-slate-50/80 pb-16 text-slate-950 dark:bg-surface-base dark:text-gray-100">
       <section className="relative z-30 border-b border-brand-100/80 bg-[radial-gradient(circle_at_18%_10%,rgba(196,181,253,0.28),transparent_34%),linear-gradient(110deg,rgba(250,245,255,0.98),rgba(245,243,255,0.92),rgba(253,244,255,0.82))] px-4 pb-4 pt-3 shadow-[0_8px_28px_rgba(109,40,217,0.06)] dark:border-white/10 dark:bg-[radial-gradient(circle_at_18%_10%,rgba(124,58,237,0.16),transparent_34%),linear-gradient(110deg,#111116,#15121d,#111116)] sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1280px]">
-          <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-white/90 bg-white/72 shadow-[0_14px_34px_rgba(91,33,182,0.11)] ring-1 ring-brand-100/80 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:ring-brand-500/15">
-            <div className="flex min-w-0 flex-[1.2] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-white/10 dark:hover:bg-white/[0.035] md:min-w-[230px]">
+          <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-brand-100 bg-white shadow-sm ring-1 ring-brand-100/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-brand-500/15">
+            <div className="flex min-w-0 flex-[1.4] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-white/10 dark:hover:bg-white/[0.035] md:min-w-[230px]">
               <MapPin className="h-5 w-5 shrink-0 text-brand-500 dark:text-brand-300" />
-              <span className="min-w-0 flex-1">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
-                  Địa điểm nhận xe
+                  Địa điểm thuê xe
                 </span>
                 <FilterDropdown
                   label=""
-                  value={areaFilter}
-                  onChange={(value) => updateFilter(setAreaFilter, value)}
-                  className="mt-0.5 !border-0 !p-0 !bg-transparent !shadow-none w-full"
+                  value={provinceFilter}
+                  onChange={(value) => {
+                    updateFilter(setProvinceFilter, value);
+                    setDistrictFilter("");
+                  }}
+                  className="!border-0 !p-0 !bg-transparent !shadow-none"
                   isMinimal
-                  options={[
-                    { value: "", label: "Đà Nẵng" },
-                    ...areas.map((area) => ({
-                      value: String(area.id),
-                      label: `${area.province} - ${area.district}`,
-                    })),
-                  ]}
+                  options={[{ value: "", label: "Tất cả" }, ...provinceOptions]}
+                />
+                <FilterDropdown
+                  label=""
+                  value={districtFilter}
+                  onChange={(value) => updateFilter(setDistrictFilter, value)}
+                  className="!border-0 !p-0 !bg-transparent !shadow-none"
+                  isMinimal
+                  options={[{ value: "", label: "Tất cả phường/xã" }, ...(provinceFilter ? wardOptions : [])]}
                 />
               </span>
             </div>
 
-            <label className="hidden min-w-[210px] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 md:flex dark:border-white/10 dark:hover:bg-white/[0.035]">
-              <CalendarDays className="h-5 w-5 shrink-0 text-violet-500 dark:text-violet-300" />
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
-                  Ngày nhận xe
-                </span>
-                <input
-                  type="datetime-local"
-                  value={pickupDate}
-                  onChange={(event) => updateFilter(setPickupDate, event.target.value)}
-                  className="mt-0.5 w-full min-w-0 bg-transparent text-sm font-medium text-slate-500 outline-none dark:text-gray-300 dark:[color-scheme:dark]"
-                />
-              </span>
-            </label>
-
-            <label className="hidden min-w-[210px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-white/45 md:flex dark:hover:bg-white/[0.035]">
-              <CalendarDays className="h-5 w-5 shrink-0 text-fuchsia-500 dark:text-fuchsia-300" />
-              <span className="min-w-0">
-                <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
-                  Ngày trả xe
-                </span>
-                <input
-                  type="datetime-local"
-                  min={pickupDate || undefined}
-                  value={returnDate}
-                  onChange={(event) => updateFilter(setReturnDate, event.target.value)}
-                  className="mt-0.5 w-full min-w-0 bg-transparent text-sm font-medium text-slate-500 outline-none dark:text-gray-300 dark:[color-scheme:dark]"
-                />
-              </span>
-            </label>
+            <RentalPeriodPicker
+              className="hidden min-w-[390px] flex-1 md:block"
+              startDate={pickupDate}
+              endDate={returnDate}
+              onStartDateChange={(value) => updateFilter(setPickupDate, value)}
+              onEndDateChange={(value) => updateFilter(setReturnDate, value)}
+            />
 
             <button
               type="button"
@@ -633,16 +1106,16 @@ export default function VehicleListPage() {
         </div>
       </section>
 
-      <section className="sticky top-0 z-20 border-b border-slate-200/60 bg-white/70 px-4 py-3 shadow-[0_8px_24px_rgba(15,23,42,0.04)] backdrop-blur-xl dark:border-ui-border dark:bg-surface-base/85 sm:px-6 lg:px-8">
+      <section className="sticky top-0 z-20 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-ui-border dark:bg-surface-base sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-white/80 bg-white/55 p-1.5 shadow-sm ring-1 ring-inset ring-slate-200/60 backdrop-blur-lg dark:border-white/[0.06] dark:bg-white/[0.035] dark:ring-white/10">
+          <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-surface-elevated">
             <button
               type="button"
               onClick={clearAllFilters}
-              disabled={!hasActiveFilters}
-              title="Xóa toàn bộ bộ lọc"
+              disabled={!hasResettableFilters}
+              title="Đặt lại bộ lọc phụ"
               className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
-              aria-label="Xóa bộ lọc"
+              aria-label="Đặt lại bộ lọc phụ"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -670,7 +1143,10 @@ export default function VehicleListPage() {
               onOpen={() => setAdvancedOpen(false)}
               closeSignal={quickFilterCloseSignal}
               value={brandFilter}
-              onChange={(value) => updateFilter(setBrandFilter, value)}
+              onChange={(value) => {
+                updateFilter(setBrandFilter, value);
+                setModelFilter("");
+              }}
               options={[{ value: "", label: "Tất cả" }, ...visibleBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))]}
             />
             <FilterDropdown
@@ -719,6 +1195,10 @@ export default function VehicleListPage() {
 
 
           </div>
+
+          {locationError ? (
+            <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-300">{locationError}</p>
+          ) : null}
 
           {activeChips.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -780,39 +1260,34 @@ export default function VehicleListPage() {
                 />
               )}
 
-              <div className="space-y-1.5">
-                <FieldLabel>Giá từ</FieldLabel>
-                <input
-                  type="number"
-                  min={MIN_PRICE_LIMIT}
-                  max={MAX_PRICE_LIMIT}
-                  step={PRICE_STEP}
-                  value={minPrice}
-                  onChange={(event) => updateFilter(setMinPrice, event.target.value)}
-                  placeholder="0"
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+              <PriceRangeFilter
+                minimumValue={minPrice}
+                maximumValue={maxPrice}
+                onMinimumChange={(value) => updateFilter(setMinPrice, value)}
+                onMaximumChange={(value) => updateFilter(setMaxPrice, value)}
+              />
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <AddressAutocomplete
+                  value={pickupAddress}
+                  onChange={setPickupAddress}
+                  onSelect={handlePickupAddressSelect}
+                  onManualChange={handlePickupAddressManualChange}
+                  label="Địa chỉ nhận xe"
+                  placeholder="Nhập địa chỉ nhận xe để lọc theo khoảng cách"
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <FieldLabel>Giá đến</FieldLabel>
-                <input
-                  type="number"
-                  min={MIN_PRICE_LIMIT}
-                  max={MAX_PRICE_LIMIT}
-                  step={PRICE_STEP}
-                  value={maxPrice}
-                  onChange={(event) => updateFilter(setMaxPrice, event.target.value)}
-                  placeholder={String(MAX_PRICE_LIMIT)}
-                  className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
-                />
-              </div>
+              <RadiusFilter
+                value={radiusKm}
+                onChange={(value) => updateFilter(setRadiusKm, value)}
+              />
 
               <div className="flex items-end gap-2">
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  disabled={!hasActiveFilters}
+                  disabled={!hasResettableFilters}
                   className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-gray-400 dark:hover:bg-white/10"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -839,11 +1314,13 @@ export default function VehicleListPage() {
               Danh sách phương tiện
             </p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 dark:text-white">
-              Xe phù hợp tại {selectedAreaLabel || "Đà Nẵng"}
+              Xe phù hợp tại {selectedAreaLabel}
             </h1>
-            <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
-              Tìm thấy {totalCount} xe sẵn có
-            </p>
+            {isSearchReady ? (
+              <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
+                Tìm thấy {totalCount} xe sẵn có{selectedRentalDays > 0 ? ` cho ${selectedRentalDays} ngày thuê` : ""}
+              </p>
+            ) : null}
           </div>
           <div className="flex items-center gap-3">
             {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
@@ -856,17 +1333,24 @@ export default function VehicleListPage() {
               >
                 <option value="">Mới nhất</option>
                 {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                  <option key={option.value} value={option.value} disabled={option.value === "distance_asc" && !customerLocation}>{option.label}</option>
                 ))}
               </select>
             </label>
           </div>
         </div>
 
-        {isLoading ? (
+        {!isSearchReady ? (
+          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-slate-200 bg-white p-12 text-center shadow-sm dark:border-white/10 dark:bg-white/5">
+            <MapPin className="h-16 w-16 text-brand-300 dark:text-brand-700" />
+            <p className="mt-4 text-base font-semibold text-slate-700 dark:text-gray-200">
+              Vui lòng chọn địa điểm thuê và ngày giờ thuê.
+            </p>
+          </div>
+        ) : isLoading && items.length === 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: PAGE_SIZE }).map((_, index) => (
-              <div key={index} className="animate-pulse">
+              <div key={index}>
                 <div className="aspect-[4/3] rounded-md bg-slate-100 dark:bg-white/10" />
                 <div className="mt-3 h-4 w-2/3 rounded bg-slate-100 dark:bg-white/10" />
                 <div className="mt-2 h-3 w-1/2 rounded bg-slate-100 dark:bg-white/10" />
@@ -884,19 +1368,22 @@ export default function VehicleListPage() {
               onClick={clearAllFilters}
               className="mt-6 inline-flex h-10 items-center justify-center rounded-md bg-app-blue px-5 text-xs font-semibold text-white shadow-md transition hover:bg-blue-700"
             >
-              Xóa bộ lọc
+              Đặt lại bộ lọc
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((vehicle) => {
-              const bookingTarget = token && user ? `/booking/new?vehicleId=${vehicle.id}` : `/vehicle/${vehicle.id}`;
+              const detailTarget = `/vehicle/${vehicle.id}${vehicleSearchQuery ? `?${vehicleSearchQuery}` : ""}`;
+              const bookingTarget = token && user
+                ? appendRentalPeriod(`/booking/new?vehicleId=${vehicle.id}`, pickupDate, returnDate)
+                : detailTarget;
 
               return (
                 <VehicleCard
                   key={vehicle.id}
                   vehicle={vehicle}
-                  onOpen={() => navigate(`/vehicle/${vehicle.id}`)}
+                  onOpen={() => navigate(detailTarget)}
                   onBook={() => navigate(bookingTarget)}
                   bookLabel={token && user ? "Đặt ngay" : "Thuê ngay"}
                   isFavorite={favoriteIds.has(vehicle.id)}

@@ -5,10 +5,6 @@ import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import FormDropdown from "@/components/common/FormDropdown";
 import Modal from "@/components/common/Modal";
-import { getVehicleBrands } from "@/features/vehicleBrands/services/vehicleBrandService";
-import type { VehicleBrandResponse } from "@/features/vehicleBrands/types";
-import { getVehicleModelsByBrand } from "@/features/vehicleModels/services/vehicleModelService";
-import type { VehicleModelResponse } from "@/features/vehicleModels/types";
 import { getPricingRegions } from "@/features/pricingRegions/services/pricingRegionService";
 import type { PricingRegionResponse } from "@/features/pricingRegions/types";
 import { createPricingRule, getPricingRules, updatePricingRule } from "@/features/pricingRules/services/pricingRuleService";
@@ -18,8 +14,6 @@ const PAGE_SIZE = 10;
 
 export default function AdminPricingRulesPage() {
   const [items, setItems] = useState<PricingRuleResponse[]>([]);
-  const [brands, setBrands] = useState<VehicleBrandResponse[]>([]);
-  const [models, setModels] = useState<VehicleModelResponse[]>([]);
   const [regions, setRegions] = useState<PricingRegionResponse[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -28,13 +22,9 @@ export default function AdminPricingRulesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<PricingRuleResponse | null>(null);
   const [name, setName] = useState("");
-  const [formBrandId, setFormBrandId] = useState("");
-  const [formModelId, setFormModelId] = useState("");
   const [formRegionId, setFormRegionId] = useState("");
-  const [ruleType, setRuleType] = useState<"Multiplier" | "FixedPrice">("Multiplier");
-  const [multiplier, setMultiplier] = useState("");
-  const [fixedPrice, setFixedPrice] = useState("");
-  const [priority, setPriority] = useState("100");
+  const [category, setCategory] = useState<"Holiday" | "Tet" | "SpecialEvent">("Holiday");
+  const [adjustmentPercent, setAdjustmentPercent] = useState("10");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [isActive, setIsActive] = useState(true);
@@ -42,15 +32,8 @@ export default function AdminPricingRulesPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    getVehicleBrands({ pageSize: 500 }).then((r) => setBrands(r.items)).catch(() => {});
     getPricingRegions({ pageSize: 500, isActive: true }).then((r) => setRegions(r.items)).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    const bid = Number(formBrandId);
-    if (!bid) { setModels([]); return; }
-    getVehicleModelsByBrand(bid).then(setModels).catch(() => setModels([]));
-  }, [formBrandId]);
 
   const load = useCallback(async (nextPage = page) => {
     try {
@@ -87,13 +70,9 @@ export default function AdminPricingRulesPage() {
   function openCreate() {
     setEditItem(null);
     setName("");
-    setFormBrandId("");
-    setFormModelId("");
     setFormRegionId("");
-    setRuleType("Multiplier");
-    setMultiplier("");
-    setFixedPrice("");
-    setPriority("100");
+    setCategory("Holiday");
+    setAdjustmentPercent("10");
     setStartDate("");
     setEndDate("");
     setIsActive(true);
@@ -104,13 +83,9 @@ export default function AdminPricingRulesPage() {
   function openEdit(item: PricingRuleResponse) {
     setEditItem(item);
     setName(item.name);
-    setFormBrandId(String(item.brandId ?? ""));
-    setFormModelId(String(item.modelId ?? ""));
     setFormRegionId(String(item.pricingRegionId ?? ""));
-    setRuleType(item.ruleType);
-    setMultiplier(item.multiplier?.toString() ?? "");
-    setFixedPrice(item.fixedPrice?.toString() ?? "");
-    setPriority(String(item.priority));
+    setCategory(item.category);
+    setAdjustmentPercent(String(item.adjustmentPercent));
     setStartDate(item.startDate ?? "");
     setEndDate(item.endDate ?? "");
     setIsActive(item.isActive);
@@ -121,25 +96,19 @@ export default function AdminPricingRulesPage() {
   async function handleToggleActive(item: PricingRuleResponse) {
     await updatePricingRule(item.id, {
       name: item.name,
-      ruleType: item.ruleType,
-      multiplier: item.multiplier,
-      fixedPrice: item.fixedPrice,
-      brandId: item.brandId,
-      modelId: item.modelId,
+      category: item.category,
+      adjustmentPercent: item.adjustmentPercent,
       pricingRegionId: item.pricingRegionId,
-      priority: item.priority,
-      startDate: item.startDate,
-      endDate: item.endDate,
+      startDate: item.startDate ?? "",
+      endDate: item.endDate ?? "",
       isActive: !item.isActive,
     });
     void load(page);
   }
 
   async function handleSave() {
-    const pri = Number(priority);
-    const mult = multiplier ? Number(multiplier) : null;
-    const price = fixedPrice ? Number(fixedPrice) : null;
-    if (!name.trim() || pri < 0 || (ruleType === "Multiplier" && (!mult || mult <= 0)) || (ruleType === "FixedPrice" && (!price || price <= 0)) || (startDate && endDate && startDate > endDate)) {
+    const adjustment = Number(adjustmentPercent);
+    if (!name.trim() || !startDate || !endDate || startDate > endDate || !Number.isFinite(adjustment) || adjustment < -100 || adjustment > 100) {
       setFormError("Vui lòng nhập rule hợp lệ.");
       return;
     }
@@ -149,15 +118,11 @@ export default function AdminPricingRulesPage() {
     try {
       const data = {
         name: name.trim(),
-        ruleType,
-        multiplier: ruleType === "Multiplier" ? mult : null,
-        fixedPrice: ruleType === "FixedPrice" ? price : null,
-        brandId: formBrandId ? Number(formBrandId) : null,
-        modelId: formModelId ? Number(formModelId) : null,
+        category,
+        adjustmentPercent: adjustment,
         pricingRegionId: formRegionId ? Number(formRegionId) : null,
-        priority: pri,
-        startDate: startDate || null,
-        endDate: endDate || null,
+        startDate,
+        endDate,
       };
       if (editItem) await updatePricingRule(editItem.id, { ...data, isActive });
       else await createPricingRule(data);
@@ -173,15 +138,15 @@ export default function AdminPricingRulesPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <div><h1 className="text-2xl font-semibold text-slate-950">Quy tắc giá</h1><p className="mt-1 text-sm text-slate-500">Điều chỉnh giá theo thương hiệu, dòng xe và vùng giá.</p></div>
+        <div><h1 className="text-2xl font-semibold text-slate-950">Quy tắc giá động</h1><p className="mt-1 text-sm text-slate-500">Cấu hình ngày lễ, Tết và sự kiện đặc biệt theo khoảng ngày.</p></div>
         <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm rule</Button>
       </div>
       {error && <Alert variant="error">{error}</Alert>}
       <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
         <div className="flex gap-2 border-b border-slate-200 p-4"><input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="Tìm tên rule..." className="h-9 flex-1 rounded-md border border-slate-300 px-3 text-sm" /><Button onClick={() => void load(1)}><Search className="h-4 w-4" /> Tìm</Button></div>
         <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500"><tr><th className="px-4 py-3">Tên rule</th><th className="px-4 py-3">Thương hiệu</th><th className="px-4 py-3">Dòng xe</th><th className="px-4 py-3">Vùng giá</th><th className="px-4 py-3">Loại</th><th className="px-4 py-3">Giá trị</th><th className="px-4 py-3">Ngày</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Thao tác</th></tr></thead>
-          <tbody className="divide-y divide-slate-100">{items.map((item) => <tr key={item.id}><td className="px-4 py-3 font-medium">{item.name}</td><td className="px-4 py-3">{item.brandName ?? "*"}</td><td className="px-4 py-3">{item.modelName ?? "*"}</td><td className="px-4 py-3">{item.pricingRegionCode ?? "*"}</td><td className="px-4 py-3">{item.ruleType === "Multiplier" ? "Hệ số" : "Giá cố định"}</td><td className="px-4 py-3">{item.ruleType === "Multiplier" ? item.multiplier : item.fixedPrice?.toLocaleString("vi-VN")}</td><td className="px-4 py-3">{item.startDate ?? "*"} - {item.endDate ?? "*"}</td><td className="px-4 py-3"><ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggleActive(item)} /></td><td className="px-4 py-3"><button onClick={() => openEdit(item)} className="text-brand-700"><Pencil className="h-4 w-4" /></button></td></tr>)}</tbody>
+          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500"><tr><th className="px-4 py-3">Tên rule</th><th className="px-4 py-3">Nhóm ngày</th><th className="px-4 py-3">Vùng giá</th><th className="px-4 py-3">Điều chỉnh</th><th className="px-4 py-3">Khoảng ngày</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Thao tác</th></tr></thead>
+          <tbody className="divide-y divide-slate-100">{items.map((item) => <tr key={item.id}><td className="px-4 py-3 font-medium">{item.name}</td><td className="px-4 py-3">{{ Holiday: "Ngày lễ", Tet: "Tết", SpecialEvent: "Sự kiện" }[item.category]}</td><td className="px-4 py-3">{item.pricingRegionCode ?? "Toàn hệ thống"}</td><td className="px-4 py-3 font-semibold text-brand-700">{item.adjustmentPercent > 0 ? "+" : ""}{item.adjustmentPercent}%</td><td className="px-4 py-3">{item.startDate} - {item.endDate}</td><td className="px-4 py-3"><ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggleActive(item)} /></td><td className="px-4 py-3"><button onClick={() => openEdit(item)} className="text-brand-700"><Pencil className="h-4 w-4" /></button></td></tr>)}</tbody>
         </table>
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
@@ -202,42 +167,19 @@ export default function AdminPricingRulesPage() {
             <label className="block text-sm font-medium text-slate-700">Tên rule</label>
             <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Thương hiệu</label>
-              <FormDropdown value={formBrandId} onChange={(v) => { setFormBrandId(v); setFormModelId(""); }} placeholder="Tất cả thương hiệu"
-                options={[{ value: "", label: "Tất cả thương hiệu" }, ...brands.map((b) => ({ value: String(b.id), label: b.name }))]} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Dòng xe</label>
-              <FormDropdown value={formModelId} onChange={setFormModelId} placeholder="Tất cả dòng xe"
-                options={[{ value: "", label: "Tất cả dòng xe" }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
-            </div>
-          </div>
           <div>
             <label className="block text-sm font-medium text-slate-700">Vùng giá</label>
             <FormDropdown value={formRegionId} onChange={setFormRegionId} placeholder="Tất cả vùng giá"
               options={[{ value: "", label: "Tất cả vùng giá" }, ...regions.map((r) => ({ value: String(r.id), label: r.code }))]} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700">Cách tính giá</label>
-            <FormDropdown value={ruleType} onChange={(v) => setRuleType(v as "Multiplier" | "FixedPrice")} placeholder="Chọn cách tính" options={[{ value: "Multiplier", label: "Nhân hệ số giá" }, { value: "FixedPrice", label: "Ghi đè giá cố định" }]} />
+            <label className="block text-sm font-medium text-slate-700">Nhóm ngày đặc biệt</label>
+            <FormDropdown value={category} onChange={(v) => setCategory(v as "Holiday" | "Tet" | "SpecialEvent")} placeholder="Chọn nhóm ngày" options={[{ value: "Holiday", label: "Ngày lễ (+10% mặc định)" }, { value: "Tet", label: "Tết (+20% mặc định)" }, { value: "SpecialEvent", label: "Sự kiện đặc biệt (+10% mặc định)" }]} />
           </div>
-          {ruleType === "Multiplier" ? (
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Hệ số nhân</label>
-              <input type="number" step="0.01" value={multiplier} onChange={(e) => setMultiplier(e.target.value)} placeholder="Ví dụ: 1.2 = tăng 20%, 0.9 = giảm 10%" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
-          ) : (
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Giá cố định</label>
-              <input type="number" value={fixedPrice} onChange={(e) => setFixedPrice(e.target.value)} placeholder="Nhập giá/ngày, ví dụ: 850000" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
-          )}
           <div>
-            <label className="block text-sm font-medium text-slate-700">Độ ưu tiên</label>
-            <input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} placeholder="Ví dụ: 100" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            <span className="mt-1 block text-xs text-slate-500">Số nhỏ hơn sẽ được áp dụng trước khi có nhiều rule cùng hợp lệ.</span>
+            <label className="block text-sm font-medium text-slate-700">Mức điều chỉnh (%)</label>
+            <input type="number" step="0.1" min="-100" max="100" value={adjustmentPercent} onChange={(e) => setAdjustmentPercent(e.target.value)} placeholder="Ví dụ: 10" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            <span className="mt-1 block text-xs text-slate-500">Khi nhiều rule trùng ngày, hệ thống dùng mức điều chỉnh cao nhất.</span>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

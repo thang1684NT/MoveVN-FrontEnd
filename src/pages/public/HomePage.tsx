@@ -10,7 +10,6 @@ import {
   Search,
   Calendar,
   Smartphone,
-  X,
   CarFront,
   ShieldCheck,
 } from "lucide-react";
@@ -160,9 +159,8 @@ function toDateTimeLocalValue(date: Date) {
 export default function HomePage() {
   const navigate = useNavigate();
   const [searchTab, setSearchTab] = useState<"car" | "motorbike">("car");
-  const [searchLoc, setSearchLoc] = useState("");
-  const [searchAreaId, setSearchAreaId] = useState<number | null>(null);
-  const [locationMenuOpen, setLocationMenuOpen] = useState(false);
+  const [searchProvince, setSearchProvince] = useState("");
+  const [searchDistrict, setSearchDistrict] = useState("");
   const [searchStartDate, setSearchStartDate] = useState(() => toDateTimeLocalValue(new Date()));
   const [searchEndDate, setSearchEndDate] = useState(() => toDateTimeLocalValue(new Date(Date.now() + 86_400_000)));
   const [searchError, setSearchError] = useState("");
@@ -172,15 +170,23 @@ export default function HomePage() {
   const [loadingVehicles, setLoadingVehicles] = useState(true);
   const [areas, setAreas] = useState<CatalogArea[]>([]);
 
-  const matchingAreas = useMemo(() => {
-    const query = searchLoc.trim().toLocaleLowerCase("vi-VN");
+  const provinceOptions = useMemo(() => {
+    const seen = new Set<string>();
     return areas
-      .filter((area) => {
-        if (!query) return true;
-        return `${area.province} ${area.district}`.toLocaleLowerCase("vi-VN").includes(query);
-      })
-      .slice(0, 8);
-  }, [areas, searchLoc]);
+      .filter((area) => (seen.has(area.province) ? false : (seen.add(area.province), true)))
+      .map((area) => ({ value: area.province, label: area.province }))
+      .sort((a, b) => a.label.localeCompare(b.label, "vi"));
+  }, [areas]);
+
+  const wardOptions = useMemo(
+    () =>
+      areas
+        .filter((area) => !searchProvince || area.province === searchProvince)
+        .map((area) => ({ value: area.district, label: area.district }))
+        .filter((option, index, self) => self.findIndex((o) => o.value === option.value) === index)
+        .sort((a, b) => a.label.localeCompare(b.label, "vi")),
+    [areas, searchProvince],
+  );
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -212,8 +218,8 @@ export default function HomePage() {
     const startDate = new Date(searchStartDate);
     const endDate = new Date(searchEndDate);
 
-    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
-      setSearchError("Vui lòng chọn đầy đủ thời gian nhận và trả xe.");
+    if (!searchProvince || Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      setSearchError("Vui lòng chọn địa điểm thuê và ngày giờ thuê.");
       return;
     }
 
@@ -228,10 +234,19 @@ export default function HomePage() {
       endDate: endDate.toISOString(),
     });
 
-    if (searchAreaId) {
-      params.set("areaId", String(searchAreaId));
-    } else if (searchLoc.trim()) {
-      params.set("keyword", searchLoc.trim());
+    const selectedArea = searchProvince && searchDistrict
+      ? areas.find((area) => area.province === searchProvince && area.district === searchDistrict)
+      : undefined;
+
+    if (selectedArea) {
+      params.set("areaId", String(selectedArea.id));
+    } else {
+      if (searchProvince) {
+        params.set("province", searchProvince);
+      }
+      if (searchDistrict) {
+        params.set("district", searchDistrict);
+      }
     }
 
     setSearchError("");
@@ -384,77 +399,54 @@ export default function HomePage() {
 
           {/* Inputs Grid (Explicit single-row horizontal distribution on Desktop) */}
           <form
-            className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-[1.05fr_1.25fr_1.25fr_150px]"
+            className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-[1.35fr_1.25fr_1.25fr_150px]"
             onSubmit={(event) => {
               event.preventDefault();
               handleSearch();
             }}
           >
-            {/* Location Input */}
-            <div className="relative grid min-w-0 gap-1.5 group">
-              <label htmlFor="homepage-search-location" className="block text-[11px] font-bold text-brand-500 dark:text-brand-300">
-                Địa điểm nhận xe
+            {/* Location Selects */}
+            <div className="grid min-w-0 gap-1.5 group">
+              <label htmlFor="homepage-search-location" className="flex items-center gap-1.5 text-[11px] font-bold text-brand-500 dark:text-brand-300">
+                <MapPin className="h-3.5 w-3.5" />
+                Địa điểm thuê xe
               </label>
-              <MapPin className="pointer-events-none absolute left-3.5 top-[48px] z-10 h-4 w-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-brand-500" />
-              <input
-                id="homepage-search-location"
-                type="text"
-                value={searchLoc}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setSearchLoc(value);
-                  setSearchAreaId(null);
-                  setSearchError("");
-                  setLocationMenuOpen(value.trim().length >= 2);
-                }}
-                onFocus={() => setLocationMenuOpen(searchLoc.trim().length >= 2)}
-                onBlur={() => setLocationMenuOpen(false)}
-                placeholder="Nhập thành phố, quận/huyện..."
-                className="min-h-11 w-full truncate rounded-xl border border-slate-200/80 bg-slate-50/90 py-2 pl-10 pr-10 text-sm font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900"
-              />
-              {searchLoc && (
-                <button
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setSearchLoc("");
-                    setSearchAreaId(null);
-                    setLocationMenuOpen(false);
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  id="homepage-search-location"
+                  value={searchProvince}
+                  onChange={(event) => {
+                    setSearchProvince(event.target.value);
+                    setSearchDistrict("");
+                    setSearchError("");
                   }}
-                  className="absolute right-3 top-[48px] z-10 -translate-y-1/2 rounded-full p-1 text-slate-400 transition hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-neutral-700 dark:hover:text-white"
-                  aria-label="Xóa địa điểm"
-                  title="Xóa địa điểm"
+                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 text-sm font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900"
                 >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-              {locationMenuOpen && searchLoc.trim().length >= 2 && areas.length > 0 && (
-                <div className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-950/10 dark:border-neutral-700 dark:bg-neutral-900">
-                  {matchingAreas.length > 0 ? (
-                    matchingAreas.map((area) => {
-                      const label = `${area.province} - ${area.district}`;
-                      return (
-                        <button
-                          key={area.id}
-                          type="button"
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClick={() => {
-                            setSearchLoc(label);
-                            setSearchAreaId(area.id);
-                            setLocationMenuOpen(false);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-brand-50 hover:text-brand-700 dark:text-gray-200 dark:hover:bg-brand-900/30 dark:hover:text-brand-300"
-                        >
-                          <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
-                          <span className="truncate">{label}</span>
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <p className="px-3 py-2.5 text-sm text-slate-500 dark:text-gray-400">Không tìm thấy khu vực phù hợp.</p>
-                  )}
-                </div>
-              )}
+                  <option value="">Tỉnh/Thành phố</option>
+                  {provinceOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={searchDistrict}
+                  onChange={(event) => {
+                    setSearchDistrict(event.target.value);
+                    setSearchError("");
+                  }}
+                  disabled={!searchProvince}
+                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 text-sm font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900"
+                >
+                  <option value="">Phường/Xã</option>
+                  {searchProvince &&
+                    wardOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
 
             {/* Start Date */}
