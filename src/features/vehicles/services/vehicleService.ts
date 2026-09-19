@@ -68,6 +68,26 @@ export async function uploadVehicleDocument(id: number, file: File) {
   return res.data.data;
 }
 
+export type VehicleDocumentPreviewResponse = {
+  recommendation: string;
+  message: string | null;
+};
+
+export async function previewVehicleDocument(file: File, vehicleType: string, brandId: number, modelId: number, licensePlate: string) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("vehicleType", vehicleType);
+  formData.append("brandId", String(brandId));
+  formData.append("modelId", String(modelId));
+  formData.append("licensePlate", licensePlate);
+  const res = await apiClient.post<ApiResponse<VehicleDocumentPreviewResponse>>(
+    endpoints.vehicles.previewDocument,
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return res.data.data;
+}
+
 export async function uploadVehicleImage(file: File) {
   const formData = new FormData();
   formData.append("file", file);
