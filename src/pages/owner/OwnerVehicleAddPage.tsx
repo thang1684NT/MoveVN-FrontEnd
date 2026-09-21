@@ -5,9 +5,9 @@ import FormDropdown from "@/components/common/FormDropdown";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
-import { createVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
+import { completeVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
-import { getVehicleErrorMessage } from "@/features/vehicles/vehicleDisplay";
+import { getVehicleErrorMessage, isVehicleOcrFailure } from "@/features/vehicles/vehicleDisplay";
 
 const steps = ["Loại xe", "Hãng & dòng xe", "Thông tin", "Giá & địa chỉ", "Tính năng", "Hình ảnh", "Xác nhận"];
 
@@ -19,7 +19,6 @@ export default function OwnerVehicleAddPage() {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
-  const createdVehicleIdRef = useRef<number | null>(null);
 
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,6 +66,8 @@ export default function OwnerVehicleAddPage() {
     modelId: number;
     licensePlate: string;
     recommendation: "Pass" | "ManualReview";
+    verificationId: string;
+    expiresAt: string;
   } | null>(null);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -76,7 +77,22 @@ export default function OwnerVehicleAddPage() {
     && verificationResult.vehicleType === vehicleType
     && verificationResult.brandId === brandId
     && verificationResult.modelId === modelId
-    && verificationResult.licensePlate === licensePlate.trim();
+    && verificationResult.licensePlate === licensePlate.trim()
+    && Date.parse(verificationResult.expiresAt) > Date.now();
+
+  useEffect(() => {
+    if (!verificationResult) return;
+    const remaining = Date.parse(verificationResult.expiresAt) - Date.now();
+    const timer = window.setTimeout(() => {
+      setVerificationResult(null);
+      setVerificationError("Phiên xác thực cà vẹt đã hết hạn. Vui lòng xác thực lại.");
+    }, Math.max(0, remaining));
+    return () => window.clearTimeout(timer);
+  }, [verificationResult]);
+
+  useEffect(() => () => {
+    if (documentFileUrl) URL.revokeObjectURL(documentFileUrl);
+  }, [documentFileUrl]);
 
   useEffect(() => {
     getCatalogAreas().then(setAreas).catch(() => {});
@@ -237,11 +253,15 @@ export default function OwnerVehicleAddPage() {
   function handleDocUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (documentFileUrl) URL.revokeObjectURL(documentFileUrl);
-    setDocumentFile(file);
-    setDocumentFileUrl(URL.createObjectURL(file));
+    const validType = /\.(jpe?g|png|webp)$/i.test(file.name);
+    const validSize = file.size <= 10 * 1024 * 1024;
+    setDocumentFile(validType && validSize ? file : null);
+    setDocumentFileUrl(validType && validSize ? URL.createObjectURL(file) : null);
     setVerificationResult(null);
-    setVerificationError(null);
+    setVerificationError(!validType
+      ? "Chỉ chấp nhận ảnh JPG, PNG hoặc WebP."
+      : !validSize ? "Ảnh cà vẹt không được vượt quá 10 MB." : null);
+    setSubmitError(null);
     e.target.value = "";
   }
 
@@ -258,7 +278,8 @@ export default function OwnerVehicleAddPage() {
     setSubmitError(null);
     try {
       const result = await previewVehicleDocument(file, expectedVehicleType, expectedBrandId, expectedModelId, expectedLicensePlate);
-      if (result?.recommendation === "Pass" || result?.recommendation === "ManualReview") {
+      if ((result?.recommendation === "Pass" || result?.recommendation === "ManualReview")
+        && result.verificationId && result.expiresAt) {
         setVerificationResult({
           file,
           vehicleType: expectedVehicleType,
@@ -266,9 +287,17 @@ export default function OwnerVehicleAddPage() {
           modelId: expectedModelId,
           licensePlate: expectedLicensePlate,
           recommendation: result.recommendation,
+          verificationId: result.verificationId,
+          expiresAt: result.expiresAt,
         });
       } else {
-        setVerificationError(result?.message || "Cà vẹt chưa đạt yêu cầu. Vui lòng kiểm tra và thử lại.");
+        setVerificationError(result?.flags && isVehicleOcrFailure(result.flags)
+          ? "Hệ thống xác thực cà vẹt đang gián đoạn. Vui lòng thử lại sau."
+          : result?.recommendation === "NeedMoreInfo"
+          ? "Ảnh cà vẹt thiếu thông tin hoặc chưa đủ rõ. Vui lòng chụp lại và xác thực lại."
+          : result?.recommendation === "Reject"
+            ? "Thông tin cà vẹt không khớp với xe. Vui lòng kiểm tra và chọn lại ảnh."
+            : result?.message || "Cà vẹt chưa đạt yêu cầu. Vui lòng kiểm tra và thử lại.");
       }
     } catch (error) {
       setVerificationError(getVehicleErrorMessage(error));
@@ -282,7 +311,7 @@ export default function OwnerVehicleAddPage() {
     setIsSubmitting(true);
     setSubmitError(null);
     try {
-      const created = createdVehicleIdRef.current == null ? await createVehicle({
+      await completeVehicle({
         brandId: brandId!,
         modelId: modelId!,
         variantId,
@@ -308,19 +337,10 @@ export default function OwnerVehicleAddPage() {
         featuredImageIndex,
         documentFileUrl: null,
         surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
-      }) : null;
-      const vehicleId = createdVehicleIdRef.current ?? created?.id;
-      if (!vehicleId || !documentFile) throw new Error("Vehicle or document is missing.");
-      createdVehicleIdRef.current = vehicleId;
-      const updated = await uploadVehicleDocument(vehicleId, documentFile);
-      const documentStatus = updated?.documents.find((document) => document.isCurrent)?.verificationStatus;
-      if (documentStatus !== "Verified" && documentStatus !== "ManualReview") {
-        setVerificationResult(null);
-        setVerificationError("Cà vẹt chưa đạt yêu cầu khi gửi xe. Vui lòng chọn ảnh khác và xác thực lại.");
-        return;
-      }
+      }, documentFile!, verificationResult!.verificationId);
       navigate("/owner/vehicles");
     } catch (error) {
+      setVerificationResult(null);
       setSubmitError(getVehicleErrorMessage(error));
     } finally {
       setIsSubmitting(false);
@@ -328,7 +348,7 @@ export default function OwnerVehicleAddPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6">
+    <div className="mx-auto w-full max-w-4xl min-w-0 px-3 py-4 sm:px-4 sm:py-6">
       <div className="flex items-center gap-3 mb-6">
         <button type="button" onClick={() => navigate("/owner/vehicles")} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100">
           <ArrowLeft className="h-4 w-4" />
@@ -336,7 +356,16 @@ export default function OwnerVehicleAddPage() {
         <h1 className="text-xl font-bold text-slate-900">Thêm xe mới</h1>
       </div>
 
-      <div className="relative mb-8">
+      <div className="mb-5 md:hidden" aria-label={`Bước ${step + 1} trên ${steps.length}: ${steps[step]}`}>
+        <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+          <span className="min-w-0 font-semibold text-slate-900">{steps[step]}</span>
+          <span className="shrink-0 text-slate-500">{step + 1}/{steps.length}</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+        </div>
+      </div>
+      <div className="relative mb-8 hidden md:block">
         <div className="absolute top-1/2 left-0 right-0 h-0.5 -translate-y-1/2 bg-slate-200" />
         <div className="relative z-10 flex justify-between">
           {steps.map((label, index) => {
@@ -355,21 +384,21 @@ export default function OwnerVehicleAddPage() {
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="p-6">
+        <div className="min-w-0 p-4 sm:p-6">
           {step === 0 && (
             <div>
               <h2 className="mb-1 text-lg font-semibold text-slate-900">Chọn loại xe</h2>
               <p className="mb-5 text-sm text-slate-500">Bạn muốn cho thuê loại xe nào?</p>
-              <div className="grid grid-cols-2 gap-5">
-                <button type="button" onClick={() => setVehicleType("Car")} className={`relative flex flex-col items-center gap-4 rounded-xl border-2 p-10 transition-all ${vehicleType === "Car" ? "border-brand-500 bg-brand-50 shadow-md" : "border-slate-200 hover:border-slate-300 hover:shadow"}`}>
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-5">
+                <button type="button" onClick={() => setVehicleType("Car")} className={`relative flex min-w-0 flex-col items-center gap-2 rounded-lg border-2 p-5 text-center transition-all sm:gap-4 sm:p-10 ${vehicleType === "Car" ? "border-brand-500 bg-brand-50 shadow-md" : "border-slate-200 hover:border-slate-300 hover:shadow"}`}>
                   {vehicleType === "Car" && <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white"><Check className="h-3.5 w-3.5" /></span>}
-                  <Car className={`h-16 w-16 ${vehicleType === "Car" ? "text-brand-600" : "text-slate-400"}`} />
+                  <Car className={`h-12 w-12 sm:h-16 sm:w-16 ${vehicleType === "Car" ? "text-brand-600" : "text-slate-400"}`} />
                   <span className={`text-lg font-semibold ${vehicleType === "Car" ? "text-brand-700" : "text-slate-700"}`}>Ô tô</span>
                   <span className="text-xs text-slate-400">4-7 chỗ, sedan, SUV, hatchback...</span>
                 </button>
-                <button type="button" onClick={() => setVehicleType("Motorbike")} className={`relative flex flex-col items-center gap-4 rounded-xl border-2 p-10 transition-all ${vehicleType === "Motorbike" ? "border-brand-500 bg-brand-50 shadow-md" : "border-slate-200 hover:border-slate-300 hover:shadow"}`}>
+                <button type="button" onClick={() => setVehicleType("Motorbike")} className={`relative flex min-w-0 flex-col items-center gap-2 rounded-lg border-2 p-5 text-center transition-all sm:gap-4 sm:p-10 ${vehicleType === "Motorbike" ? "border-brand-500 bg-brand-50 shadow-md" : "border-slate-200 hover:border-slate-300 hover:shadow"}`}>
                   {vehicleType === "Motorbike" && <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white"><Check className="h-3.5 w-3.5" /></span>}
-                  <Bike className={`h-16 w-16 ${vehicleType === "Motorbike" ? "text-brand-600" : "text-slate-400"}`} />
+                  <Bike className={`h-12 w-12 sm:h-16 sm:w-16 ${vehicleType === "Motorbike" ? "text-brand-600" : "text-slate-400"}`} />
                   <span className={`text-lg font-semibold ${vehicleType === "Motorbike" ? "text-brand-700" : "text-slate-700"}`}>Xe máy</span>
                   <span className="text-xs text-slate-400">Tay ga, số, phân khối lớn...</span>
                 </button>
@@ -408,7 +437,7 @@ export default function OwnerVehicleAddPage() {
                 <h2 className="mb-1 text-lg font-semibold text-slate-900">Thông tin xe</h2>
                 <p className="mb-5 text-sm text-slate-500">Nhập các thông số cơ bản của xe.</p>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-slate-700">Năm sản xuất</label>
                   <input type="number" value={year} onChange={(e) => setYear(e.target.value)} min={1990} max={2030} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
@@ -475,7 +504,7 @@ export default function OwnerVehicleAddPage() {
                       <label className="block text-sm font-medium text-slate-700">Hình thức định giá</label>
                       <PricingModeHelp />
                     </div>
-                    <div className="flex gap-3">
+                    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
                       <button type="button" onClick={() => handlePricingModeChange("Fixed")} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
                         Tự nhập giá
@@ -496,7 +525,7 @@ export default function OwnerVehicleAddPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="space-y-1">
                         <label className="block text-sm font-medium text-slate-700">Giá tối thiểu</label>
                         <div className="relative">
@@ -517,8 +546,8 @@ export default function OwnerVehicleAddPage() {
                 </>
               )}
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <label className="flex items-center justify-between gap-4">
-                  <span>
+                <label className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                  <span className="min-w-0">
                     <span className="block text-sm font-medium text-slate-700">Tiền cọc (%)
                       {depositPercent > 0 && (
                         <span className="ml-2 text-xs font-normal text-slate-400">
@@ -528,7 +557,7 @@ export default function OwnerVehicleAddPage() {
                     </span>
                     <span className="mt-0.5 block text-xs text-slate-500">Phần trăm tiền thuê khách phải trả trước. Tối thiểu 20%, tối đa 50%.</span>
                   </span>
-                  <div className="flex items-center gap-3">
+                  <div className="flex w-full items-center gap-3 sm:w-auto">
                     <input
                       type="range"
                       min={20}
@@ -536,7 +565,7 @@ export default function OwnerVehicleAddPage() {
                       step={5}
                       value={depositPercent}
                       onChange={(e) => setDepositPercent(Number(e.target.value))}
-                      className="h-2 w-32 cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600"
+                      className="h-2 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600 sm:w-32 sm:flex-none"
                     />
                     <span className="min-w-[3rem] text-sm font-semibold text-slate-900">{depositPercent}%</span>
                   </div>
@@ -607,7 +636,7 @@ export default function OwnerVehicleAddPage() {
                 <p className="mb-5 text-sm text-slate-500">Thêm ảnh thực tế của xe. Nhấn vào ảnh để đặt làm ảnh đại diện.</p>
               </div>
               <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-6 py-4 text-sm text-slate-600 transition-colors hover:border-brand-400 hover:text-brand-600">
+              <button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 px-6 py-4 text-sm text-slate-600 transition-colors hover:border-brand-400 hover:text-brand-600 sm:w-auto">
                 <Upload className="h-5 w-5" /> Thêm hình ảnh
               </button>
               {imageUrls.length === 0 && (
@@ -616,11 +645,11 @@ export default function OwnerVehicleAddPage() {
                   <p className="text-sm">Chưa có ảnh nào được chọn</p>
                 </div>
               )}
-              <div className="grid grid-cols-3 gap-4 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
                 {imageUrls.map((url, index) => (
                   <div key={url} className="group relative">
-                    <button type="button" onClick={() => removeImage(index)} className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100"><X className="h-3 w-3" /></button>
-                    <button type="button" onClick={() => setFeaturedImageIndex(index)} className={`overflow-hidden rounded-lg border-2 transition-all ${index === featuredImageIndex ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200 hover:border-slate-300"}`}>
+                    <button type="button" onClick={() => removeImage(index)} aria-label={`Xóa ảnh ${index + 1}`} className="absolute right-1.5 top-1.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"><X className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setFeaturedImageIndex(index)} aria-label={`Đặt ảnh ${index + 1} làm ảnh đại diện`} className={`block w-full overflow-hidden rounded-lg border-2 transition-all ${index === featuredImageIndex ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200 hover:border-slate-300"}`}>
                       <img src={url} alt="" className="aspect-[4/3] w-full object-cover" />
                     </button>
                     {index === featuredImageIndex && <span className="mt-1 block text-center text-xs font-medium text-brand-600">Ảnh đại diện</span>}
@@ -636,9 +665,9 @@ export default function OwnerVehicleAddPage() {
                 <h2 className="mb-1 text-lg font-semibold text-slate-900">Xác nhận & Cavet</h2>
                 <p className="mb-5 text-sm text-slate-500">Tải lên ảnh cavet để xác thực và kiểm tra lại thông tin trước khi hoàn tất.</p>
               </div>
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-5">
                 <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">Thông tin xe</h3>
-                <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)] gap-3 break-words text-sm sm:grid-cols-2">
                   <div className="text-slate-500">Loại xe:</div><div className="font-medium text-slate-900">{vehicleTypeLabel(vehicleType)}</div>
                   <div className="text-slate-500">Hãng:</div><div className="font-medium text-slate-900">{brands.find((b) => b.id === brandId)?.name}</div>
                   <div className="text-slate-500">Dòng xe:</div><div className="font-medium text-slate-900">{models.find((m) => m.id === modelId)?.name}</div>
@@ -653,19 +682,19 @@ export default function OwnerVehicleAddPage() {
                   )}
                 </div>
               </div>
-              <input ref={docInputRef} type="file" accept="image/*" onChange={handleDocUpload} className="hidden" />
-              <div className="flex flex-wrap gap-3">
-                <button type="button" onClick={() => docInputRef.current?.click()} disabled={isVerifying || isSubmitting} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"><Upload className="h-4 w-4" /> Chọn ảnh cavet</button>
+              <input ref={docInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDocUpload} className="hidden" />
+              <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap">
+                <button type="button" onClick={() => docInputRef.current?.click()} disabled={isVerifying || isSubmitting} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"><Upload className="h-4 w-4" /> Chọn ảnh cavet</button>
                 {documentFileUrl && !verifiedForCurrentInputs && (
-                  <button type="button" onClick={handleVerifyDocument} disabled={isVerifying || isSubmitting} className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm text-white transition-colors hover:bg-brand-800 disabled:opacity-50">
+                  <button type="button" onClick={handleVerifyDocument} disabled={isVerifying || isSubmitting} className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm text-white transition-colors hover:bg-brand-800 disabled:opacity-50">
                     {isVerifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Xác thực
                   </button>
                 )}
               </div>
-              {documentFileUrl && <img src={documentFileUrl} alt="Cavet" className="max-h-48 rounded-lg border border-slate-200 object-contain" />}
+              {documentFileUrl && <img src={documentFileUrl} alt="Cavet" className="max-h-48 max-w-full rounded-lg border border-slate-200 object-contain" />}
               {verifiedForCurrentInputs && (
                 <div className={`flex items-center gap-2 rounded-lg border p-3 text-sm ${verificationResult.recommendation === "Pass" ? "border-green-200 bg-green-50 text-green-700" : "border-blue-200 bg-blue-50 text-blue-700"}`}>
-                  <Check className="h-4 w-4" /> {verificationResult.recommendation === "Pass" ? "Cà vẹt hợp lệ, xe chờ duyệt" : "Cà vẹt chờ nhân viên duyệt"}
+                  <Check className="h-4 w-4" /> {verificationResult.recommendation === "Pass" ? "Cà vẹt hợp lệ" : "Cà vẹt cần nhân viên kiểm tra"}
                 </div>
               )}
               {verificationError && (
@@ -682,20 +711,20 @@ export default function OwnerVehicleAddPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-200 px-4 py-4 sm:px-6">
           <div>
             {step > 0 && (
-              <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={isVerifying || isSubmitting || createdVehicleIdRef.current != null} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50">
+              <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} disabled={isVerifying || isSubmitting} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-300 px-2 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50 sm:gap-1.5 sm:px-4">
                 <ChevronLeft className="h-4 w-4" /> Quay lại
               </button>
             )}
           </div>
           {step < steps.length - 1 ? (
-            <button type="button" onClick={() => canProceed() && setStep((s) => Math.min(s + 1, steps.length - 1))} disabled={!canProceed()} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="button" onClick={() => canProceed() && setStep((s) => Math.min(s + 1, steps.length - 1))} disabled={!canProceed()} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5">
               Tiếp theo <ChevronRight className="h-4 w-4" />
             </button>
           ) : (
-            <button type="button" onClick={handleSubmit} disabled={isSubmitting || isVerifying || !canProceed()} className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-6 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="button" onClick={handleSubmit} disabled={isSubmitting || isVerifying || !canProceed()} className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-6">
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Hoàn tất đăng ký
             </button>
           )}
