@@ -389,7 +389,7 @@ export default function OwnerVehicleEditPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-slate-700">Biển số xe</label>
-                  <input value={licensePlate} onChange={(e) => setLicensePlate(e.target.value)} placeholder="VD: 51A-12345" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  <input value={licensePlate} readOnly aria-readonly="true" placeholder="VD: 51A-12345" className="h-10 w-full cursor-not-allowed rounded-lg border border-slate-300 bg-slate-100 px-3 text-sm text-slate-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-slate-700">Số km đã đi</label>
