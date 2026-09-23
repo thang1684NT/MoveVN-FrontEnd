@@ -5,6 +5,7 @@ import FormDropdown from "@/components/common/FormDropdown";
 import { Skeleton } from "@/components/common/Skeleton";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { getCatalogAreas, getCatalogFeatures, getVehicleById, getVehiclePricing, updateVehicle, updateVehiclePricing } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
@@ -102,6 +103,17 @@ export default function OwnerVehicleEditPage() {
     () => areas.filter((area) => area.province === selectedProvince).sort((a, b) => a.district.localeCompare(b.district)),
     [areas, selectedProvince],
   );
+  const descriptionSuggestionRequest = useMemo(() => {
+    if (!vehicle || !Number.isInteger(year) || year < 1900) return null;
+    return {
+      brandId: vehicle.brandId,
+      modelId: vehicle.modelId,
+      variantId: vehicle.variantId,
+      vehicleType: vehicle.vehicleType,
+      year,
+      featureIds: selectedFeatureIds,
+    };
+  }, [selectedFeatureIds, vehicle, year]);
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -396,10 +408,12 @@ export default function OwnerVehicleEditPage() {
                   <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0} placeholder="VD: 15000" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
-              <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700">Mô tả</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Mô tả thêm về xe..." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-              </div>
+              <VehicleDescriptionField
+                value={description}
+                onChange={setDescription}
+                request={descriptionSuggestionRequest}
+                placeholder="Mô tả thêm về xe..."
+              />
             </div>
           )}
 

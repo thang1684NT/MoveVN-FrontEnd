@@ -19,6 +19,8 @@ import type {
   VehicleModerationListItem,
   VehicleModerationDetailResponse,
   VehicleModerationOverviewResponse,
+  VehicleDescriptionSuggestionRequest,
+  VehicleDescriptionSuggestionResponse,
 } from "@/features/vehicles/types";
 
 const catalogRequestCache = new Map<string, Promise<unknown>>();
@@ -133,6 +135,14 @@ export async function getPricingSuggestion(modelId: number, areaId: number, opti
       vacantRate: options?.vacantRate ?? 1,
     },
   });
+  return res.data.data;
+}
+
+export async function generateVehicleDescription(data: VehicleDescriptionSuggestionRequest) {
+  const res = await apiClient.post<ApiResponse<VehicleDescriptionSuggestionResponse>>(
+    endpoints.vehicles.descriptionSuggestion,
+    data,
+  );
   return res.data.data;
 }
 

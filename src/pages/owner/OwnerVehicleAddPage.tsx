@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import FormDropdown from "@/components/common/FormDropdown";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { completeVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
@@ -103,6 +104,18 @@ export default function OwnerVehicleAddPage() {
     () => areas.filter((area) => area.province === selectedProvince).sort((a, b) => a.district.localeCompare(b.district)),
     [areas, selectedProvince],
   );
+  const descriptionSuggestionRequest = useMemo(() => {
+    const vehicleYear = Number(year);
+    if (!brandId || !modelId || !vehicleType || !Number.isInteger(vehicleYear) || vehicleYear < 1900) return null;
+    return {
+      brandId,
+      modelId,
+      variantId,
+      vehicleType,
+      year: vehicleYear,
+      featureIds: selectedFeatureIds,
+    };
+  }, [brandId, modelId, selectedFeatureIds, variantId, vehicleType, year]);
 
   useEffect(() => {
     setBrandId(null);
@@ -605,10 +618,13 @@ export default function OwnerVehicleAddPage() {
               </div>
               <VehicleSurchargePolicyEditor value={surchargePolicies} onChange={setSurchargePolicies} />
               {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0.</p>}
-              <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700">Mô tả thêm</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Mô tả thêm về xe của bạn..." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-              </div>
+              <VehicleDescriptionField
+                value={description}
+                onChange={setDescription}
+                request={descriptionSuggestionRequest}
+                label="Mô tả thêm"
+                placeholder="Mô tả thêm về xe của bạn..."
+              />
             </div>
           )}
 

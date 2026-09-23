@@ -173,6 +173,20 @@ export type UpdateVehicleRequest = {
   surchargePolicies?: VehicleSurchargePolicy[];
 };
 
+export type VehicleDescriptionSuggestionRequest = {
+  brandId: number;
+  modelId: number;
+  variantId?: number | null;
+  vehicleType: string;
+  year: number;
+  featureIds: number[];
+  existingDescription?: string | null;
+};
+
+export type VehicleDescriptionSuggestionResponse = {
+  description: string;
+};
+
 export type CatalogBrand = {
   id: number;
   name: string;
