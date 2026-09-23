@@ -129,6 +129,7 @@ export const endpoints = {
     byId: (id: number) => `/api/bookings/${id}`,
     my: "/api/bookings/my-bookings",
     owner: "/api/bookings/owner",
+    all: "/api/bookings/all",
     approve: (id: number) => `/api/bookings/${id}/approve`,
     reject: (id: number) => `/api/bookings/${id}/reject`,
     complete: (id: number) => `/api/bookings/${id}/complete`,
@@ -150,6 +151,7 @@ export const endpoints = {
     verifyViewOtp: (id: number) => `/api/contracts/${id}/verify-view-otp`,
     requestSignOtp: (id: number) => `/api/contracts/${id}/request-sign-otp`,
     verifySignOtp: (id: number) => `/api/contracts/${id}/verify-sign-otp`,
+    pdf: (id: number) => `/api/contracts/${id}/pdf`,
     extend: (id: number) => `/api/contracts/${id}/extend`,
   },
   reviews: {

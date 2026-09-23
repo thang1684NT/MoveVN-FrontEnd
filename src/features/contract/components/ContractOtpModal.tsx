@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
 import OtpInput from "@/components/common/OtpInput";
@@ -27,6 +27,16 @@ export default function ContractOtpModal({
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setResendIn(60);
+    const timer = setInterval(() => {
+      setResendIn((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isOpen]);
 
   function resetState() {
     setOtp("");
@@ -53,10 +63,12 @@ export default function ContractOtpModal({
   }
 
   async function handleResend() {
+    if (resendIn > 0) return;
     setError("");
     setIsResending(true);
     try {
       await onResend();
+      setResendIn(60);
     } catch (err) {
       setError(getApiErrorMessage(err, "Không thể gửi lại OTP. Vui lòng thử lại sau."));
     } finally {
@@ -74,8 +86,8 @@ export default function ContractOtpModal({
         {error ? <p className="text-xs text-rose-600 font-medium">{error}</p> : null}
 
         <div className="flex items-center justify-between pt-1">
-          <Button type="button" variant="ghost" size="sm" onClick={handleResend} isLoading={isResending}>
-            Gửi lại mã OTP
+          <Button type="button" variant="ghost" size="sm" onClick={handleResend} isLoading={isResending} disabled={resendIn > 0}>
+            {resendIn > 0 ? `Gửi lại mã OTP (${resendIn}s)` : "Gửi lại mã OTP"}
           </Button>
           <div className="flex items-center gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={isSubmitting}>

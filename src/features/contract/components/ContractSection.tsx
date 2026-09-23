@@ -7,7 +7,7 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import type { BookingResponse } from "@/features/booking/types";
-import { createContract, extendContract, getContractContent, getContractsByBooking, requestSignOtp, requestViewOtp, sendForSigning, verifySignOtp, verifyViewOtp } from "@/features/contract/contractService";
+import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, requestViewOtp, sendForSigning, verifySignOtp, verifyViewOtp } from "@/features/contract/contractService";
 import type { ContractContent, ContractItem } from "@/features/contract/types";
 import ContractOtpModal from "@/features/contract/components/ContractOtpModal";
 import ContractContentModal from "@/features/contract/components/ContractContentModal";
@@ -21,6 +21,7 @@ const statusLabels: Record<string, string> = {
   Completed: "Hoàn thành",
   Cancelled: "Đã hủy",
   Terminated: "Chấm dứt",
+  Superseded: "Đã thay thế",
 };
 
 const statusColors: Record<string, string> = {
@@ -31,6 +32,7 @@ const statusColors: Record<string, string> = {
   Completed: "border-blue-200 bg-blue-50 text-blue-700",
   Cancelled: "border-slate-200 bg-slate-50 text-slate-400",
   Terminated: "border-rose-200 bg-rose-50 text-rose-700",
+  Superseded: "border-indigo-200 bg-indigo-50 text-indigo-700",
 };
 
 function formatDateTime(dateStr?: string) {
@@ -48,6 +50,7 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   const [isCreating, setIsCreating] = useState(false);
   const [sendingId, setSendingId] = useState<number | null>(null);
   const [viewTarget, setViewTarget] = useState<ContractItem | null>(null);
+  const [downloadTarget, setDownloadTarget] = useState<ContractItem | null>(null);
   const [signTarget, setSignTarget] = useState<ContractItem | null>(null);
   const [extendTarget, setExtendTarget] = useState<ContractItem | null>(null);
   const [content, setContent] = useState<ContractContent | null>(null);
@@ -56,7 +59,8 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   const isBookingOwner = user?.userId === booking.ownerId;
   const canManage = isStaffOrAdmin || isBookingOwner;
   const hasLive = contracts.some((c) => liveStatuses.includes(c.status));
-  const canCreate = canManage && booking.status === "Approved" && !hasLive;
+  const creatableStatuses = ["Approved", "DepositPaid", "Confirmed"];
+  const canCreate = canManage && creatableStatuses.includes(booking.status) && !hasLive;
 
   const loadContracts = useCallback(async () => {
     setIsLoading(true);
@@ -73,6 +77,16 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   useEffect(() => {
     void loadContracts();
   }, [loadContracts]);
+
+  async function handleSign(contract: ContractItem) {
+    setSignTarget(contract);
+    try {
+      await requestSignOtp(contract.id);
+    } catch (err) {
+      setSignTarget(null);
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi mã OTP lúc này. Vui lòng thử lại.") });
+    }
+  }
 
   function isParty(contract: ContractItem) {
     return user?.userId === contract.ownerId || user?.userId === contract.customerId;
@@ -122,6 +136,12 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       return;
     }
     setViewTarget(contract);
+    try {
+      await requestViewOtp(contract.id);
+    } catch (err) {
+      setViewTarget(null);
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi mã OTP lúc này. Vui lòng thử lại.") });
+    }
   }
 
   async function handleExtend(additionalDays: number) {
@@ -134,6 +154,20 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
     });
     setExtendTarget(null);
     await loadContracts();
+  }
+
+  async function handleDownloadPdf(contract: ContractItem) {
+    try {
+      if (isStaffOrAdmin) {
+        await downloadContractPdf(contract.id);
+        return;
+      }
+      setDownloadTarget(contract);
+      await requestViewOtp(contract.id);
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tải PDF hợp đồng.") });
+      setDownloadTarget(null);
+    }
   }
 
   return (
@@ -160,7 +194,7 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
           <p className="text-sm text-slate-500 italic">
             Chưa có hợp đồng cho booking này.
             {canCreate ? " Booking đã được duyệt, bạn có thể tạo hợp đồng." : ""}
-            {booking.status !== "Approved" ? " Hợp đồng chỉ được tạo khi booking đã được duyệt (Approved)." : ""}
+            {!creatableStatuses.includes(booking.status) ? " Hợp đồng chỉ được tạo khi booking đã được duyệt (Approved) hoặc sau khi khách đã đặt cọc." : ""}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -220,7 +254,7 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
                             </Button>
                           )}
                           {canSign(contract) && (
-                            <Button type="button" variant="warning" size="sm" onClick={() => setSignTarget(contract)}>
+                            <Button type="button" variant="warning" size="sm" onClick={() => void handleSign(contract)}>
                               <FileSignature className="h-4 w-4" />
                               Ký hợp đồng
                             </Button>
@@ -264,6 +298,20 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       />
 
       <ContractOtpModal
+        isOpen={downloadTarget !== null}
+        title="Tải hợp đồng thuê xe"
+        description={`Nhập mã OTP được gửi đến email của bạn để tải file PDF hợp đồng${downloadTarget ? ` ${downloadTarget.contractNumber} (v${downloadTarget.version})` : ""}.`}
+        actionLabel="Xác nhận & tải"
+        onClose={() => setDownloadTarget(null)}
+        onResend={async () => requestViewOtp(downloadTarget!.id)}
+        onVerify={async (otp) => {
+          await downloadContractPdf(downloadTarget!.id, otp);
+          setDownloadTarget(null);
+          showToast({ type: "success", title: "Thành công", message: "File PDF hợp đồng đã được tải xuống." });
+        }}
+      />
+
+      <ContractOtpModal
         isOpen={signTarget !== null}
         title="Ký hợp đồng thuê xe"
         description={`Mã OTP xác nhận ký hợp đồng${signTarget ? ` ${signTarget.contractNumber} (v${signTarget.version})` : ""} đã được gửi đến email của bạn. Ký qua OTP có giá trị pháp lý như chữ ký trực tiếp.`}
@@ -278,7 +326,14 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
         }}
       />
 
-      <ContractContentModal content={content} onClose={() => setContent(null)} />
+      <ContractContentModal
+        content={content}
+        onClose={() => setContent(null)}
+        onDownloadPdf={(contractId) => {
+          const contract = contracts.find((c) => c.id === contractId);
+          if (contract) void handleDownloadPdf(contract);
+        }}
+      />
 
       <ExtendContractModal contract={extendTarget} onClose={() => setExtendTarget(null)} onSubmit={handleExtend} />
     </Card>

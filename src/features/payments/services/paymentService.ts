@@ -17,8 +17,11 @@ export async function createPaymentLink(bookingId: number, returnUrl?: string): 
   return res.data.data!;
 }
 
-export async function createTopUpPaymentLink(amount: number): Promise<CreatePaymentLinkResponse> {
-  const res = await apiClient.post<ApiResponse<CreatePaymentLinkResponse>>(`/api/payments/wallet/topup`, { amount });
+export async function createTopUpPaymentLink(amount: number, returnUrl?: string): Promise<CreatePaymentLinkResponse> {
+  const url = returnUrl
+    ? `/api/payments/wallet/topup?returnUrl=${encodeURIComponent(returnUrl)}`
+    : `/api/payments/wallet/topup`;
+  const res = await apiClient.post<ApiResponse<CreatePaymentLinkResponse>>(url, { amount });
   return res.data.data!;
 }
 

@@ -23,6 +23,11 @@ export async function getOwnerBookings(params: BookingListRequest): Promise<{ it
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10 };
 }
 
+export async function getAllBookings(params: BookingListRequest): Promise<{ items: BookingResponse[]; totalCount: number; page: number; pageSize: number }> {
+  const res = await apiClient.get<ApiResponse<{ items: BookingResponse[]; totalCount: number; page: number; pageSize: number }>>(endpoints.bookings.all, { params });
+  return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10 };
+}
+
 export async function approveBooking(id: number): Promise<BookingResponse> {
   const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.approve(id));
   return res.data.data!;

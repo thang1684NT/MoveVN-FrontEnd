@@ -31,6 +31,31 @@ export async function getContractContent(contractId: number): Promise<ContractCo
   return res.data.data!;
 }
 
+export async function downloadContractPdf(contractId: number, otp?: string): Promise<void> {
+  const url = endpoints.contracts.pdf(contractId);
+  const res = otp
+    ? await apiClient.post<Blob>(url, { otp }, { responseType: "blob" })
+    : await apiClient.get<Blob>(url, { responseType: "blob" });
+
+  const contentType = String(res.headers?.["content-type"] ?? "application/pdf");
+  const blob = new Blob([res.data as BlobPart], { type: contentType });
+
+  let filename = `hop-dong-${contractId}.pdf`;
+  const disposition = String(res.headers?.["content-disposition"] ?? "");
+  const match = disposition ? /filename="?(.+?)"?;/.exec(disposition) ?? /filename="?([^"]+)"?$/.exec(disposition) : null;
+  if (match?.[1]) {
+    filename = decodeURIComponent(match[1].replace(/^["']|["']$/g, ""));
+  }
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(link.href);
+}
+
 export async function requestSignOtp(contractId: number): Promise<void> {
   await apiClient.post<ApiResponse<object>>(endpoints.contracts.requestSignOtp(contractId));
 }

@@ -8,11 +8,13 @@ import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, createCheckInReport, createCheckOutReport, getInspectionReports, ownerCompleteBooking } from "@/features/booking/bookingService";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
 import { showToast } from "@/components/common/toastStore";
+import { getApiErrorMessage } from "@/services/apiClient";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { createOwnerReview, getBookingReviews, hasReviewed } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
+import ContractSection from "@/features/contract/components/ContractSection";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -120,9 +122,9 @@ export default function OwnerBookingDetailPage() {
     try {
       const updated = await approveBooking(booking.id);
       setBooking(updated);
-      showToast({ type: "success", title: "Đã duyệt", message: "Booking đã được duyệt thành công." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể duyệt booking." });
+      showToast({ type: "success", title: "Đã duyệt", message: "Booking đã được duyệt thành công. Khách hàng đã nhận được thông báo." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể duyệt booking.") });
     } finally {
       setIsProcessing(false);
     }
@@ -135,8 +137,8 @@ export default function OwnerBookingDetailPage() {
       const updated = await rejectBooking(booking.id, { reason: rejectReason.trim() });
       setBooking(updated);
       showToast({ type: "success", title: "Đã từ chối", message: "Booking đã bị từ chối." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể từ chối booking." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể từ chối booking.") });
     } finally {
       setIsProcessing(false);
     }
@@ -343,6 +345,8 @@ export default function OwnerBookingDetailPage() {
           </div>
         )}
       </Card>
+
+      <ContractSection booking={booking} />
 
       {booking.escrowStatus === "Held" && ["DepositPaid", "InProgress", "Completed"].includes(booking.status) && (
         <Card className="space-y-4 rounded-md p-5 border-emerald-200 bg-emerald-50">

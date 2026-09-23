@@ -20,13 +20,15 @@ import {
   Tag
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, getInspectionReports } from "@/features/booking/bookingService";
-import { createPaymentLink, checkPaymentStatus } from "@/features/payments/services/paymentService";
+import { createPaymentLink } from "@/features/payments/services/paymentService";
+import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
+import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
@@ -73,7 +75,6 @@ function formatCurrency(n: number) {
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((state) => state.user);
   const primaryRole = user?.roles[0] ?? "Customer";
   const [booking, setBooking] = useState<BookingResponse | null>(null);
@@ -86,7 +87,6 @@ export default function BookingDetailPage() {
   const [damageNoted, setDamageNoted] = useState(false);
   const [damageDescription, setDamageDescription] = useState("");
   const [checkInImages, setCheckInImages] = useState<File[]>([]);
-  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -109,85 +109,11 @@ export default function BookingDetailPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    const orderCodeStr = searchParams.get("orderCode");
-    const status = searchParams.get("status");
-    const cancel = searchParams.get("cancel");
-
-    if (orderCodeStr && !isVerifyingPayment) {
-      const orderCode = Number(orderCodeStr);
-      let cancelled = false;
-      let attempt = 0;
-      const maxAttempts = 10;
-      const intervalMs = 3000;
-
-      const cleanup = () => {
-        setIsVerifyingPayment(false);
-        const newParams = new URLSearchParams(searchParams);
-        newParams.delete("orderCode");
-        newParams.delete("status");
-        newParams.delete("cancel");
-        newParams.delete("id");
-        newParams.delete("code");
-        setSearchParams(newParams, { replace: true });
-      };
-
-      const handleVerifyPayment = async () => {
-        setIsVerifyingPayment(true);
-        showToast({ type: "info", title: "Xác nhận", message: "Đang kiểm tra kết quả thanh toán từ PayOS..." });
-        try {
-          const poll = async (): Promise<void> => {
-            if (cancelled) return;
-            attempt++;
-            try {
-              const res = await checkPaymentStatus(orderCode);
-              if (res.isConfirmed) {
-                showToast({ type: "success", title: "Thành công", message: "Thanh toán cọc thành công!" });
-                void load();
-                cleanup();
-                return;
-              }
-              if (res.status === "Cancelled" || cancel === "true" || status === "CANCELLED") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch thanh toán đã bị hủy." });
-                void load();
-                cleanup();
-                return;
-              }
-              if (res.status === "Expired" || res.status === "Failed") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch đã hết hạn hoặc thất bại." });
-                void load();
-                cleanup();
-                return;
-              }
-              if (attempt >= maxAttempts) {
-                showToast({ type: "info", title: "Hết thời gian", message: "Không nhận được xác nhận. Vui lòng kiểm tra lại sau." });
-                void load();
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            } catch {
-              if (attempt >= maxAttempts) {
-                showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            }
-          };
-
-          await poll();
-        } catch {
-          showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
-          cleanup();
-        }
-      };
-
-      void handleVerifyPayment();
-
-      return () => { cancelled = true; };
-    }
-  }, [searchParams, setSearchParams, load, isVerifyingPayment]);
+  usePaymentStatusPolling({
+    refresh: load,
+    successMessage: "Thanh toán cọc thành công!",
+    extraParams: ["code"],
+  });
 
   async function handleApprove() {
     if (!booking || isProcessing) return;
@@ -196,8 +122,8 @@ export default function BookingDetailPage() {
       const updated = await approveBooking(booking.id);
       setBooking(updated);
       showToast({ type: "success", title: "Đã duyệt", message: "Booking đã được duyệt thành công." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể duyệt booking." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể duyệt booking.") });
     } finally {
       setIsProcessing(false);
     }
@@ -210,8 +136,8 @@ export default function BookingDetailPage() {
       const updated = await rejectBooking(booking.id, { reason: rejectReason.trim() });
       setBooking(updated);
       showToast({ type: "success", title: "Đã từ chối", message: "Booking đã bị từ chối." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể từ chối booking." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể từ chối booking.") });
     } finally {
       setIsProcessing(false);
     }
@@ -227,8 +153,8 @@ export default function BookingDetailPage() {
       } else {
         showToast({ type: "error", title: "Lỗi", message: "Không nhận được đường dẫn thanh toán từ PayOS." });
       }
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể tạo liên kết thanh toán." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán.") });
     } finally {
       setIsProcessing(false);
     }
@@ -241,8 +167,8 @@ export default function BookingDetailPage() {
       const updated = await ownerCompleteBooking(booking.id);
       setBooking(updated);
       showToast({ type: "success", title: "Hoàn thành chuyến đi", message: "Xác nhận chuyến đi hoàn thành thành công." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể hoàn thành chuyến đi." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn thành chuyến đi.") });
     } finally {
       setIsProcessing(false);
     }
@@ -776,7 +702,12 @@ export default function BookingDetailPage() {
               )}
 
               {/* Customer Payment Form */}
-              {primaryRole === "Customer" && booking.status === "Approved" && (
+              {primaryRole === "Customer" && booking.status === "Approved" && (() => {
+                const now = Date.now();
+                const dueAt = booking.paymentDueAt ? new Date(booking.paymentDueAt).getTime() : null;
+                const startAt = new Date(booking.startDate).getTime();
+                const depositExpired = !dueAt || dueAt <= now || startAt <= now;
+                return (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-600 leading-relaxed">
                     Chủ xe đã duyệt yêu cầu thuê xe. Bạn cần đặt cọc khoản tiền <span className="font-bold text-slate-900">{formatCurrency(booking.depositAmount)}</span> qua cổng thanh toán PayOS để xác nhận đặt xe.
@@ -787,11 +718,18 @@ export default function BookingDetailPage() {
                       <span>Hạn thanh toán: {new Date(booking.paymentDueAt).toLocaleString("vi-VN")}</span>
                     </div>
                   )}
-                  <Button variant="primary" onClick={handlePayDeposit} isLoading={isProcessing} className="w-full font-bold shadow-md">
-                    <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
-                  </Button>
+                  {depositExpired ? (
+                    <Alert variant="error">
+                      Booking không còn hiệu lực để nhận cọc (đã hết hạn thanh toán hoặc đã đến giờ nhận xe). Hệ thống sẽ tự hủy booking này.
+                    </Alert>
+                  ) : (
+                    <Button variant="primary" onClick={handlePayDeposit} isLoading={isProcessing} className="w-full font-bold shadow-md">
+                      <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
+                    </Button>
+                  )}
                 </div>
-              )}
+                );
+              })()}
 
               {/* Owner Complete Trip Button */}
               {primaryRole === "Owner" && booking.status === "DepositPaid" && (

@@ -53,9 +53,6 @@ import BecomeOwnerPage from "@/pages/customer/BecomeOwnerPage";
 import CccdVerificationPage from "@/pages/customer/CccdVerificationPage";
 import DriverLicenseVerificationPage from "@/pages/customer/DriverLicenseVerificationPage";
 import OwnerPendingPage from "@/pages/customer/OwnerPendingPage";
-import BookingNewPage from "@/pages/booking/BookingNewPage";
-import BookingListPage from "@/pages/booking/BookingListPage";
-import BookingManagePage from "@/pages/booking/BookingManagePage";
 import BookingDetailPage from "@/pages/booking/BookingDetailPage";
 import ChatPage from "@/pages/chat/ChatPage";
 import CustomerHomePage from "@/pages/customer/CustomerHomePage";
@@ -96,6 +93,7 @@ import StaffNationalIdVerificationsPage from "@/pages/staff/StaffNationalIdVerif
 import StaffSupportTicketDetailPage from "@/pages/staff/StaffSupportTicketDetailPage";
 import StaffSupportTicketListPage from "@/pages/staff/StaffSupportTicketListPage";
 import StaffVehiclesPage from "@/pages/staff/StaffVehiclesPage";
+import StaffBookingListPage from "@/pages/staff/StaffBookingListPage";
 import StaffModerationDashboardPage from "@/pages/staff/StaffModerationDashboardPage";
 import StaffCustomerListPage from "@/pages/staff/StaffCustomerListPage";
 import StaffOwnerListPage from "@/pages/staff/StaffOwnerListPage";
@@ -137,8 +135,8 @@ export default function AppRoutes() {
         <Route path="/terms" element={<Navigate to="/policies/terms-of-service" replace />} />
         <Route path="/policies/:slug" element={<PolicyPage />} />
         <Route path="/booking/new" element={<BookingNewRedirect />} />
-        <Route path="/booking/list" element={<BookingListPage />} />
-        <Route path="/booking/manage" element={<BookingManagePage />} />
+        <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
+        <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
         <Route path="/booking/:id" element={<BookingDetailPage />} />
       </Route>
 
@@ -214,6 +212,7 @@ export default function AppRoutes() {
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
+            <Route path="/staff/bookings" element={<StaffBookingListPage />} />
             <Route path="/staff/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/staff/moderation" element={<StaffModerationDashboardPage />} />
             <Route path="/staff/vehicles" element={<StaffVehiclesPage />} />
@@ -273,6 +272,8 @@ export default function AppRoutes() {
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />
+            <Route path="/admin/bookings" element={<StaffBookingListPage />} />
+            <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
           </Route>
         </Route>

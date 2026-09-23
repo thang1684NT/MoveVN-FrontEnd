@@ -1,11 +1,14 @@
-import { ArrowLeft, CalendarDays, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck } from "lucide-react";
+import { ArrowLeft, CalendarDays, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck, Clock } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
+import Alert from "@/components/common/Alert";
 import { getBookingById, confirmCheckIn, confirmCheckOut, getInspectionReports } from "@/features/booking/bookingService";
-import { createPaymentLink, checkPaymentStatus } from "@/features/payments/services/paymentService";
+import { createPaymentLink } from "@/features/payments/services/paymentService";
+import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
+import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
 import { showToast } from "@/components/common/toastStore";
 import { createCustomerReview, getBookingReviews, hasReviewed } from "@/features/review/reviewService";
@@ -13,6 +16,7 @@ import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import ContractSection from "@/features/contract/components/ContractSection";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -52,7 +56,6 @@ function formatCurrency(n: number) {
 
 export default function CustomerBookingDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
@@ -67,7 +70,6 @@ export default function CustomerBookingDetailPage() {
   const [inspectionReports, setInspectionReports] = useState<InspectionReportResponse[]>([]);
   const [isConfirmingCheckIn, setIsConfirmingCheckIn] = useState(false);
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
-  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -94,84 +96,11 @@ export default function CustomerBookingDetailPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    const orderCodeStr = searchParams.get("orderCode");
-    const status = searchParams.get("status");
-    const cancel = searchParams.get("cancel");
-
-    if (orderCodeStr && !isVerifyingPayment) {
-      const orderCode = Number(orderCodeStr);
-      let cancelled = false;
-      let attempt = 0;
-      const maxAttempts = 10;
-      const intervalMs = 3000;
-
-      const cleanup = () => {
-        setIsVerifyingPayment(false);
-        const newParams = new URLSearchParams(searchParams);
-        newParams.delete("orderCode");
-        newParams.delete("status");
-        newParams.delete("cancel");
-        newParams.delete("id");
-        setSearchParams(newParams, { replace: true });
-      };
-
-      const handleVerifyPayment = async () => {
-        setIsVerifyingPayment(true);
-        showToast({ type: "info", title: "Xác nhận", message: "Đang kiểm tra kết quả thanh toán từ PayOS..." });
-        try {
-          const poll = async (): Promise<void> => {
-            if (cancelled) return;
-            attempt++;
-            try {
-              const res = await checkPaymentStatus(orderCode);
-              if (res.isConfirmed) {
-                showToast({ type: "success", title: "Thành công", message: "Thanh toán cọc thành công!" });
-                void load();
-                cleanup();
-                return;
-              }
-              if (res.status === "Cancelled" || cancel === "true" || status === "CANCELLED") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch thanh toán đã bị hủy." });
-                void load();
-                cleanup();
-                return;
-              }
-              if (res.status === "Expired" || res.status === "Failed") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch đã hết hạn hoặc thất bại." });
-                void load();
-                cleanup();
-                return;
-              }
-              if (attempt >= maxAttempts) {
-                showToast({ type: "info", title: "Hết thời gian", message: "Không nhận được xác nhận. Vui lòng kiểm tra lại sau." });
-                void load();
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            } catch {
-              if (attempt >= maxAttempts) {
-                showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            }
-          };
-
-          await poll();
-        } catch {
-          showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
-          cleanup();
-        }
-      };
-
-      void handleVerifyPayment();
-
-      return () => { cancelled = true; };
-    }
-  }, [searchParams, setSearchParams, load, isVerifyingPayment]);
+  usePaymentStatusPolling({
+    refresh: load,
+    successMessage: "Thanh toán cọc thành công!",
+    extraParams: [],
+  });
 
   async function handleConfirmCheckOut() {
     if (!booking || isConfirmingCheckOut) return;
@@ -406,38 +335,53 @@ export default function CustomerBookingDetailPage() {
         </Card>
       )}
 
-      {booking.status === "Approved" && (
-        <Card className="space-y-4 rounded-md p-5">
-          <h2 className="text-lg font-bold text-slate-950">Thanh toán đặt cọc</h2>
-          <p className="text-sm text-slate-600">
-            Chủ xe đã duyệt booking của bạn. Vui lòng thanh toán cọc{" "}
-            <span className="font-semibold text-slate-900">{formatCurrency(booking.depositAmount)}</span>{" "}
-            qua PayOS để xác nhận đặt xe.
-          </p>
-          {booking.paymentDueAt && (
-            <p className="text-sm font-medium text-amber-700">
-              Hạn thanh toán: {new Date(booking.paymentDueAt).toLocaleString("vi-VN")}. Quá hạn booking sẽ tự hủy.
+      {booking.status === "Approved" && (() => {
+        const now = Date.now();
+        const dueAt = booking.paymentDueAt ? new Date(booking.paymentDueAt).getTime() : null;
+        const startAt = new Date(booking.startDate).getTime();
+        const depositExpired = !dueAt || dueAt <= now || startAt <= now;
+        return (
+          <Card className="space-y-4 rounded-md p-5">
+            <h2 className="text-lg font-bold text-slate-950">Thanh toán đặt cọc</h2>
+            <p className="text-sm text-slate-600">
+              Chủ xe đã duyệt booking của bạn. Vui lòng thanh toán cọc{" "}
+              <span className="font-semibold text-slate-900">{formatCurrency(booking.depositAmount)}</span>{" "}
+              qua PayOS để xác nhận đặt xe.
             </p>
-          )}
-          <Button
-            variant="primary"
-            onClick={async () => {
-              try {
-                const result = await createPaymentLink(booking.id, window.location.href);
-                if (result.checkoutUrl) {
-                  window.location.href = result.checkoutUrl;
-                } else {
-                  showToast({ type: "error", title: "Lỗi", message: "Không nhận được đường dẫn thanh toán." });
-                }
-              } catch {
-                showToast({ type: "error", title: "Lỗi", message: "Không thể tạo liên kết thanh toán." });
-              }
-            }}
-          >
-            <ExternalLink className="h-4 w-4" /> Thanh toán cọc qua PayOS
-          </Button>
-        </Card>
-      )}
+            {booking.paymentDueAt && (
+              <p className="text-sm font-medium text-amber-700 flex items-center gap-1.5">
+                <Clock className="h-4 w-4 text-amber-600" />
+                Hạn thanh toán: {new Date(booking.paymentDueAt).toLocaleString("vi-VN")}. Quá hạn booking sẽ tự hủy.
+              </p>
+            )}
+            {depositExpired ? (
+              <Alert variant="error">
+                Booking không còn hiệu lực để nhận cọc (đã hết hạn thanh toán hoặc đã đến giờ nhận xe). Hệ thống sẽ tự hủy booking này.
+              </Alert>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={async () => {
+                  try {
+                    const result = await createPaymentLink(booking.id, window.location.href);
+                    if (result.checkoutUrl) {
+                      window.location.href = result.checkoutUrl;
+                    } else {
+                      showToast({ type: "error", title: "Lỗi", message: "Không nhận được đường dẫn thanh toán." });
+                    }
+                  } catch (err) {
+                    showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán.") });
+                  }
+                }}
+              >
+                <ExternalLink className="h-4 w-4" /> Thanh toán cọc qua PayOS
+              </Button>
+            )}
+          </Card>
+        );
+      })()}
+
+      <ContractSection booking={booking} />
 
       <BookingCancellationCard booking={booking} onCancelled={setBooking} />
 

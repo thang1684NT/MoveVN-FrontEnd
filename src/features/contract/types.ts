@@ -3,7 +3,6 @@ export interface ContractItem {
   bookingId: number;
   contractNumber: string;
   version: string;
-  verificationCode: string;
   status: string;
   sentAt?: string;
   ownerId: number;
@@ -24,7 +23,10 @@ export interface ContractPartyInfo {
   phone?: string;
   email?: string;
   nationalId?: string;
+  nationalIdMasked?: string;
   address?: string;
+  driverLicenseClass?: string;
+  driverLicenseNumber?: string;
 }
 
 export interface ContractVehicleInfo {

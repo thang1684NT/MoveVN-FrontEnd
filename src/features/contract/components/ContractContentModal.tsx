@@ -3,285 +3,48 @@ import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
 import type { ContractContent, ContractSnapshot } from "@/features/contract/types";
 
-type ContractContentModalProps = {
-  content: ContractContent | null;
-  onClose: () => void;
-};
+type Props = { content: ContractContent | null; onClose: () => void; onDownloadPdf: (id: number) => void };
+const v = (x?: string | number) => x === undefined || x === null || x === "" ? "-" : x;
+const money = (x?: number) => `${new Intl.NumberFormat("vi-VN").format(x ?? 0)} VNĐ`;
+const dt = (x?: string) => x ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(x)) : "-";
+const d = (x?: string) => x ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(x)) : "-";
+const Row = ({ n, children }: { n: string; children: React.ReactNode }) => <p><strong>{n}:</strong> {children}</p>;
+const Article = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="contract-article"><h2>{title}</h2>{children}</section>;
+const List = ({ items }: { items: string[] }) => <ul>{items.map(x => <li key={x}>{x}</li>)}</ul>;
 
-function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+function Charges({ s }: { s?: ContractSnapshot }) {
+  const items = s?.surchargeTerms ?? [];
+  if (!items.length) return <tr><td>Phí khác</td><td>Không có khoản phí phát sinh được chốt trước.</td></tr>;
+  return <>{items.map(x => <tr key={`${x.feeType}-${x.name}`}><td>{x.name}</td><td>{x.description || `${x.calculationMethod === "PerHour" ? `${money(x.unitPrice)}/giờ` : money(x.unitPrice)}${x.lateDayThresholdHours ? `; quá ${x.lateDayThresholdHours} giờ tính thêm 01 ngày thuê theo chính sách` : ""}`}</td></tr>)}</>;
 }
 
-function formatDate(value?: string) {
-  if (!value) return "-";
-  const d = new Date(value);
-  return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()}`;
+function Paper({ content }: { content: ContractContent }) {
+  const s = content.data, a = s?.owner, b = s?.customer, car = s?.vehicle, time = s?.schedule, amount = s?.money;
+  const gplx = b?.driverLicenseNumber ? `${b.driverLicenseClass ? `${b.driverLicenseClass} · ` : ""}${b.driverLicenseNumber}` : "-";
+  return <article className="contract-paper" id="contract-print-area">
+    <header className="contract-header"><p>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p><p>Độc lập - Tự do - Hạnh phúc</p><h1>HỢP ĐỒNG THUÊ XE</h1><small>MoveVN – Smart Car Rental Management System</small></header>
+    <table className="contract-table contract-meta"><tbody><tr><td>Mã hợp đồng: <strong>{content.contractNumber}</strong></td><td>Mã booking: <strong>{s?.bookingCode ?? "-"}</strong></td></tr><tr><td>Phiên bản: {content.version}</td><td>Ngày tạo: {d(content.createdAt)}</td></tr></tbody></table>
+    <p className="basis"><strong>Căn cứ Bộ luật Dân sự số 91/2015/QH13; Căn cứ Luật Giao dịch điện tử; Căn cứ nhu cầu và sự thỏa thuận của các bên thông qua nền tảng MoveVN.</strong></p>
+    <Article title="THÔNG TIN CÁC BÊN LIÊN QUAN"><h3>Bên Cho Thuê</h3><Row n="Họ và tên">{v(a?.fullName)}</Row><Row n="Số điện thoại">{v(a?.phone)}</Row><Row n="Email">{v(a?.email)}</Row><Row n="CCCD">{v(a?.nationalIdMasked || a?.nationalId)}</Row><Row n="Địa chỉ">{v(a?.address)}</Row><p>Sau đây gọi là Bên Cho Thuê.</p><h3>Bên Thuê</h3><Row n="Họ và tên">{v(b?.fullName)}</Row><Row n="Số điện thoại">{v(b?.phone)}</Row><Row n="Email">{v(b?.email)}</Row><Row n="CCCD">{v(b?.nationalIdMasked || b?.nationalId)}</Row><Row n="Giấy phép lái xe">{gplx}</Row><p>Sau đây gọi là Bên Thuê.</p><h3>Nền tảng MoveVN</h3><p>MoveVN – Smart Car Rental Management System</p><p>MoveVN là nền tảng cung cấp dịch vụ kết nối giữa Bên Cho Thuê và Bên Thuê, hỗ trợ đặt xe, thanh toán, xác thực thông tin, ký kết hợp đồng điện tử, ghi nhận quá trình giao nhận xe và hỗ trợ xử lý tranh chấp.</p></Article>
+    <Article title="ĐIỀU 1. THÔNG TIN PHƯƠNG TIỆN"><Row n="Loại phương tiện">{v(car?.vehicleType)}</Row><Row n="Hãng xe">{v(car?.brand)}</Row><Row n="Model">{v(car?.model)}</Row><Row n="Phiên bản">{v(car?.variant)}</Row><Row n="Biển số">{v(car?.licensePlate)}</Row><Row n="Mã phương tiện trên MoveVN">{v(car?.vehicleId)}</Row><p>Thông tin phương tiện được lấy từ hồ sơ phương tiện đã đăng ký trên nền tảng MoveVN.</p><p>Tình trạng thực tế của phương tiện tại thời điểm bàn giao được ghi nhận riêng trong Check-in Record.</p></Article>
+    <Article title="ĐIỀU 2. THỜI GIAN VÀ ĐỊA ĐIỂM THUÊ"><Row n="Nhận xe">{dt(time?.startDate)}</Row><Row n="Trả xe dự kiến">{dt(time?.endDate)}</Row><Row n="Thời lượng thuê">{v(time?.totalDays)} ngày</Row><Row n="Địa điểm nhận xe">{v(time?.pickupAddress)}</Row><Row n="Địa điểm trả xe">{v(time?.returnAddress)}</Row><p>Một ngày thuê được tính theo 24 giờ kể từ thời điểm nhận xe. Thời gian thực tế và tình trạng xe khi nhận/trả được ghi nhận tại Check-in/Check-out.</p></Article>
+    <Article title="ĐIỀU 3. GIÁ THUÊ, THANH TOÁN VÀ TIỀN ĐẶT CỌC"><table className="contract-table"><thead><tr><th>Khoản mục</th><th>Số tiền</th></tr></thead><tbody><tr><td>Giá thuê cơ bản</td><td>{money(amount?.basePrice)}</td></tr><tr><td>Phí dịch vụ MoveVN</td><td>{money(amount?.platformFee)}</td></tr><tr><td>Giảm giá/Voucher</td><td>-{money(amount?.promotionDiscount)}</td></tr><tr className="total"><td>Tổng tiền thuê tại thời điểm ký</td><td>{money(amount?.totalAmount)}</td></tr><tr><td>Tiền đặt cọc</td><td>{money(amount?.depositAmount)}</td></tr></tbody></table><p>Các khoản phí phát sinh sau thời điểm ký hợp đồng không được tính vào tổng tiền tại thời điểm ký. Các khoản này được xác định sau Check-out dựa trên tình trạng thực tế và chính sách thuê xe.</p></Article>
+    <Article title="ĐIỀU 4. PHÍ PHÁT SINH SAU KHI TRẢ XE"><p>Các khoản phí phát sinh chỉ được xác định khi hoàn tất Check-out và đối soát. Tổng phí phát sinh chưa được xác định tại thời điểm ký hợp đồng.</p><table className="contract-table"><thead><tr><th>Loại phí phát sinh</th><th>Cách tính / Mức phí</th></tr></thead><tbody><Charges s={s} /></tbody></table><p>Nguyên tắc: Tổng phí phát sinh = tổng các khoản phí được xác định sau Check-out. Giá trị này được tạo thành Additional Charge/Phụ phí phát sinh trên hệ thống MoveVN và không làm thay đổi nội dung hợp đồng đã ký.</p></Article>
+    <Article title="ĐIỀU 5. GIAO NHẬN PHƯƠNG TIỆN"><p>Việc bàn giao phương tiện được thực hiện tại thời gian và địa điểm đã thỏa thuận. Tại thời điểm Check-in, hai bên thực hiện kiểm tra và ghi nhận:</p><List items={["Tình trạng ngoại thất.","Tình trạng nội thất.","Số km.","Mức nhiên liệu hoặc mức pin.","Phụ kiện đi kèm.","Các hư hỏng đã có trước khi nhận xe.","Hình ảnh/video phương tiện."]}/><p>Các thông tin này được ghi nhận trong Check-in Record và không phải là một phần của thông tin được xác định trước trong hợp đồng.</p></Article>
+    <Article title="ĐIỀU 6. QUYỀN VÀ NGHĨA VỤ CỦA BÊN CHO THUÊ"><p>Bên Cho Thuê có quyền và nghĩa vụ:</p><List items={["Bàn giao đúng phương tiện đã được xác nhận trong booking.","Cung cấp thông tin phương tiện chính xác.","Bàn giao phương tiện theo thời gian và địa điểm đã thỏa thuận.","Cung cấp các giấy tờ cần thiết liên quan đến phương tiện theo quy định.","Thông báo cho Bên Thuê các yêu cầu hoặc lưu ý khi sử dụng phương tiện.","Kiểm tra phương tiện khi Bên Thuê trả xe.","Cung cấp căn cứ đối với các khoản chi phí phát sinh do Bên Thuê gây ra.","Hoàn trả tiền đặt cọc hoặc khoản đảm bảo theo thỏa thuận sau khi hoàn tất đối soát."]}/></Article>
+    <Article title="ĐIỀU 7. QUYỀN VÀ NGHĨA VỤ CỦA BÊN THUÊ"><p>Bên Thuê có quyền và nghĩa vụ:</p><List items={["Cung cấp thông tin cá nhân và giấy tờ chính xác.","Thanh toán đầy đủ các khoản tiền theo hợp đồng.","Nhận và sử dụng đúng phương tiện đã đặt.","Kiểm tra phương tiện tại thời điểm nhận xe.","Bảo quản phương tiện trong suốt thời gian thuê.","Sử dụng phương tiện đúng mục đích và quy định pháp luật.","Không tự ý sửa chữa hoặc thay đổi phương tiện.","Thông báo ngay cho Bên Cho Thuê khi phương tiện xảy ra sự cố hoặc tai nạn.","Trả phương tiện đúng thời gian và địa điểm đã thỏa thuận.","Thanh toán các khoản chi phí phát sinh thuộc trách nhiệm của mình."]}/></Article>
+    <Article title="ĐIỀU 8. TRẢ XE VÀ ĐỐI SOÁT SAU CHECK-OUT"><p>Khi trả phương tiện, Bên Cho Thuê và Bên Thuê thực hiện kiểm tra phương tiện. Thông tin Check-out có thể bao gồm:</p><List items={["Thời gian trả xe.","Số km tại thời điểm trả.","Mức nhiên liệu/pin.","Tình trạng ngoại thất.","Tình trạng nội thất.","Phụ kiện.","Hình ảnh/video.","Các hư hỏng hoặc mất mát phát sinh."]}/><p>Thông tin Check-out được lưu thành Check-out Record và được sử dụng để đối chiếu với Check-in Record.</p></Article>
+    <Article title="ĐIỀU 9. PHÍ PHÁT SINH VÀ BỒI THƯỜNG"><p>Các khoản phí phát sinh trong quá trình thuê hoặc sau khi trả xe có thể bao gồm:</p><List items={["Phí trả xe quá thời gian quy định.","Phí vệ sinh theo chính sách áp dụng.","Phí thiếu nhiên liệu hoặc pin.","Phí mất hoặc hư hỏng phụ kiện.","Chi phí sửa chữa thiệt hại do lỗi của Bên Thuê.","Phạt giao thông hoặc các nghĩa vụ tài chính phát sinh do việc sử dụng phương tiện của Bên Thuê.","Các khoản phí khác được hai bên xác nhận."]}/><p>Mỗi khoản phí phát sinh phải được ghi nhận trên hệ thống MoveVN cùng với lý do và thông tin liên quan.</p></Article>
+    <Article title="ĐIỀU 10. TAI NẠN, SỰ CỐ VÀ THIỆT HẠI"><p>Trong trường hợp xảy ra tai nạn hoặc sự cố:</p><List items={["Bên Thuê phải thông báo cho Bên Cho Thuê trong thời gian sớm nhất.","Bên Thuê phải cung cấp thông tin và bằng chứng liên quan khi được yêu cầu.","Không tự ý sửa chữa phương tiện nếu chưa được Bên Cho Thuê đồng ý, trừ trường hợp cần thiết để đảm bảo an toàn.","Hai bên phối hợp với MoveVN để ghi nhận và xử lý sự cố.","Trách nhiệm bồi thường được xác định dựa trên nguyên nhân, bằng chứng và các thỏa thuận áp dụng."]}/></Article>
+    <Article title="ĐIỀU 11. HỦY BOOKING VÀ CHẤM DỨT HỢP ĐỒNG"><p>Hợp đồng có thể được hủy hoặc chấm dứt trong các trường hợp:</p><List items={["Bên Thuê hủy booking theo chính sách của MoveVN.","Bên Cho Thuê hủy booking theo trường hợp được phép.","Hai bên thỏa thuận chấm dứt.","Một bên vi phạm nghiêm trọng nghĩa vụ trong hợp đồng.","Phương tiện không thể tiếp tục được sử dụng.","Trường hợp bất khả kháng.","Các trường hợp khác theo quy định pháp luật."]}/><p>Việc hoàn tiền, xử lý tiền đặt cọc và các khoản phí liên quan được thực hiện theo chính sách áp dụng cho booking.</p></Article>
+    <Article title="ĐIỀU 12. GIẢI QUYẾT TRANH CHẤP"><p>Các bên ưu tiên giải quyết tranh chấp bằng thương lượng. Nếu tranh chấp không thể giải quyết bằng thương lượng, Bên Cho Thuê hoặc Bên Thuê có thể gửi yêu cầu hỗ trợ thông qua nền tảng MoveVN. MoveVN có thể tiếp nhận thông tin, bằng chứng và lịch sử giao dịch để hỗ trợ quá trình xử lý tranh chấp. Việc giải quyết tranh chấp cuối cùng được thực hiện theo thỏa thuận giữa các bên và quy định pháp luật có liên quan.</p></Article>
+    <Article title="ĐIỀU 13. HỢP ĐỒNG ĐIỆN TỬ"><p>Hợp đồng được lập và ký dưới hình thức điện tử trên nền tảng MoveVN. Hai bên xác nhận đã đọc, hiểu và đồng ý với nội dung hợp đồng trước khi ký. Hệ thống ghi nhận người ký, thời gian ký, phương thức xác thực và phiên bản hợp đồng.</p></Article>
+    <Article title="ĐIỀU 14. HIỆU LỰC HỢP ĐỒNG"><p>Hợp đồng có hiệu lực kể từ thời điểm các bên hoàn tất việc ký điện tử theo quy trình của MoveVN.</p><p>Hợp đồng tiếp tục có hiệu lực trong thời gian thuê và cho đến khi các bên hoàn tất các nghĩa vụ liên quan, bao gồm việc trả xe, đối soát các khoản thanh toán, phí phát sinh và hoàn trả tiền đặt cọc/khoản đảm bảo nếu có.</p><p>Các thông tin Booking, Check-in, Check-out, Payment, Additional Charge và Dispute được lưu trữ riêng trên hệ thống MoveVN và có thể được liên kết với hợp đồng để phục vụ việc thực hiện và đối chiếu hợp đồng.</p></Article>
+    <table className="contract-table signatures"><tbody><tr><td><strong>BÊN CHO THUÊ</strong><br />(Đã ký điện tử)<br />Họ tên: {v(a?.fullName)}<br />Thời gian ký: {dt(content.ownerSignedAt)}<br />Trạng thái: {content.ownerSignStatus === "Signed" ? "ĐÃ KÝ" : "CHƯA KÝ"}</td><td><strong>BÊN THUÊ</strong><br />(Đã ký điện tử)<br />Họ tên: {v(b?.fullName)}<br />Thời gian ký: {dt(content.customerSignedAt)}<br />Trạng thái: {content.customerSignStatus === "Signed" ? "ĐÃ KÝ" : "CHƯA KÝ"}</td></tr></tbody></table>
+  </article>;
 }
 
-function formatDateTime(value?: string) {
-  if (!value) return "-";
-  const d = new Date(value);
-  return `${formatDate(value)} ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-}
-
-function SignStatus({ status, signedAt }: { status: string; signedAt?: string }) {
-  const isSigned = status === "Signed";
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className={`text-sm font-bold ${isSigned ? "text-emerald-700" : "text-slate-500"}`}>
-        {isSigned ? "Đã ký" : "Chưa ký"}
-      </p>
-      <p className="mt-1 text-xs text-slate-500">
-        {isSigned ? `Ngày ký: ${formatDateTime(signedAt)}` : "Chờ xác nhận ký qua OTP gửi email."}
-      </p>
-    </div>
-  );
-}
-
-function LawTerms() {
-  const items = [
-    ["1", "Bên A đồng ý cho Bên B thuê xe theo thông tin và số tiền nêu tại Hợp đồng này đồng thời bàn giao xe đúng hạn, đúng tình trạng đã cam kết."],
-    ["2", "Bên B phải thanh toán đầy đủ các khoản tiền cho thuê, tiền đặt cọc theo đúng thời hạn; sử dụng xe đúng mục đích, đúng luật giao thông và chịu mọi chi phí phát sinh trong quá trình sử dụng."],
-    ["3", "Thời hạn thuê và giá thuê được ghi tại mục ‘Thời gian thuê’ và ‘Chi phí thuê’. Quá thời hạn trả xe, Bên B phải chịu phí phụ thu theo đúng Quy định phí phụ thu đã chốt trong Hợp đồng."],
-    ["4", "Bên B phải bồi thường mọi hư hỏng, tổn thất của xe do lỗi của Bên B theo biên bản kiểm tra xe lúc bàn giao; trường hợp mất mát, tai nạn phải thông báo ngay cho Bên A và cơ quan chức năng."],
-    ["5", "Bên B không được tự ý sửa chữa, thay thế linh kiện, cho người khác mượn xe hoặc sử dụng xe vào mục đích phi pháp."],
-    ["6", "Khi kết thúc thời hạn thuê, Bên B trả xe đúng thời gian, đúng địa điểm kèm đầy đủ giấy tờ xe; Bên A kiểm tra, lập biên bản bàn giao xe."],
-    ["7", "Hai bên có trách nhiệm tuân thủ hợp đồng; bên vi phạm phải chịu mọi chi phí, thiệt hại phát sinh. Các điều khoản chưa ghi trong hợp đồng sẽ được hai bên thương lượng trên tinh thần thiện chí."],
-    ["8", "Hợp đồng được lập và ký xác nhận bằng phương thức điện tử thông qua mã OTP xác thực gửi về email của hai bên; hiệu lực pháp lý tương đương hợp đồng có chữ ký trực tiếp."],
-  ];
-  return (
-    <div className="space-y-2.5 text-sm leading-relaxed text-slate-700">
-      {items.map(([num, text]) => (
-        <div key={num} className="flex gap-2.5">
-          <span className="shrink-0 font-bold text-slate-900">Điều {num}.</span>
-          <span>{text}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Money({ label, value, className = "" }: { label: string; value: number; className?: string }) {
-  return (
-    <div className={`flex items-center justify-between gap-3 py-1.5 ${className}`}>
-      <span className="text-sm text-slate-600">{label}</span>
-      <span className="text-sm font-semibold text-slate-900">{formatCurrency(value)}</span>
-    </div>
-  );
-}
-
-function SurchargeTable({ snapshot }: { snapshot: ContractSnapshot | undefined }) {
-  const terms = snapshot?.surchargeTerms ?? [];
-  if (terms.length === 0) {
-    return <p className="text-sm text-slate-500 italic">Không có quy định phí phụ thu nào.</p>;
-  }
-  return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
-          <th className="px-2 py-2">Phí</th>
-          <th className="px-2 py-2">Cách tính</th>
-          <th className="px-2 py-2 text-right">Đơn giá</th>
-          <th className="px-2 py-2 text-right">Tối đa</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
-        {terms.map((term, index) => (
-          <tr key={index}>
-            <td className="px-2 py-2">
-              <p className="font-semibold text-slate-900">{term.name}</p>
-              <p className="text-xs text-slate-400 uppercase">{term.feeType}</p>
-            </td>
-            <td className="px-2 py-2 text-slate-600">
-              {term.calculationMethod === "Fixed" ? "Cố định" : term.calculationMethod === "PerKm" ? "Theo km" : "Theo giờ"}
-              {term.lateGraceHours != null ? ` · miễn trễ ${term.lateGraceHours}h` : ""}
-              {term.lateDayThresholdHours != null ? ` · quá ${term.lateDayThresholdHours}h tính +1 ngày` : ""}
-            </td>
-            <td className="px-2 py-2 text-right font-semibold text-slate-900">{formatCurrency(term.unitPrice)}</td>
-            <td className="px-2 py-2 text-right text-slate-700">{term.maxAmount ? formatCurrency(term.maxAmount) : "-"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function PricingTable({ snapshot }: { snapshot: ContractSnapshot | undefined }) {
-  const days = snapshot?.pricingDetails ?? [];
-  if (days.length === 0) {
-    return <p className="text-sm text-slate-500 italic">Không có dữ liệu giá theo ngày.</p>;
-  }
-  return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
-          <th className="px-2 py-2">Ngày</th>
-          <th className="px-2 py-2 text-right">Giá gốc</th>
-          <th className="px-2 py-2 text-right">Điều chỉnh</th>
-          <th className="px-2 py-2 text-right">Giá chốt</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100">
-        {days.map((day, index) => (
-          <tr key={index}>
-            <td className="px-2 py-2 text-slate-700">{formatDate(day.rentalDate)}</td>
-            <td className="px-2 py-2 text-right text-slate-600">{formatCurrency(day.basePrice)}</td>
-            <td className="px-2 py-2 text-right text-slate-600">
-              {day.totalAdjustment >= 0 ? "+" : "\u2212"}
-              {formatCurrency(Math.abs(day.totalAdjustment))}
-            </td>
-            <td className="px-2 py-2 text-right font-semibold text-slate-900">{formatCurrency(day.finalDailyPrice)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex gap-2 text-sm">
-      <span className="shrink-0 font-semibold text-slate-500">{label}:</span>
-      <span className="text-slate-900">{value || "-"}</span>
-    </div>
-  );
-}
-
-export default function ContractContentModal({ content, onClose }: ContractContentModalProps) {
-  if (!content) {
-    return null;
-  }
-
-  const snapshot = content.data;
-  const signMethod = content.signMethod === "OTP" ? "Xác thực qua OTP email" : content.signMethod;
-
-  return (
-    <Modal isOpen onClose={onClose} title={`Hợp đồng ${content.contractNumber} · v${content.version}`} className="max-w-3xl">
-      <style>
-        {`
-          @media print {
-            body * { visibility: hidden; }
-            #contract-print-area, #contract-print-area * { visibility: visible; }
-            #contract-print-area { position: absolute; left: 0; top: 0; width: 100%; }
-            #contract-print-area .no-print { display: none !important; }
-          }
-        `}
-      </style>
-
-      <div id="contract-print-area" className="space-y-6">
-        <div className="flex items-center justify-between gap-3 no-print pb-1">
-          <Button type="button" variant="secondary" size="sm" onClick={onClose}>
-            Đóng
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => window.print()}
-          >
-            <FileDown className="h-4 w-4" />
-            Tải PDF / In
-          </Button>
-        </div>
-
-        <div className="border rounded-xl overflow-hidden">
-          <div className="bg-slate-900 px-6 py-5 text-center">
-            <p className="text-[11px] uppercase tracking-[0.3em] text-slate-400">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
-            <p className="text-xs text-slate-500 mt-1">Độc lập - Tự do - Hạnh phúc</p>
-            <h1 className="mt-4 text-lg font-extrabold text-white">HỢP ĐỒNG CHO THUÊ XE</h1>
-            <p className="mt-1 text-sm text-slate-300">
-              Số: {content.contractNumber} (v{content.version})
-            </p>
-            <p className="text-xs text-slate-400 mt-1">Mã đơn: {snapshot?.bookingCode ?? "-"}</p>
-          </div>
-
-          <div className="p-6 space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <div className="rounded-lg border border-slate-200 p-4">
-                <p className="text-sm font-bold text-slate-900 mb-3">BÊN CHO THUÊ (Bên A)</p>
-                <div className="space-y-1.5">
-                  <Row label="Họ tên" value={snapshot?.owner.fullName} />
-                  <Row label="SĐT" value={snapshot?.owner.phone} />
-                  <Row label="Email" value={snapshot?.owner.email} />
-                  <Row label="Số CCCD" value={snapshot?.owner.nationalId} />
-                  <Row label="Địa chỉ" value={snapshot?.owner.address} />
-                </div>
-              </div>
-              <div className="rounded-lg border border-slate-200 p-4">
-                <p className="text-sm font-bold text-slate-900 mb-3">BÊN THUÊ XE (Bên B)</p>
-                <div className="space-y-1.5">
-                  <Row label="Họ tên" value={snapshot?.customer.fullName} />
-                  <Row label="SĐT" value={snapshot?.customer.phone} />
-                  <Row label="Email" value={snapshot?.customer.email} />
-                  <Row label="Số CCCD" value={snapshot?.customer.nationalId} />
-                  <Row label="Địa chỉ" value={snapshot?.customer.address} />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-3">PHƯƠNG TIỆN</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
-                <Row label="Xe" value={`${snapshot?.vehicle.brand} ${snapshot?.vehicle.model}${snapshot?.vehicle.variant ? ` ${snapshot.vehicle.variant}` : ""}`} />
-                <Row label="Loại xe" value={snapshot?.vehicle.vehicleType} />
-                <Row label="Biển số" value={snapshot?.vehicle.licensePlate} />
-                <Row label="Năm sản xuất" value={snapshot?.vehicle.year} />
-                <Row label="Địa chỉ xe" value={snapshot?.vehicle.address} />
-                <Row label="Giá thuê / ngày" value={snapshot?.vehicle.pricePerDay ? formatCurrency(snapshot.vehicle.pricePerDay) : undefined} />
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-3">THỜI GIAN THUÊ</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
-                <Row label="Nhận xe" value={formatDateTime(snapshot?.schedule.startDate)} />
-                <Row label="Trả xe" value={formatDateTime(snapshot?.schedule.endDate)} />
-                <Row label="Số ngày" value={snapshot?.schedule.totalDays} />
-                <Row label="Địa điểm nhận" value={snapshot?.schedule.pickupAddress} />
-                <Row label="Địa điểm trả" value={snapshot?.schedule.returnAddress} />
-                <Row label="Ghi chú" value={snapshot?.schedule.customerNote} />
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-2">CHI PHÍ THUÊ</p>
-              <Money label="Tổng tiền thuê xe (giá gốc)" value={snapshot?.money.basePrice ?? 0} />
-              <Money label="Phí nền tảng MoveVN" value={snapshot?.money.platformFee ?? 0} />
-              <Money label="Khuyến mãi" value={-(snapshot?.money.promotionDiscount ?? 0)} />
-              <div className="border-t border-dashed border-slate-200 mt-1 pt-2">
-                <Money label="Tổng cộng" value={snapshot?.money.totalAmount ?? 0} className="text-base" />
-              </div>
-              <div className="mt-2 space-y-1.5">
-                <Money label="Tiền đặt cọc" value={snapshot?.money.depositAmount ?? 0} />
-                <Money label="Tiền cọc bảo hiểm/tài sản" value={snapshot?.money.securityDepositAmount ?? 0} />
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-2">QUY ĐỊNH PHÍ PHỤ THU (chốt tại thời điểm đặt xe)</p>
-              <SurchargeTable snapshot={snapshot} />
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-2">CHI TIẾT GIÁ THEO NGÀY</p>
-              <PricingTable snapshot={snapshot} />
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-3">ĐIỀU KHOẢN HỢP ĐỒNG</p>
-              <LawTerms />
-            </div>
-
-            <div className="rounded-lg border border-slate-200 p-4">
-              <p className="text-sm font-bold text-slate-900 mb-3">KÝ XÁC NHẬN ({signMethod})</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <SignStatus status={content.ownerSignStatus} signedAt={content.ownerSignedAt} />
-                <SignStatus status={content.customerSignStatus} signedAt={content.customerSignedAt} />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
+export default function ContractContentModal({ content, onClose, onDownloadPdf }: Props) {
+  if (!content) return null;
+  return <Modal isOpen onClose={onClose} title={`Hợp đồng ${content.contractNumber} · v${content.version}`} className="max-w-5xl"><style>{`@page{size:A4;margin:20mm 20mm 20mm 25mm}.contract-paper{font-family:Calibri,Arial,sans-serif;background:#fff;color:#000;font-size:11pt;line-height:1.35}.contract-header{text-align:center;margin:0 0 18px}.contract-header p{margin:0;font-size:12pt;font-weight:700}.contract-header h1{font-size:20pt;margin:20px 0 3px}.contract-header small{font-size:10pt}.contract-paper p{margin:0 0 6px}.contract-paper h2{font-size:13pt;margin:18px 0 8px}.contract-paper h3{font-size:11pt;margin:12px 0 5px}.contract-paper ul{margin:0 0 6px;padding-left:28px}.contract-paper li{margin-bottom:3px}.contract-table{width:100%;border-collapse:collapse;margin:8px 0 10px}.contract-table td,.contract-table th{border:1px solid #000;padding:6px;text-align:left;vertical-align:top}.contract-table th{text-align:center}.contract-meta td,.signatures td{width:50%}.contract-table .total td{font-weight:700}.basis{margin:14px 0!important;text-align:justify}.signatures{margin-top:22px}.signatures td{height:120px;line-height:1.6}.no-print{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}@media print{body *{visibility:hidden}.contract-paper,.contract-paper *{visibility:visible}.contract-paper{position:absolute;left:0;top:0;width:100%;font-size:11pt}.no-print{display:none!important}.contract-article{break-inside:avoid}}`}</style><div className="no-print"><Button type="button" variant="secondary" size="sm" onClick={onClose}>Đóng</Button><Button type="button" variant="secondary" size="sm" onClick={() => onDownloadPdf(content.id)}><FileDown className="h-4 w-4" />Tải PDF</Button><Button type="button" variant="primary" size="sm" onClick={() => window.print()}><FileDown className="h-4 w-4" />In</Button></div><Paper content={content} /></Modal>;
 }
