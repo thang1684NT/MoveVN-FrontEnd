@@ -19,6 +19,8 @@ import type {
   VehicleModerationListItem,
   VehicleModerationDetailResponse,
   VehicleModerationOverviewResponse,
+  VehicleDescriptionSuggestionRequest,
+  VehicleDescriptionSuggestionResponse,
 } from "@/features/vehicles/types";
 
 const catalogRequestCache = new Map<string, Promise<unknown>>();
@@ -68,9 +70,23 @@ export async function uploadVehicleDocument(id: number, file: File) {
   return res.data.data;
 }
 
+export async function completeVehicle(data: CreateVehicleRequest, file: File, verificationId: string) {
+  const formData = new FormData();
+  formData.append("vehicle", JSON.stringify(data));
+  formData.append("verificationId", verificationId);
+  formData.append("file", file);
+  const res = await apiClient.post<ApiResponse<VehicleResponse>>(endpoints.vehicles.complete, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data.data;
+}
+
 export type VehicleDocumentPreviewResponse = {
   recommendation: string;
   message: string | null;
+  flags: string[];
+  verificationId: string | null;
+  expiresAt: string | null;
 };
 
 export async function previewVehicleDocument(file: File, vehicleType: string, brandId: number, modelId: number, licensePlate: string) {
@@ -119,6 +135,14 @@ export async function getPricingSuggestion(modelId: number, areaId: number, opti
       vacantRate: options?.vacantRate ?? 1,
     },
   });
+  return res.data.data;
+}
+
+export async function generateVehicleDescription(data: VehicleDescriptionSuggestionRequest) {
+  const res = await apiClient.post<ApiResponse<VehicleDescriptionSuggestionResponse>>(
+    endpoints.vehicles.descriptionSuggestion,
+    data,
+  );
   return res.data.data;
 }
 

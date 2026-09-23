@@ -117,12 +117,12 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
 
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div>
+      <div className="mb-3 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold text-slate-800">Phụ phí có thể phát sinh</h3>
           <p className="mt-0.5 text-xs text-slate-500">Các khoản này chỉ là quy định trước cho xe, chưa tính vào booking ở bước hiện tại. Thời gian tính theo giờ.</p>
         </div>
-        <button type="button" onClick={() => addPolicy()} className="inline-flex items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
+        <button type="button" onClick={() => addPolicy()} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
           <Plus className="h-3.5 w-3.5" /> Thêm phí
         </button>
       </div>
@@ -131,7 +131,7 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
         {value.length === 0 && <p className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-400">Chưa cấu hình phụ phí.</p>}
         {value.map((policy, index) => (
           <div key={policy.id ?? index} className={`rounded-md border bg-white p-3 ${policy.isActive ? "border-slate-200" : "border-slate-100 opacity-60"}`}>
-            <div className="mb-3 flex items-center justify-between gap-3">
+            <div className="mb-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
               <select
                 value={policy.feeType}
                 onChange={(event) => {
@@ -139,16 +139,16 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
                   const preset = defaultByType[feeType];
                   update(index, { feeType, name: preset.name, description: preset.description, calculationMethod: preset.calculationMethod });
                 }}
-                className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+                className="h-9 min-w-0 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
               >
                 {feeTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
                   <input type="checkbox" checked={policy.isActive} onChange={(event) => update(index, { isActive: event.target.checked })} className="h-3.5 w-3.5 rounded border-slate-300 text-brand-600" />
                   Đang áp dụng
                 </label>
-                <button type="button" onClick={() => removePolicy(index)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600">
+                <button type="button" onClick={() => removePolicy(index)} aria-label={`Xóa phụ phí ${policy.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
