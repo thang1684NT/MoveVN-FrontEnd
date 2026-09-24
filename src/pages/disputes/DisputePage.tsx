@@ -1,11 +1,12 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { getMyBookings, getOwnerBookings } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
 import {
@@ -105,7 +106,8 @@ export default function DisputePage() {
   const [searchParams] = useSearchParams();
   const activeRole = useAuthStore((state) => state.activeRole);
   const user = useAuthStore((state) => state.user);
-  const role = activeRole ?? user?.roles[0] ?? "Customer";
+  const location = useLocation();
+  const role = getRoleFromPath(location.pathname) ?? activeRole ?? user?.roles[0] ?? "Customer";
   const isStaff = role === "Staff";
   const isAdmin = role === "Admin";
   const canCreate = role === "Customer" || role === "Owner";

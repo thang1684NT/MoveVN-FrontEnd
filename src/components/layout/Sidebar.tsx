@@ -42,7 +42,7 @@ import {
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
-import { getDashboardPath } from "@/features/auth/utils/roleRedirect";
+import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import type { UserRole } from "@/features/auth/types";
 
 const roleLabels: Record<UserRole, string> = {
@@ -208,7 +208,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   const activeRole = useAuthStore((state) => state.activeRole);
   const location = useLocation();
   const navigate = useNavigate();
-  const primaryRole = activeRole ?? user?.roles[0] ?? "Customer";
+  // Ưu tiên theo route đang xem (vd /customer/* -> trải nghiệm Khách hàng) để
+  // tài khoản có nhiều role không bị nhầm sidebar; chỉ dùng activeRole khi ở
+  // trang không thuộc khu vực role cụ thể (vd /chat, /account).
+  const primaryRole = getRoleFromPath(location.pathname) ?? activeRole ?? user?.roles[0] ?? "Customer";
   const RoleIcon = roleIcons[primaryRole] ?? Home;
   const isAccountSection = location.pathname.startsWith("/account") || location.pathname === "/change-password";
   const isVehicleCatalogPath = location.pathname === "/admin/vehicle-catalog" || vehicleCatalogItems.some((item) => location.pathname.startsWith(item.to));
