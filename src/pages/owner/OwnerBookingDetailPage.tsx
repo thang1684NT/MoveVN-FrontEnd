@@ -1,20 +1,25 @@
-import { ArrowLeft, CalendarDays, Camera, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag } from "lucide-react";
+import { ArrowLeft, CalendarDays, Camera, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
-import { getBookingById, approveBooking, rejectBooking, createCheckInReport, createCheckOutReport, getInspectionReports, ownerCompleteBooking } from "@/features/booking/bookingService";
+import { getBookingById, approveBooking, rejectBooking, createCheckInReport, createCheckOutReport, getInspectionReports, ownerCompleteBooking, cancelBookingByOwner } from "@/features/booking/bookingService";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-import { showToast } from "@/components/common/toastStore";
+  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking } from "@/features/booking/bookingStatus";
+  import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { getPendingTopUp } from "@/features/payments/services/paymentService";
+import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { createOwnerReview, getBookingReviews, hasReviewed } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import ContractSection from "@/features/contract/components/ContractSection";
+  import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -54,6 +59,7 @@ function formatCurrency(n: number) {
 
 export default function OwnerBookingDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const pendingAutoCancelHours = usePendingAutoCancelHours();
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [rejectReason, setRejectReason] = useState("");
@@ -70,6 +76,9 @@ export default function OwnerBookingDetailPage() {
   const [damageNoted, setDamageNoted] = useState(false);
   const [damageDescription, setDamageDescription] = useState("");
   const [inspectionImages, setInspectionImages] = useState<File[]>([]);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -77,14 +86,16 @@ export default function OwnerBookingDetailPage() {
     try {
       const bookingId = Number(id);
       setBooking(await getBookingById(bookingId));
-      const [reviewList, reviewed, reports] = await Promise.all([
+      const [reviewList, reviewed, reports, topUp] = await Promise.all([
         getBookingReviews(bookingId),
         hasReviewed(bookingId),
         getInspectionReports(bookingId).catch(() => []),
+        getPendingTopUp(bookingId).catch(() => null),
       ]);
       setReviews(reviewList);
       setAlreadyReviewed(reviewed);
       setInspectionReports(reports);
+      setPendingTopUp(topUp);
     } catch {
       setBooking(null);
       setInspectionReports([]);
@@ -152,8 +163,25 @@ export default function OwnerBookingDetailPage() {
       setBooking(updated);
       showToast({ type: "success", title: "Hoàn tất", message: "Booking đã hoàn tất. Tiền cọc đã được giải ngân cho chủ xe." });
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || "Không thể hoàn tất booking.";
-      showToast({ type: "error", title: "Lỗi", message: errMsg });
+      const message = getApiErrorMessage(err, "Không thể hoàn tất booking.");
+      showToast({ type: "error", title: "Không thể giải ngân", message });
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
+  async function handleOwnerCancel() {
+    if (!booking || isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const updated = await cancelBookingByOwner(booking.id, cancelReason.trim() || undefined);
+      setBooking(updated);
+      setShowCancelModal(false);
+      setCancelReason("");
+      showToast({ type: "success", title: "Đã hủy booking", message: "Booking đã bị hủy. Toàn bộ tiền cọc đã được hoàn vào ví khách hàng." });
+    } catch (err: any) {
+      const message = getApiErrorMessage(err, "Không thể hủy booking.");
+      showToast({ type: "error", title: "Hủy thất bại", message });
     } finally {
       setIsProcessing(false);
     }
@@ -200,6 +228,9 @@ export default function OwnerBookingDetailPage() {
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const canCreateCheckIn = (booking.status === "DepositPaid" || booking.status === "Confirmed") && !checkInReport;
   const canCreateCheckOut = booking.status === "InProgress" && !checkOutReport;
+  const escrowSettling = canOwnerSettle(booking.status, booking.escrowStatus);
+  const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport);
+  const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate, Date.now());
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -256,10 +287,30 @@ export default function OwnerBookingDetailPage() {
         </div>
       </Card>
 
+      {pendingTopUp && pendingTopUp.amount > 0 && (
+        <Card className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <p className="text-sm font-bold">
+            <Timer className="mr-1.5 inline h-4 w-4 text-amber-700" />
+            Khách cần thanh toán cọc bổ sung để hoàn tất việc gia hạn hợp đồng
+          </p>
+          <p className="mt-1 text-sm text-amber-800">
+            Sau khi gia hạn, tổng tiền thuê tăng lên nên khách cần bổ sung thêm{" "}
+            <strong>{formatCurrency(pendingTopUp.amount)}</strong>
+            {pendingTopUp.dueAt && (
+              <>
+                {" "}
+                trước <strong>{formatDateTime(pendingTopUp.dueAt)}</strong>
+              </>
+            )}
+            . Nếu quá hạn, yêu cầu gia hạn sẽ bị hủy và hợp đồng cũ tiếp tục hiệu lực.
+          </p>
+        </Card>
+      )}
+
       {booking.status === "Pending" && (
         <Card className="space-y-4 rounded-md p-5">
           <h2 className="text-lg font-bold text-slate-950">Xử lý yêu cầu</h2>
-          <p className="text-sm text-amber-700">Vui lòng phản hồi trước <strong>{formatDateTime(new Date(new Date(booking.createdAt).getTime() + 24 * 60 * 60 * 1000).toISOString())}</strong>. Quá 24 giờ hệ thống sẽ tự động từ chối.</p>
+          <p className="text-sm text-amber-700">Vui lòng phản hồi trước <strong>{formatDateTime(new Date(new Date(booking.createdAt).getTime() + pendingAutoCancelHours * 60 * 60 * 1000).toISOString())}</strong>. Quá {pendingAutoCancelHours} giờ hệ thống sẽ tự động từ chối.</p>
           <div className="flex flex-wrap gap-3">
             <Button variant="primary" onClick={handleApprove} isLoading={isProcessing}>
               <Check className="h-4 w-4" /> Duyệt booking
@@ -348,19 +399,49 @@ export default function OwnerBookingDetailPage() {
 
       <ContractSection booking={booking} />
 
-      {booking.escrowStatus === "Held" && ["DepositPaid", "InProgress", "Completed"].includes(booking.status) && (
+      {escrowSettling && (
         <Card className="space-y-4 rounded-md p-5 border-emerald-200 bg-emerald-50">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-emerald-800">Giải ngân tiền cọc</h2>
-              <p className="text-sm text-emerald-700 mt-1">
-                Xác nhận hoàn tất booking để giải ngân tiền cọc ({formatCurrency(booking.depositAmount)}) về ví và tự động chuyển về tài khoản ngân hàng của bạn.
+              {withinHoldWindow ? (
+                <>
+                  <p className="text-sm text-emerald-700 mt-1">
+                    Khoản cọc ({formatCurrency(booking.depositAmount)}) được sàn giữ trong <strong>48 giờ</strong> sau check-out để khách có thể mở tranh chấp.
+                  </p>
+                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                    <Timer className="h-3.5 w-3.5" /> Có thể nhận tiền sau khoảng {holdRemainingHours} giờ nữa
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-emerald-700 mt-1">
+                  Hoàn tất giải ngân tiền cọc ({formatCurrency(booking.depositAmount)}) về ví và tự động chuyển về tài khoản ngân hàng của bạn.
+                </p>
+              )}
+            </div>
+            {!withinHoldWindow && (
+              <Button variant="primary" onClick={handleOwnerComplete} isLoading={isProcessing} className="bg-emerald-600 hover:bg-emerald-700">
+                <Check className="h-4 w-4" /> Hoàn tất & nhận tiền
+              </Button>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {canCancelByOwner && (
+        <Card className="flex flex-col gap-4 rounded-md p-5 sm:flex-row sm:items-center sm:justify-between border-red-200 bg-red-50/60">
+          <div className="flex items-start gap-3">
+            <Ban className="mt-0.5 h-5 w-5 text-red-600" />
+            <div>
+              <h2 className="font-bold text-slate-950">Hủy booking & hoàn cọc</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Chủ xe hủy: toàn bộ tiền cọc được hoàn 100% vào ví khách hàng, booking chuyển sang trạng thái Đã hủy.
               </p>
             </div>
-            <Button variant="primary" onClick={handleOwnerComplete} isLoading={isProcessing} className="bg-emerald-600 hover:bg-emerald-700">
-              <Check className="h-4 w-4" /> Hoàn tất & nhận tiền
-            </Button>
           </div>
+          <Button variant="secondary" className="shrink-0 border-red-200 text-red-700 hover:bg-red-50" onClick={() => setShowCancelModal(true)}>
+            <Ban className="h-4 w-4" /> Hủy booking
+          </Button>
         </Card>
       )}
 
@@ -547,6 +628,40 @@ export default function OwnerBookingDetailPage() {
           ))}
         </div>
       </Card>
+
+      <Modal
+        isOpen={showCancelModal}
+        onClose={() => !isProcessing && setShowCancelModal(false)}
+        title="Hủy booking & hoàn cọc"
+      >
+        <div className="space-y-4">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-slate-700">
+            <p className="font-semibold text-slate-900">Bạn có chắc muốn hủy booking này?</p>
+            <p className="mt-1">
+              Toàn bộ tiền cọc {booking.depositAmount > 0 ? `(${formatCurrency(booking.depositAmount)})` : ""} sẽ được hoàn <strong>100%</strong> vào ví khách hàng. Hợp đồng (nếu có) sẽ bị hủy và lịch xe của bạn được mở lại.
+            </p>
+          </div>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">
+              Lý do hủy <span className="font-normal text-slate-400">(không bắt buộc)</span>
+            </span>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              rows={3}
+              maxLength={500}
+              placeholder="Nhập lý do để khách hàng và bộ phận hỗ trợ nắm được..."
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+            />
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setShowCancelModal(false)} disabled={isProcessing}>Quay lại</Button>
+            <Button className="bg-red-600 hover:bg-red-700" onClick={handleOwnerCancel} isLoading={isProcessing}>
+              Xác nhận hủy & hoàn cọc
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
