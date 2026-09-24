@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
+import { AxiosError } from "axios";
 import type { ApiResponse } from "@/features/auth/types";
 import type { ContractContent, ContractItem } from "./types";
 
@@ -26,16 +27,29 @@ export async function verifyViewOtp(contractId: number, otp: string): Promise<Co
   return res.data.data!;
 }
 
+export async function viewContractContent(contractId: number): Promise<ContractContent> {
+  const res = await apiClient.post<ApiResponse<ContractContent>>(endpoints.contracts.viewByGrant(contractId));
+  return res.data.data!;
+}
+
 export async function getContractContent(contractId: number): Promise<ContractContent> {
   const res = await apiClient.get<ApiResponse<ContractContent>>(endpoints.contracts.byId(contractId));
   return res.data.data!;
 }
 
-export async function downloadContractPdf(contractId: number, otp?: string): Promise<void> {
-  const url = endpoints.contracts.pdf(contractId);
-  const res = otp
-    ? await apiClient.post<Blob>(url, { otp }, { responseType: "blob" })
-    : await apiClient.get<Blob>(url, { responseType: "blob" });
+export async function downloadContractPdf(contractId: number, otp?: string, mode: "get" | "grant" = "get"): Promise<void> {
+  let res;
+  try {
+    if (otp) {
+      res = await apiClient.post<Blob>(endpoints.contracts.pdf(contractId), { otp }, { responseType: "blob" });
+    } else if (mode === "grant") {
+      res = await apiClient.post<Blob>(endpoints.contracts.pdfByGrant(contractId), undefined, { responseType: "blob" });
+    } else {
+      res = await apiClient.get<Blob>(endpoints.contracts.pdf(contractId), { responseType: "blob" });
+    }
+  } catch (err) {
+    throw await decodeBlobApiError(err);
+  }
 
   const contentType = String(res.headers?.["content-type"] ?? "application/pdf");
   const blob = new Blob([res.data as BlobPart], { type: contentType });
@@ -67,4 +81,26 @@ export async function verifySignOtp(contractId: number, otp: string): Promise<vo
 export async function extendContract(contractId: number, additionalDays: number): Promise<ContractItem> {
   const res = await apiClient.post<ApiResponse<ContractItem>>(endpoints.contracts.extend(contractId), { additionalDays });
   return res.data.data!;
+}
+
+async function decodeBlobApiError(error: unknown): Promise<unknown> {
+  const axiosError = error as AxiosError;
+  if (!axiosError?.response || !(axiosError.response.data instanceof Blob)) {
+    return error;
+  }
+  const text = await axiosError.response.data.text();
+  try {
+    const payload = JSON.parse(text) as Partial<ApiResponse<unknown>>;
+    const message =
+      payload?.errors?.filter(Boolean).join(" ") ||
+      payload?.message ||
+      text ||
+      "Không thể tải tệp tin. Vui lòng thử lại.";
+    return new AxiosError(message, axiosError.code, axiosError.config, axiosError.request, {
+      ...axiosError.response,
+      data: { message },
+    });
+  } catch {
+    return error;
+  }
 }

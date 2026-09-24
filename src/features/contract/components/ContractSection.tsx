@@ -7,7 +7,7 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import type { BookingResponse } from "@/features/booking/types";
-import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, requestViewOtp, sendForSigning, verifySignOtp, verifyViewOtp } from "@/features/contract/contractService";
+import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, requestViewOtp, sendForSigning, verifySignOtp, verifyViewOtp, viewContractContent } from "@/features/contract/contractService";
 import type { ContractContent, ContractItem } from "@/features/contract/types";
 import ContractOtpModal from "@/features/contract/components/ContractOtpModal";
 import ContractContentModal from "@/features/contract/components/ContractContentModal";
@@ -135,6 +135,16 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       }
       return;
     }
+
+    // Đã xác minh OTP trong phiên này -> xem trực tiếp, không phải nhập lại OTP.
+    try {
+      const detail = await viewContractContent(contract.id);
+      setContent(detail);
+      return;
+    } catch {
+      // Chưa có phiếu xem -> quay về quy trình OTP.
+    }
+
     setViewTarget(contract);
     try {
       await requestViewOtp(contract.id);
@@ -157,16 +167,30 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   }
 
   async function handleDownloadPdf(contract: ContractItem) {
-    try {
-      if (isStaffOrAdmin) {
+    if (isStaffOrAdmin) {
+      try {
         await downloadContractPdf(contract.id);
         return;
+      } catch (err) {
+        showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tải PDF hợp đồng.") });
+        return;
       }
-      setDownloadTarget(contract);
+    }
+
+    // Có phiếu xem trong phiên -> tải ngay không cần OTP.
+    try {
+      await downloadContractPdf(contract.id, undefined, "grant");
+      return;
+    } catch {
+      // Chưa có phiếu xem -> quay về quy trình OTP.
+    }
+
+    setDownloadTarget(contract);
+    try {
       await requestViewOtp(contract.id);
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tải PDF hợp đồng.") });
       setDownloadTarget(null);
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tải PDF hợp đồng.") });
     }
   }
 
