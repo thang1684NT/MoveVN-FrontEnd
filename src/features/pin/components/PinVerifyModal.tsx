@@ -19,6 +19,7 @@ export interface PinVerifyModalProps {
   onForgotPin?: () => void;
   lockoutSeconds: number | null;
   remainingAttempts: number | null;
+  description?: string;
 }
 
 function formatCountdown(totalSeconds: number): string {
@@ -36,6 +37,7 @@ export default function PinVerifyModal({
   onForgotPin,
   lockoutSeconds,
   remainingAttempts,
+  description,
 }: PinVerifyModalProps) {
   const [pin, setPin] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -156,7 +158,7 @@ export default function PinVerifyModal({
               <h2 className="text-lg font-semibold text-slate-900 dark:text-gray-100">Nhập mã PIN</h2>
             </div>
             <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
-              Mã PIN dùng để hiển thị chi tiết giấy tờ {documentLabel} của bạn.
+              {description ?? <>Mã PIN dùng để hiển thị chi tiết giấy tờ {documentLabel} của bạn.</>}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">

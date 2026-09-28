@@ -72,13 +72,13 @@ export default function PublicLayout() {
   const accountLinks = [
     { to: dashboardPath, label: "Khu vực của tôi", icon: UserRound },
     ...(user?.roles.includes("Customer")
-      ? [{ to: "/booking/list", label: "Lịch sử thuê xe", icon: CalendarDays }]
+      ? [{ to: "/customer/bookings", label: "Lịch sử thuê xe", icon: CalendarDays }]
       : []),
     ...(user?.roles.includes("Customer")
       ? [{ to: "/customer/voucher-wallet", label: "Ví voucher", icon: TicketPercent }]
       : []),
     ...(user?.roles.includes("Owner")
-      ? [{ to: "/booking/manage", label: "Yêu cầu thuê", icon: CalendarDays }]
+      ? [{ to: "/owner/bookings", label: "Yêu cầu thuê", icon: CalendarDays }]
       : []),
     { to: "/account/wallet", label: "Ví của tôi", icon: Wallet },
     { to: "/account", label: "Hồ sơ tài khoản", icon: UserRound },

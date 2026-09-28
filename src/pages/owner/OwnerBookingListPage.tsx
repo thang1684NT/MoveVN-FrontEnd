@@ -21,14 +21,14 @@ const statusLabels: Record<string, string> = {
   Confirmed: "Đã xác nhận",
   DepositPaid: "Đã đặt cọc",
   InProgress: "Đang nhận xe",
-  Pending: "Chờ thanh toán",
+  Pending: "Chờ duyệt",
   Rejected: "Đã từ chối",
 };
 
 const statusOptions = [
   { value: "", label: "Tất cả" },
   { value: "DepositPaid", label: "Đã đặt cọc" },
-  { value: "Pending", label: "Chờ thanh toán" },
+  { value: "Pending", label: "Chờ duyệt" },
   { value: "Approved", label: "Đã duyệt" },
   { value: "Confirmed", label: "Đã xác nhận" },
   { value: "InProgress", label: "Đang nhận xe" },

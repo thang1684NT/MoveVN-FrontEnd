@@ -15,13 +15,14 @@ interface PinSetupModalProps {
   open: boolean;
   onClose: () => void;
   onSetupDone: (pinCode: string) => Promise<VerifyPinResult>;
+  description?: string;
 }
 
 type SetupStep = "pin" | "otp";
 
 const RESEND_COUNTDOWN_SECONDS = 60;
 
-export default function PinSetupModal({ documentType, open, onClose, onSetupDone }: PinSetupModalProps) {
+export default function PinSetupModal({ documentType, open, onClose, onSetupDone, description }: PinSetupModalProps) {
   const [step, setStep] = useState<SetupStep>("pin");
   const [pinCode, setPinCode] = useState("");
   const [confirmPinCode, setConfirmPinCode] = useState("");
@@ -197,7 +198,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
         {step === "pin" && (
           <>
             <p className="mb-4 text-sm text-slate-500 dark:text-gray-400">
-              Tạo mã PIN 6 chữ số để hiển thị chi tiết giấy tờ {documentLabel}.
+              {description ?? <>Tạo mã PIN 6 chữ số để hiển thị chi tiết giấy tờ {documentLabel}.</>}
             </p>
 
             <form onSubmit={handleContinue} className="space-y-5">
