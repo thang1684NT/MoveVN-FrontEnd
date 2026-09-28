@@ -2,11 +2,28 @@ import { bareApiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 import type { PagedResult } from "@/features/admin/types";
-import type { VehicleListItemResponse, VehicleResponse, VehicleAvailabilityResponse, VehicleImageResponse, PricingQuoteResponse } from "@/features/vehicles/types";
+import type {
+  PricingQuoteResponse,
+  PublicVehicleAiSearchRequest,
+  PublicVehicleAiSearchResponse,
+  VehicleAvailabilityResponse,
+  VehicleImageResponse,
+  VehicleListItemResponse,
+  VehicleResponse,
+} from "@/features/vehicles/types";
 
 export async function getPublicVehicles(params: Record<string, string | number | boolean | undefined>, signal?: AbortSignal) {
   const res = await bareApiClient.get<ApiResponse<PagedResult<VehicleListItemResponse>>>(endpoints.publicVehicles.list, { params, signal });
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 12, totalPages: 0 };
+}
+
+export async function aiFilterSearchPublicVehicles(request: PublicVehicleAiSearchRequest, signal?: AbortSignal) {
+  const res = await bareApiClient.post<ApiResponse<PublicVehicleAiSearchResponse>>(
+    endpoints.publicVehicles.aiFilterSearch,
+    request,
+    { signal },
+  );
+  return res.data.data;
 }
 
 export async function getVehicleAvailability(id: number) {

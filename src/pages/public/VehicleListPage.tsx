@@ -3,9 +3,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   MapPin,
   RotateCcw,
   Search,
+  Sparkles,
   SlidersHorizontal,
   Trash2,
   X,
@@ -21,7 +23,7 @@ import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import { fuelTypeOptions, motorbikeTypeOptions } from "@/features/vehicleModelVariants/options";
 import { getCatalogAreas, getCatalogBrands, getCatalogModels } from "@/features/vehicles/services/vehicleService";
-import { getPublicVehicles } from "@/features/vehicles/services/publicVehicleService";
+import { aiFilterSearchPublicVehicles, getPublicVehicles } from "@/features/vehicles/services/publicVehicleService";
 import {
   addFavoriteVehicle,
   getFavoriteVehicleIds,
@@ -40,11 +42,42 @@ const DEFAULT_RADIUS_KM = "10";
 const MIN_RADIUS_KM = 1;
 const MAX_RADIUS_KM = 200;
 const RADIUS_STEP_KM = 1;
+const SEARCH_PREFS_KEY = "movevn.search.prefs";
 
 type CustomerLocation = {
   latitude: number;
   longitude: number;
 };
+
+type SearchPrefs = {
+  province: string;
+  district: string;
+  areaId?: number;
+};
+
+function loadSearchPrefs(): SearchPrefs | null {
+  try {
+    const raw = window.localStorage.getItem(SEARCH_PREFS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SearchPrefs>;
+    if (typeof parsed.province !== "string" || !parsed.province) return null;
+    return {
+      province: parsed.province,
+      district: typeof parsed.district === "string" ? parsed.district : "",
+      areaId: typeof parsed.areaId === "number" ? parsed.areaId : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveSearchPrefs(prefs: SearchPrefs) {
+  try {
+    window.localStorage.setItem(SEARCH_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Local cache only. Ignore storage failures so search still works.
+  }
+}
 
 function normalizeSearchText(value: string) {
   return value
@@ -487,6 +520,7 @@ export default function VehicleListPage() {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const initialRentalPeriodRef = useRef(getInitialRentalPeriod(searchParams));
+  const initialSearchPrefsRef = useRef(loadSearchPrefs());
   const hasHydratedFromUrlRef = useRef(false);
 
   const [items, setItems] = useState<VehicleListItemResponse[]>([]);
@@ -506,8 +540,8 @@ export default function VehicleListPage() {
   const [typeFilter, setTypeFilter] = useState(() => normalizeVehicleType(searchParams.get("type")));
   const [brandFilter, setBrandFilter] = useState(() => searchParams.get("brandId") ?? "");
   const [modelFilter, setModelFilter] = useState(() => searchParams.get("modelId") ?? "");
-  const [provinceFilter, setProvinceFilter] = useState(() => searchParams.get("province") ?? "");
-  const [districtFilter, setDistrictFilter] = useState(() => searchParams.get("district") ?? "");
+  const [provinceFilter, setProvinceFilter] = useState(() => searchParams.get("province") ?? initialSearchPrefsRef.current?.province ?? "");
+  const [districtFilter, setDistrictFilter] = useState(() => searchParams.get("district") ?? initialSearchPrefsRef.current?.district ?? "");
   const [minPrice, setMinPrice] = useState(() => searchParams.get("minPrice") ?? "");
   const [maxPrice, setMaxPrice] = useState(() => searchParams.get("maxPrice") ?? "");
   const [pickupDate, setPickupDate] = useState(() => initialRentalPeriodRef.current.startDate);
@@ -523,8 +557,16 @@ export default function VehicleListPage() {
   const [locationError, setLocationError] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [quickFilterCloseSignal, setQuickFilterCloseSignal] = useState(0);
+  const [aiQuery, setAiQuery] = useState("");
+  const [aiActiveQuery, setAiActiveQuery] = useState("");
+  const [aiSemanticQuery, setAiSemanticQuery] = useState("");
+  const [aiMatched, setAiMatched] = useState<boolean | null>(null);
+  const [aiSearching, setAiSearching] = useState(false);
+  const [aiElapsed, setAiElapsed] = useState(0);
   const requestAbortRef = useRef<AbortController | null>(null);
   const searchTimerRef = useRef<number | null>(null);
+  const aiTimerRef = useRef<number | null>(null);
+  const aiSearchingRef = useRef(false);
 
   useEffect(() => {
     getCatalogBrands().then(setBrands).catch(() => setBrands([]));
@@ -535,14 +577,18 @@ export default function VehicleListPage() {
     const startDateParam = searchParams.get("startDate");
     const endDateParam = searchParams.get("endDate");
     const useInitialDates = !hasHydratedFromUrlRef.current && !startDateParam && !endDateParam;
+    const useInitialLocation = !hasHydratedFromUrlRef.current
+      && !searchParams.has("province")
+      && !searchParams.has("district")
+      && !searchParams.has("areaId");
 
     setKeyword(searchParams.get("keyword")?.trim() ?? "");
     setSortBy(searchParams.get("sortBy") ?? "");
     setTypeFilter(normalizeVehicleType(searchParams.get("type")));
     setBrandFilter(searchParams.get("brandId") ?? "");
     setModelFilter(searchParams.get("modelId") ?? "");
-    setProvinceFilter(searchParams.get("province") ?? "");
-    setDistrictFilter(searchParams.get("district") ?? "");
+    setProvinceFilter(useInitialLocation ? initialSearchPrefsRef.current?.province ?? "" : searchParams.get("province") ?? "");
+    setDistrictFilter(useInitialLocation ? initialSearchPrefsRef.current?.district ?? "" : searchParams.get("district") ?? "");
     setMinPrice(searchParams.get("minPrice") ?? "");
     setMaxPrice(searchParams.get("maxPrice") ?? "");
     setPickupDate(useInitialDates ? initialRentalPeriodRef.current.startDate : toDateTimeLocalValue(startDateParam));
@@ -632,6 +678,15 @@ export default function VehicleListPage() {
     }
   }, [provinceFilter, districtFilter, wardOptions]);
 
+  useEffect(() => {
+    if (!provinceFilter) return;
+    saveSearchPrefs({
+      province: provinceFilter,
+      district: districtFilter,
+      areaId: selectedAreaId,
+    });
+  }, [districtFilter, provinceFilter, selectedAreaId]);
+
   const selectedAreaLabel = useMemo(() => {
     if (provinceFilter && districtFilter) return `${provinceFilter} - ${districtFilter}`;
     if (provinceFilter) return provinceFilter;
@@ -642,11 +697,14 @@ export default function VehicleListPage() {
     () => calculateRentalDays(pickupDate, returnDate),
     [pickupDate, returnDate],
   );
-  const isSearchReady = Boolean(
-    provinceFilter
-      && pickupDate
+  const hasValidRentalPeriod = Boolean(
+    pickupDate
       && returnDate
       && new Date(returnDate) > new Date(pickupDate),
+  );
+  const isSearchReady = Boolean(
+    provinceFilter
+      && hasValidRentalPeriod,
   );
 
   const vehicleSearchQuery = useMemo(() => {
@@ -888,6 +946,159 @@ export default function VehicleListPage() {
     ],
   );
 
+  const buildAiCurrentFilters = useCallback(
+    () => ({
+      type: (typeFilter || null) as "" | "Car" | "Motorbike" | null,
+      brandId: brandFilter ? Number(brandFilter) : null,
+      modelId: modelFilter ? Number(modelFilter) : null,
+      fuelType: fuelTypeFilter || null,
+      seatCount: seatCountFilter || null,
+      transmission: transmissionFilter || null,
+      bodyType: bodyTypeFilter || null,
+      bikeType: bikeTypeFilter || null,
+      priceFrom: minPrice ? Number(minPrice) : null,
+      priceTo: maxPrice ? Number(maxPrice) : null,
+      startDate: pickupDate || null,
+      endDate: returnDate || null,
+      areaId: selectedAreaId ?? null,
+      province: provinceFilter || null,
+      district: districtFilter || null,
+      customerLat: customerLocation?.latitude ?? null,
+      customerLng: customerLocation?.longitude ?? null,
+      radiusKm: customerLocation ? Number(radiusKm) : null,
+    }),
+    [
+      bikeTypeFilter,
+      bodyTypeFilter,
+      brandFilter,
+      customerLocation,
+      districtFilter,
+      fuelTypeFilter,
+      maxPrice,
+      minPrice,
+      modelFilter,
+      pickupDate,
+      provinceFilter,
+      radiusKm,
+      returnDate,
+      seatCountFilter,
+      selectedAreaId,
+      transmissionFilter,
+      typeFilter,
+    ],
+  );
+
+  function startAiTimer() {
+    if (aiTimerRef.current !== null) window.clearInterval(aiTimerRef.current);
+    const startedAt = Date.now();
+    setAiElapsed(0);
+    aiTimerRef.current = window.setInterval(() => {
+      setAiElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 500);
+  }
+
+  function stopAiTimer() {
+    if (aiTimerRef.current !== null) {
+      window.clearInterval(aiTimerRef.current);
+      aiTimerRef.current = null;
+    }
+  }
+
+  function clearAiSearchState() {
+    setAiActiveQuery("");
+    setAiSemanticQuery("");
+    setAiMatched(null);
+  }
+
+  const runAiSearch = useCallback(
+    async (targetPage = 1, queryOverride?: string) => {
+      const query = (queryOverride ?? aiQuery).trim();
+      if (!query || aiSearchingRef.current || !hasValidRentalPeriod) return;
+
+      requestAbortRef.current?.abort();
+      if (targetPage === 1) startAiTimer();
+      const controller = new AbortController();
+      requestAbortRef.current = controller;
+      aiSearchingRef.current = true;
+      setAiSearching(true);
+      setIsLoading(true);
+      setLocationError("");
+
+      try {
+        const response = await aiFilterSearchPublicVehicles(
+          {
+            query,
+            sortBy: sortBy || undefined,
+            page: targetPage,
+            pageSize: PAGE_SIZE,
+            currentFilters: buildAiCurrentFilters(),
+          },
+          controller.signal,
+        );
+        if (controller.signal.aborted || !response) return;
+
+        const applied = response.appliedFilters;
+        setTypeFilter((applied.type ?? "") as "" | "Car" | "Motorbike");
+        setBrandFilter(applied.brandId != null ? String(applied.brandId) : brandFilter);
+        setModelFilter(applied.modelId != null ? String(applied.modelId) : modelFilter);
+        setFuelTypeFilter(applied.fuelType ?? fuelTypeFilter);
+        setSeatCountFilter(applied.seatCount ?? seatCountFilter);
+        setTransmissionFilter(applied.transmission ?? transmissionFilter);
+        setBodyTypeFilter(applied.bodyType ?? bodyTypeFilter);
+        setBikeTypeFilter(applied.bikeType ?? bikeTypeFilter);
+        setMinPrice(applied.priceFrom != null ? String(applied.priceFrom) : minPrice);
+        setMaxPrice(applied.priceTo != null ? String(applied.priceTo) : maxPrice);
+        if (applied.province != null) setProvinceFilter(applied.province || "");
+        if (applied.district != null) setDistrictFilter(applied.district || "");
+        if (applied.startDate) setPickupDate(toDateTimeLocalValue(applied.startDate));
+        if (applied.endDate) setReturnDate(toDateTimeLocalValue(applied.endDate));
+        if (applied.customerLat != null && applied.customerLng != null) {
+          setCustomerLocation({ latitude: applied.customerLat, longitude: applied.customerLng });
+          setRadiusKm(String(applied.radiusKm ?? radiusKm));
+        }
+
+        const result = response.result;
+        setItems(result.items);
+        setTotalCount(result.totalCount);
+        setTotalPages(result.totalPages);
+        setPage(result.page);
+        setAiActiveQuery(query);
+        setAiSemanticQuery(response.semanticQuery);
+        setAiMatched(response.aiMatched);
+      } catch {
+        if (!controller.signal.aborted) {
+          setItems([]);
+          setTotalCount(0);
+          setTotalPages(0);
+          setLocationError("Không xử lý được tìm kiếm AI. Hãy thử câu khác hoặc dùng bộ lọc thường.");
+        }
+      } finally {
+        if (requestAbortRef.current === controller) {
+          aiSearchingRef.current = false;
+          setIsLoading(false);
+          setAiSearching(false);
+          stopAiTimer();
+        }
+      }
+    },
+    [
+      aiQuery,
+      bikeTypeFilter,
+      bodyTypeFilter,
+      brandFilter,
+      buildAiCurrentFilters,
+      fuelTypeFilter,
+      hasValidRentalPeriod,
+      maxPrice,
+      minPrice,
+      modelFilter,
+      radiusKm,
+      seatCountFilter,
+      sortBy,
+      transmissionFilter,
+    ],
+  );
+
   const load = useCallback(
     async (targetPage: number) => {
       requestAbortRef.current?.abort();
@@ -923,6 +1134,7 @@ export default function VehicleListPage() {
   );
 
   useEffect(() => {
+    if (aiActiveQuery) return;
     requestAbortRef.current?.abort();
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     searchTimerRef.current = window.setTimeout(() => {
@@ -931,9 +1143,12 @@ export default function VehicleListPage() {
     return () => {
       if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     };
-  }, [load, page]);
+  }, [aiActiveQuery, load, page]);
 
-  useEffect(() => () => requestAbortRef.current?.abort(), []);
+  useEffect(() => () => {
+    requestAbortRef.current?.abort();
+    stopAiTimer();
+  }, []);
 
   useEffect(() => {
     if (!token || !user?.roles.includes("Customer")) {
@@ -976,11 +1191,13 @@ export default function VehicleListPage() {
   }
 
   function updateFilter(setter: (value: string) => void, value: string) {
+    clearAiSearchState();
     setter(value);
     setPage(1);
   }
 
   function handleSearch() {
+    clearAiSearchState();
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     if (page !== 1) {
       setPage(1);
@@ -991,6 +1208,8 @@ export default function VehicleListPage() {
   }
 
   function clearAllFilters() {
+    clearAiSearchState();
+    setAiQuery("");
     setKeyword("");
     setSortBy("");
     setTypeFilter("");
@@ -1036,6 +1255,10 @@ export default function VehicleListPage() {
 
   function goToPage(targetPage: number) {
     if (targetPage < 1 || targetPage > totalPages) return;
+    if (aiActiveQuery) {
+      void runAiSearch(targetPage, aiActiveQuery);
+      return;
+    }
     setPage(targetPage);
   }
 
@@ -1103,6 +1326,67 @@ export default function VehicleListPage() {
               <Search className="h-5 w-5" />
             </button>
           </div>
+
+          <div className="hidden">
+            <form
+              className="flex flex-col gap-2 sm:flex-row sm:items-center"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runAiSearch(1);
+              }}
+            >
+              <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-3 dark:border-white/10 dark:bg-white/[0.06]">
+                <Sparkles className="h-4.5 w-4.5 shrink-0 text-brand-500 dark:text-brand-300" />
+                <input
+                  type="search"
+                  value={aiQuery}
+                  onChange={(event) => setAiQuery(event.target.value)}
+                  placeholder="Tìm bằng AI: xe 7 chỗ dưới 1tr5, rộng rãi..."
+                  className="h-10 min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
+                />
+                {aiQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiQuery("");
+                      clearAiSearchState();
+                    }}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                    aria-label="Xóa tìm kiếm AI"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+              <button
+                type="submit"
+                disabled={!aiQuery.trim() || aiSearching || !hasValidRentalPeriod}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {aiSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                AI Search
+              </button>
+            </form>
+            {aiSearching && isLoading ? (
+              <p className="mt-2 flex items-center gap-2 px-1 text-xs font-semibold text-slate-500 dark:text-gray-400">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
+                AI đang tìm kiếm... {aiElapsed}s
+              </p>
+            ) : aiActiveQuery ? (
+              <p className={cx(
+                "mt-2 px-1 text-xs font-semibold",
+                aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-slate-500 dark:text-gray-400",
+              )}>
+                {aiMatched === false
+                  ? "Không có kết quả AI phù hợp, đang hiển thị danh sách theo bộ lọc hiện tại."
+                  : `AI: ${aiSemanticQuery || aiActiveQuery}`}
+              </p>
+            ) : !hasValidRentalPeriod ? (
+              <p className="mt-2 px-1 text-xs font-medium text-slate-400">
+                Chọn địa điểm và thời gian thuê trước khi dùng AI.
+              </p>
+            ) : null}
+          </div>
         </div>
       </section>
 
@@ -1119,6 +1403,44 @@ export default function VehicleListPage() {
             >
               <RotateCcw className="h-4 w-4" />
             </button>
+
+            <form
+              className="flex h-10 min-w-[15rem] flex-1 items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-50/60 px-2 shadow-sm dark:border-brand-500/20 dark:bg-brand-900/15 sm:max-w-[23rem]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void runAiSearch(1);
+              }}
+            >
+              <Sparkles className="h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" />
+              <input
+                type="search"
+                value={aiQuery}
+                onChange={(event) => setAiQuery(event.target.value)}
+                placeholder="Tìm AI: xe 7 chỗ dưới 1tr5..."
+                className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
+              />
+              {aiQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiQuery("");
+                    clearAiSearchState();
+                  }}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                  aria-label="Xóa tìm kiếm AI"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                disabled={!aiQuery.trim() || aiSearching || !hasValidRentalPeriod}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-600 text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
+                aria-label="Tìm bằng AI"
+              >
+                {aiSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+              </button>
+            </form>
 
             <FilterDropdown
               label="Loại xe"
@@ -1198,6 +1520,22 @@ export default function VehicleListPage() {
 
           {locationError ? (
             <p className="px-1 text-xs font-medium text-rose-600 dark:text-rose-300">{locationError}</p>
+          ) : null}
+
+          {aiSearching && isLoading ? (
+            <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500 dark:text-gray-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
+              AI đang tìm kiếm... {aiElapsed}s
+            </p>
+          ) : aiActiveQuery ? (
+            <p className={cx(
+              "px-1 text-xs font-semibold",
+              aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-slate-500 dark:text-gray-400",
+            )}>
+              {aiMatched === false
+                ? "Không có kết quả AI phù hợp, đang hiển thị danh sách theo bộ lọc hiện tại."
+                : `AI: ${aiSemanticQuery || aiActiveQuery}`}
+            </p>
           ) : null}
 
           {activeChips.length > 0 ? (
