@@ -1,11 +1,12 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { getMyBookings, getOwnerBookings } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
 import {
@@ -64,6 +65,11 @@ const compensationDirectionLabels: Record<CompensationDirection, string> = {
   NoCompensation: "Không phát sinh bồi thường",
 };
 
+const settlementMethodLabels: Record<DisputeSettlementMethod, string> = {
+  ExternalOnly: "Thanh toán trực tiếp giữa hai bên",
+  DepositThenExternal: "Trừ từ cọc hệ thống giữ, phần còn lại thanh toán trực tiếp",
+};
+
 const problemLabels: Record<string, string> = {
   Damage: "Hư hại xe", Payment: "Thanh toán", LateReturn: "Trả xe muộn",
   Accident: "Tai nạn", TrafficFine: "Phạt nguội", Other: "Khác",
@@ -100,7 +106,8 @@ export default function DisputePage() {
   const [searchParams] = useSearchParams();
   const activeRole = useAuthStore((state) => state.activeRole);
   const user = useAuthStore((state) => state.user);
-  const role = activeRole ?? user?.roles[0] ?? "Customer";
+  const location = useLocation();
+  const role = getRoleFromPath(location.pathname) ?? activeRole ?? user?.roles[0] ?? "Customer";
   const isStaff = role === "Staff";
   const isAdmin = role === "Admin";
   const canCreate = role === "Customer" || role === "Owner";
@@ -336,7 +343,7 @@ export default function DisputePage() {
         resolution: action === "escalate" && canCreate ? escalationReason : actionForm.resolution,
         paymentAdjustmentNote: selected.reportType === "Payment" ? paymentNote : null,
         compensationDirection: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) ? "NoCompensation" as const : actionForm.compensationDirection,
-        settlementMethod: actionForm.settlementMethod,
+        settlementMethod: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection !== "CustomerPaysOwner" ? "ExternalOnly" : actionForm.settlementMethod,
         compensationAmount: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
         updatedAt: selected.updatedAt,
       };
@@ -774,21 +781,39 @@ export default function DisputePage() {
                     />
                   </label>
                   {actionForm.compensationDirection === "CustomerPaysOwner" && (
-                    <p className="text-sm text-slate-600">Hai bên tự thanh toán bên ngoài hệ thống.</p>
+                    <p className="text-sm text-slate-600">
+                      {actionForm.settlementMethod === "DepositThenExternal"
+                        ? "Phần bồi thường sẽ được trừ từ cọc hệ thống đang giữ, số còn lại do khách tự thanh toán cho chủ xe."
+                        : "Hai bên tự thanh toán bên ngoài hệ thống."}
+                    </p>
                   )}
                   {selected.reportType === "Payment" && <label className="block text-sm font-medium">Ghi chú đề xuất điều chỉnh thanh toán<textarea aria-label="Ghi chú đề xuất điều chỉnh thanh toán" rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>}
                   {restrictedCompensation && selected.reportType !== "Payment" && <p className="text-sm">Không phát sinh bồi thường qua nền tảng.</p>}
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block text-sm font-medium text-slate-700">
                       Hướng bồi thường
                       <select
                         aria-label="Hướng bồi thường"
                         disabled={restrictedCompensation}
                         value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
-                        onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
+                        onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "CustomerPaysOwner" ? prev.settlementMethod : "ExternalOnly", compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
                         className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(compensationDirectionLabels).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm font-medium text-slate-700">
+                      Phương thức thanh toán
+                      <select
+                        aria-label="Phương thức thanh toán"
+                        disabled={restrictedCompensation || actionForm.compensationDirection !== "CustomerPaysOwner"}
+                        value={actionForm.settlementMethod}
+                        onChange={(event) => setActionForm((prev) => ({ ...prev, settlementMethod: event.target.value as DisputeSettlementMethod }))}
+                        className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                      >
+                        {Object.entries(settlementMethodLabels).map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>

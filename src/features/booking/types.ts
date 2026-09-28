@@ -24,6 +24,8 @@ export interface BookingResponse {
   paymentDueAt?: string;
   pickupAddress: string;
   returnAddress?: string;
+  deliveryDistanceKm?: number | null;
+  deliveryFee: number;
   customerNote?: string;
   status: string;
   riskScore?: number;
@@ -104,6 +106,10 @@ export interface CreateBookingRequest {
   endDate: string;
   pickupAddress: string;
   returnAddress?: string;
+  pickupLatitude?: number | null;
+  pickupLongitude?: number | null;
+  returnLatitude?: number | null;
+  returnLongitude?: number | null;
   customerNote?: string;
   promotionCode?: string;
 }

@@ -33,6 +33,7 @@ import type {
   WithdrawalRequestDto 
 } from "@/features/wallets/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -106,11 +107,13 @@ export default function WalletPage() {
 
   const [wallet, setWallet] = useState<WalletDto | null>(null);
   const [transactions, setTransactions] = useState<WalletTransactionDto[]>([]);
+  const [txTotalCount, setTxTotalCount] = useState(0);
+  const [txPage, setTxPage] = useState(1);
+  const [txIsLoading, setTxIsLoading] = useState(false);
   const [bankDetails, setBankDetails] = useState<OwnerBankDetailsDto | null>(null);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequestDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
 
   // Tabs
   const [activeTab, setActiveTab] = useState<"transactions" | "withdrawals">("transactions");
@@ -149,6 +152,8 @@ export default function WalletPage() {
       ]);
       setWallet(walletData);
       setTransactions(txData.items);
+      setTxTotalCount(txData.totalCount);
+      setTxPage(1);
 
       if (isOwner) {
         try {
@@ -174,86 +179,27 @@ export default function WalletPage() {
     loadData();
   }, [isOwner]);
 
-  useEffect(() => {
-    const orderCodeStr = searchParams.get("orderCode");
-    const status = searchParams.get("status");
-    const cancel = searchParams.get("cancel");
-
-    if (orderCodeStr && !isVerifyingPayment) {
-      const orderCode = Number(orderCodeStr);
-      let cancelled = false;
-      let attempt = 0;
-      const maxAttempts = 10;
-      const intervalMs = 3000;
-
-      const cleanup = () => {
-        setIsVerifyingPayment(false);
-        const newParams = new URLSearchParams(searchParams);
-        newParams.delete("orderCode");
-        newParams.delete("status");
-        newParams.delete("cancel");
-        newParams.delete("id");
-        setSearchParams(newParams, { replace: true });
-      };
-
-      const handleVerifyPayment = async () => {
-        setIsVerifyingPayment(true);
-        showToast({ type: "info", title: "Xác nhận", message: "Đang kiểm tra kết quả nạp tiền từ PayOS..." });
-        try {
-          const { checkPaymentStatus } = await import("@/features/payments/services/paymentService");
-
-          const poll = async (): Promise<void> => {
-            if (cancelled) return;
-            attempt++;
-            try {
-              const res = await checkPaymentStatus(orderCode);
-              if (res.isConfirmed) {
-                showToast({ type: "success", title: "Thành công", message: "Nạp tiền vào ví thành công!" });
-                void loadData();
-                cleanup();
-                return;
-              }
-              if (res.status === "Cancelled" || cancel === "true" || status === "CANCELLED") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch nạp tiền đã bị hủy." });
-                void loadData();
-                cleanup();
-                return;
-              }
-              if (res.status === "Expired" || res.status === "Failed") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch đã hết hạn hoặc thất bại." });
-                void loadData();
-                cleanup();
-                return;
-              }
-              if (attempt >= maxAttempts) {
-                showToast({ type: "info", title: "Hết thời gian", message: "Không nhận được xác nhận. Vui lòng kiểm tra lại sau." });
-                void loadData();
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            } catch {
-              if (attempt >= maxAttempts) {
-                showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái nạp tiền." });
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            }
-          };
-
-          await poll();
-        } catch {
-          showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái nạp tiền." });
-          cleanup();
-        }
-      };
-
-      void handleVerifyPayment();
-
-      return () => { cancelled = true; };
+  const loadMoreTransactions = async () => {
+    if (txIsLoading) return;
+    setTxIsLoading(true);
+    try {
+      const nextPage = txPage + 1;
+      const txData = await getMyTransactions({ page: nextPage, pageSize: 20 });
+      setTransactions(prev => [...prev, ...txData.items]);
+      setTxTotalCount(txData.totalCount);
+      setTxPage(nextPage);
+    } catch {
+      showToast({ type: "error", title: "Lỗi", message: "Không thể tải thêm lịch sử giao dịch." });
+    } finally {
+      setTxIsLoading(false);
     }
-  }, [searchParams, setSearchParams, isVerifyingPayment]);
+  };
+
+  usePaymentStatusPolling({
+    refresh: loadData,
+    successMessage: "Nạp tiền vào ví thành công!",
+    checkingMessage: "Đang kiểm tra kết quả nạp tiền từ PayOS...",
+  });
 
   const handleTopUp = async () => {
     if (!topUpAmount || Number(topUpAmount) < 10000) {
@@ -263,7 +209,7 @@ export default function WalletPage() {
     try {
       setIsSubmittingTopUp(true);
       const { createTopUpPaymentLink } = await import("@/features/payments/services/paymentService");
-      const res = await createTopUpPaymentLink(Number(topUpAmount));
+      const res = await createTopUpPaymentLink(Number(topUpAmount), window.location.href);
       if (res.checkoutUrl) {
         window.location.href = res.checkoutUrl;
       }
@@ -505,6 +451,7 @@ export default function WalletPage() {
                 <History className="w-5 h-5 text-brand-600" />
                 Lịch sử giao dịch ví
               </h3>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{txTotalCount} giao dịch</span>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -549,6 +496,13 @@ export default function WalletPage() {
                 })
               )}
             </div>
+            {transactions.length < txTotalCount && (
+              <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-center">
+                <Button variant="ghost" size="sm" onClick={loadMoreTransactions} isLoading={txIsLoading}>
+                  Xem thêm
+                </Button>
+              </div>
+            )}
           </Card>
         ) : (
           <Card className="bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800 overflow-hidden !p-0">
