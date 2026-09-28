@@ -102,6 +102,7 @@ export interface ContractContent {
   bookingId: number;
   contractNumber: string;
   version: string;
+  verificationCode?: string;
   status: string;
   signMethod: string;
   ownerId: number;

@@ -71,3 +71,7 @@ export function canCreateCheckOut(status: string, hasReport: boolean): boolean {
 export function canOwnerCancelBooking(status: string, startDate: string, now = Date.now()): boolean {
   return (status === "Approved" || status === "DepositPaid") && new Date(startDate).getTime() > now;
 }
+
+export function isPickupReached(startDate: string, now = Date.now()): boolean {
+  return new Date(startDate).getTime() <= now;
+}

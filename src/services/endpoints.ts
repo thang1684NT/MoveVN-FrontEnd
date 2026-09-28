@@ -149,11 +149,13 @@ export const endpoints = {
     sendForSigning: (id: number) => `/api/contracts/${id}/send-for-signing`,
     requestViewOtp: (id: number) => `/api/contracts/${id}/request-view-otp`,
     verifyViewOtp: (id: number) => `/api/contracts/${id}/verify-view-otp`,
+    verifyViewPin: (id: number) => `/api/contracts/${id}/verify-view-pin`,
     viewByGrant: (id: number) => `/api/contracts/${id}/view`,
     requestSignOtp: (id: number) => `/api/contracts/${id}/request-sign-otp`,
     verifySignOtp: (id: number) => `/api/contracts/${id}/verify-sign-otp`,
     pdf: (id: number) => `/api/contracts/${id}/pdf`,
     pdfByGrant: (id: number) => `/api/contracts/${id}/pdf/grant`,
+    pdfByPin: (id: number) => `/api/contracts/${id}/pdf/pin`,
     extend: (id: number) => `/api/contracts/${id}/extend`,
   },
   reviews: {

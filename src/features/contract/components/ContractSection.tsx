@@ -7,10 +7,17 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import type { BookingResponse } from "@/features/booking/types";
-import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, requestViewOtp, sendForSigning, verifySignOtp, verifyViewOtp, viewContractContent } from "@/features/contract/contractService";
+import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, sendForSigning, verifySignOtp, verifyViewPin, viewContractContent } from "@/features/contract/contractService";
 import type { ContractContent, ContractItem } from "@/features/contract/types";
 import ContractOtpModal from "@/features/contract/components/ContractOtpModal";
 import ContractContentModal from "@/features/contract/components/ContractContentModal";
+import PinVerifyModal from "@/features/pin/components/PinVerifyModal";
+import PinSetupModal from "@/features/pin/components/PinSetupModal";
+import PinForgotModal from "@/features/pin/components/PinForgotModal";
+import { getPinStatus } from "@/features/pin/services/pinService";
+import { getFriendlyPinMessage } from "@/features/pin/services/pinErrorMessage";
+import { AppApiError } from "@/features/auth/services/authService";
+import { MAX_PIN_ATTEMPTS, type VerifyPinResult } from "@/features/pin/hooks/usePinReveal";
 import ExtendContractModal from "@/features/contract/components/ExtendContractModal";
 
 const statusLabels: Record<string, string> = {
@@ -49,8 +56,11 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
   const [sendingId, setSendingId] = useState<number | null>(null);
-  const [viewTarget, setViewTarget] = useState<ContractItem | null>(null);
-  const [downloadTarget, setDownloadTarget] = useState<ContractItem | null>(null);
+  const [pinTarget, setPinTarget] = useState<{ purpose: "view" | "download"; contract: ContractItem } | null>(null);
+  const [pinSetupMode, setPinSetupMode] = useState(false);
+  const [showForgotPin, setShowForgotPin] = useState(false);
+  const [pinLockoutSeconds, setPinLockoutSeconds] = useState<number | null>(null);
+  const [pinRemainingAttempts, setPinRemainingAttempts] = useState<number | null>(null);
   const [signTarget, setSignTarget] = useState<ContractItem | null>(null);
   const [extendTarget, setExtendTarget] = useState<ContractItem | null>(null);
   const [content, setContent] = useState<ContractContent | null>(null);
@@ -125,6 +135,73 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
     }
   }
 
+  async function openPinFlow(purpose: "view" | "download", contract: ContractItem) {
+    setPinTarget({ purpose, contract });
+    setShowForgotPin(false);
+    try {
+      const status = await getPinStatus();
+      setPinLockoutSeconds(status.lockoutRemainingSeconds ?? null);
+      setPinRemainingAttempts(
+        status.failedPinAttempts > 0 ? Math.max(0, MAX_PIN_ATTEMPTS - status.failedPinAttempts) : null,
+      );
+      setPinSetupMode(!status.isPinSet);
+    } catch {
+      setPinSetupMode(true);
+      setPinLockoutSeconds(null);
+      setPinRemainingAttempts(null);
+    }
+  }
+
+  function closePinFlow() {
+    setPinTarget(null);
+    setPinSetupMode(false);
+    setShowForgotPin(false);
+  }
+
+  async function handlePinVerified(pinCode: string): Promise<VerifyPinResult> {
+    const target = pinTarget;
+    if (!target) {
+      return { ok: false, message: "Phiên làm việc đã hết hạn. Vui lòng thử lại." };
+    }
+    try {
+      if (target.purpose === "view") {
+        const detail = await verifyViewPin(target.contract.id, pinCode);
+        setContent(detail);
+      } else {
+        await downloadContractPdf(target.contract.id, pinCode, "pin");
+        showToast({ type: "success", title: "Thành công", message: "File PDF hợp đồng đã được tải xuống." });
+      }
+      closePinFlow();
+      setPinRemainingAttempts(null);
+      return { ok: true };
+    } catch (error) {
+      const code = error instanceof AppApiError ? error.code : undefined;
+      const message = getFriendlyPinMessage(error);
+      let remaining: number | null = null;
+      try {
+        const status = await getPinStatus();
+        setPinLockoutSeconds(status.lockoutRemainingSeconds ?? null);
+        remaining =
+          status.failedPinAttempts > 0
+            ? Math.max(0, MAX_PIN_ATTEMPTS - status.failedPinAttempts)
+            : null;
+        setPinRemainingAttempts(remaining);
+      } catch {
+        // Giữ nguyên trạng thái lockout hiện tại khi không refresh được.
+      }
+      return { ok: false, code, message, remainingAttempts: remaining };
+    }
+  }
+
+  async function handlePinSetupDone(pinCode: string): Promise<VerifyPinResult> {
+    // PIN vừa được tạo từ chính giá trị này nên xác minh luôn, khỏi bắt nhập lại.
+    const result = await handlePinVerified(pinCode);
+    if (!result.ok) {
+      setPinSetupMode(false);
+    }
+    return result;
+  }
+
   async function handleView(contract: ContractItem) {
     if (isStaffOrAdmin) {
       try {
@@ -136,22 +213,16 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       return;
     }
 
-    // Đã xác minh OTP trong phiên này -> xem trực tiếp, không phải nhập lại OTP.
+    // Đã xác minh trong phiên này -> xem trực tiếp, không phải nhập lại PIN.
     try {
       const detail = await viewContractContent(contract.id);
       setContent(detail);
       return;
     } catch {
-      // Chưa có phiếu xem -> quay về quy trình OTP.
+      // Chưa có phiếu xem -> nhập mã PIN (không gửi OTP qua email nữa).
     }
 
-    setViewTarget(contract);
-    try {
-      await requestViewOtp(contract.id);
-    } catch (err) {
-      setViewTarget(null);
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi mã OTP lúc này. Vui lòng thử lại.") });
-    }
+    await openPinFlow("view", contract);
   }
 
   async function handleExtend(additionalDays: number) {
@@ -177,21 +248,15 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       }
     }
 
-    // Có phiếu xem trong phiên -> tải ngay không cần OTP.
+    // Có phiếu xem trong phiên -> tải ngay không cần PIN.
     try {
       await downloadContractPdf(contract.id, undefined, "grant");
       return;
     } catch {
-      // Chưa có phiếu xem -> quay về quy trình OTP.
+      // Chưa có phiếu xem -> nhập mã PIN (không gửi OTP qua email nữa).
     }
 
-    setDownloadTarget(contract);
-    try {
-      await requestViewOtp(contract.id);
-    } catch (err) {
-      setDownloadTarget(null);
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tải PDF hợp đồng.") });
-    }
+    await openPinFlow("download", contract);
   }
 
   return (
@@ -307,31 +372,45 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
         )}
       </div>
 
-      <ContractOtpModal
-        isOpen={viewTarget !== null}
-        title="Mở hợp đồng thuê xe"
-        description={`Nhập mã OTP được gửi đến email của bạn để mở nội dung hợp đồng${viewTarget ? ` ${viewTarget.contractNumber} (v${viewTarget.version})` : ""}.`}
-        actionLabel="Xác nhận & xem"
-        onClose={() => setViewTarget(null)}
-        onResend={async () => requestViewOtp(viewTarget!.id)}
-        onVerify={async (otp) => {
-          const detail = await verifyViewOtp(viewTarget!.id, otp);
-          setContent(detail);
-          setViewTarget(null);
-        }}
-      />
+      {pinSetupMode ? (
+        <PinSetupModal
+          documentType="CCCD"
+          open={pinTarget !== null}
+          onClose={closePinFlow}
+          onSetupDone={handlePinSetupDone}
+          description="Tạo mã PIN 6 chữ số để mở và tải hợp đồng thuê xe. Chỉ cần nhập một lần trong phiên đăng nhập."
+        />
+      ) : (
+        <PinVerifyModal
+          documentType="CCCD"
+          open={pinTarget !== null && !showForgotPin}
+          onClose={closePinFlow}
+          onVerified={handlePinVerified}
+          onForgotPin={() => setShowForgotPin(true)}
+          lockoutSeconds={pinLockoutSeconds}
+          remainingAttempts={pinRemainingAttempts}
+          description={
+            pinTarget
+              ? `Nhập mã PIN để ${pinTarget.purpose === "view" ? "mở nội dung" : "tải file PDF"} hợp đồng ${pinTarget.contract.contractNumber} (v${pinTarget.contract.version}). Chỉ ký hợp đồng mới gửi OTP qua email.`
+              : undefined
+          }
+        />
+      )}
 
-      <ContractOtpModal
-        isOpen={downloadTarget !== null}
-        title="Tải hợp đồng thuê xe"
-        description={`Nhập mã OTP được gửi đến email của bạn để tải file PDF hợp đồng${downloadTarget ? ` ${downloadTarget.contractNumber} (v${downloadTarget.version})` : ""}.`}
-        actionLabel="Xác nhận & tải"
-        onClose={() => setDownloadTarget(null)}
-        onResend={async () => requestViewOtp(downloadTarget!.id)}
-        onVerify={async (otp) => {
-          await downloadContractPdf(downloadTarget!.id, otp);
-          setDownloadTarget(null);
-          showToast({ type: "success", title: "Thành công", message: "File PDF hợp đồng đã được tải xuống." });
+      <PinForgotModal
+        open={showForgotPin}
+        onClose={() => setShowForgotPin(false)}
+        onResetDone={async () => {
+          setShowForgotPin(false);
+          try {
+            const status = await getPinStatus();
+            setPinLockoutSeconds(status.lockoutRemainingSeconds ?? null);
+            setPinRemainingAttempts(
+              status.failedPinAttempts > 0 ? Math.max(0, MAX_PIN_ATTEMPTS - status.failedPinAttempts) : null,
+            );
+          } catch {
+            // Giữ nguyên trạng thái hiện tại.
+          }
         }}
       />
 

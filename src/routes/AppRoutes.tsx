@@ -138,6 +138,11 @@ export default function AppRoutes() {
         <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
         <Route path="/booking/:id" element={<BookingDetailPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<RoleRoute roles={["Customer"]} />}>
+            <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
+          </Route>
+        </Route>
       </Route>
 
       <Route element={<GuestRoute />}>
@@ -177,7 +182,6 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Customer"]} />}>
             <Route path="/customer" element={<CustomerHomePage />} />
-            <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
             <Route path="/customer/bookings/:id" element={<CustomerBookingDetailPage />} />
             <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />

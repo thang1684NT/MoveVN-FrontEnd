@@ -38,13 +38,13 @@ export async function rejectBooking(id: number, data: RejectBookingRequest): Pro
   return res.data.data!;
 }
 
-export async function completeBooking(id: number): Promise<BookingResponse> {
-  const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.complete(id));
+export async function ownerCompleteBooking(id: number): Promise<BookingResponse> {
+  const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.ownerComplete(id));
   return res.data.data!;
 }
 
-export async function ownerCompleteBooking(id: number): Promise<BookingResponse> {
-  const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.ownerComplete(id));
+export async function staffConfirmCheckIn(id: number, reason: string): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.staffConfirmCheckIn(id), { reason });
   return res.data.data!;
 }
 
@@ -84,5 +84,10 @@ export async function getBookingCancellationQuote(id: number): Promise<BookingCa
 
 export async function cancelBooking(id: number, reason?: string): Promise<BookingResponse> {
   const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.cancel(id), { reason });
+  return res.data.data!;
+}
+
+export async function cancelBookingByOwner(id: number, reason?: string): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/owner-cancel`, { reason });
   return res.data.data!;
 }

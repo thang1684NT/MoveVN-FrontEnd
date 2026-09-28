@@ -35,7 +35,7 @@ import type { BookingTopUpPendingResponse } from "@/features/payments/services/p
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking } from "@/features/booking/bookingStatus";
+  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -356,6 +356,7 @@ export default function BookingDetailPage() {
   const escrowSettling = canOwnerSettle(booking.status, booking.escrowStatus);
   const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
+  const pickupReached = isPickupReached(booking.startDate);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -629,15 +630,23 @@ export default function BookingDetailPage() {
                       </div>
                     )}
 
-                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && (
+                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && pickupReached && (
                       <Button variant="primary" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
                         <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã nhận xe
                       </Button>
                     )}
+                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !pickupReached && (
+                      <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
+                        <Clock className="h-5 w-5 text-amber-600 shrink-0" />
+                        <p className="text-sm text-amber-800">
+                          Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 ) : booking.status === "DepositPaid" || booking.status === "Confirmed" ? (
                   <div className="space-y-4">
-                    {isOwner && (
+                    {isOwner && pickupReached && (
                     <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                     <div className="flex gap-2.5 items-start">
                       <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
@@ -735,6 +744,14 @@ export default function BookingDetailPage() {
                     </Button>
                   </div>
                     )}
+                    {isOwner && !pickupReached && (
+                  <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
+                    <Clock className="h-5 w-5 text-amber-600 shrink-0" />
+                    <p className="text-sm text-amber-800">
+                      Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Chỉ có thể lập biên bản sau thời điểm nhận xe.
+                    </p>
+                  </div>
+                    )}
                     {isCustomer && (
                   <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                     <Clock className="h-5 w-5 text-brand-600 shrink-0" />
@@ -753,9 +770,14 @@ export default function BookingDetailPage() {
                           <p className="text-xs text-slate-600 mt-0.5">Nhân viên có thể xác nhận check-in thay khách (bắt buộc nhập lý do), dùng khi không có hợp đồng hiệu lực để bàn giao xe.</p>
                         </div>
                       </div>
-                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
+                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!pickupReached} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
                         Xác nhận check-in thay khách
                       </Button>
+                      {!pickupReached && (
+                        <p className="text-xs font-medium text-amber-700">
+                          Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nhân viên chỉ xác nhận được sau thời điểm nhận xe.
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div className="flex gap-2.5 items-center rounded-xl bg-slate-50 p-4 border border-slate-200">
@@ -830,13 +852,21 @@ export default function BookingDetailPage() {
                       </div>
                     </div>
                   )}
-                  {isCustomer && !checkOutReport.isCustomerConfirmed && booking.status === "InProgress" && (
+                  {isCustomer && !checkOutReport.isCustomerConfirmed && booking.status === "InProgress" && pickupReached && (
                     <Button variant="primary" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut} className="w-full font-bold shadow-md">
                       <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã trả xe & hoàn tất chuyến
                     </Button>
                   )}
+                  {isCustomer && !checkOutReport.isCustomerConfirmed && booking.status === "InProgress" && !pickupReached && (
+                    <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
+                      <Clock className="h-5 w-5 text-amber-600 shrink-0" />
+                      <p className="text-sm text-amber-800">
+                        Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+                      </p>
+                    </div>
+                  )}
                 </div>
-              ) : isOwner && booking.status === "InProgress" ? (
+              ) : isOwner && booking.status === "InProgress" && pickupReached ? (
                 <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                   <div className="flex gap-2.5 items-start">
                     <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
@@ -1103,10 +1133,17 @@ export default function BookingDetailPage() {
                         Khoản cọc được sàn giữ <strong>48 giờ</strong> sau check-out để khách có thể mở tranh chấp. Có thể nhận tiền sau khoảng <strong>{holdRemainingHours} giờ</strong> nữa.
                       </span>
                     </div>
-                  ) : (
+                  ) : pickupReached ? (
                     <Button variant="primary" onClick={handleComplete} isLoading={isProcessing} className="w-full font-bold bg-emerald-600 hover:bg-emerald-700 border-none shadow-md shadow-emerald-600/10">
                       <Check className="h-4.5 w-4.5 mr-1" /> Hoàn tất & nhận tiền cọc
                     </Button>
+                  ) : (
+                    <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
+                      <Timer className="h-4 w-4 text-amber-600" />
+                      <span>
+                        Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Chỉ có thể hoàn tất và giải ngân sau thời điểm nhận xe.
+                      </span>
+                    </div>
                   )}
                 </div>
               )}
@@ -1247,6 +1284,14 @@ export default function BookingDetailPage() {
                       Mã {(booking as any).promotionCode}
                     </span>
                     <span className="font-bold text-green-600">-{formatCurrency((booking as any).promotionDiscount)}</span>
+                  </div>
+                )}
+                {booking.deliveryFee > 0 && (
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500">
+                      Phí giao xe tận nơi{booking.deliveryDistanceKm != null ? ` (${booking.deliveryDistanceKm} km)` : ""}
+                    </span>
+                    <span className="font-semibold text-slate-900">+{formatCurrency(booking.deliveryFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-2.5">

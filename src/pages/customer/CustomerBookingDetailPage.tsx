@@ -19,6 +19,7 @@ import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
+import { isPickupReached } from "@/features/booking/bookingStatus";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -203,6 +204,7 @@ export default function CustomerBookingDetailPage() {
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const damageDisputeUrl = `/customer/disputes?bookingId=${booking.id}&reportType=Damage&description=${encodeURIComponent("Tôi không đồng ý với biên bản check-out và yêu cầu kiểm tra lại.")}`;
+  const pickupReached = isPickupReached(booking.startDate);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -281,13 +283,18 @@ export default function CustomerBookingDetailPage() {
               </a>
             ))}
           </div>
-          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && (
+          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && pickupReached && (
             <>
               <p className="text-sm text-slate-600">Vui lòng kiểm tra biên bản check-in và ảnh xe trước khi xác nhận.</p>
               <Button variant="primary" className="bg-cyan-700 hover:bg-cyan-800" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn}>
                 <CheckCircle className="h-4 w-4" /> Xác nhận nhận xe
               </Button>
             </>
+          )}
+          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && !pickupReached && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+              Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+            </p>
           )}
           {checkInReport.isCustomerConfirmed && (
             <span className="inline-block rounded-full bg-cyan-100 px-3 py-1 text-xs font-medium text-cyan-700">Đã xác nhận</span>
@@ -318,7 +325,7 @@ export default function CustomerBookingDetailPage() {
               </a>
             ))}
           </div>
-          {booking.status === "InProgress" && (
+          {booking.status === "InProgress" && pickupReached && (
             <>
               <p className="text-sm text-slate-600">Nếu thông tin hoặc hình ảnh có sai sót, hãy mở tranh chấp trước khi xác nhận hoàn tất.</p>
               <div className="flex flex-wrap gap-2">
@@ -332,6 +339,11 @@ export default function CustomerBookingDetailPage() {
                 </Link>
               </div>
             </>
+          )}
+          {booking.status === "InProgress" && !pickupReached && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+              Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+            </p>
           )}
           {checkOutReport.isCustomerConfirmed && (
             <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">Đã xác nhận</span>
@@ -540,6 +552,14 @@ export default function CustomerBookingDetailPage() {
                 Mã {(booking as any).promotionCode}
               </span>
               <span className="font-medium text-green-600">-{formatCurrency((booking as any).promotionDiscount)}</span>
+            </div>
+          )}
+          {booking.deliveryFee > 0 && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-600">
+                Phí giao xe tận nơi{booking.deliveryDistanceKm != null ? ` (${booking.deliveryDistanceKm} km)` : ""}
+              </span>
+              <span className="font-medium text-slate-900">+{formatCurrency(booking.deliveryFee)}</span>
             </div>
           )}
           <div className="flex items-center justify-between text-sm">

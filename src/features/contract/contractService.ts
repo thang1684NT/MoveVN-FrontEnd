@@ -32,16 +32,23 @@ export async function viewContractContent(contractId: number): Promise<ContractC
   return res.data.data!;
 }
 
+export async function verifyViewPin(contractId: number, pinCode: string): Promise<ContractContent> {
+  const res = await apiClient.post<ApiResponse<ContractContent>>(endpoints.contracts.verifyViewPin(contractId), { pinCode });
+  return res.data.data!;
+}
+
 export async function getContractContent(contractId: number): Promise<ContractContent> {
   const res = await apiClient.get<ApiResponse<ContractContent>>(endpoints.contracts.byId(contractId));
   return res.data.data!;
 }
 
-export async function downloadContractPdf(contractId: number, otp?: string, mode: "get" | "grant" = "get"): Promise<void> {
+export async function downloadContractPdf(contractId: number, secret?: string, mode: "get" | "grant" | "otp" | "pin" = "get"): Promise<void> {
   let res;
   try {
-    if (otp) {
-      res = await apiClient.post<Blob>(endpoints.contracts.pdf(contractId), { otp }, { responseType: "blob" });
+    if (mode === "pin") {
+      res = await apiClient.post<Blob>(endpoints.contracts.pdfByPin(contractId), { pinCode: secret }, { responseType: "blob" });
+    } else if (mode === "otp" || secret) {
+      res = await apiClient.post<Blob>(endpoints.contracts.pdf(contractId), { otp: secret }, { responseType: "blob" });
     } else if (mode === "grant") {
       res = await apiClient.post<Blob>(endpoints.contracts.pdfByGrant(contractId), undefined, { responseType: "blob" });
     } else {

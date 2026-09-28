@@ -6,7 +6,18 @@ import type { ApiResponse } from "@/features/auth/types";
 export interface PublicConfigResponse {
   pendingAutoCancelHours: number;
   extTopupPayWindowHours: number;
+  deliveryFreeRadiusKm: number;
+  deliveryFeePerKm: number;
+  deliveryMaxRadiusKm: number;
 }
+
+export interface DeliveryConfig {
+  freeKm: number;
+  perKm: number;
+  maxKm: number;
+}
+
+const DELIVERY_DEFAULTS: DeliveryConfig = { freeKm: 5, perKm: 10000, maxKm: 50 };
 
 let cachedConfig: PublicConfigResponse | null = null;
 
@@ -16,9 +27,22 @@ export async function getPublicConfig(): Promise<PublicConfigResponse> {
   }
   try {
     const res = await apiClient.get<ApiResponse<PublicConfigResponse>>(endpoints.configPublic);
-    cachedConfig = res.data.data ?? { pendingAutoCancelHours: 24, extTopupPayWindowHours: 24 };
+    cachedConfig = {
+      pendingAutoCancelHours: 24,
+      extTopupPayWindowHours: 24,
+      deliveryFreeRadiusKm: DELIVERY_DEFAULTS.freeKm,
+      deliveryFeePerKm: DELIVERY_DEFAULTS.perKm,
+      deliveryMaxRadiusKm: DELIVERY_DEFAULTS.maxKm,
+      ...(res.data.data ?? {}),
+    };
   } catch {
-    cachedConfig = { pendingAutoCancelHours: 24, extTopupPayWindowHours: 24 };
+    cachedConfig = {
+      pendingAutoCancelHours: 24,
+      extTopupPayWindowHours: 24,
+      deliveryFreeRadiusKm: DELIVERY_DEFAULTS.freeKm,
+      deliveryFeePerKm: DELIVERY_DEFAULTS.perKm,
+      deliveryMaxRadiusKm: DELIVERY_DEFAULTS.maxKm,
+    };
   }
   return cachedConfig;
 }
@@ -31,6 +55,15 @@ export async function getPendingAutoCancelHours(): Promise<number> {
 export async function getExtTopupPayWindowHours(): Promise<number> {
   const config = await getPublicConfig();
   return Math.max(1, config.extTopupPayWindowHours ?? 24);
+}
+
+export async function getDeliveryConfig(): Promise<DeliveryConfig> {
+  const config = await getPublicConfig();
+  return {
+    freeKm: Math.max(0, config.deliveryFreeRadiusKm ?? DELIVERY_DEFAULTS.freeKm),
+    perKm: Math.max(0, config.deliveryFeePerKm ?? DELIVERY_DEFAULTS.perKm),
+    maxKm: Math.max(1, config.deliveryMaxRadiusKm ?? DELIVERY_DEFAULTS.maxKm),
+  };
 }
 
 function usePublicConfigValue(selector: (c: PublicConfigResponse) => number, fallback: number): number {
