@@ -44,6 +44,8 @@ export const endpoints = {
     aiTasks: "/api/admin/ai/tasks",
     aiPromptTemplates: "/api/admin/ai/prompt-templates",
     aiTaskConfigs: "/api/admin/ai/task-configs",
+    reindexVehicle: (id: number) => `/api/admin/ai/vehicles/${id}/reindex`,
+    reindexVehicles: "/api/admin/ai/vehicles/reindex-batch",
     createStaff: "/api/admin/staff",
     createCustomer: "/api/admin/customers",
     createOwner: "/api/admin/owners",

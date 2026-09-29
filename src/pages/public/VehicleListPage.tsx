@@ -522,6 +522,14 @@ export default function VehicleListPage() {
   const initialRentalPeriodRef = useRef(getInitialRentalPeriod(searchParams));
   const initialSearchPrefsRef = useRef(loadSearchPrefs());
   const hasHydratedFromUrlRef = useRef(false);
+  const lastHydratedUrlRef = useRef<string | null>(null);
+  const pendingWrittenUrlRef = useRef<string | null>(null);
+  const shouldSyncUrlRef = useRef(false);
+  const [urlSyncVersion, setUrlSyncVersion] = useState(0);
+  const requestUrlSync = useCallback(() => {
+    shouldSyncUrlRef.current = true;
+    setUrlSyncVersion((version) => version + 1);
+  }, []);
 
   const [items, setItems] = useState<VehicleListItemResponse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -534,6 +542,7 @@ export default function VehicleListPage() {
   const [brands, setBrands] = useState<CatalogBrand[]>([]);
   const [models, setModels] = useState<CatalogModel[]>([]);
   const [areas, setAreas] = useState<CatalogArea[]>([]);
+  const [areasLoaded, setAreasLoaded] = useState(false);
 
   const [keyword, setKeyword] = useState(() => searchParams.get("keyword")?.trim() ?? "");
   const [sortBy, setSortBy] = useState(() => searchParams.get("sortBy") ?? "");
@@ -546,11 +555,15 @@ export default function VehicleListPage() {
   const [maxPrice, setMaxPrice] = useState(() => searchParams.get("maxPrice") ?? "");
   const [pickupDate, setPickupDate] = useState(() => initialRentalPeriodRef.current.startDate);
   const [returnDate, setReturnDate] = useState(() => initialRentalPeriodRef.current.endDate);
-  const [fuelTypeFilter, setFuelTypeFilter] = useState(() => searchParams.get("fuelType") ?? "");
-  const [seatCountFilter, setSeatCountFilter] = useState(() => searchParams.get("seatCount") ?? "");
-  const [transmissionFilter, setTransmissionFilter] = useState(() => searchParams.get("transmission") ?? "");
-  const [bodyTypeFilter, setBodyTypeFilter] = useState(() => searchParams.get("bodyType") ?? "");
-  const [bikeTypeFilter, setBikeTypeFilter] = useState(() => searchParams.get("bikeType") ?? "");
+  const [fuelTypeFilter, setFuelTypeFilter] = useState(() => {
+    const fuelType = searchParams.get("fuelType") ?? "";
+    return normalizeVehicleType(searchParams.get("type")) === "Motorbike" && (fuelType === "Diesel" || fuelType === "Plug-in Hybrid") ? "" : fuelType;
+  });
+  const [seatCountFilter, setSeatCountFilter] = useState(() => normalizeVehicleType(searchParams.get("type")) === "Motorbike" ? "" : searchParams.get("seatCount") ?? "");
+  const [transmissionFilter, setTransmissionFilter] = useState(() => normalizeVehicleType(searchParams.get("type")) === "Motorbike" ? "" : searchParams.get("transmission") ?? "");
+  const [bodyTypeFilter, setBodyTypeFilter] = useState(() => normalizeVehicleType(searchParams.get("type")) === "Motorbike" ? "" : searchParams.get("bodyType") ?? "");
+  const [bikeTypeFilter, setBikeTypeFilter] = useState(() => normalizeVehicleType(searchParams.get("type")) === "Car" ? "" : searchParams.get("bikeType") ?? "");
+  const [engineCapacityFilter, setEngineCapacityFilter] = useState(() => normalizeVehicleType(searchParams.get("type")) === "Car" ? "" : searchParams.get("engineCapacity") ?? "");
   const [pickupAddress, setPickupAddress] = useState(() => searchParams.get("pickupAddress") ?? "");
   const [customerLocation, setCustomerLocation] = useState<CustomerLocation | null>(() => getLocationFromSearchParams(searchParams));
   const [radiusKm, setRadiusKm] = useState(() => searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
@@ -570,10 +583,32 @@ export default function VehicleListPage() {
 
   useEffect(() => {
     getCatalogBrands().then(setBrands).catch(() => setBrands([]));
-    getCatalogAreas().then(setAreas).catch(() => setAreas([]));
   }, []);
 
   useEffect(() => {
+    let active = true;
+    getCatalogAreas()
+      .then((result) => {
+        if (active) setAreas(result);
+      })
+      .catch(() => {
+        if (active) setAreas([]);
+      })
+      .finally(() => {
+        if (active) setAreasLoaded(true);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const currentUrl = searchParams.toString();
+    if (lastHydratedUrlRef.current === currentUrl) return;
+    lastHydratedUrlRef.current = currentUrl;
+    if (pendingWrittenUrlRef.current === currentUrl) {
+      pendingWrittenUrlRef.current = null;
+      return;
+    }
+
     const startDateParam = searchParams.get("startDate");
     const endDateParam = searchParams.get("endDate");
     const useInitialDates = !hasHydratedFromUrlRef.current && !startDateParam && !endDateParam;
@@ -584,7 +619,9 @@ export default function VehicleListPage() {
 
     setKeyword(searchParams.get("keyword")?.trim() ?? "");
     setSortBy(searchParams.get("sortBy") ?? "");
-    setTypeFilter(normalizeVehicleType(searchParams.get("type")));
+    const vehicleType = normalizeVehicleType(searchParams.get("type"));
+    const fuelType = searchParams.get("fuelType") ?? "";
+    setTypeFilter(vehicleType);
     setBrandFilter(searchParams.get("brandId") ?? "");
     setModelFilter(searchParams.get("modelId") ?? "");
     setProvinceFilter(useInitialLocation ? initialSearchPrefsRef.current?.province ?? "" : searchParams.get("province") ?? "");
@@ -593,11 +630,12 @@ export default function VehicleListPage() {
     setMaxPrice(searchParams.get("maxPrice") ?? "");
     setPickupDate(useInitialDates ? initialRentalPeriodRef.current.startDate : toDateTimeLocalValue(startDateParam));
     setReturnDate(useInitialDates ? initialRentalPeriodRef.current.endDate : toDateTimeLocalValue(endDateParam));
-    setFuelTypeFilter(searchParams.get("fuelType") ?? "");
-    setSeatCountFilter(searchParams.get("seatCount") ?? "");
-    setTransmissionFilter(searchParams.get("transmission") ?? "");
-    setBodyTypeFilter(searchParams.get("bodyType") ?? "");
-    setBikeTypeFilter(searchParams.get("bikeType") ?? "");
+    setFuelTypeFilter(vehicleType === "Motorbike" && (fuelType === "Diesel" || fuelType === "Plug-in Hybrid") ? "" : fuelType);
+    setSeatCountFilter(vehicleType === "Motorbike" ? "" : searchParams.get("seatCount") ?? "");
+    setTransmissionFilter(vehicleType === "Motorbike" ? "" : searchParams.get("transmission") ?? "");
+    setBodyTypeFilter(vehicleType === "Motorbike" ? "" : searchParams.get("bodyType") ?? "");
+    setBikeTypeFilter(vehicleType === "Car" ? "" : searchParams.get("bikeType") ?? "");
+    setEngineCapacityFilter(vehicleType === "Car" ? "" : searchParams.get("engineCapacity") ?? "");
     setPickupAddress(searchParams.get("pickupAddress") ?? "");
     setCustomerLocation(getLocationFromSearchParams(searchParams));
     setRadiusKm(searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
@@ -669,6 +707,7 @@ export default function VehicleListPage() {
   }, [areas, searchParams]);
 
   useEffect(() => {
+    if (!areasLoaded) return;
     if (!provinceFilter) {
       setDistrictFilter("");
       return;
@@ -676,7 +715,7 @@ export default function VehicleListPage() {
     if (districtFilter && !wardOptions.some((option) => option.value === districtFilter)) {
       setDistrictFilter("");
     }
-  }, [provinceFilter, districtFilter, wardOptions]);
+  }, [areasLoaded, provinceFilter, districtFilter, wardOptions]);
 
   useEffect(() => {
     if (!provinceFilter) return;
@@ -731,6 +770,7 @@ export default function VehicleListPage() {
     if (transmissionFilter) params.set("transmission", transmissionFilter);
     if (bodyTypeFilter) params.set("bodyType", bodyTypeFilter);
     if (bikeTypeFilter) params.set("bikeType", bikeTypeFilter);
+    if (engineCapacityFilter.trim()) params.set("engineCapacity", engineCapacityFilter.trim());
     if (pickupAddress.trim()) params.set("pickupAddress", pickupAddress.trim());
     if (customerLocation) {
       params.set("customerLat", String(customerLocation.latitude));
@@ -747,6 +787,7 @@ export default function VehicleListPage() {
     brandFilter,
     customerLocation,
     districtFilter,
+    engineCapacityFilter,
     fuelTypeFilter,
     keyword,
     maxPrice,
@@ -767,14 +808,16 @@ export default function VehicleListPage() {
   ]);
 
   useEffect(() => {
-    if (searchParams.toString() === vehicleSearchQuery) return;
+    if (!shouldSyncUrlRef.current) return;
+    if (searchParams.toString() === vehicleSearchQuery) {
+      shouldSyncUrlRef.current = false;
+      return;
+    }
 
-    const timer = window.setTimeout(() => {
-      setSearchParams(vehicleSearchQuery, { replace: true });
-    }, 0);
-
-    return () => window.clearTimeout(timer);
-  }, [searchParams, setSearchParams, vehicleSearchQuery]);
+    shouldSyncUrlRef.current = false;
+    pendingWrittenUrlRef.current = vehicleSearchQuery;
+    setSearchParams(vehicleSearchQuery, { replace: true });
+  }, [searchParams, setSearchParams, urlSyncVersion, vehicleSearchQuery]);
 
   const hasResettableFilters = Boolean(
     keyword ||
@@ -789,6 +832,7 @@ export default function VehicleListPage() {
       transmissionFilter ||
       bodyTypeFilter ||
       bikeTypeFilter ||
+      engineCapacityFilter ||
       pickupAddress ||
       customerLocation ||
       radiusKm !== DEFAULT_RADIUS_KM,
@@ -810,6 +854,7 @@ export default function VehicleListPage() {
     transmissionFilter,
     bodyTypeFilter,
     bikeTypeFilter,
+    engineCapacityFilter,
     customerLocation ? radiusKm : "",
   ].filter(Boolean).length;
 
@@ -837,7 +882,7 @@ export default function VehicleListPage() {
           clear: () => setDistrictFilter(""),
         }
       : null,
-    typeFilter ? { key: "type", label: typeFilter === "Car" ? "Ô tô" : "Xe máy", clear: () => setTypeFilter("") } : null,
+    typeFilter ? { key: "type", label: typeFilter === "Car" ? "Ô tô" : "Xe máy", clear: () => changeVehicleType("") } : null,
     brandFilter
       ? {
           key: "brand",
@@ -850,6 +895,13 @@ export default function VehicleListPage() {
           key: "model",
           label: getOptionLabel(models.map((model) => ({ value: String(model.id), label: model.name })), modelFilter),
           clear: () => setModelFilter(""),
+        }
+      : null,
+    engineCapacityFilter
+      ? {
+          key: "engineCapacity",
+          label: `Dung tích: ${engineCapacityFilter}`,
+          clear: () => setEngineCapacityFilter(""),
         }
       : null,
     minPrice || maxPrice
@@ -915,6 +967,7 @@ export default function VehicleListPage() {
       if (transmissionFilter) params.transmission = transmissionFilter;
       if (bodyTypeFilter) params.bodyType = bodyTypeFilter;
       if (bikeTypeFilter) params.bikeType = bikeTypeFilter;
+      if (engineCapacityFilter.trim()) params.engineCapacity = engineCapacityFilter.trim();
       if (customerLocation) {
         params.customerLat = customerLocation.latitude;
         params.customerLng = customerLocation.longitude;
@@ -930,6 +983,7 @@ export default function VehicleListPage() {
       bikeTypeFilter,
       bodyTypeFilter,
       brandFilter,
+      engineCapacityFilter,
       fuelTypeFilter,
       keyword,
       maxPrice,
@@ -956,6 +1010,7 @@ export default function VehicleListPage() {
       transmission: transmissionFilter || null,
       bodyType: bodyTypeFilter || null,
       bikeType: bikeTypeFilter || null,
+      engineCapacity: engineCapacityFilter.trim() || null,
       priceFrom: minPrice ? Number(minPrice) : null,
       priceTo: maxPrice ? Number(maxPrice) : null,
       startDate: pickupDate || null,
@@ -973,6 +1028,7 @@ export default function VehicleListPage() {
       brandFilter,
       customerLocation,
       districtFilter,
+      engineCapacityFilter,
       fuelTypeFilter,
       maxPrice,
       minPrice,
@@ -1038,6 +1094,7 @@ export default function VehicleListPage() {
         if (controller.signal.aborted || !response) return;
 
         const applied = response.appliedFilters;
+        requestUrlSync();
         setTypeFilter((applied.type ?? "") as "" | "Car" | "Motorbike");
         setBrandFilter(applied.brandId != null ? String(applied.brandId) : brandFilter);
         setModelFilter(applied.modelId != null ? String(applied.modelId) : modelFilter);
@@ -1046,6 +1103,7 @@ export default function VehicleListPage() {
         setTransmissionFilter(applied.transmission ?? transmissionFilter);
         setBodyTypeFilter(applied.bodyType ?? bodyTypeFilter);
         setBikeTypeFilter(applied.bikeType ?? bikeTypeFilter);
+        setEngineCapacityFilter(applied.engineCapacity ?? engineCapacityFilter);
         setMinPrice(applied.priceFrom != null ? String(applied.priceFrom) : minPrice);
         setMaxPrice(applied.priceTo != null ? String(applied.priceTo) : maxPrice);
         if (applied.province != null) setProvinceFilter(applied.province || "");
@@ -1087,12 +1145,14 @@ export default function VehicleListPage() {
       bodyTypeFilter,
       brandFilter,
       buildAiCurrentFilters,
+      engineCapacityFilter,
       fuelTypeFilter,
       hasValidRentalPeriod,
       maxPrice,
       minPrice,
       modelFilter,
       radiusKm,
+      requestUrlSync,
       seatCountFilter,
       sortBy,
       transmissionFilter,
@@ -1134,7 +1194,7 @@ export default function VehicleListPage() {
   );
 
   useEffect(() => {
-    if (aiActiveQuery) return;
+    if (aiActiveQuery || !areasLoaded) return;
     requestAbortRef.current?.abort();
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     searchTimerRef.current = window.setTimeout(() => {
@@ -1143,7 +1203,7 @@ export default function VehicleListPage() {
     return () => {
       if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     };
-  }, [aiActiveQuery, load, page]);
+  }, [aiActiveQuery, areasLoaded, load, page]);
 
   useEffect(() => () => {
     requestAbortRef.current?.abort();
@@ -1191,12 +1251,26 @@ export default function VehicleListPage() {
   }
 
   function updateFilter(setter: (value: string) => void, value: string) {
+    requestUrlSync();
     clearAiSearchState();
     setter(value);
     setPage(1);
   }
 
+  function changeVehicleType(value: string) {
+    updateFilter(setTypeFilter, value);
+    setBrandFilter("");
+    setModelFilter("");
+    setFuelTypeFilter("");
+    setSeatCountFilter("");
+    setTransmissionFilter("");
+    setBodyTypeFilter("");
+    setBikeTypeFilter("");
+    setEngineCapacityFilter("");
+  }
+
   function handleSearch() {
+    requestUrlSync();
     clearAiSearchState();
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     if (page !== 1) {
@@ -1208,6 +1282,7 @@ export default function VehicleListPage() {
   }
 
   function clearAllFilters() {
+    requestUrlSync();
     clearAiSearchState();
     setAiQuery("");
     setKeyword("");
@@ -1222,6 +1297,7 @@ export default function VehicleListPage() {
     setTransmissionFilter("");
     setBodyTypeFilter("");
     setBikeTypeFilter("");
+    setEngineCapacityFilter("");
     setPickupAddress("");
     setCustomerLocation(null);
     setRadiusKm(DEFAULT_RADIUS_KM);
@@ -1230,6 +1306,7 @@ export default function VehicleListPage() {
   }
 
   function handlePickupAddressSelect(address: SelectedAddress) {
+    requestUrlSync();
     setLocationError("");
     setPickupAddress(address.address);
 
@@ -1248,6 +1325,7 @@ export default function VehicleListPage() {
   }
 
   function handlePickupAddressManualChange() {
+    requestUrlSync();
     setCustomerLocation(null);
     setLocationError("");
     if (sortBy === "distance_asc") setSortBy("");
@@ -1255,6 +1333,7 @@ export default function VehicleListPage() {
 
   function goToPage(targetPage: number) {
     if (targetPage < 1 || targetPage > totalPages) return;
+    requestUrlSync();
     if (aiActiveQuery) {
       void runAiSearch(targetPage, aiActiveQuery);
       return;
@@ -1447,13 +1526,7 @@ export default function VehicleListPage() {
               onOpen={() => setAdvancedOpen(false)}
               closeSignal={quickFilterCloseSignal}
               value={typeFilter}
-              onChange={(value) => {
-                updateFilter(setTypeFilter, value);
-                setBrandFilter("");
-                setModelFilter("");
-                setBodyTypeFilter("");
-                setBikeTypeFilter("");
-              }}
+              onChange={changeVehicleType}
               options={[
                 { value: "", label: "Tất cả" },
                 { value: "Car", label: "Ô tô" },
@@ -1477,24 +1550,48 @@ export default function VehicleListPage() {
               closeSignal={quickFilterCloseSignal}
               value={fuelTypeFilter}
               onChange={(value) => updateFilter(setFuelTypeFilter, value)}
-              options={[{ value: "", label: "Tất cả" }, ...fuelTypeOptions]}
+              options={[{ value: "", label: "Tất cả" }, ...fuelTypeOptions.filter((option) => typeFilter !== "Motorbike" || (option.value !== "Diesel" && option.value !== "Plug-in Hybrid"))]}
             />
-            <FilterDropdown
-              label="Hộp số"
-              onOpen={() => setAdvancedOpen(false)}
-              closeSignal={quickFilterCloseSignal}
-              value={transmissionFilter}
-              onChange={(value) => updateFilter(setTransmissionFilter, value)}
-              options={[{ value: "", label: "Tất cả" }, ...transmissionOptions]}
-            />
-            <FilterDropdown
-              label="Số chỗ"
-              onOpen={() => setAdvancedOpen(false)}
-              closeSignal={quickFilterCloseSignal}
-              value={seatCountFilter}
-              onChange={(value) => updateFilter(setSeatCountFilter, value)}
-              options={[{ value: "", label: "Tất cả" }, ...seatCounts.map((count) => ({ value: count, label: `${count} chỗ` }))]}
-            />
+            {typeFilter === "Motorbike" && (
+              <FilterDropdown
+                label="Loại xe máy"
+                onOpen={() => setAdvancedOpen(false)}
+                closeSignal={quickFilterCloseSignal}
+                value={bikeTypeFilter}
+                onChange={(value) => updateFilter(setBikeTypeFilter, value)}
+                options={[{ value: "", label: "Tất cả" }, ...motorbikeTypeOptions]}
+              />
+            )}
+            {typeFilter === "Car" && (
+              <FilterDropdown
+                label="Kiểu thân"
+                onOpen={() => setAdvancedOpen(false)}
+                closeSignal={quickFilterCloseSignal}
+                value={bodyTypeFilter}
+                onChange={(value) => updateFilter(setBodyTypeFilter, value)}
+                options={[{ value: "", label: "Tất cả" }, ...carBodyTypes]}
+              />
+            )}
+            {typeFilter === "Car" && (
+              <>
+                <FilterDropdown
+                  label="Hộp số"
+                  onOpen={() => setAdvancedOpen(false)}
+                  closeSignal={quickFilterCloseSignal}
+                  value={transmissionFilter}
+                  onChange={(value) => updateFilter(setTransmissionFilter, value)}
+                  options={[{ value: "", label: "Tất cả" }, ...transmissionOptions]}
+                />
+                <FilterDropdown
+                  label="Số chỗ"
+                  onOpen={() => setAdvancedOpen(false)}
+                  closeSignal={quickFilterCloseSignal}
+                  value={seatCountFilter}
+                  onChange={(value) => updateFilter(setSeatCountFilter, value)}
+                  options={[{ value: "", label: "Tất cả" }, ...seatCounts.map((count) => ({ value: count, label: `${count} chỗ` }))]}
+                />
+              </>
+            )}
 
             <button
               type="button"
@@ -1544,7 +1641,10 @@ export default function VehicleListPage() {
                 <button
                   key={chip.key}
                   type="button"
-                  onClick={chip.clear}
+                  onClick={() => {
+                    requestUrlSync();
+                    chip.clear();
+                  }}
                   className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 transition hover:bg-brand-100"
                 >
                   <span className="truncate">{chip.label}</span>
@@ -1573,6 +1673,11 @@ export default function VehicleListPage() {
                 </div>
               </div>
 
+              {!typeFilter && (
+                <p className="self-end text-sm text-slate-500 dark:text-gray-400 sm:col-span-2">
+                  Chọn ô tô hoặc xe máy để xem bộ lọc theo loại xe.
+                </p>
+              )}
               <PanelSelect
                 label="Dòng xe"
                 value={modelFilter}
@@ -1580,7 +1685,7 @@ export default function VehicleListPage() {
                 placeholder={!brandFilter ? "Chọn hãng trước" : "Tất cả dòng xe"}
                 options={models.map((model) => ({ value: String(model.id), label: model.name }))}
               />
-              {(!typeFilter || typeFilter === "Car") && (
+              {typeFilter === "Car" && (
                 <PanelSelect
                   label="Kiểu thân"
                   value={bodyTypeFilter}
@@ -1589,13 +1694,26 @@ export default function VehicleListPage() {
                 />
               )}
 
-              {(!typeFilter || typeFilter === "Motorbike") && (
-                <PanelSelect
-                  label="Loại xe máy"
-                  value={bikeTypeFilter}
-                  onChange={(value) => updateFilter(setBikeTypeFilter, value)}
-                  options={motorbikeTypeOptions}
-                />
+              {typeFilter === "Motorbike" && (
+                <>
+                  <PanelSelect
+                    label="Loại xe máy"
+                    value={bikeTypeFilter}
+                    onChange={(value) => updateFilter(setBikeTypeFilter, value)}
+                    options={motorbikeTypeOptions}
+                  />
+                  <div className="space-y-1.5">
+                    <FieldLabel>Dung tích động cơ</FieldLabel>
+                    <input
+                      type="text"
+                      aria-label="Dung tích động cơ"
+                      value={engineCapacityFilter}
+                      onChange={(event) => updateFilter(setEngineCapacityFilter, event.target.value)}
+                      placeholder="VD: 125cc"
+                      className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+                    />
+                  </div>
+                </>
               )}
 
               <PriceRangeFilter
@@ -1608,7 +1726,10 @@ export default function VehicleListPage() {
               <div className="space-y-1.5 sm:col-span-2">
                 <AddressAutocomplete
                   value={pickupAddress}
-                  onChange={setPickupAddress}
+                  onChange={(value) => {
+                    requestUrlSync();
+                    setPickupAddress(value);
+                  }}
                   onSelect={handlePickupAddressSelect}
                   onManualChange={handlePickupAddressManualChange}
                   label="Địa chỉ nhận xe"

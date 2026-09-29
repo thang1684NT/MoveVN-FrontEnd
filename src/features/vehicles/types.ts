@@ -33,6 +33,7 @@ export type PublicVehicleAiSearchFilters = {
   transmission?: string | null;
   bodyType?: string | null;
   bikeType?: string | null;
+  engineCapacity?: string | null;
   priceFrom?: number | null;
   priceTo?: number | null;
   featureIds?: string | null;
