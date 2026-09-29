@@ -104,11 +104,13 @@ const ownerVehicleItems = [
 ];
 
 const adminWalletItems = [
+  { to: "/admin/finance", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/admin/wallets", label: "Tài khoản & giao dịch", icon: ReceiptText },
   { to: "/admin/withdrawals", label: "Yêu cầu rút tiền", icon: Landmark },
 ];
 
 const staffWalletItems = [
+  { to: "/staff/finance", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/staff/wallets", label: "Tài khoản & giao dịch", icon: ReceiptText },
   { to: "/staff/withdrawals", label: "Yêu cầu rút tiền", icon: Landmark },
 ];
@@ -441,12 +443,12 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                   collapsed ? "justify-center" : "gap-3 px-3",
                   isWalletPath ? navActiveClass : navInactiveClass,
                 ].join(" ")}
-                title="Ví tiền"
+                title="Quản lý tài chính"
               >
-                <Wallet className="h-4 w-4 shrink-0" />
+                <Landmark className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Ví tiền</span>
+                    <span className="flex-1 text-left">Quản lý tài chính</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -459,7 +461,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                         }
                       }}
                       className={expandButtonClass}
-                      aria-label="Mở mục ví tiền"
+                      aria-label="Mở mục quản lý tài chính"
                     >
                       <ChevronDown className={`h-4 w-4 transition-transform ${walletOpen ? "rotate-180" : ""}`} />
                     </span>

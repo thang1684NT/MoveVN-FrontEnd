@@ -1,26 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, Fragment } from "react";
 import { createPortal } from "react-dom";
-import { 
-  getAllWithdrawals, 
-  approveWithdrawal, 
-  completeWithdrawal, 
-  rejectWithdrawal 
+import {
+  getAllWithdrawals,
+  approveWithdrawal,
+  completeWithdrawal,
+  rejectWithdrawal
 } from "@/features/wallets/services/walletService";
+import { getWithdrawalAuditLog, type WithdrawalAuditLogItem } from "@/features/finance/services/financeService";
 import type { WithdrawalRequestDto, WithdrawalListRequest } from "@/features/wallets/types";
 import Card from "@/components/ui/Card";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
-import { 
-  Clock, 
-  CheckCircle, 
-  XCircle, 
-  ExternalLink, 
-  Filter, 
-  FileText, 
+import {
+  Clock,
+  CheckCircle,
+  XCircle,
+  ExternalLink,
+  Filter,
+  FileText,
   AlertCircle,
-  Download
+  Download,
+  History
 } from "lucide-react";
 
 function formatCurrency(amount: number) {
@@ -108,6 +110,29 @@ export default function AdminWithdrawalsPage() {
   const [note, setNote] = useState("");
   const [externalRef, setExternalRef] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Audit timeline state (who handled each request, from MongoDB)
+  const [expandedAuditId, setExpandedAuditId] = useState<number | null>(null);
+  const [auditItems, setAuditItems] = useState<Record<number, WithdrawalAuditLogItem[]>>({});
+  const [loadingAuditId, setLoadingAuditId] = useState<number | null>(null);
+
+  const toggleAudit = async (request: WithdrawalRequestDto) => {
+    if (expandedAuditId === request.id) {
+      setExpandedAuditId(null);
+      return;
+    }
+    setExpandedAuditId(request.id);
+    if (auditItems[request.id]) return;
+    setLoadingAuditId(request.id);
+    try {
+      const items = await getWithdrawalAuditLog(request.id);
+      setAuditItems((prev) => ({ ...prev, [request.id]: items }));
+    } catch {
+      setAuditItems((prev) => ({ ...prev, [request.id]: [] }));
+    } finally {
+      setLoadingAuditId(null);
+    }
+  };
 
   const fetchWithdrawals = async () => {
     try {
@@ -246,7 +271,8 @@ export default function AdminWithdrawalsPage() {
                   </tr>
                 ) : (
                   withdrawals.map((w) => (
-                    <tr key={w.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
+                    <Fragment key={w.id}>
+                    <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
                       <td className="p-4">
                         <span className="font-bold text-slate-900 dark:text-white">#{w.id}</span>
                         <div className="text-xs text-slate-400 mt-0.5">
@@ -280,6 +306,13 @@ export default function AdminWithdrawalsPage() {
                       </td>
                       <td className="p-4 text-right">
                         <div className="flex justify-end gap-2">
+                          <button
+                            onClick={() => void toggleAudit(w)}
+                            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition-colors inline-flex items-center gap-1"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                            {expandedAuditId === w.id ? "Ẩn lịch sử" : "Lịch sử"}
+                          </button>
                           {w.status === "Pending" && (
                             <>
                               <button
@@ -320,6 +353,38 @@ export default function AdminWithdrawalsPage() {
                         </div>
                       </td>
                     </tr>
+                    {expandedAuditId === w.id && (
+                      <tr className="bg-slate-50/70 dark:bg-slate-800/20">
+                        <td colSpan={7} className="p-4">
+                          <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                            Lịch sử xử lý (ai đã xử lý yêu cầu này)
+                          </p>
+                          {loadingAuditId === w.id ? (
+                            <p className="text-xs text-slate-400">Đang tải...</p>
+                          ) : (auditItems[w.id] ?? []).length === 0 ? (
+                            <p className="text-xs text-slate-400">Chưa có lịch sử xử lý.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {(auditItems[w.id] ?? []).map((item, index) => (
+                                <div key={`${item.timestamp}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                                  <span className="font-bold text-slate-900 dark:text-white">{item.actorName}</span>
+                                  <span className="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
+                                    {item.actorRole}
+                                  </span>
+                                  <span className="text-slate-600 dark:text-slate-300">
+                                    {item.action === "Approve" ? "đã duyệt" : item.action === "Complete" ? "đã hoàn tất" : item.action === "Reject" ? "đã từ chối" : item.action}
+                                    {item.oldStatus && item.newStatus ? ` (${item.oldStatus} → ${item.newStatus})` : ""}
+                                  </span>
+                                  {item.note && <span className="italic text-slate-500">“{item.note}”</span>}
+                                  <span className="ml-auto text-slate-400">{new Date(item.timestamp).toLocaleString("vi-VN")}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))
                 )}
               </tbody>

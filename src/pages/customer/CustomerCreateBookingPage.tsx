@@ -13,7 +13,7 @@ import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
 import { getDeliveryConfig } from "@/features/systemConfig/configService";
-import { calcDeliveryPreview, type DeliveryCoords } from "@/features/locations/utils/delivery";
+import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } from "@/features/locations/utils/delivery";
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n) + "đ";
@@ -38,7 +38,7 @@ export default function CustomerCreateBookingPage() {
   const navigate = useNavigate();
   const vehicleId = Number(searchParams.get("vehicleId"));
 
-  const [vehicle, setVehicle] = useState<{ pricePerDay: number; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number; latitude: number | null; longitude: number | null; address: string } | null>(null);
+  const [vehicle, setVehicle] = useState<{ pricePerDay: number; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number; latitude: number | null; longitude: number | null; address: string; deliveryFreeRadiusKm: number | null; deliveryFeePerKm: number | null; deliveryMaxRadiusKm: number | null } | null>(null);
   const [vehicleName, setVehicleName] = useState("");
   const [loadingVehicle, setLoadingVehicle] = useState(true);
   const [pricingQuote, setPricingQuote] = useState<PricingQuoteResponse | null>(null);
@@ -76,7 +76,7 @@ export default function CustomerCreateBookingPage() {
     if (!vehicleId) { setLoadingVehicle(false); return; }
     getPublicVehicleById(vehicleId)
       .then((v) => {
-        setVehicle({ pricePerDay: v.currentPricePerDay ?? v.pricePerDay, depositPercent: v.depositPercent, platformFeeType: v.platformFeeType, platformFeeValue: v.platformFeeValue, platformFeeMinFee: v.platformFeeMinFee, platformFeeMaxFee: v.platformFeeMaxFee, securityRequiresDeposit: v.securityRequiresDeposit, securityDepositAmount: v.securityDepositAmount, latitude: v.latitude ?? null, longitude: v.longitude ?? null, address: v.address ?? "" });
+        setVehicle({ pricePerDay: v.currentPricePerDay ?? v.pricePerDay, depositPercent: v.depositPercent, platformFeeType: v.platformFeeType, platformFeeValue: v.platformFeeValue, platformFeeMinFee: v.platformFeeMinFee, platformFeeMaxFee: v.platformFeeMaxFee, securityRequiresDeposit: v.securityRequiresDeposit, securityDepositAmount: v.securityDepositAmount, latitude: v.latitude ?? null, longitude: v.longitude ?? null, address: v.address ?? "", deliveryFreeRadiusKm: v.deliveryFreeRadiusKm ?? null, deliveryFeePerKm: v.deliveryFeePerKm ?? null, deliveryMaxRadiusKm: v.deliveryMaxRadiusKm ?? null });
         setVehicleName(`${v.brandName} ${v.modelName}`);
       })
       .catch(() => setError("Không thể tải thông tin xe."))
@@ -113,9 +113,11 @@ export default function CustomerCreateBookingPage() {
     void getDeliveryConfig().then(setDeliveryConfig).catch(() => {});
   }, []);
 
+  const effectiveConfig = useMemo(() => effectiveDeliveryConfig(vehicle, deliveryConfig), [vehicle, deliveryConfig]);
+
   const deliveryPreview = useMemo(() => {
-    return calcDeliveryPreview(vehicle?.latitude, vehicle?.longitude, pickupCoords, deliveryConfig);
-  }, [vehicle, pickupCoords, deliveryConfig]);
+    return calcDeliveryPreview(vehicle?.latitude, vehicle?.longitude, pickupCoords, effectiveConfig);
+  }, [vehicle, pickupCoords, effectiveConfig]);
 
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
@@ -215,7 +217,7 @@ export default function CustomerCreateBookingPage() {
       return;
     }
     if (deliveryPreview?.overMax) {
-      setError(`Điểm nhận xe vượt quá phạm vi giao xe (${deliveryConfig.maxKm} km). Vui lòng chọn địa điểm nhận gần hơn.`);
+      setError(`Điểm nhận xe vượt quá phạm vi giao xe (${effectiveConfig.maxKm} km). Vui lòng chọn địa điểm nhận gần hơn.`);
       return;
     }
     if (new Date(endDate) <= new Date(startDate)) {
@@ -260,7 +262,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, deliveryConfig, navigate]);
+  }, [vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
 
   if (!vehicleId) {
     return (
@@ -371,7 +373,7 @@ export default function CustomerCreateBookingPage() {
           {vehicle?.latitude != null && vehicle?.longitude != null && pickupCoords && deliveryPreview && (
             deliveryPreview.overMax ? (
               <Alert variant="error" title="Vượt phạm vi giao xe">
-                Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {deliveryConfig.maxKm} km cho phép. Vui lòng chọn địa điểm nhận gần hơn.
+                Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {effectiveConfig.maxKm} km cho phép. Vui lòng chọn địa điểm nhận gần hơn.
               </Alert>
             ) : (
               <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600 ring-1 ring-inset ring-slate-200">
@@ -379,7 +381,7 @@ export default function CustomerCreateBookingPage() {
                 {deliveryPreview.fee > 0 ? (
                   <> · Phí giao xe tận nơi <strong className="text-slate-900">{formatCurrency(deliveryPreview.fee)}</strong></>
                 ) : (
-                  <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {deliveryConfig.freeKm} km)</span></>
+                  <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {effectiveConfig.freeKm} km)</span></>
                 )}
               </p>
             )
