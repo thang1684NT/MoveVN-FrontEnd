@@ -43,3 +43,22 @@ export function calcDeliveryPreview(
   if (distanceKm <= config.freeKm) return { distanceKm, fee: 0, overMax: false };
   return { distanceKm, fee: Math.round((distanceKm - config.freeKm) * config.perKm), overMax: false };
 }
+
+/**
+ * Vehicle-level settings win; any missing value falls back to the platform default.
+ * Mirrors backend DeliveryPricing.EffectivePolicy.
+ */
+export function effectiveDeliveryConfig(
+  vehicle: {
+    deliveryFreeRadiusKm?: number | null;
+    deliveryFeePerKm?: number | null;
+    deliveryMaxRadiusKm?: number | null;
+  } | null | undefined,
+  fallback: DeliveryConfig,
+): DeliveryConfig {
+  return {
+    freeKm: vehicle?.deliveryFreeRadiusKm ?? fallback.freeKm,
+    perKm: vehicle?.deliveryFeePerKm ?? fallback.perKm,
+    maxKm: vehicle?.deliveryMaxRadiusKm ?? fallback.maxKm,
+  };
+}

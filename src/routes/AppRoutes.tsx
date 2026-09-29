@@ -37,6 +37,7 @@ import AdminAiSystemPage from "@/pages/admin/AdminAiSystemPage";
 import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
 import AdminWithdrawalsPage from "@/pages/admin/AdminWithdrawalsPage";
 import AdminWalletsPage from "@/pages/admin/AdminWalletsPage";
+import AdminFinancePage from "@/pages/admin/AdminFinancePage";
 import AdminPostDashboardPage from "@/pages/admin/AdminPostDashboardPage";
 import AdminOwnerVehiclesPage from "@/pages/admin/AdminOwnerVehiclesPage";
 import AdminOwnerVehicleListPage from "@/pages/admin/AdminOwnerVehicleListPage";
@@ -138,11 +139,6 @@ export default function AppRoutes() {
         <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
         <Route path="/booking/:id" element={<BookingDetailPage />} />
-        <Route element={<ProtectedRoute />}>
-          <Route element={<RoleRoute roles={["Customer"]} />}>
-            <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
-          </Route>
-        </Route>
       </Route>
 
       <Route element={<GuestRoute />}>
@@ -182,6 +178,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Customer"]} />}>
             <Route path="/customer" element={<CustomerHomePage />} />
+            <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
             <Route path="/customer/bookings/:id" element={<CustomerBookingDetailPage />} />
             <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
@@ -232,6 +229,7 @@ export default function AppRoutes() {
             <Route path="/staff/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
             <Route path="/staff/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/staff/wallets" element={<AdminWalletsPage />} />
+            <Route path="/staff/finance" element={<AdminFinancePage />} />
             <Route path="/staff/broadcast" element={<AdminBroadcastNotificationPage />} />
           </Route>
 
@@ -276,6 +274,7 @@ export default function AppRoutes() {
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />
+            <Route path="/admin/finance" element={<AdminFinancePage />} />
             <Route path="/admin/bookings" element={<StaffBookingListPage />} />
             <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
