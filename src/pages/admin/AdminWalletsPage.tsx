@@ -14,6 +14,7 @@ import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
+import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { 
   Search, 
   Wallet, 
@@ -49,6 +50,8 @@ function getTransactionLabel(type: string) {
 }
 
 export default function AdminWalletsPage() {
+  const user = useAuthStore((state) => state.user);
+  const isAdmin = user?.roles?.includes("Admin") ?? false;
   const [wallets, setWallets] = useState<AdminWalletListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -145,7 +148,9 @@ export default function AdminWalletsPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Quản lý ví tài khoản</h1>
         <p className="text-slate-500 dark:text-slate-400 mt-1">
-          Theo dõi số dư ví, xem lịch sử giao dịch và thực hiện điều chỉnh số dư của người dùng hệ thống.
+          {isAdmin
+            ? "Theo dõi số dư ví, xem lịch sử giao dịch và thực hiện điều chỉnh số dư của người dùng hệ thống."
+            : "Theo dõi số dư ví và xem lịch sử giao dịch của người dùng hệ thống."}
         </p>
       </div>
 
@@ -296,8 +301,8 @@ export default function AdminWalletsPage() {
                 </div>
               </div>
 
-              {/* Adjust Balance section */}
-              {isAdjusting ? (
+              {/* Adjust Balance section (Admin only) */}
+              {isAdmin && (isAdjusting ? (
                 <div className="p-4 rounded-xl border border-brand-200 dark:border-brand-900/30 bg-brand-50/20 dark:bg-brand-950/10 space-y-4">
                   <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 text-sm">
                     <Edit3 className="w-4 h-4 text-brand-600" />
@@ -357,6 +362,7 @@ export default function AdminWalletsPage() {
                     Điều chỉnh số dư
                   </Button>
                 </div>
+              )
               )}
 
               {/* Transactions list */}

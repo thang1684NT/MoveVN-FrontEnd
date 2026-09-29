@@ -17,7 +17,7 @@ import VehicleLocationMap from "@/features/locations/components/VehicleLocationM
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
 import { createBooking } from "@/features/booking/bookingService";
 import { getDeliveryConfig } from "@/features/systemConfig/configService";
-import { calcDeliveryPreview, type DeliveryCoords } from "@/features/locations/utils/delivery";
+import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } from "@/features/locations/utils/delivery";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -388,9 +388,11 @@ export default function VehicleDetailPage() {
     void getDeliveryConfig().then(setDeliveryConfig).catch(() => {});
   }, []);
 
+  const effectiveConfig = useMemo(() => effectiveDeliveryConfig(vehicle, deliveryConfig), [vehicle, deliveryConfig]);
+
   const deliveryPreview = useMemo(() => {
-    return calcDeliveryPreview(vehicle?.latitude, vehicle?.longitude, pickupCoords, deliveryConfig);
-  }, [vehicle, pickupCoords, deliveryConfig]);
+    return calcDeliveryPreview(vehicle?.latitude, vehicle?.longitude, pickupCoords, effectiveConfig);
+  }, [vehicle, pickupCoords, effectiveConfig]);
 
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
@@ -468,7 +470,7 @@ export default function VehicleDetailPage() {
       return;
     }
     if (deliveryPreview?.overMax) {
-      setBookingError(`Điểm nhận xe vượt quá phạm vi giao xe (${deliveryConfig.maxKm} km). Vui lòng chọn địa điểm nhận gần hơn.`);
+      setBookingError(`Điểm nhận xe vượt quá phạm vi giao xe (${effectiveConfig.maxKm} km). Vui lòng chọn địa điểm nhận gần hơn.`);
       return;
     }
     if (new Date(endDateISO) <= new Date(startDateISO)) {
@@ -504,7 +506,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, deliveryConfig, navigate]);
+  }, [id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -951,7 +953,7 @@ export default function VehicleDetailPage() {
                   {vehicle?.latitude != null && vehicle?.longitude != null && pickupCoords && deliveryPreview && (
                     deliveryPreview.overMax ? (
                       <p className="rounded-md bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700 ring-1 ring-inset ring-red-200">
-                        Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {deliveryConfig.maxKm} km cho phép. Vui lòng chọn địa điểm gần hơn.
+                        Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {effectiveConfig.maxKm} km cho phép. Vui lòng chọn địa điểm gần hơn.
                       </p>
                     ) : (
                       <p className="rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 ring-1 ring-inset ring-slate-200">
@@ -959,7 +961,7 @@ export default function VehicleDetailPage() {
                         {deliveryPreview.fee > 0 ? (
                           <> · Phí giao xe <strong className="text-slate-900">{formatCurrencyVND(deliveryPreview.fee)}</strong></>
                         ) : (
-                          <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {deliveryConfig.freeKm} km)</span></>
+                          <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {effectiveConfig.freeKm} km)</span></>
                         )}
                       </p>
                     )

@@ -631,6 +631,16 @@ export default function OwnerVehicleDetailPage() {
                 <span className="text-slate-500">Tiền cọc</span>
                 <span className="font-medium text-slate-700">{vehicle.depositPercent > 0 ? `${vehicle.depositPercent}% tổng tiền thuê` : "Không yêu cầu"}</span>
               </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Giao xe tận nơi</span>
+                <span className="text-right font-medium text-slate-700">
+                  {vehicle.deliveryMaxRadiusKm != null || vehicle.deliveryFreeRadiusKm != null || vehicle.deliveryFeePerKm != null ? (
+                    <>Miễn phí {vehicle.deliveryFreeRadiusKm ?? "…"} km · {(vehicle.deliveryFeePerKm ?? 0).toLocaleString("vi-VN")}đ/km · tối đa {vehicle.deliveryMaxRadiusKm ?? "…"} km</>
+                  ) : (
+                    "Theo cấu hình sàn"
+                  )}
+                </span>
+              </div>
               {vehicle.securityRequiresDeposit && (
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500">Thế chấp</span>
