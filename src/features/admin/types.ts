@@ -240,6 +240,10 @@ export type CreateAdminVehicleRequest = {
   longitude?: number | null;
   pricePerDay: number;
   depositPercent: number;
+  deliveryFreeRadiusKm?: number | null;
+  deliveryFeePerKm?: number | null;
+  deliveryMaxRadiusKm?: number | null;
+
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
   pricingMode?: string | null;
@@ -284,6 +288,10 @@ export type UpdateAdminVehicleRequest = {
   longitude?: number | null;
   pricePerDay: number;
   depositPercent: number;
+  deliveryFreeRadiusKm?: number | null;
+  deliveryFeePerKm?: number | null;
+  deliveryMaxRadiusKm?: number | null;
+
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
   pricingMode?: string | null;

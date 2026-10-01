@@ -37,6 +37,9 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   const [pricePerDay, setPricePerDay] = useState<string>("");
   const [autoMinPrice, setAutoMinPrice] = useState<string>("");
   const [autoMaxPrice, setAutoMaxPrice] = useState<string>("");
+  const [deliveryFreeKm, setDeliveryFreeKm] = useState("");
+  const [deliveryFeePerKm, setDeliveryFeePerKm] = useState("");
+  const [deliveryMaxKm, setDeliveryMaxKm] = useState("");
   const [depositPercent, setDepositPercent] = useState(20);
   const [securityRequiresDeposit, setSecurityRequiresDeposit] = useState(false);
   const [securityDepositAmount, setSecurityDepositAmount] = useState("");
@@ -173,6 +176,23 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
     return depositPercent >= 20 && depositPercent <= 50;
   }
 
+  function deliveryNumberOrNull(value: string): number | null {
+    if (value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  function isDeliveryValid() {
+    const free = deliveryFreeKm.trim() === "" ? null : Number(deliveryFreeKm);
+    const perKm = deliveryFeePerKm.trim() === "" ? null : Number(deliveryFeePerKm);
+    const max = deliveryMaxKm.trim() === "" ? null : Number(deliveryMaxKm);
+    if (free !== null && (!Number.isFinite(free) || free < 0 || free > 1000)) return false;
+    if (perKm !== null && (!Number.isFinite(perKm) || perKm < 0 || perKm > 1000000)) return false;
+    if (max !== null && (!Number.isFinite(max) || max < 1 || max > 10000)) return false;
+    if (free !== null && max !== null && max < free) return false;
+    return true;
+  }
+
   function isCollateralValid() {
     return !securityRequiresDeposit || (Number(securityDepositAmount) > 0);
   }
@@ -250,7 +270,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
 
   function canNext() {
     if (step === 1) return !!vehicleType && !!brandId && !!modelId && !!year && !!licensePlate;
-    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isCollateralValid() && isSurchargePoliciesValid(surchargePolicies);
+    if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isDeliveryValid() && isCollateralValid() && isSurchargePoliciesValid(surchargePolicies);
     if (step === 3) return imageUrls.length > 0;
     return true;
   }
@@ -266,6 +286,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
       if (!address || !areaId) { setError("Vui lòng chọn khu vực và nhập địa chỉ."); return false; }
       if (!isPricingValid()) { setError("Giá phải hợp lệ và nằm trong khung gợi ý."); return false; }
       if (!isDepositValid()) { setError("Tiền cọc phải từ 20% đến 50%."); return false; }
+      if (!isDeliveryValid()) { setError("Bán kính miễn phí 0–1000 km, phí/km 0–1.000.000đ, tối đa 1–10000 km và phải ≥ bán kính miễn phí."); return false; }
       if (!isCollateralValid()) { setError("Số tiền thế chấp phải lớn hơn 0."); return false; }
       if (!isSurchargePoliciesValid(surchargePolicies)) { setError("Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0."); return false; }
     }
@@ -298,6 +319,10 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
         longitude: longitude || undefined,
         pricePerDay: pricingMode === "Fixed" ? Number(pricePerDay) : Number(autoMinPrice),
         depositPercent,
+        deliveryFreeRadiusKm: deliveryNumberOrNull(deliveryFreeKm),
+        deliveryFeePerKm: deliveryNumberOrNull(deliveryFeePerKm),
+        deliveryMaxRadiusKm: deliveryNumberOrNull(deliveryMaxKm),
+
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds, imageUrls,
@@ -652,6 +677,25 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
                   </div>
                 )}
                 {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <p className="block text-sm font-medium text-slate-700">Giao xe tận nơi</p>
+                <p className="mt-0.5 block text-xs text-slate-500">Tự đặt bán kính và phí giao xe cho xe này. Để trống một ô để dùng cấu hình chung của sàn.</p>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600">Miễn phí trong (km)</label>
+                    <input type="number" value={deliveryFreeKm} onChange={(e) => setDeliveryFreeKm(e.target.value)} min={0} max={1000} placeholder="VD: 5" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600">Phí mỗi km vượt (VNĐ)</label>
+                    <input type="number" value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min={0} max={1000000} placeholder="VD: 10000" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600">Tối đa (km)</label>
+                    <input type="number" value={deliveryMaxKm} onChange={(e) => setDeliveryMaxKm(e.target.value)} min={1} max={10000} placeholder="VD: 50" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                </div>
+                {!isDeliveryValid() && <p className="mt-2 text-sm text-red-600">Bán kính miễn phí 0–1000 km, phí/km 0–1.000.000đ, tối đa 1–10000 km và phải ≥ bán kính miễn phí.</p>}
               </div>
               <VehicleSurchargePolicyEditor value={surchargePolicies} onChange={setSurchargePolicies} />
               {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0.</p>}
