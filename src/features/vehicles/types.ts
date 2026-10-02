@@ -20,6 +20,8 @@ export type VehicleListItemResponse = {
   averageRating: number;
   reviewCount: number;
   distanceKm: number | null;
+  latitude: number | null;
+  longitude: number | null;
   nextAvailableDate: string | null;
   createdAt: string;
 };

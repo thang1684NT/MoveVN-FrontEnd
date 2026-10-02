@@ -124,6 +124,8 @@ export const endpoints = {
   },
   publicVehicles: {
     list: "/api/public/vehicles",
+    map: "/api/public/vehicles/map",
+    aiFilterMap: "/api/public/vehicles/ai-filter-map",
     aiFilterSearch: "/api/public/vehicles/ai-filter-search",
     byId: (id: number) => `/api/public/vehicles/${id}`,
     availability: (id: number) => `/api/public/vehicles/${id}/availability`,

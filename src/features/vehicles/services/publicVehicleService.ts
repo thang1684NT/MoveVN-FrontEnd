@@ -17,9 +17,23 @@ export async function getPublicVehicles(params: Record<string, string | number |
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 12, totalPages: 0 };
 }
 
+export async function getPublicMapVehicles(params: Record<string, string | number | boolean | undefined>, signal?: AbortSignal) {
+  const res = await bareApiClient.get<ApiResponse<PagedResult<VehicleListItemResponse>>>(endpoints.publicVehicles.map, { params, signal });
+  return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 300, totalPages: 0 };
+}
+
 export async function aiFilterSearchPublicVehicles(request: PublicVehicleAiSearchRequest, signal?: AbortSignal) {
   const res = await bareApiClient.post<ApiResponse<PublicVehicleAiSearchResponse>>(
     endpoints.publicVehicles.aiFilterSearch,
+    request,
+    { signal },
+  );
+  return res.data.data;
+}
+
+export async function aiFilterMapPublicVehicles(request: PublicVehicleAiSearchRequest, signal?: AbortSignal) {
+  const res = await bareApiClient.post<ApiResponse<PublicVehicleAiSearchResponse>>(
+    endpoints.publicVehicles.aiFilterMap,
     request,
     { signal },
   );

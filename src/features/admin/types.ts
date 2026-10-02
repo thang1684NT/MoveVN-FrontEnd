@@ -299,6 +299,8 @@ export type UpdateAdminVehicleRequest = {
   autoMinPrice?: number | null;
   autoMaxPrice?: number | null;
   featureIds: number[];
+  imageUrls: string[];
+  featuredImageIndex: number;
   documentFileUrl?: string | null;
   useOcr: boolean;
   surchargePolicies?: VehicleSurchargePolicy[];

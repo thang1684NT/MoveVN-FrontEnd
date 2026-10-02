@@ -4,6 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
+  List,
+  Map,
   MapPin,
   RotateCcw,
   Search,
@@ -12,7 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -35,6 +37,26 @@ import { appendRentalPeriod, calculateRentalDays } from "@/features/vehicles/ren
 import useClickOutside from "@/hooks/useClickOutside";
 
 const PAGE_SIZE = 20;
+const LIST_CACHE_TTL_MS = 2 * 60 * 1000;
+const LIST_CACHE_LIMIT = 10;
+type VehicleListResult = Awaited<ReturnType<typeof getPublicVehicles>>;
+const listResultCache = new globalThis.Map<string, { result: VehicleListResult; expiresAt: number }>();
+
+function getCachedListResult(key: string) {
+  const entry = listResultCache.get(key);
+  if (entry && entry.expiresAt > Date.now()) return entry.result;
+  listResultCache.delete(key);
+  return null;
+}
+
+function cacheListResult(key: string, result: VehicleListResult) {
+  listResultCache.delete(key);
+  listResultCache.set(key, { result, expiresAt: Date.now() + LIST_CACHE_TTL_MS });
+  while (listResultCache.size > LIST_CACHE_LIMIT) {
+    listResultCache.delete(listResultCache.keys().next().value!);
+  }
+}
+const VehicleSearchMap = lazy(() => import("@/features/vehicles/components/VehicleSearchMap"));
 const MIN_PRICE_LIMIT = 0;
 const MAX_PRICE_LIMIT = 2_000_000;
 const PRICE_STEP = 50_000;
@@ -535,6 +557,7 @@ export default function VehicleListPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
+  const [viewMode, setViewMode] = useState<"list" | "map">(() => searchParams.get("view") === "map" ? "map" : "list");
   const [isLoading, setIsLoading] = useState(true);
   const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set());
   const [favoriteLoadingId, setFavoriteLoadingId] = useState<number | null>(null);
@@ -575,11 +598,17 @@ export default function VehicleListPage() {
   const [aiSemanticQuery, setAiSemanticQuery] = useState("");
   const [aiMatched, setAiMatched] = useState<boolean | null>(null);
   const [aiSearching, setAiSearching] = useState(false);
+  const [aiResultSignature, setAiResultSignature] = useState("");
+  const [aiSearchVersion, setAiSearchVersion] = useState(() => Date.now());
+  const aiSearchingWasRef = useRef(false);
+  const aiSearchHasResultRef = useRef(false);
+  const lastAiResultAtRef = useRef(0);
   const [aiElapsed, setAiElapsed] = useState(0);
   const requestAbortRef = useRef<AbortController | null>(null);
   const searchTimerRef = useRef<number | null>(null);
   const aiTimerRef = useRef<number | null>(null);
   const aiSearchingRef = useRef(false);
+  const inFlightFilterRef = useRef<{ key: string; controller: AbortController } | null>(null);
 
   useEffect(() => {
     getCatalogBrands().then(setBrands).catch(() => setBrands([]));
@@ -639,6 +668,7 @@ export default function VehicleListPage() {
     setPickupAddress(searchParams.get("pickupAddress") ?? "");
     setCustomerLocation(getLocationFromSearchParams(searchParams));
     setRadiusKm(searchParams.get("radiusKm") ?? DEFAULT_RADIUS_KM);
+    setViewMode(searchParams.get("view") === "map" ? "map" : "list");
 
     const pageParam = Number(searchParams.get("page"));
     setPage(Number.isInteger(pageParam) && pageParam > 0 ? pageParam : 1);
@@ -778,6 +808,7 @@ export default function VehicleListPage() {
       params.set("radiusKm", radiusKm);
     }
     if (page > 1) params.set("page", String(page));
+    if (viewMode === "map") params.set("view", "map");
 
     return params.toString();
   }, [
@@ -805,6 +836,7 @@ export default function VehicleListPage() {
     sortBy,
     transmissionFilter,
     typeFilter,
+    viewMode,
   ]);
 
   useEffect(() => {
@@ -1044,6 +1076,27 @@ export default function VehicleListPage() {
     ],
   );
 
+  const mapParams = useMemo(() => buildParams(1), [buildParams]);
+  const mapAiFilters = useMemo(() => buildAiCurrentFilters(), [buildAiCurrentFilters]);
+  const currentAiMapSignature = useMemo(
+    () => JSON.stringify(["ai", aiActiveQuery, mapAiFilters, mapParams.sortBy ?? "", aiSearchVersion]),
+    [aiActiveQuery, mapAiFilters, mapParams.sortBy, aiSearchVersion],
+  );
+  const aiMapPreview = useMemo(() => aiActiveQuery && aiResultSignature === currentAiMapSignature && page === 1
+    ? { items, totalCount } : null,
+  [aiActiveQuery, aiResultSignature, currentAiMapSignature, items, page, totalCount]);
+
+  useEffect(() => {
+    if (aiSearching) {
+      aiSearchingWasRef.current = true;
+      return;
+    }
+    if (aiSearchingWasRef.current && aiSearchHasResultRef.current && aiActiveQuery) {
+      setAiResultSignature(currentAiMapSignature);
+    }
+    aiSearchingWasRef.current = false;
+  }, [aiSearching, aiActiveQuery, currentAiMapSignature]);
+
   function startAiTimer() {
     if (aiTimerRef.current !== null) window.clearInterval(aiTimerRef.current);
     const startedAt = Date.now();
@@ -1064,14 +1117,20 @@ export default function VehicleListPage() {
     setAiActiveQuery("");
     setAiSemanticQuery("");
     setAiMatched(null);
+    setAiResultSignature("");
   }
 
   const runAiSearch = useCallback(
     async (targetPage = 1, queryOverride?: string) => {
       const query = (queryOverride ?? aiQuery).trim();
       if (!query || aiSearchingRef.current || !hasValidRentalPeriod) return;
+      if (query === aiActiveQuery && targetPage === page
+        && aiResultSignature === currentAiMapSignature
+        && Date.now() - lastAiResultAtRef.current < LIST_CACHE_TTL_MS) return;
 
       requestAbortRef.current?.abort();
+      aiSearchHasResultRef.current = false;
+      setAiResultSignature("");
       if (targetPage === 1) startAiTimer();
       const controller = new AbortController();
       requestAbortRef.current = controller;
@@ -1123,8 +1182,12 @@ export default function VehicleListPage() {
         setAiActiveQuery(query);
         setAiSemanticQuery(response.semanticQuery);
         setAiMatched(response.aiMatched);
+        if (queryOverride === undefined) setAiSearchVersion((version) => version + 1);
+        aiSearchHasResultRef.current = true;
+        lastAiResultAtRef.current = Date.now();
       } catch {
         if (!controller.signal.aborted) {
+          setAiResultSignature("failed");
           setItems([]);
           setTotalCount(0);
           setTotalPages(0);
@@ -1132,6 +1195,7 @@ export default function VehicleListPage() {
         }
       } finally {
         if (requestAbortRef.current === controller) {
+          if (controller.signal.aborted && !aiSearchHasResultRef.current) setAiResultSignature("aborted");
           aiSearchingRef.current = false;
           setIsLoading(false);
           setAiSearching(false);
@@ -1140,17 +1204,21 @@ export default function VehicleListPage() {
       }
     },
     [
+      aiActiveQuery,
       aiQuery,
+      aiResultSignature,
       bikeTypeFilter,
       bodyTypeFilter,
       brandFilter,
       buildAiCurrentFilters,
+      currentAiMapSignature,
       engineCapacityFilter,
       fuelTypeFilter,
       hasValidRentalPeriod,
       maxPrice,
       minPrice,
       modelFilter,
+      page,
       radiusKm,
       requestUrlSync,
       seatCountFilter,
@@ -1161,6 +1229,10 @@ export default function VehicleListPage() {
 
   const load = useCallback(
     async (targetPage: number) => {
+      const params = buildParams(targetPage);
+      const requestKey = JSON.stringify(params);
+      if (inFlightFilterRef.current?.key === requestKey
+        && !inFlightFilterRef.current.controller.signal.aborted) return;
       requestAbortRef.current?.abort();
       if (!isSearchReady) {
         setItems([]);
@@ -1171,12 +1243,24 @@ export default function VehicleListPage() {
         return;
       }
 
+      const cached = getCachedListResult(requestKey);
+      if (cached) {
+        setItems(cached.items);
+        setTotalCount(cached.totalCount);
+        setTotalPages(cached.totalPages);
+        setPage(cached.page);
+        setIsLoading(false);
+        return;
+      }
+
       const controller = new AbortController();
       requestAbortRef.current = controller;
+      inFlightFilterRef.current = { key: requestKey, controller };
       setIsLoading(true);
       try {
-        const result = await getPublicVehicles(buildParams(targetPage), controller.signal);
+        const result = await getPublicVehicles(params, controller.signal);
         if (controller.signal.aborted) return;
+        cacheListResult(requestKey, result);
         setItems(result.items);
         setTotalCount(result.totalCount);
         setTotalPages(result.totalPages);
@@ -1187,6 +1271,7 @@ export default function VehicleListPage() {
         setTotalCount(0);
         setTotalPages(0);
       } finally {
+        if (inFlightFilterRef.current?.controller === controller) inFlightFilterRef.current = null;
         if (!controller.signal.aborted) setIsLoading(false);
       }
     },
@@ -1469,7 +1554,7 @@ export default function VehicleListPage() {
         </div>
       </section>
 
-      <section className="sticky top-0 z-20 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-ui-border dark:bg-surface-base sm:px-6 lg:px-8">
+      <section className="relative z-20 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-ui-border dark:bg-surface-base sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-surface-elevated">
             <button
@@ -1770,7 +1855,7 @@ export default function VehicleListPage() {
         <div className="mb-6 flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600 dark:text-brand-400">
-              Danh sách phương tiện
+              {viewMode === "map" ? "Bản đồ phương tiện" : "Danh sách phương tiện"}
             </p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 dark:text-white">
               Xe phù hợp tại {selectedAreaLabel}
@@ -1781,8 +1866,20 @@ export default function VehicleListPage() {
               </p>
             ) : null}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-white/5" aria-label="Chế độ xem xe">
+              <button type="button" onClick={() => { setViewMode("list"); requestUrlSync(); }}
+                aria-pressed={viewMode === "list"}
+                className={cx("inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold", viewMode === "list" ? "bg-brand-600 text-white" : "text-slate-600 dark:text-gray-300")}>
+                <List className="h-4 w-4" /> Danh sách
+              </button>
+              <button type="button" onClick={() => { setViewMode("map"); requestUrlSync(); }}
+                aria-pressed={viewMode === "map"}
+                className={cx("inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold", viewMode === "map" ? "bg-brand-600 text-white" : "text-slate-600 dark:text-gray-300")}>
+                <Map className="h-4 w-4" /> Bản đồ
+              </button>
+            </div>
             <label className="flex w-full items-center gap-2 text-sm font-medium text-slate-500 dark:text-gray-400 sm:w-auto">
               <span className="hidden sm:inline">Sắp xếp</span>
               <select
@@ -1806,6 +1903,14 @@ export default function VehicleListPage() {
               Vui lòng chọn địa điểm thuê và ngày giờ thuê.
             </p>
           </div>
+        ) : viewMode === "map" ? (
+          <Suspense fallback={<div className="flex h-[420px] items-center justify-center"><LoadingSpinner className="h-6 w-6 text-brand-600" /></div>}>
+            <VehicleSearchMap params={mapParams} aiQuery={aiActiveQuery} aiFilters={mapAiFilters}
+              aiSearching={aiSearching || Boolean(aiActiveQuery && !aiResultSignature)}
+              aiSearchVersion={aiSearchVersion} aiPreview={aiMapPreview}
+              center={customerLocation} pickupAddress={pickupAddress}
+              radiusKm={parseBoundedNumber(radiusKm, 10, MIN_RADIUS_KM, MAX_RADIUS_KM)} queryString={vehicleSearchQuery} />
+          </Suspense>
         ) : isLoading && items.length === 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: PAGE_SIZE }).map((_, index) => (
@@ -1854,7 +1959,7 @@ export default function VehicleListPage() {
           </div>
         )}
 
-        {totalPages > 1 ? (
+        {viewMode === "list" && totalPages > 1 ? (
           <div className="mt-10 flex items-center justify-between border-t border-slate-200 px-1 pt-6 dark:border-white/10">
             <div className="text-xs font-medium text-slate-500 dark:text-gray-400">
               Trang {page} / {totalPages}

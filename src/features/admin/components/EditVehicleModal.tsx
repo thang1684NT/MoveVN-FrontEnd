@@ -332,12 +332,15 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files;
-    if (!files) return;
+    if (!files || imageUploading) return;
     setImageUploading(true);
+    setError(null);
     try {
-      const uploadedUrls = (await Promise.all(Array.from(files).map((file) => uploadVehicleImage(file)))).filter(Boolean);
+      const results = await Promise.allSettled(Array.from(files).map((file) => uploadVehicleImage(file)));
+      const uploadedUrls = results.flatMap((result) => result.status === "fulfilled" && result.value ? [result.value] : []);
       if (uploadedUrls.length > 0) setImageUrls((prev) => [...prev, ...uploadedUrls]);
-    } catch {} finally { setImageUploading(false); e.target.value = ""; }
+      if (uploadedUrls.length !== results.length) setError("Một số ảnh tải lên thất bại. Vui lòng thử lại.");
+    } finally { setImageUploading(false); e.target.value = ""; }
   }
 
   function toggleFeature(id: number) {
@@ -347,7 +350,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   function canNext() {
     if (step === 1) return !!vehicleType && !!brandId && !!modelId && !!year && !!licensePlate;
     if (step === 2) return !!address && !!areaId && isPricingValid() && isDepositValid() && isDeliveryValid() && isCollateralValid() && isSurchargePoliciesValid(surchargePolicies);
-    if (step === 3) return imageUrls.length > 0;
+    if (step === 3) return imageUrls.length > 0 && !imageUploading;
     return true;
   }
 
@@ -381,6 +384,10 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   }
 
   async function handleSubmit() {
+    if (imageUploading) {
+      setError("Vui lòng đợi ảnh tải lên xong.");
+      return;
+    }
     setSubmitting(true); setError(null);
     try {
       const request: UpdateAdminVehicleRequest = {
@@ -406,6 +413,8 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
         autoMinPrice: pricingMode === "Auto" ? Number(autoMinPrice) : undefined,
         autoMaxPrice: pricingMode === "Auto" ? Number(autoMaxPrice) : undefined,
         featureIds,
+        imageUrls,
+        featuredImageIndex,
         documentFileUrl: documentFileUrl || undefined,
         useOcr: false,
         surchargePolicies: normalizeSurchargePolicies(surchargePolicies),
@@ -422,7 +431,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (loading) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45">
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <Loader2 className="h-8 w-8 animate-spin text-brand-600" />
           <p className="text-sm text-slate-500">Đang tải thông tin xe...</p>
@@ -434,7 +443,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (loadError) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45">
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <AlertCircle className="h-10 w-10 text-red-500" />
           <p className="text-sm text-red-600">{loadError}</p>
@@ -447,7 +456,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   if (success) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45">
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <CheckCircle className="h-12 w-12 text-emerald-500" />
           <p className="text-lg font-semibold text-slate-900">Cập nhật xe thành công!</p>
@@ -458,7 +467,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4">
       <div
         className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-xl [contain:content]"
         onClick={(e) => e.stopPropagation()}
@@ -799,7 +808,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                     <div key={i} className={`relative h-20 w-20 overflow-hidden rounded-lg border-2 transition-colors cursor-pointer ${featuredImageIndex === i ? "border-brand-500" : "border-slate-200"}`}
                       onClick={() => setFeaturedImageIndex(i)}>
                       <img src={url} alt="" className="h-full w-full object-cover" />
-                      <button type="button" onClick={(e) => { e.stopPropagation(); setImageUrls((prev) => prev.filter((_, idx) => idx !== i)); if (featuredImageIndex >= imageUrls.length - 1) setFeaturedImageIndex(Math.max(0, imageUrls.length - 2)); }}
+                      <button type="button" onClick={(e) => { e.stopPropagation(); setImageUrls((prev) => prev.filter((_, idx) => idx !== i)); setFeaturedImageIndex((current) => current === i ? 0 : current > i ? current - 1 : current); }}
                         className="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600">
                         <X className="h-2.5 w-2.5" />
                       </button>
@@ -808,7 +817,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                   ))}
                   <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:border-brand-400 hover:text-brand-500 transition-colors">
                     {imageUploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Upload className="h-5 w-5" /><span className="mt-1 text-[10px]">Thêm ảnh</span></>}
-                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageUpload} />
+                    <input type="file" accept="image/*" multiple className="hidden" onChange={handleImageUpload} disabled={imageUploading} />
                   </label>
                 </div>
                 <p className="mt-1 text-xs text-slate-400">Nhấn vào ảnh để chọn làm ảnh chính. Nhấn X để xóa.</p>
@@ -855,7 +864,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
               Tiếp tục
             </button>
           ) : (
-            <button type="button" onClick={handleSubmit} disabled={submitting}
+            <button type="button" onClick={handleSubmit} disabled={submitting || imageUploading}
               className="inline-flex items-center gap-2 rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? "Đang cập nhật..." : "Cập nhật"}

@@ -343,7 +343,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
 
   if (success) {
     return createPortal(
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45">
         <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-8 shadow-xl" onClick={(e) => e.stopPropagation()}>
           <CheckCircle className="h-12 w-12 text-emerald-500" />
           <p className="text-lg font-semibold text-slate-900">Tạo xe thành công!</p>
@@ -354,7 +354,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4">
       <div
         className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] flex flex-col rounded-lg border border-slate-200 bg-white shadow-xl [contain:content]"
         onClick={(e) => e.stopPropagation()}
