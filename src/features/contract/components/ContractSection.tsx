@@ -10,7 +10,7 @@ import type { BookingResponse } from "@/features/booking/types";
 import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, sendForSigning, verifySignOtp, verifyViewPin, viewContractContent } from "@/features/contract/contractService";
 import type { ContractContent, ContractItem } from "@/features/contract/types";
 import ContractOtpModal from "@/features/contract/components/ContractOtpModal";
-import ContractContentModal from "@/features/contract/components/ContractContentModal";
+import ContractDrawer from "@/features/contract/components/ContractDrawer";
 import PinVerifyModal from "@/features/pin/components/PinVerifyModal";
 import PinSetupModal from "@/features/pin/components/PinSetupModal";
 import PinForgotModal from "@/features/pin/components/PinForgotModal";
@@ -259,6 +259,8 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
     await openPinFlow("download", contract);
   }
 
+  const contentContract = content ? contracts.find((c) => c.id === content.id) ?? null : null;
+
   return (
     <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
       <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
@@ -429,13 +431,14 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
         }}
       />
 
-      <ContractContentModal
+      <ContractDrawer
+        open={content !== null}
+        title={content ? `Hợp đồng ${content.contractNumber} · v${content.version}` : ""}
         content={content}
+        canSign={contentContract ? canSign(contentContract) : false}
         onClose={() => setContent(null)}
-        onDownloadPdf={(contractId) => {
-          const contract = contracts.find((c) => c.id === contractId);
-          if (contract) void handleDownloadPdf(contract);
-        }}
+        onDownloadPdf={() => { if (contentContract) void handleDownloadPdf(contentContract); }}
+        onSign={() => { if (contentContract) void handleSign(contentContract); }}
       />
 
       <ExtendContractModal contract={extendTarget} onClose={() => setExtendTarget(null)} onSubmit={handleExtend} />

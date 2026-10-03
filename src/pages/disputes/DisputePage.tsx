@@ -585,7 +585,7 @@ export default function DisputePage() {
         <div role="dialog" aria-modal="true" aria-label="Chi tiết tranh chấp" className="fixed inset-0 z-50 overflow-hidden">
           {/* Overlay */}
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-slate-900/40 transition-opacity"
             onClick={() => setSelected(null)}
           />
 

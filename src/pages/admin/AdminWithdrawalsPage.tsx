@@ -418,7 +418,7 @@ export default function AdminWithdrawalsPage() {
 
       {/* Action modal */}
       {selectedRequest && actionType && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
           <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] !p-0 overflow-hidden">
             {/* Modal Header */}
             <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800 shrink-0">

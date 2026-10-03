@@ -363,7 +363,7 @@ function CavetReviewModal({
   const documentStatus = docStatusCfg[document.verificationStatus] ?? docStatusCfg.Pending;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
       <div className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div className="min-w-0">
@@ -1323,7 +1323,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
           </div>
 
           {showLogModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setShowLogModal(false)}>
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowLogModal(false)}>
               <div className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
                 <div className="mb-4 flex items-center justify-between">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">

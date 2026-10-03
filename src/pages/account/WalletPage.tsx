@@ -41,6 +41,7 @@ import Card from "@/components/ui/Card";
 import { showToast } from "@/components/common/toastStore";
 import { useSearchParams } from "react-router-dom";
 import { VIETNAM_BANKS } from "@/features/owner/data/banks";
+import { getWithdrawalLimits } from "@/features/systemConfig/configService";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
@@ -131,6 +132,11 @@ export default function WalletPage() {
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState<number | "">("");
   const [isSubmittingWithdraw, setIsSubmittingWithdraw] = useState(false);
+  const [withdrawLimits, setWithdrawLimits] = useState({ min: 5000, max: 100_000_000 });
+
+  useEffect(() => {
+    void getWithdrawalLimits().then(setWithdrawLimits).catch(() => {});
+  }, []);
 
   // Bank Account Modal
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
@@ -221,8 +227,12 @@ export default function WalletPage() {
   };
 
   const handleWithdraw = async () => {
-    if (!withdrawAmount || Number(withdrawAmount) < 5000) {
-      showToast({ type: "error", title: "Lỗi rút tiền", message: "Số tiền rút tối thiểu là 5.000đ." });
+    if (!withdrawAmount || Number(withdrawAmount) < withdrawLimits.min) {
+      showToast({ type: "error", title: "Lỗi rút tiền", message: `Số tiền rút tối thiểu là ${formatCurrency(withdrawLimits.min)}.` });
+      return;
+    }
+    if (Number(withdrawAmount) > withdrawLimits.max) {
+      showToast({ type: "error", title: "Lỗi rút tiền", message: `Số tiền rút tối đa là ${formatCurrency(withdrawLimits.max)}.` });
       return;
     }
     if (wallet && wallet.balance < Number(withdrawAmount)) {
@@ -577,7 +587,7 @@ export default function WalletPage() {
 
       {/* TopUp Modal */}
       {isTopUpOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -633,7 +643,7 @@ export default function WalletPage() {
 
       {/* Withdraw Modal */}
       {isWithdrawOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -657,9 +667,9 @@ export default function WalletPage() {
 
               <div>
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Số tiền rút (VNĐ)</label>
-                <input 
-                  type="number" 
-                  placeholder="Số tiền cần rút, tối thiểu 5.000đ" 
+                <input
+                  type="number"
+                  placeholder={`Số tiền cần rút, tối thiểu ${formatCurrency(withdrawLimits.min)}`}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value ? Number(e.target.value) : "")}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -691,26 +701,26 @@ export default function WalletPage() {
               {!withdrawAmount && (
                 <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  Vui lòng nhập số tiền cần rút (tối thiểu 5.000đ)
+                  Vui lòng nhập số tiền cần rút (tối thiểu {formatCurrency(withdrawLimits.min)}, tối đa {formatCurrency(withdrawLimits.max)})
                 </p>
               )}
-              {withdrawAmount && Number(withdrawAmount) < 5000 && (
+              {withdrawAmount && Number(withdrawAmount) < withdrawLimits.min && (
                 <p className="text-xs text-rose-500 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  Số tiền rút tối thiểu là 5.000đ
+                  Số tiền rút tối thiểu là {formatCurrency(withdrawLimits.min)}
                 </p>
               )}
-              {withdrawAmount && Number(withdrawAmount) >= 5000 && (wallet?.balance || 0) < Number(withdrawAmount) && (
+              {withdrawAmount && Number(withdrawAmount) >= withdrawLimits.min && (wallet?.balance || 0) < Number(withdrawAmount) && (
                 <p className="text-xs text-rose-500 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   Số dư không đủ. Còn thiếu {formatCurrency(Number(withdrawAmount) - (wallet?.balance || 0))}
                 </p>
               )}
 
-              <Button 
+              <Button
                 onClick={handleWithdraw}
                 isLoading={isSubmittingWithdraw}
-                disabled={!withdrawAmount || Number(withdrawAmount) < 5000 || (wallet?.balance || 0) < Number(withdrawAmount)}
+                disabled={!withdrawAmount || Number(withdrawAmount) < withdrawLimits.min || (wallet?.balance || 0) < Number(withdrawAmount)}
                 className="w-full h-12 rounded-xl text-[15px] font-bold shadow-md"
               >
                 Gửi yêu cầu rút tiền
@@ -723,7 +733,7 @@ export default function WalletPage() {
 
       {/* Bank Info Modal */}
       {isBankModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
