@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
+import StatisticalReportsPage from "@/pages/reports/StatisticalReportsPage";
 import PublicLayout from "@/components/layout/PublicLayout";
 import AccountPage from "@/pages/account/AccountPage";
 import ProfilePage from "@/pages/account/ProfilePage";
@@ -211,6 +212,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
+            <Route path="/staff/reports" element={<StatisticalReportsPage />} />
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
@@ -236,6 +238,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
+            <Route path="/admin/reports" element={<StatisticalReportsPage />} />
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
             <Route path="/admin/moderation" element={<AdminModerationDashboardPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
