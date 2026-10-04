@@ -59,11 +59,12 @@ export async function saveAiTaskConfig(data: Partial<AiTaskConfig>) {
   return res.data.data;
 }
 
-export async function testAiTaskConfig(id: number, prompt?: string) {
-  const res = await apiClient.post<ApiResponse<AiModelTestResponse>>(
-    `${endpoints.admin.aiTaskConfigs}/${id}/test`,
+export async function testAiTaskConfig(id: number, prompt?: string, fallback = false) {
+  const res = await apiClient.post<ApiResponse<Omit<AiModelTestResponse, "latencyMs"> & { latency_ms: number }>>(
+    `${endpoints.admin.aiTaskConfigs}/${id}/${fallback ? "test-fallback" : "test"}`,
     JSON.stringify(prompt ?? ""),
     { headers: { "Content-Type": "application/json" } },
   );
-  return res.data.data;
+  const result = res.data.data;
+  return result ? { ...result, latencyMs: result.latency_ms } : undefined;
 }

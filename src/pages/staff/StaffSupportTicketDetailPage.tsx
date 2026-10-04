@@ -19,6 +19,9 @@ import {
 import { addSupportTicketMessage, getSupportTicketById, updateSupportTicketStatus } from "@/features/supportTickets/supportTicketService";
 import type { SupportTicketDetailResponse, TicketMessageResponse } from "@/features/supportTickets/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { apiClient, getApiErrorMessage } from "@/services/apiClient";
+import { getHistory } from "@/features/assistant/assistantService";
+import type { TimelineItem } from "@/features/assistant/assistantService";
 
 function isStaffMessage(message: TicketMessageResponse) {
   return message.senderRoles.some((role) => role === "Staff" || role === "Admin");
@@ -48,6 +51,9 @@ export default function StaffSupportTicketDetailPage() {
   const [isSavingStatus, setIsSavingStatus] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+  const [assistantId, setAssistantId] = useState<string | null>(null);
+  const [assistantHistory, setAssistantHistory] = useState<TimelineItem[]>([]);
+  const [claiming, setClaiming] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -56,6 +62,9 @@ export default function StaffSupportTicketDetailPage() {
       const result = await getSupportTicketById(Number(id));
       setTicket(result);
       setSelectedStatus(result.status);
+      const linked = await apiClient.get<{ data: { conversationId: string | null } }>(`/api/support-tickets/${id}/assistant-conversation`);
+      setAssistantId(linked.data.data.conversationId);
+      setAssistantHistory([]);
     } catch {
       setTicket(null);
       showToast({ type: "error", title: "Không thể tải ticket", message: "Vui lòng thử lại sau vài giây." });
@@ -81,6 +90,24 @@ export default function StaffSupportTicketDetailPage() {
     } finally {
       setIsSavingStatus(false);
     }
+  }
+
+  async function claimTicket() {
+    if (!ticket) return;
+    setClaiming(true);
+    try { await apiClient.post(`/api/support-tickets/${ticket.id}/claim`); await load(); }
+    catch (err) { showToast({ type: "error", title: "Chưa nhận được yêu cầu", message: getApiErrorMessage(err, "Yêu cầu có thể đã được nhân viên khác tiếp nhận.") }); }
+    finally { setClaiming(false); }
+  }
+
+  async function readAssistantHistory() {
+    if (!assistantId) return;
+    try {
+      const first = await getHistory(assistantId);
+      const all = [...first.items];
+      for (let page = 2; page <= Math.ceil(first.totalCount / first.pageSize); page++) all.push(...(await getHistory(assistantId, page)).items);
+      setAssistantHistory(all);
+    } catch (err) { showToast({ type: "error", title: "Không tải được hội thoại", message: getApiErrorMessage(err, "Vui lòng thử lại.") }); }
   }
 
   async function submitReply(event: FormEvent<HTMLFormElement>) {
@@ -116,6 +143,7 @@ export default function StaffSupportTicketDetailPage() {
   if (!ticket) return <p className="text-sm text-red-600">Không tìm thấy ticket hỗ trợ.</p>;
 
   const isClosed = ticket.status === "Closed" || ticket.status === "Resolved";
+  const canHandle = !assistantId || (!isClosed && ticket.assignedStaffId === user?.userId);
   const ticketListPath = user?.roles.includes("Admin")
     ? "/admin/support-tickets"
     : "/staff/support-tickets";
@@ -143,6 +171,13 @@ export default function StaffSupportTicketDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
+          {assistantId && <section className="border-b border-slate-200 pb-5">
+            <div className="flex flex-wrap items-center gap-3"><h2 className="text-sm font-semibold">Bàn giao từ trợ lý AI</h2>
+              {!ticket.assignedStaffId && !isClosed && <Button onClick={() => void claimTicket()} isLoading={claiming}><UserRound size={16} />Nhận xử lý</Button>}
+              <Button variant="ghost" size="sm" onClick={() => void readAssistantHistory()}>Xem hội thoại đã bàn giao</Button>
+            </div>
+            {assistantHistory.length > 0 && <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">{assistantHistory.map((item) => <div key={item.id} className="border-l-2 border-emerald-200 pl-3"><p className="text-xs font-semibold text-slate-500">{item.role === "user" ? "Khách hàng" : item.role === "staff" ? "Nhân viên" : "Trợ lý AI"}</p><p className="whitespace-pre-wrap break-words text-sm leading-6">{item.content}</p></div>)}</div>}
+          </section>}
           <SectionPanel title="Trao đổi" description="Tin nhắn của staff nằm bên phải, tin nhắn khách hàng nằm bên trái.">
             <div className="space-y-4">
               {ticket.messages.map((item) => {
@@ -183,6 +218,7 @@ export default function StaffSupportTicketDetailPage() {
             ) : (
               <form onSubmit={submitReply} className="space-y-3">
                 <textarea
+                  disabled={!canHandle}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   required
@@ -198,7 +234,7 @@ export default function StaffSupportTicketDetailPage() {
                   onUploadingChange={setIsUploadingAttachment}
                 />
                 <div className="flex justify-end">
-                  <Button type="submit" isLoading={isSending} disabled={isUploadingAttachment}>
+                  <Button type="submit" isLoading={isSending} disabled={isUploadingAttachment || !canHandle}>
                     <Send className="h-4 w-4" />
                     Gửi phản hồi
                   </Button>
@@ -214,6 +250,7 @@ export default function StaffSupportTicketDetailPage() {
               <label className="block text-sm font-semibold text-slate-700">
                 Trạng thái
                 <select
+                  disabled={!canHandle}
                   value={selectedStatus}
                   onChange={(event) => setSelectedStatus(event.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
@@ -225,7 +262,7 @@ export default function StaffSupportTicketDetailPage() {
                   ))}
                 </select>
               </label>
-              <Button type="button" className="w-full" onClick={saveStatus} isLoading={isSavingStatus}>
+              <Button type="button" className="w-full" onClick={saveStatus} isLoading={isSavingStatus} disabled={!canHandle}>
                 <Save className="h-4 w-4" />
                 Lưu trạng thái
               </Button>

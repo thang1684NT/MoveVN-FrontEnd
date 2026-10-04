@@ -76,8 +76,49 @@ export async function rejectDriverLicenseVerification(scope: "staff" | "admin", 
   unwrap(data);
 }
 
+export type DriverLicenseOcrTestResult = {
+  valid: boolean;
+  recommendation: string;
+  message?: string | null;
+  ocrConfidence: number;
+  licenseVehicleType?: string | null;
+  flags: string[];
+  extracted?: {
+    fullName?: string | null;
+    driverLicenseNumber?: string | null;
+    licenseClass?: string | null;
+    dateOfBirth?: string | null;
+    issueDate?: string | null;
+    expiryDate?: string | null;
+  } | null;
+  nameMatch?: {
+    provided?: boolean;
+    matched?: boolean | null;
+    score?: number | null;
+  } | null;
+};
+
 export async function requestMoreDriverLicenseInfo(scope: "staff" | "admin", id: number, reason: string): Promise<void> {
   const base = scope === "admin" ? endpoints.admin.driverLicenseVerifications : endpoints.staff.driverLicenseVerifications;
   const { data } = await apiClient.post<ApiResponse<object>>(`${base}/${id}/request-more-info`, { reason });
   unwrap(data);
+}
+
+export async function testDriverLicenseOcr(scope: "staff" | "admin", id: number): Promise<DriverLicenseOcrTestResult> {
+  const base = scope === "admin" ? endpoints.admin.driverLicenseVerifications : endpoints.staff.driverLicenseVerifications;
+  const { data } = await apiClient.post<ApiResponse<DriverLicenseOcrTestResult>>(`${base}/${id}/test-ocr`);
+  return unwrap(data);
+}
+
+export async function testDriverLicenseOcrUpload(scope: "staff" | "admin", file: File, fullName?: string): Promise<DriverLicenseOcrTestResult> {
+  const base = scope === "admin" ? endpoints.admin.driverLicenseVerifications : endpoints.staff.driverLicenseVerifications;
+  const formData = new FormData();
+  formData.append("image", file, file.name);
+  if (fullName?.trim()) {
+    formData.append("fullName", fullName.trim());
+  }
+  const { data } = await apiClient.post<ApiResponse<DriverLicenseOcrTestResult>>(`${base}/test-ocr-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return unwrap(data);
 }

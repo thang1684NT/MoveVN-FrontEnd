@@ -34,6 +34,13 @@ function formatPresence(isOnline: boolean, lastSeenAt?: string | null) {
 
 export default function HomeChatWidget() {
   const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  if (!user || !token?.accessToken) return null;
+  return <HomeChatPanel key={user.userId} />;
+}
+
+function HomeChatPanel() {
+  const user = useAuthStore((state) => state.user);
   const presenceUsers = usePresenceStore((state) => state.users);
   const hydratePresenceUsers = usePresenceStore((state) => state.hydrateUsers);
   const [isOpen, setIsOpen] = useState(false);
@@ -49,6 +56,12 @@ export default function HomeChatWidget() {
   const [favoritesLoading, setFavoritesLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const canChat = Boolean(user?.roles.some((role) => role === "Customer" || role === "Owner"));
+
+  useEffect(() => {
+    const close = () => { setIsOpen(false); setFavoritesOpen(false); };
+    window.addEventListener("movevn:assistant-open", close);
+    return () => window.removeEventListener("movevn:assistant-open", close);
+  }, []);
 
   const selectedRoom = useMemo(
     () => rooms.find((room) => room.id === selectedRoomId) ?? null,
@@ -127,6 +140,7 @@ export default function HomeChatWidget() {
 
   async function toggleFavorites() {
     const next = !favoritesOpen;
+    if (next) window.dispatchEvent(new Event("movevn:chat-open"));
     setFavoritesOpen(next);
     setIsOpen(false);
     if (!next) return;
@@ -141,10 +155,12 @@ export default function HomeChatWidget() {
     }
   }
 
+  if (!user) return null;
+
   return (
     <>
       {isOpen ? (
-        <section className="fixed bottom-24 left-4 right-4 z-50 flex h-[min(560px,70vh)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:left-auto sm:right-7 sm:w-[390px] dark:border-neutral-700 dark:bg-neutral-900">
+        <section className="fixed bottom-24 left-4 right-4 z-50 flex h-[min(560px,70vh)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:right-auto sm:left-7 sm:w-[390px] dark:border-neutral-700 dark:bg-neutral-900">
           <header className="flex items-center justify-between bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2">
               {selectedRoomId && rooms.length > 1 ? (
@@ -311,7 +327,7 @@ export default function HomeChatWidget() {
       ) : null}
 
       {favoritesOpen ? (
-        <section className="fixed bottom-[9.5rem] left-4 right-4 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:left-auto sm:right-7 sm:w-[360px] dark:border-neutral-700 dark:bg-neutral-900">
+        <section className="fixed bottom-[9.5rem] left-4 right-4 z-50 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:right-auto sm:left-7 sm:w-[360px] dark:border-neutral-700 dark:bg-neutral-900">
           <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-neutral-800">
             <div className="flex items-center gap-2">
               <Heart className="h-5 w-5 fill-rose-500 text-rose-500" />
@@ -372,7 +388,7 @@ export default function HomeChatWidget() {
           onClick={() => void toggleFavorites()}
           aria-label="Mở danh sách xe yêu thích"
           title="Xe yêu thích"
-          className={`group fixed bottom-[5.75rem] right-6 z-50 flex h-12 w-12 items-center justify-center rounded-full border text-rose-500 shadow-[0_10px_26px_-8px_rgba(244,63,94,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_30px_-8px_rgba(244,63,94,0.65)] focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-100 sm:bottom-[6.5rem] sm:right-8 dark:border-rose-500/20 dark:text-rose-400 ${favoritesOpen ? "border-rose-200 bg-rose-50" : "border-rose-100 bg-white hover:bg-rose-50 dark:bg-neutral-900"}`}
+          className={`group fixed bottom-[5.75rem] left-6 z-50 flex h-12 w-12 items-center justify-center rounded-full border text-rose-500 shadow-[0_10px_26px_-8px_rgba(244,63,94,0.55)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_14px_30px_-8px_rgba(244,63,94,0.65)] focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-100 sm:bottom-[6.5rem] sm:left-8 dark:border-rose-500/20 dark:text-rose-400 ${favoritesOpen ? "border-rose-200 bg-rose-50" : "border-rose-100 bg-white hover:bg-rose-50 dark:bg-neutral-900"}`}
         >
           {favoritesOpen ? <X className="h-5.5 w-5.5" /> : <Heart className="h-5.5 w-5.5 fill-current" />}
         </button>
@@ -382,11 +398,12 @@ export default function HomeChatWidget() {
         type="button"
         onClick={() => {
           setFavoritesOpen(false);
+          if (!isOpen) window.dispatchEvent(new Event("movevn:chat-open"));
           setIsOpen((current) => !current);
         }}
         aria-label={isOpen ? "Đóng tin nhắn" : "Mở tin nhắn"}
         title="Tin nhắn"
-        className="group fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-[0_12px_30px_-8px_rgba(124,58,237,0.75)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_34px_-8px_rgba(124,58,237,0.85)] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 sm:bottom-7 sm:right-7"
+        className="group fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-[0_12px_30px_-8px_rgba(124,58,237,0.75)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_34px_-8px_rgba(124,58,237,0.85)] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 sm:bottom-7 sm:left-7"
       >
         {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" strokeWidth={2.25} />}
       </button>
