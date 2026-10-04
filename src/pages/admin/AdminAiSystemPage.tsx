@@ -19,6 +19,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { isAxiosError } from "axios";
 import {
   getAiSystemConfig,
   saveAiModel,
@@ -167,9 +168,9 @@ export default function AdminAiSystemPage() {
     setMessageType(type);
   }
 
-  async function load() {
+  async function load(clearMessage = true) {
     setLoading(true);
-    setMessage("");
+    if (clearMessage) setMessage("");
     try {
       setData((await getAiSystemConfig()) ?? emptyConfig);
     } catch {
@@ -212,21 +213,23 @@ export default function AdminAiSystemPage() {
       }
       resetForm(kind);
       showMessage("Đã lưu cấu hình AI.", "success");
-      await load();
-    } catch {
-      showMessage("Không lưu được cấu hình AI.", "error");
+      await load(false);
+    } catch (error) {
+      const detail = isAxiosError(error) ? error.response?.data : null;
+      showMessage(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? "Không lưu được cấu hình AI.", "error");
     } finally {
       setSaving(false);
     }
   }
 
-  async function testConfig(id: number) {
+  async function testConfig(id: number, fallback = false) {
     setTestResult("Đang test...");
     try {
-      const result = await testAiTaskConfig(id, testPrompt);
+      const result = await testAiTaskConfig(id, testPrompt, fallback);
       setTestResult(`${result?.ok ? "OK" : "FAIL"} · ${result?.provider}/${result?.model} · ${result?.latencyMs}ms · ${result?.message}`);
-    } catch {
-      setTestResult("Test thất bại.");
+    } catch (error) {
+      const detail = isAxiosError(error) ? error.response?.data : null;
+      setTestResult(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? "Test thất bại.");
     }
   }
 
@@ -244,7 +247,7 @@ export default function AdminAiSystemPage() {
         </div>
         <button
           type="button"
-          onClick={load}
+          onClick={() => void load()}
           disabled={loading}
           className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-60"
         >
@@ -351,6 +354,7 @@ export default function AdminAiSystemPage() {
                   <Field label="Tên key"><input className={inputClass} value={keyForm.name ?? ""} onChange={(e) => setKeyForm({ ...keyForm, name: e.target.value })} placeholder="vd: openrouter-chinh" /></Field>
                   <Field label="API key"><input className={inputClass} type="password" value={keyForm.apiKey ?? ""} onChange={(e) => setKeyForm({ ...keyForm, apiKey: e.target.value })} placeholder="Để trống nếu không đổi key" /></Field>
                   <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={keyForm.priority ?? 100} onChange={(e) => setKeyForm({ ...keyForm, priority: Number(e.target.value) })} /></Field>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keyForm.isActive ?? true} onChange={(e) => setKeyForm({ ...keyForm, isActive: e.target.checked })} /> Bật API key</label>
                 </div>
               ) : active === "models" ? (
                 <div className="grid min-w-0 gap-3">
@@ -362,6 +366,8 @@ export default function AdminAiSystemPage() {
                   <label className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-600">
                     <input type="checkbox" checked={modelForm.supportsJson ?? false} onChange={(e) => setModelForm({ ...modelForm, supportsJson: e.target.checked })} className="h-4 w-4 accent-brand-600" /> Hỗ trợ JSON mode
                   </label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={modelForm.supportsTools ?? false} onChange={e => setModelForm({ ...modelForm, supportsTools: e.target.checked })} /> Hỗ trợ tool calling (bắt buộc cho agent)</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={modelForm.isEnabled ?? true} onChange={(e) => setModelForm({ ...modelForm, isEnabled: e.target.checked })} /> Bật model</label>
                 </div>
               ) : active === "tasks" ? (
                 <div className="grid min-w-0 gap-3">
@@ -380,17 +386,21 @@ export default function AdminAiSystemPage() {
                 </div>
               ) : (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Task"><select className={inputClass} value={configForm.taskId ?? ""} onChange={(e) => setConfigForm({ ...configForm, taskId: Number(e.target.value) })}><option value="">Chọn task</option>{data.tasks.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select></Field>
+                  <Field label="Task"><select className={inputClass} value={configForm.taskId ?? ""} onChange={(e) => setConfigForm({ ...configForm, taskId: Number(e.target.value), modelId: undefined, promptTemplateId: null })}><option value="">Chọn task</option>{data.tasks.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select></Field>
                   <Field label="Provider"><select className={inputClass} value={configForm.providerId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerId: Number(e.target.value), modelId: undefined, providerKeyId: null })}><option value="">Chọn provider</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-                  <Field label="Model"><select className={inputClass} value={configForm.modelId ?? ""} onChange={(e) => setConfigForm({ ...configForm, modelId: Number(e.target.value) })}><option value="">Chọn model</option>{data.models.filter((m) => !configForm.providerId || m.providerId === configForm.providerId).map((m) => <option key={m.id} value={m.id}>{m.modelCode}</option>)}</select></Field>
-                  <Field label="API key"><select className={inputClass} value={configForm.providerKeyId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerKeyId: e.target.value ? Number(e.target.value) : null })}><option value="">Auto theo priority</option>{data.providerKeys.filter((k) => !configForm.providerId || k.providerId === configForm.providerId).map((k) => <option key={k.id} value={k.id}>{k.name} · {k.hasKey ? "có key" : "chưa có key"} · p{k.priority}</option>)}</select></Field>
-                  <Field label="Prompt"><select className={inputClass} value={configForm.promptTemplateId ?? ""} onChange={(e) => setConfigForm({ ...configForm, promptTemplateId: e.target.value ? Number(e.target.value) : null })}><option value="">Không dùng</option>{data.promptTemplates.map((p) => <option key={p.id} value={p.id}>{p.name} v{p.version}</option>)}</select></Field>
+                  <Field label="Model hoàn tất"><select className={inputClass} value={configForm.modelId ?? ""} onChange={(e) => setConfigForm({ ...configForm, modelId: Number(e.target.value) })}><option value="">Chọn model</option>{data.models.filter((m) => (!configForm.providerId || m.providerId === configForm.providerId) && (taskById.get(configForm.taskId ?? 0)?.code !== "vehicle_chatbot" || (m.isEnabled && m.modelType === "chat" && m.supportsJson))).map((m) => <option key={m.id} value={m.id}>{m.modelCode}{m.supportsTools ? " · Tools" : ""}</option>)}</select></Field>
+                  {taskById.get(configForm.taskId ?? 0)?.code === "vehicle_chatbot" && <Field label="Model lập bước (agent)"><select className={inputClass} value={configForm.stepModel ?? ""} onChange={e => setConfigForm({ ...configForm, stepModel: e.target.value || null })}><option value="">Dùng cùng model hoàn tất</option>{data.models.filter(m => m.providerId === configForm.providerId && m.isEnabled && m.modelType === "chat" && m.supportsTools).map(m => <option key={m.id} value={m.modelCode}>{m.modelCode}</option>)}</select></Field>}
+                  <Field label="API key"><select className={inputClass} value={configForm.providerKeyId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerKeyId: e.target.value ? Number(e.target.value) : null })}><option value="">Auto theo priority</option>{data.providerKeys.filter((k) => (!configForm.providerId || k.providerId === configForm.providerId) && k.isActive && k.hasKey).map((k) => <option key={k.id} value={k.id}>{k.name} · p{k.priority}</option>)}</select></Field>
+                  <Field label="Prompt"><select className={inputClass} value={configForm.promptTemplateId ?? ""} onChange={(e) => setConfigForm({ ...configForm, promptTemplateId: e.target.value ? Number(e.target.value) : null })}><option value="">Không dùng</option>{data.promptTemplates.filter((p) => p.isActive && (!configForm.taskId || p.taskId === configForm.taskId)).map((p) => <option key={p.id} value={p.id}>{p.name} v{p.version}</option>)}</select></Field>
                   <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2">
                     <Field label="Temperature"><input className={inputClass} type="number" step="0.1" value={configForm.temperature ?? 0} onChange={(e) => setConfigForm({ ...configForm, temperature: Number(e.target.value) })} /></Field>
                     <Field label="Top P"><input className={inputClass} type="number" step="0.1" value={configForm.topP ?? 1} onChange={(e) => setConfigForm({ ...configForm, topP: Number(e.target.value) })} /></Field>
                     <Field label="Max tokens"><input className={inputClass} type="number" value={configForm.maxTokens ?? ""} onChange={(e) => setConfigForm({ ...configForm, maxTokens: e.target.value ? Number(e.target.value) : null })} /></Field>
                     <Field label="Timeout (s)"><input className={inputClass} type="number" value={configForm.timeoutSeconds ?? 30} onChange={(e) => setConfigForm({ ...configForm, timeoutSeconds: Number(e.target.value) })} /></Field>
+                    <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={configForm.priority ?? 100} onChange={(e) => setConfigForm({ ...configForm, priority: Number(e.target.value) })} /></Field>
+                    <p className="text-xs text-slate-500 min-[480px]:col-span-2">Priority nhỏ hơn chạy trước. Nếu trùng: FallbackOrder, rồi ID. Auto thử key đang bật theo priority; chọn key cụ thể sẽ thử key đó trước.</p>
                   </div>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={configForm.isActive ?? true} onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })} /> Bật cấu hình</label>
                 </div>
               )}
 
@@ -414,7 +424,7 @@ export default function AdminAiSystemPage() {
                 <span className="shrink-0 rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-bold text-slate-600">{counts[active]}</span>
               </div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="min-w-0">
               {active === "providers" && (
                 <DataTable
                   headers={["Code", "Tên", "Base URL", "Trạng thái", ""]}
@@ -498,9 +508,10 @@ export default function AdminAiSystemPage() {
                     ) : null}
                   </div>
                   <DataTable
-                    headers={["Task", "Provider / Model", "Key", "Temp / Tokens", ""]}
-                    rows={data.taskConfigs.map((x) => [
+                    headers={["Task", "Priority", "Provider / Model", "Key", "Status", "Temp / Tokens", ""]}
+                    rows={[...data.taskConfigs].sort((a, b) => a.taskId - b.taskId || a.priority - b.priority || a.fallbackOrder - b.fallbackOrder || a.id - b.id).map((x) => [
                       taskById.get(x.taskId)?.code ?? String(x.taskId),
+                      x.priority,
                       <span key="pm">
                         {providerById.get(x.providerId)?.code ?? x.providerId}
                         <span className="text-slate-400"> / </span>
@@ -509,6 +520,7 @@ export default function AdminAiSystemPage() {
                       x.providerKeyId ? (providerKeyById.get(x.providerKeyId)?.name ?? String(x.providerKeyId)) : (
                         <span key="a" className="whitespace-nowrap rounded-md bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">Auto priority</span>
                       ),
+                      <StatusBadge key="status" on={x.isActive} />,
                       `${x.temperature} / ${x.maxTokens ?? "-"}`,
                       <div key="a" className="flex justify-end gap-1.5">
                         <EditButton onClick={() => setConfigForm(x)} />
@@ -519,6 +531,15 @@ export default function AdminAiSystemPage() {
                         >
                           <FlaskConical className="h-3.5 w-3.5" /> Test
                         </button>
+                        {x.isActive && taskById.get(x.taskId)?.code === "vehicle_chatbot" &&
+                          [...data.taskConfigs].filter(c => c.taskId === x.taskId && c.isActive)
+                            .sort((a, b) => a.priority - b.priority || a.fallbackOrder - b.fallbackOrder || a.id - b.id)[0]?.id === x.id &&
+                          data.taskConfigs.some(c => c.taskId === x.taskId && c.isActive && c.id !== x.id) && (
+                          <button type="button" onClick={() => testConfig(x.id, true)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-600">
+                            <FlaskConical className="h-3.5 w-3.5" /> Test fallback
+                          </button>
+                        )}
                       </div>,
                     ])}
                   />
@@ -554,6 +575,7 @@ function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }
     );
   }
   return (
+    <div className="overflow-x-auto">
     <table className="w-full text-sm">
       <thead>
         <tr className="border-b border-slate-100 bg-slate-50">
@@ -586,5 +608,6 @@ function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

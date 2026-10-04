@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
+import StatisticalReportsPage from "@/pages/reports/StatisticalReportsPage";
 import PublicLayout from "@/components/layout/PublicLayout";
 import AccountPage from "@/pages/account/AccountPage";
 import ProfilePage from "@/pages/account/ProfilePage";
@@ -32,6 +33,7 @@ import AdminVehicleModelPricingsPage from "@/pages/admin/AdminVehicleModelPricin
 import AdminPricingRulesPage from "@/pages/admin/AdminPricingRulesPage";
 import AdminPlatformFeeRulesPage from "@/pages/admin/AdminPlatformFeeRulesPage";
 import AdminPromotionsPage from "@/pages/admin/AdminPromotionsPage";
+import AdminBannersPage from "@/pages/admin/AdminBannersPage";
 import AdminSystemConfigPage from "@/pages/admin/AdminSystemConfigPage";
 import AdminAiSystemPage from "@/pages/admin/AdminAiSystemPage";
 import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
@@ -210,6 +212,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
+            <Route path="/staff/reports" element={<StatisticalReportsPage />} />
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
@@ -235,6 +238,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
+            <Route path="/admin/reports" element={<StatisticalReportsPage />} />
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
             <Route path="/admin/moderation" element={<AdminModerationDashboardPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
@@ -270,6 +274,7 @@ export default function AppRoutes() {
             <Route path="/admin/pricing-rules" element={<AdminPricingRulesPage />} />
             <Route path="/admin/platform-fee-rules" element={<AdminPlatformFeeRulesPage />} />
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
+            <Route path="/admin/banners" element={<AdminBannersPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />

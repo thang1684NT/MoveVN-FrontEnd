@@ -55,6 +55,7 @@ export type AiPromptTemplate = {
 };
 
 export type AiTaskConfig = {
+  stepModel?: string | null;
   id: number;
   taskId: number;
   providerId: number;
