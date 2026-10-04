@@ -14,6 +14,14 @@ export function shiftDate(date: string, days: number) {
   return value.toISOString().slice(0, 10);
 }
 export function formatDate(date: string) { return date.split("-").reverse().join("/"); }
+export function reportDateTime(value?: string) {
+  return value ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }) : "—";
+}
+export function safeReportUrl(value?: string) {
+  if (!value) return undefined;
+  try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : undefined; }
+  catch { return undefined; }
+}
 export function validateReportFilters(filters: ReportFilters) {
   if (!filters.fromDate || !filters.toDate) return "Vui lòng chọn đầy đủ ngày bắt đầu và kết thúc.";
   if (filters.fromDate > filters.toDate) return "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.";
@@ -33,3 +41,5 @@ export const reportLabels: Record<string, string> = {
   AwaitingEvidence: "Chờ bằng chứng", UnderReview: "Đang xem xét", Escalated: "Đã chuyển cấp",
   AwaitingAcceptance: "Chờ đồng thuận", AwaitingExternalSettlement: "Chờ thanh toán ngoài",
 };
+export const bookingReportLabels: Record<string, string> = { ...reportLabels, Pending: "Chờ duyệt", InProgress: "Đang chạy" };
+export const vehicleReportLabels: Record<string, string> = { Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối", Hidden: "Đã ẩn" };
