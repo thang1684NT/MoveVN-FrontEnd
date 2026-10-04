@@ -40,6 +40,7 @@ import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
 import AdminWithdrawalsPage from "@/pages/admin/AdminWithdrawalsPage";
 import AdminWalletsPage from "@/pages/admin/AdminWalletsPage";
 import AdminFinancePage from "@/pages/admin/AdminFinancePage";
+import AdminAuditLogPage from "@/pages/admin/AdminAuditLogPage";
 import AdminPostDashboardPage from "@/pages/admin/AdminPostDashboardPage";
 import AdminOwnerVehiclesPage from "@/pages/admin/AdminOwnerVehiclesPage";
 import AdminOwnerVehicleListPage from "@/pages/admin/AdminOwnerVehicleListPage";
@@ -276,6 +277,7 @@ export default function AppRoutes() {
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
             <Route path="/admin/banners" element={<AdminBannersPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
+            <Route path="/admin/audit-logs" element={<AdminAuditLogPage />} />
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />

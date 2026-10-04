@@ -28,7 +28,7 @@ function formatCurrency(value: number) {
 
 function getBookingTone(status: string) {
   if (status === "Completed") return "emerald" as const;
-  if (["Confirmed", "InProgress", "Approved", "DepositPaid"].includes(status)) return "blue" as const;
+  if (["Confirmed", "InProgress", "Returning", "Returned", "Approved", "DepositPaid"].includes(status)) return "blue" as const;
   if (status === "Pending") return "amber" as const;
   if (["Rejected", "Cancelled"].includes(status)) return "rose" as const;
   return "slate" as const;

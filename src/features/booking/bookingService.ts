@@ -72,6 +72,19 @@ export async function confirmCheckOut(id: number): Promise<BookingResponse> {
   return res.data.data!;
 }
 
+export async function reportReturn(id: number): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.reportReturn(id));
+  return res.data.data!;
+}
+
+export async function confirmReceipt(
+  id: number,
+  body?: { hasDamages?: boolean; damageNote?: string },
+): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.confirmReceipt(id), body);
+  return res.data.data!;
+}
+
 export async function getInspectionReports(id: number): Promise<InspectionReportResponse[]> {
   const res = await apiClient.get<ApiResponse<InspectionReportResponse[]>>(endpoints.bookings.inspectionReports(id));
   return res.data.data ?? [];

@@ -1,6 +1,6 @@
 import { CalendarCheck, Eye } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -21,6 +21,8 @@ const statusLabels: Record<string, string> = {
   Confirmed: "Đã xác nhận",
   DepositPaid: "Đã đặt cọc",
   InProgress: "Đang nhận xe",
+  Returning: "Đang trả xe",
+  Returned: "Đã trả xe, chờ nhận",
   Pending: "Chờ duyệt",
   Rejected: "Đã từ chối",
 };
@@ -32,6 +34,8 @@ const statusOptions = [
   { value: "Confirmed", label: "Đã xác nhận" },
   { value: "DepositPaid", label: "Đã đặt cọc" },
   { value: "InProgress", label: "Đang nhận xe" },
+  { value: "Returning", label: "Đang trả xe" },
+  { value: "Returned", label: "Đã trả xe, chờ nhận" },
   { value: "Completed", label: "Hoàn thành" },
   { value: "Rejected", label: "Đã từ chối" },
   { value: "Cancelled", label: "Đã hủy" },
@@ -50,13 +54,15 @@ function formatCurrency(value: number) {
 
 function getStatusTone(status: string) {
   if (status === "Completed") return "emerald" as const;
-  if (["Approved", "Confirmed", "DepositPaid", "InProgress"].includes(status)) return "blue" as const;
+  if (["Approved", "Confirmed", "DepositPaid", "InProgress", "Returning", "Returned"].includes(status)) return "blue" as const;
   if (status === "Pending") return "amber" as const;
   if (["Rejected", "Cancelled"].includes(status)) return "rose" as const;
   return "slate" as const;
 }
 
 export default function StaffBookingListPage() {
+  const location = useLocation();
+  const basePath = location.pathname.startsWith("/admin") ? "/admin" : "/staff";
   const [items, setItems] = useState<BookingResponse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -181,7 +187,7 @@ export default function StaffBookingListPage() {
                       <StatusBadge tone={getStatusTone(item.status)}>{statusLabels[item.status] ?? item.status}</StatusBadge>
                     </td>
                     <td className="px-5 py-4 text-right">
-                      <Link to={`/staff/bookings/${item.id}`}>
+                      <Link to={`${basePath}/bookings/${item.id}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-3.5 w-3.5" />
                           Chi tiết

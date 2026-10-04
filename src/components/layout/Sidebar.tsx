@@ -31,6 +31,7 @@ import {
   Percent,
   ReceiptText,
   Scale,
+  ScrollText,
   Settings,
   ShieldCheck,
   TicketPercent,
@@ -262,8 +263,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   ];
 
   if (primaryRole === "Admin") {
+    mainItems.push({ to: "/admin/bookings", label: "Quản lý booking", icon: CalendarCheck });
     mainItems.push({ to: "/admin/reports", label: "Báo cáo thống kê", icon: BarChart3 });
     mainItems.push({ to: "/admin/system-config", label: "Cấu hình hệ thống", icon: Settings });
+    mainItems.push({ to: "/admin/audit-logs", label: "Nhật ký hoạt động", icon: ScrollText });
     mainItems.push({ to: "/admin/ai-system", label: "Hệ thống AI", icon: Bot });
     mainItems.push({ to: "/admin/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
   }
@@ -284,6 +287,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   }
 
   if (primaryRole === "Staff") {
+    mainItems.push({ to: "/staff/bookings", label: "Quản lý booking", icon: CalendarCheck });
     mainItems.push({ to: "/staff/reports", label: "Báo cáo thống kê", icon: BarChart3 });
     mainItems.push({ to: "/staff/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
     mainItems.push({ to: "/staff/broadcast", label: "Gửi thông báo", icon: Megaphone });

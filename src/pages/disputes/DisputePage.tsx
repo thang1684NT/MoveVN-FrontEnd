@@ -217,15 +217,20 @@ export default function DisputePage() {
     void (async () => {
       try {
         const loaded: BookingResponse[] = [];
-        for (let bookingPage = 1; ; bookingPage++) {
-          const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: "Completed", page: bookingPage, pageSize: 50 });
-          loaded.push(...result.items);
-          if (cancelled) return;
-          if (!result.items.length || loaded.length >= result.totalCount) break;
+        for (const s of ["Completed", "Returned"]) {
+          let fetched = 0;
+          for (let bookingPage = 1; ; bookingPage++) {
+            const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: s, page: bookingPage, pageSize: 50 });
+            loaded.push(...result.items);
+            fetched += result.items.length;
+            if (cancelled) return;
+            if (!result.items.length || fetched >= result.totalCount) break;
+          }
         }
+        loaded.sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate));
         setBookings(loaded);
       } catch (error) {
-        if (!cancelled) showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải booking đã hoàn tất.") });
+        if (!cancelled) showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải booking đã hoàn tất hoặc đã trả xe.") });
       } finally { if (!cancelled) setBookingsLoading(false); }
     })();
     return () => { cancelled = true; };

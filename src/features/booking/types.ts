@@ -22,6 +22,9 @@ export interface BookingResponse {
   escrowHeldAt?: string;
   escrowSettledAt?: string;
   paymentDueAt?: string;
+  customerReportedReturnAt?: string;
+  returnedAt?: string;
+  completedAt?: string;
   pickupAddress: string;
   returnAddress?: string;
   deliveryDistanceKm?: number | null;
