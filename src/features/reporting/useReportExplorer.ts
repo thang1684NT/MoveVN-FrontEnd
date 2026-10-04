@@ -10,10 +10,10 @@ export function useReportExplorer<T>(fetcher: (query: ExplorerQuery, signal?: Ab
   const queryKey = JSON.stringify(query);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true); setError(null); setData(null);
+    setLoading(true); setError(null);
     void fetcher(JSON.parse(queryKey) as ExplorerQuery, controller.signal)
       .then(result => { if (!controller.signal.aborted) setData(result); })
-      .catch(err => { if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không thể tải dữ liệu báo cáo.")); })
+      .catch(err => { if (!controller.signal.aborted) { setData(null); setError(getApiErrorMessage(err, "Không thể tải dữ liệu báo cáo.")); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [fetcher, queryKey, retry]);

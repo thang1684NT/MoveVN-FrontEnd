@@ -80,12 +80,14 @@ export default function StatisticalReportsPage() {
   const sortedStaff = useMemo(() => [...(report?.staffPerformance ?? [])].sort((a, b) => b[staffSort] - a[staffSort] || a.staffId - b.staffId), [report, staffSort]);
   const visibleStaff = sortedStaff.slice((staffPage - 1) * 10, staffPage * 10);
   const s = report?.summary; const p = report?.previousSummary;
+  const isExplorerTab = tab === "bookings" || tab === "vehicles" || tab === "users";
   const hasActivity = s && (s.bookingsCreated + s.revenueTransactions + s.newUsers + s.newVehicles + s.ticketsCreated + s.ticketsResolved + s.disputesCreated + s.disputesResolved + s.completionEvents > 0);
 
-  return <div className="space-y-5 text-text-primary">
+  // Keep wide report tables from imposing their intrinsic width on the shared flex layout.
+  return <div className="min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardHeader eyebrow="MOVEVN REPORTS" title="Báo cáo thống kê" description="Theo dõi kinh doanh và vận hành, so sánh kỳ trước và xuất số liệu theo khoảng thời gian." actions={<>
       <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Làm mới</Button>
-      <Button disabled={loading || !report} isLoading={exporting} onClick={() => void exportReport()}><Download className="h-4 w-4" />Xuất CSV</Button>
+      <Button disabled={loading || !report} isLoading={exporting} aria-describedby={isExplorerTab ? "report-csv-scope" : undefined} onClick={() => void exportReport()}><Download className="h-4 w-4" />{isExplorerTab ? "CSV tổng quan" : "Xuất CSV"}</Button>
     </>} />
     <SectionPanel title="Thời gian báo cáo" description="Ngày Việt Nam (UTC+7), tính cả ngày bắt đầu và kết thúc. Tối đa 366 ngày.">
       <form onSubmit={event => { event.preventDefault(); apply(); }} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
@@ -97,6 +99,7 @@ export default function StatisticalReportsPage() {
       <div className="mt-4 flex flex-wrap gap-2">{([ ["7", "7 ngày"], ["30", "30 ngày"], ["month", "Tháng này"], ["previousMonth", "Tháng trước"] ] as const).map(([key, label]) => <Button key={key} size="sm" variant="outline" disabled={exporting} onClick={() => preset(key)}>{label}</Button>)}</div>
       {filterError && <p role="alert" className="mt-3 text-sm text-rose-600">{filterError}</p>}
     </SectionPanel>
+    {isExplorerTab && <p id="report-csv-scope" className="text-xs text-text-secondary">CSV tổng quan gồm số liệu kinh doanh và hỗ trợ & vận hành theo kỳ đã chọn. Danh sách trong tab đang xem được tra cứu trực tiếp trên trang.</p>}
     {exportError && <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{exportError}</p>}
     {loading && <div role="status" aria-live="polite" className="space-y-4"><p className="flex items-center gap-2 text-sm text-text-secondary"><RefreshCw className="h-4 w-4 animate-spin" />Đang tổng hợp báo cáo…</p><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map(key => <div key={key} className="h-36 animate-pulse rounded-lg bg-slate-200 dark:bg-neutral-800" />)}</div></div>}
     {!loading && error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-5 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"><AlertCircle className="h-5 w-5" /><p className="flex-1">{error}</p><Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>Thử lại</Button></div>}

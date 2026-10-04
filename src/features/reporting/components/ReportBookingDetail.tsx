@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download } from "lucide-react";
 import Button from "@/components/common/Button";
 import SectionPanel from "@/components/dashboard/SectionPanel";
@@ -11,7 +11,8 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { moneyFormat, reportLabels, reportDateTime, safeReportUrl } from "../reportUtils";
 import { ExplorerState } from "./ExplorerCommon";
 
-export default function ReportBookingDetail({ id, onBack }: { id: number; onBack: () => void }) {
+export default function ReportBookingDetail({ id, customerName, ownerName, onBack }: { id: number; customerName: string; ownerName: string; onBack: () => void }) {
+  const detailStart = useRef<HTMLDivElement>(null);
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [inspections, setInspections] = useState<InspectionReportResponse[]>([]);
@@ -23,6 +24,11 @@ export default function ReportBookingDetail({ id, onBack }: { id: number; onBack
   const [content, setContent] = useState<ContractContent | null>(null);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (loading) return;
+    detailStart.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    detailStart.current?.focus({ preventScroll: true });
+  }, [loading]);
   useEffect(() => {
     let active = true;
     setLoading(true); setError(null); setContractError(null); setInspectionError(null);
@@ -41,14 +47,14 @@ export default function ReportBookingDetail({ id, onBack }: { id: number; onBack
     catch (err) { setActionError(getApiErrorMessage(err, "Không thể đọc hợp đồng.")); }
     finally { setBusy(false); }
   }
-  return <div className="space-y-5">
+  return <div ref={detailStart} tabIndex={-1} role="region" aria-label="Chi tiết booking" className="scroll-mt-24 space-y-5 outline-none">
     <Button variant="secondary" onClick={onBack}><ArrowLeft className="h-4 w-4" />Quay lại lịch sử booking</Button>
     <ExplorerState loading={loading} error={error} retry={() => setRetry(value => value + 1)} />
     {!loading && !error && booking && <>
       <SectionPanel title={`Chi tiết booking ${booking.bookingCode}`} description="Thông tin booking, hợp đồng và bàn giao xe trong cùng một luồng báo cáo.">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[
           ["Trạng thái", reportLabels[booking.status] ?? booking.status], ["Xe", booking.vehicleName ?? `#${booking.vehicleId}`],
-          ["Khách hàng / Chủ xe", `#${booking.customerId} / #${booking.ownerId}`], ["Ngày tạo", reportDateTime(booking.createdAt)],
+          ["Khách hàng", `${customerName} (#${booking.customerId})`], ["Chủ xe", `${ownerName} (#${booking.ownerId})`], ["Ngày tạo", reportDateTime(booking.createdAt)],
           ["Nhận xe", reportDateTime(booking.startDate)], ["Trả xe", reportDateTime(booking.endDate)],
           ["Giá trị booking", moneyFormat.format(booking.totalAmount)], ["Tiền cọc", moneyFormat.format(booking.depositAmount)],
           ["Phí nền tảng", moneyFormat.format(booking.platformFee)], ["Địa điểm nhận xe", booking.pickupAddress],

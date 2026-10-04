@@ -41,3 +41,5 @@ export const reportLabels: Record<string, string> = {
   AwaitingEvidence: "Chờ bằng chứng", UnderReview: "Đang xem xét", Escalated: "Đã chuyển cấp",
   AwaitingAcceptance: "Chờ đồng thuận", AwaitingExternalSettlement: "Chờ thanh toán ngoài",
 };
+export const bookingReportLabels: Record<string, string> = { ...reportLabels, Pending: "Chờ duyệt", InProgress: "Đang chạy" };
+export const vehicleReportLabels: Record<string, string> = { Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối", Hidden: "Đã ẩn" };
