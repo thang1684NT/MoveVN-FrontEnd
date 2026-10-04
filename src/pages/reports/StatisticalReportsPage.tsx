@@ -9,12 +9,17 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { downloadStatisticalReport, getStatisticalReport } from "@/features/reporting/reportService";
 import ReportBreakdownPanel from "@/features/reporting/components/ReportBreakdownPanel";
 import ReportTrendChart from "@/features/reporting/components/ReportTrendChart";
+import BookingReportTab from "@/features/reporting/components/BookingReportTab";
+import VehicleReportTab from "@/features/reporting/components/VehicleReportTab";
+import UserReportTab from "@/features/reporting/components/UserReportTab";
 import { formatDate, moneyFormat, numberFormat, reportLabels, shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
 import type { ReportFilters, ReportGranularity, StatisticalReport } from "@/features/reporting/types";
 
 const controlClass = "w-full rounded-md border border-ui-border bg-surface-card px-3 py-2.5 text-sm text-text-primary focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 const thClass = "whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-text-secondary";
 const tdClass = "px-4 py-3 text-sm tabular-nums";
+const reportTabs = [["overview", "Tổng quan kinh doanh"], ["bookings", "Booking"], ["vehicles", "Xe & khai thác"], ["users", "Người dùng"], ["operations", "Hỗ trợ & vận hành"]] as const;
+type ReportTab = typeof reportTabs[number][0];
 function Comparison({ current, previous }: { current: number; previous: number }) {
   const change = previous === 0 ? null : (current - previous) / Math.abs(previous) * 100;
   return <span className="text-xs text-text-secondary">{change === null ? current === 0 ? "Không phát sinh ở cả hai kỳ" : "Kỳ trước chưa phát sinh" : `${change > 0 ? "+" : ""}${change.toFixed(1)}% so với kỳ trước`}</span>;
@@ -35,7 +40,7 @@ export default function StatisticalReportsPage() {
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [tab, setTab] = useState<"overview" | "operations">("overview");
+  const [tab, setTab] = useState<ReportTab>("overview");
   const [staffPage, setStaffPage] = useState(1);
   const [staffSort, setStaffSort] = useState<"resolvedInPeriod" | "openTickets">("resolvedInPeriod");
 
@@ -101,14 +106,14 @@ export default function StatisticalReportsPage() {
         <p>Cập nhật {new Date(report.generatedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</p>
       </div>
       {!hasActivity && <p role="status" className="rounded-md border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Không phát sinh hoạt động trong kỳ đã chọn. Bạn có thể chọn khoảng thời gian khác; hiện trạng toàn hệ thống vẫn hiển thị bên dưới.</p>}
-      <div role="tablist" aria-label="Nhóm báo cáo" className="flex gap-2 border-b border-ui-border">
-        {([ ["overview", "Tổng quan kinh doanh"], ["operations", "Hỗ trợ & vận hành"] ] as const).map(([key, label]) => <button key={key} id={`report-tab-${key}`} role="tab" tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls="report-content" onClick={() => setTab(key)} onKeyDown={event => {
+      <div role="tablist" aria-label="Nhóm báo cáo" className="flex gap-2 overflow-x-auto border-b border-ui-border">
+        {reportTabs.map(([key, label], index) => <button key={key} id={`report-tab-${key}`} role="tab" tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls="report-content" onClick={() => setTab(key)} onKeyDown={event => {
           if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
             event.preventDefault();
-            const next = event.key === "Home" ? "overview" : event.key === "End" ? "operations" : key === "overview" ? "operations" : "overview";
+            const next = event.key === "Home" ? reportTabs[0][0] : event.key === "End" ? reportTabs[reportTabs.length - 1][0] : reportTabs[(index + (event.key === "ArrowRight" ? 1 : -1) + reportTabs.length) % reportTabs.length][0];
             setTab(next); document.getElementById(`report-tab-${next}`)?.focus();
           }
-        }} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === key ? "border-brand-600 text-brand-700 dark:text-brand-300" : "border-transparent text-text-secondary hover:text-text-primary"}`}>{label}</button>)}
+        }} className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold ${tab === key ? "border-brand-600 text-brand-700 dark:text-brand-300" : "border-transparent text-text-secondary hover:text-text-primary"}`}>{label}</button>)}
       </div>
       <div id="report-content" role="tabpanel" aria-labelledby={`report-tab-${tab}`} className="space-y-5">
         {tab === "overview" ? <>
@@ -132,7 +137,7 @@ export default function StatisticalReportsPage() {
           <SectionPanel title="Top 10 xe theo kết quả đặt thuê" description="Đơn tạo trong kỳ. Xếp theo số đơn hiện hoàn tất, rồi giá trị của các đơn đó.">
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{["Xe", "Loại xe", "Đơn mới", "Đơn hoàn tất", "Giá trị đơn hoàn tất"].map(label => <th key={label} scope="col" className={thClass}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{report.topVehicles.map(vehicle => <tr key={vehicle.vehicleId}><td className={tdClass}><strong>{vehicle.vehicleName}</strong><p className="mt-1 text-xs text-text-secondary">Mã xe #{vehicle.vehicleId}</p></td><td className={tdClass}>{reportLabels[vehicle.vehicleType] ?? vehicle.vehicleType}</td><td className={tdClass}>{vehicle.bookingsCreated}</td><td className={tdClass}>{vehicle.completedBookings}</td><td className={`${tdClass} whitespace-nowrap font-semibold`}>{moneyFormat.format(vehicle.completedBookingValue)}</td></tr>)}{!report.topVehicles.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">Chưa có đơn thuê trong kỳ.</td></tr>}</tbody></table></div>
           </SectionPanel>
-        </> : <>
+        </> : tab === "operations" ? <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Ticket tạo mới" icon={Ticket} value={s.ticketsCreated} tone="blue" description={<Comparison current={s.ticketsCreated} previous={p.ticketsCreated} />} />
             <StatCard label="Ticket xử lý trong kỳ" icon={CheckCircle2} value={s.ticketsResolved} tone="emerald" description="Theo ResolvedAt, kể cả ticket tạo trước kỳ" />
@@ -150,7 +155,7 @@ export default function StatisticalReportsPage() {
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{["Nhân viên", "Ticket mới được phân công", "Còn mở hiện tại", "Xử lý trong kỳ", "Thời gian TB"].map(label => <th key={label} scope="col" className={thClass}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{visibleStaff.map(staff => <tr key={staff.staffId}><td className={tdClass}><strong>{staff.staffName}</strong><p className="mt-1 text-xs text-text-secondary">#{staff.staffId}</p></td><td className={tdClass}>{staff.assignedTickets}</td><td className={tdClass}>{staff.openTickets}</td><td className={`${tdClass} font-semibold text-emerald-600`}>{staff.resolvedInPeriod}</td><td className={`${tdClass} whitespace-nowrap`}>{staff.averageResolutionHours === null ? "—" : `${numberFormat.format(staff.averageResolutionHours)} giờ`}</td></tr>)}{!visibleStaff.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">Chưa có ticket được phân công phù hợp.</td></tr>}</tbody></table></div>
             {sortedStaff.length > 10 && <div className="mt-4 flex items-center justify-end gap-3 text-sm"><Button variant="outline" size="sm" disabled={staffPage === 1} onClick={() => setStaffPage(value => value - 1)}>Trước</Button><span>{staffPage}/{Math.ceil(sortedStaff.length / 10)}</span><Button variant="outline" size="sm" disabled={staffPage * 10 >= sortedStaff.length} onClick={() => setStaffPage(value => value + 1)}>Sau</Button></div>}
           </SectionPanel>
-        </>}
+        </> : tab === "bookings" ? <BookingReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : tab === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
       </div>
       <SectionPanel title="Hiện trạng toàn hệ thống" description="Số liệu tại thời điểm tải báo cáo, không chịu bộ lọc ngày.">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[
