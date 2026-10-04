@@ -153,6 +153,7 @@ export const endpoints = {
     requestViewOtp: (id: number) => `/api/contracts/${id}/request-view-otp`,
     verifyViewOtp: (id: number) => `/api/contracts/${id}/verify-view-otp`,
     verifyViewPin: (id: number) => `/api/contracts/${id}/verify-view-pin`,
+    audit: (id: number) => `/api/contracts/${id}/audit`,
     viewByGrant: (id: number) => `/api/contracts/${id}/view`,
     requestSignOtp: (id: number) => `/api/contracts/${id}/request-sign-otp`,
     verifySignOtp: (id: number) => `/api/contracts/${id}/verify-sign-otp`,

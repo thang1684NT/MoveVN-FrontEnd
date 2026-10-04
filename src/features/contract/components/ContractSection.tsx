@@ -7,7 +7,7 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import type { BookingResponse } from "@/features/booking/types";
-import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, sendForSigning, verifySignOtp, verifyViewPin, viewContractContent } from "@/features/contract/contractService";
+import { createContract, downloadContractPdf, extendContract, getContractContent, getContractAudit, getContractsByBooking, requestSignOtp, sendForSigning, verifySignOtp, verifyViewPin, viewContractContent, type ContractAuditLogItem } from "@/features/contract/contractService";
 import type { ContractContent, ContractItem } from "@/features/contract/types";
 import ContractOtpModal from "@/features/contract/components/ContractOtpModal";
 import ContractDrawer from "@/features/contract/components/ContractDrawer";
@@ -260,6 +260,22 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   }
 
   const contentContract = content ? contracts.find((c) => c.id === content.id) ?? null : null;
+  const [audit, setAudit] = useState<ContractAuditLogItem[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  useEffect(() => {
+    if (!content) {
+      setAudit([]);
+      return;
+    }
+    let active = true;
+    setAuditLoading(true);
+    getContractAudit(content.id)
+      .then((items) => { if (active) setAudit(items); })
+      .catch(() => { if (active) setAudit([]); })
+      .finally(() => { if (active) setAuditLoading(false); });
+    return () => { active = false; };
+  }, [content?.id]);
 
   return (
     <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
@@ -436,6 +452,8 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
         title={content ? `Hợp đồng ${content.contractNumber} · v${content.version}` : ""}
         content={content}
         canSign={contentContract ? canSign(contentContract) : false}
+        audit={audit}
+        auditLoading={auditLoading}
         onClose={() => setContent(null)}
         onDownloadPdf={() => { if (contentContract) void handleDownloadPdf(contentContract); }}
         onSign={() => { if (contentContract) void handleSign(contentContract); }}
