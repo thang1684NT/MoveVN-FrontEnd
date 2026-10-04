@@ -1,4 +1,4 @@
-import type { InspectionReportResponse } from "./types";
+import type { BookingResponse, InspectionReportResponse } from "./types";
 
 export const BOOKING_STATUS_LABELS: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -74,4 +74,8 @@ export function canOwnerCancelBooking(status: string, startDate: string, now = D
 
 export function isPickupReached(startDate: string, now = Date.now()): boolean {
   return new Date(startDate).getTime() <= now;
+}
+
+export function isCheckInAvailable(booking: Pick<BookingResponse, "canCheckInNow" | "startDate">): boolean {
+  return booking.canCheckInNow ?? isPickupReached(booking.startDate);
 }

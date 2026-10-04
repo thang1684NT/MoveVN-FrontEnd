@@ -19,7 +19,7 @@ import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
-import { isPickupReached } from "@/features/booking/bookingStatus";
+import { isPickupReached, isCheckInAvailable } from "@/features/booking/bookingStatus";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -205,6 +205,7 @@ export default function CustomerBookingDetailPage() {
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const damageDisputeUrl = `/customer/disputes?bookingId=${booking.id}&reportType=Damage&description=${encodeURIComponent("Tôi không đồng ý với biên bản check-out và yêu cầu kiểm tra lại.")}`;
   const pickupReached = isPickupReached(booking.startDate);
+  const checkInReady = isCheckInAvailable(booking);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -283,7 +284,7 @@ export default function CustomerBookingDetailPage() {
               </a>
             ))}
           </div>
-          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && pickupReached && (
+          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && checkInReady && (
             <>
               <p className="text-sm text-slate-600">Vui lòng kiểm tra biên bản check-in và ảnh xe trước khi xác nhận.</p>
               <Button variant="primary" className="bg-cyan-700 hover:bg-cyan-800" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn}>
@@ -291,9 +292,9 @@ export default function CustomerBookingDetailPage() {
               </Button>
             </>
           )}
-          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && !pickupReached && (
+          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && !checkInReady && (
             <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
-              Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+              {booking.checkInUnavailableReason || "Có thể check-in sớm tối đa 2 giờ nếu xe trống. Tải lại đơn để kiểm tra."}
             </p>
           )}
           {checkInReport.isCustomerConfirmed && (

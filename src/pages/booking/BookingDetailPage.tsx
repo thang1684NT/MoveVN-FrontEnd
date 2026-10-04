@@ -35,7 +35,7 @@ import type { BookingTopUpPendingResponse } from "@/features/payments/services/p
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached } from "@/features/booking/bookingStatus";
+  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, isCheckInAvailable } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -357,6 +357,7 @@ export default function BookingDetailPage() {
   const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
   const pickupReached = isPickupReached(booking.startDate);
+  const checkInReady = isCheckInAvailable(booking);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -630,23 +631,23 @@ export default function BookingDetailPage() {
                       </div>
                     )}
 
-                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && pickupReached && (
+                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && checkInReady && (
                       <Button variant="primary" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
                         <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã nhận xe
                       </Button>
                     )}
-                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !pickupReached && (
+                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !checkInReady && (
                       <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                         <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                         <p className="text-sm text-amber-800">
-                          Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+                          {booking.checkInUnavailableReason || "Có thể check-in sớm tối đa 2 giờ nếu xe trống. Tải lại đơn để kiểm tra."}
                         </p>
                       </div>
                     )}
                   </div>
                 ) : booking.status === "DepositPaid" || booking.status === "Confirmed" ? (
                   <div className="space-y-4">
-                    {isOwner && pickupReached && (
+                    {isOwner && checkInReady && (
                     <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                     <div className="flex gap-2.5 items-start">
                       <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
@@ -744,11 +745,11 @@ export default function BookingDetailPage() {
                     </Button>
                   </div>
                     )}
-                    {isOwner && !pickupReached && (
+                    {isOwner && !checkInReady && (
                   <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                     <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                     <p className="text-sm text-amber-800">
-                      Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Chỉ có thể lập biên bản sau thời điểm nhận xe.
+                      {booking.checkInUnavailableReason || "Có thể check-in sớm tối đa 2 giờ nếu xe trống. Tải lại đơn để kiểm tra."}
                     </p>
                   </div>
                     )}
@@ -770,12 +771,12 @@ export default function BookingDetailPage() {
                           <p className="text-xs text-slate-600 mt-0.5">Nhân viên có thể xác nhận check-in thay khách (bắt buộc nhập lý do), dùng khi không có hợp đồng hiệu lực để bàn giao xe.</p>
                         </div>
                       </div>
-                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!pickupReached} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
+                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!checkInReady} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
                         Xác nhận check-in thay khách
                       </Button>
-                      {!pickupReached && (
+                      {!checkInReady && (
                         <p className="text-xs font-medium text-amber-700">
-                          Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nhân viên chỉ xác nhận được sau thời điểm nhận xe.
+                          {booking.checkInUnavailableReason || "Có thể check-in sớm tối đa 2 giờ nếu xe trống. Tải lại đơn để kiểm tra."}
                         </p>
                       )}
                     </div>

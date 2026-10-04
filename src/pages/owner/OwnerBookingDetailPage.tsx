@@ -8,7 +8,7 @@ import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, createCheckInReport, createCheckOutReport, getInspectionReports, ownerCompleteBooking, cancelBookingByOwner } from "@/features/booking/bookingService";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached } from "@/features/booking/bookingStatus";
+  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, isCheckInAvailable } from "@/features/booking/bookingStatus";
   import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getPendingTopUp } from "@/features/payments/services/paymentService";
@@ -232,6 +232,7 @@ export default function OwnerBookingDetailPage() {
   const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate, Date.now());
   const pickupReached = isPickupReached(booking.startDate);
+  const checkInReady = isCheckInAvailable(booking);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -370,7 +371,7 @@ export default function OwnerBookingDetailPage() {
           </div>
         )}
 
-        {(canCreateCheckIn || canCreateCheckOut) && pickupReached && (
+        {((canCreateCheckIn && checkInReady) || (canCreateCheckOut && pickupReached)) && (
           <div className="space-y-4 rounded-md border border-slate-200 p-4">
             <p className="text-sm font-semibold text-slate-900">
               {canCreateCheckIn ? "Tạo biên bản check-in" : "Tạo biên bản check-out"}
@@ -396,9 +397,9 @@ export default function OwnerBookingDetailPage() {
             </Button>
           </div>
         )}
-        {(canCreateCheckIn || canCreateCheckOut) && !pickupReached && (
+        {((canCreateCheckIn && !checkInReady) || (canCreateCheckOut && !pickupReached)) && (
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
-            Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Chỉ có thể lập biên bản sau thời điểm nhận xe.
+            {canCreateCheckIn ? booking.checkInUnavailableReason || "Có thể check-in sớm tối đa 2 giờ nếu xe trống." : "Chưa đến giờ nhận xe, chưa thể lập biên bản check-out."}
           </p>
         )}
       </Card>

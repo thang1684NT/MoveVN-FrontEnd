@@ -28,6 +28,9 @@ export interface BookingResponse {
   deliveryFee: number;
   customerNote?: string;
   status: string;
+  canCheckInNow?: boolean;
+  checkInOpensAt?: string;
+  checkInUnavailableReason?: string;
   riskScore?: number;
   riskLevel?: string;
   riskFactors?: string[];
