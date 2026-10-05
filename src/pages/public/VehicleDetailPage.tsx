@@ -16,6 +16,8 @@ import ReviewCard from "@/features/review/components/ReviewCard";
 import VehicleLocationMap from "@/features/locations/components/VehicleLocationMap";
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
 import { createBooking } from "@/features/booking/bookingService";
+import { getDeliveryConfig } from "@/features/systemConfig/configService";
+import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } from "@/features/locations/utils/delivery";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -239,6 +241,9 @@ export default function VehicleDetailPage() {
 
   const [pickupAddress, setPickupAddress] = useState("");
   const [returnAddress, setReturnAddress] = useState("");
+  const [pickupCoords, setPickupCoords] = useState<DeliveryCoords | null>(null);
+  const [returnCoords, setReturnCoords] = useState<DeliveryCoords | null>(null);
+  const [deliveryConfig, setDeliveryConfig] = useState({ freeKm: 5, perKm: 10000, maxKm: 50 });
   const [customerNote, setCustomerNote] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
@@ -379,6 +384,16 @@ export default function VehicleDetailPage() {
     };
   }, [id, startDateISO, endDateISO, dateError]);
 
+  useEffect(() => {
+    void getDeliveryConfig().then(setDeliveryConfig).catch(() => {});
+  }, []);
+
+  const effectiveConfig = useMemo(() => effectiveDeliveryConfig(vehicle, deliveryConfig), [vehicle, deliveryConfig]);
+
+  const deliveryPreview = useMemo(() => {
+    return calcDeliveryPreview(vehicle?.latitude, vehicle?.longitude, pickupCoords, effectiveConfig);
+  }, [vehicle, pickupCoords, effectiveConfig]);
+
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
     const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
@@ -387,7 +402,8 @@ export default function VehicleDetailPage() {
     const discAmt = Math.round(base * discPct / 100);
     const afterDisc = base - discAmt;
     const promoAmt = promoResult?.discountAmount ?? 0;
-    const total = Math.max(afterDisc - promoAmt, 0);
+    const deliveryFee = deliveryPreview && !deliveryPreview.overMax ? deliveryPreview.fee : 0;
+    const total = Math.max(afterDisc - promoAmt, 0) + deliveryFee;
     const feeValue = (vehicle as any).platformFeeValue ?? 10;
     const fee = (vehicle as any).platformFeeType === "Fixed"
       ? Math.min(Math.max(feeValue, (vehicle as any).platformFeeMinFee ?? 0), (vehicle as any).platformFeeMaxFee ?? Infinity)
@@ -395,8 +411,8 @@ export default function VehicleDetailPage() {
     const depositPercent = Math.max(20, vehicle.depositPercent || 0);
     const deposit = Math.round(total * depositPercent / 100);
     const remaining = Math.max(total - deposit, 0);
-    return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, displayPrice };
-  }, [vehicle, totalDays, promoResult, pricingQuote]);
+    return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, displayPrice, deliveryFee };
+  }, [vehicle, totalDays, promoResult, pricingQuote, deliveryPreview]);
 
   const handleValidatePromo = useCallback(async () => {
     if (!promoCode.trim() || !id || totalDays <= 0) return;
@@ -449,6 +465,14 @@ export default function VehicleDetailPage() {
       setBookingError("Vui lòng chọn ngày và nhập địa chỉ nhận xe.");
       return;
     }
+    if (!pickupCoords) {
+      setBookingError("Vui lòng chọn địa chỉ nhận xe từ danh sách gợi ý để xác định khoảng cách giao xe.");
+      return;
+    }
+    if (deliveryPreview?.overMax) {
+      setBookingError(`Điểm nhận xe vượt quá phạm vi giao xe (${effectiveConfig.maxKm} km). Vui lòng chọn địa điểm nhận gần hơn.`);
+      return;
+    }
     if (new Date(endDateISO) <= new Date(startDateISO)) {
       setBookingError("Ngày trả phải sau ngày nhận.");
       return;
@@ -463,10 +487,17 @@ export default function VehicleDetailPage() {
         endDate: endDateISO,
         pickupAddress: pickupAddress.trim(),
         returnAddress: returnAddress.trim() || undefined,
+        pickupLatitude: pickupCoords.lat,
+        pickupLongitude: pickupCoords.lng,
+        returnLatitude: returnCoords?.lat ?? undefined,
+        returnLongitude: returnCoords?.lng ?? undefined,
         customerNote: customerNote.trim() || undefined,
         promotionCode: promoResult ? promoCode.trim() : undefined,
       });
-      showToast({ type: "success", title: "Đặt xe thành công", message: "Vui lòng thanh toán cọc để hoàn tất." });
+      const followUp = result.status === "Approved"
+        ? "Chủ xe đã duyệt. Vui lòng thanh toán cọc để hoàn tất."
+        : "Yêu cầu đã gửi. Chủ xe sẽ xác nhận trong 24 giờ.";
+      showToast({ type: "success", title: "Đặt xe thành công", message: followUp });
       navigate(`/booking/${result.id}`);
     } catch (err: any) {
       const data = err?.response?.data;
@@ -475,7 +506,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [id, startDateISO, endDateISO, pickupAddress, returnAddress, customerNote, promoCode, promoResult, pricingQuote, navigate]);
+  }, [id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -836,6 +867,12 @@ export default function VehicleDetailPage() {
                       <span className="font-medium text-green-600">-{formatCurrencyVND(promoResult.discountAmount)}</span>
                     </div>
                   )}
+                  {pricePreview.deliveryFee > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Phí giao xe tận nơi ({deliveryPreview?.distanceKm ?? "-"} km)</span>
+                      <span className="font-medium text-slate-800">+{formatCurrencyVND(pricePreview.deliveryFee)}</span>
+                    </div>
+                  )}
                   <hr className="border-slate-100" />
                   <div className="flex items-center justify-between text-lg font-bold text-brand-700">
                     <span>Tổng cộng</span>
@@ -897,19 +934,50 @@ export default function VehicleDetailPage() {
                   <AddressAutocomplete
                     value={pickupAddress}
                     onChange={setPickupAddress}
-                    onSelect={(addr) => setPickupAddress(addr.address)}
+                    onManualChange={() => setPickupCoords(null)}
+                    onSelect={(addr) => {
+                      setPickupAddress(addr.address);
+                      setPickupCoords(addr.latitude !== null && addr.longitude !== null ? { lat: addr.latitude, lng: addr.longitude } : null);
+                    }}
                     label="Địa chỉ nhận xe *"
                     placeholder="Nhập địa chỉ nhận xe"
                   />
+                  {pickupAddress.trim() && !pickupCoords && (
+                    <p className="text-[11px] font-medium text-amber-600">Vui lòng chọn địa chỉ từ danh sách gợi ý để xác định khoảng cách giao xe.</p>
+                  )}
+                  {vehicle && (vehicle.latitude == null || vehicle.longitude == null) && (
+                    <p className="rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500 ring-1 ring-inset ring-slate-200">
+                      Xe chưa có tọa độ vị trí nên chưa tính được khoảng cách giao xe.
+                    </p>
+                  )}
+                  {vehicle?.latitude != null && vehicle?.longitude != null && pickupCoords && deliveryPreview && (
+                    deliveryPreview.overMax ? (
+                      <p className="rounded-md bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700 ring-1 ring-inset ring-red-200">
+                        Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {effectiveConfig.maxKm} km cho phép. Vui lòng chọn địa điểm gần hơn.
+                      </p>
+                    ) : (
+                      <p className="rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 ring-1 ring-inset ring-slate-200">
+                        Cách vị trí xe <strong>{deliveryPreview.distanceKm} km</strong>
+                        {deliveryPreview.fee > 0 ? (
+                          <> · Phí giao xe <strong className="text-slate-900">{formatCurrencyVND(deliveryPreview.fee)}</strong></>
+                        ) : (
+                          <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {effectiveConfig.freeKm} km)</span></>
+                        )}
+                      </p>
+                    )
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <AddressAutocomplete
                     value={returnAddress}
                     onChange={setReturnAddress}
-                    onSelect={(addr) => setReturnAddress(addr.address)}
+                    onManualChange={() => setReturnCoords(null)}
+                    onSelect={(addr) => {
+                      setReturnAddress(addr.address);
+                      setReturnCoords(addr.latitude !== null && addr.longitude !== null ? { lat: addr.latitude, lng: addr.longitude } : null);
+                    }}
                     label="Địa chỉ trả xe"
                     placeholder="Trả cùng địa chỉ nhận"
-                    resolveCoordinates={false}
                   />
                 </div>
 
@@ -1027,7 +1095,7 @@ export default function VehicleDetailPage() {
 
                 <Button
                   type="submit"
-                  disabled={!!dateError || !pickupAddress.trim()}
+                  disabled={!!dateError || !pickupAddress.trim() || !pickupCoords || deliveryPreview?.overMax === true}
                   isLoading={isSubmitting}
                   variant="primary"
                   className="w-full h-11 rounded-xl text-sm"

@@ -10,3 +10,7 @@ const rolePriority: Array<{ path: string; role: UserRole }> = [
 export function getDashboardPath(roles: UserRole[] = []) {
   return rolePriority.find((item) => roles.includes(item.role))?.path ?? "/";
 }
+
+export function getRoleFromPath(path: string): UserRole | null {
+  return rolePriority.find((item) => path.startsWith(item.path))?.role ?? null;
+}

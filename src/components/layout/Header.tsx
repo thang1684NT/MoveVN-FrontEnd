@@ -1,10 +1,10 @@
 import { ArrowLeftRight, ChevronDown, LogOut, Menu, Moon, Sun, UserRound, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_NAME } from "@/constants/appConstants";
 import type { UserRole } from "@/features/auth/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
-import { getDashboardPath } from "@/features/auth/utils/roleRedirect";
+import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { usePresenceStore } from "@/features/presence/usePresence";
 import useClickOutside from "@/hooks/useClickOutside";
 import NotificationMenu from "@/components/layout/NotificationMenu";
@@ -51,7 +51,11 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
     .join("")
     .toUpperCase() ?? "U";
 
-  const otherRole = user?.roles.find((role) => role !== activeRole) ?? null;
+  // Nút "Chuyển đến …" đổi sang role còn lại so với role đang dùng theo route
+  // hiện tại (vd đang ở /owner/* thì chuyển sang Customer), fallback theo activeRole.
+  const location = useLocation();
+  const currentRole = getRoleFromPath(location.pathname) ?? activeRole;
+  const otherRole = user?.roles.find((role) => role !== currentRole) ?? null;
 
   function handleSwitchRole() {
     if (!otherRole) return;

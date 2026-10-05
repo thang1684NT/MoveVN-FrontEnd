@@ -42,7 +42,7 @@ import {
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
-import { getDashboardPath } from "@/features/auth/utils/roleRedirect";
+import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import type { UserRole } from "@/features/auth/types";
 
 const roleLabels: Record<UserRole, string> = {
@@ -90,6 +90,11 @@ const adminPostMgmtItems = [
   { to: "/admin/posts/owners", label: "Xe của chủ xe", icon: Car },
 ];
 
+const adminMarketingItems = [
+  { to: "/admin/banners", label: "Banners", icon: Megaphone },
+  { to: "/admin/cms-pages", label: "Trang CMS", icon: FileText },
+];
+
 const staffModerationItems = [
   { to: "/staff/vehicle-documents", label: "Duyệt hồ sơ xe", icon: FileBadge },
   { to: "/staff/vehicle-listings", label: "Duyệt bài đăng xe", icon: ClipboardList },
@@ -104,11 +109,13 @@ const ownerVehicleItems = [
 ];
 
 const adminWalletItems = [
+  { to: "/admin/finance", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/admin/wallets", label: "Tài khoản & giao dịch", icon: ReceiptText },
   { to: "/admin/withdrawals", label: "Yêu cầu rút tiền", icon: Landmark },
 ];
 
 const staffWalletItems = [
+  { to: "/staff/finance", label: "Tổng quan", icon: LayoutDashboard },
   { to: "/staff/wallets", label: "Tài khoản & giao dịch", icon: ReceiptText },
   { to: "/staff/withdrawals", label: "Yêu cầu rút tiền", icon: Landmark },
 ];
@@ -172,6 +179,7 @@ const navIconToneByPath: Record<string, string> = {
   "/owner/bookings": "text-sky-600 dark:text-sky-400",
   "/owner/disputes": "text-rose-600 dark:text-rose-400",
   "/owner/promotions": "text-amber-600 dark:text-amber-400",
+  "/admin/banners": "text-fuchsia-600 dark:text-fuchsia-400",
   "/owner/vehicles/car": "text-blue-600 dark:text-blue-400",
   "/owner/vehicles/motorbike": "text-emerald-600 dark:text-emerald-400",
   "/": "text-sky-600 dark:text-sky-400",
@@ -208,7 +216,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   const activeRole = useAuthStore((state) => state.activeRole);
   const location = useLocation();
   const navigate = useNavigate();
-  const primaryRole = activeRole ?? user?.roles[0] ?? "Customer";
+  // Ưu tiên theo route đang xem (vd /customer/* -> trải nghiệm Khách hàng) để
+  // tài khoản có nhiều role không bị nhầm sidebar; chỉ dùng activeRole khi ở
+  // trang không thuộc khu vực role cụ thể (vd /chat, /account).
+  const primaryRole = getRoleFromPath(location.pathname) ?? activeRole ?? user?.roles[0] ?? "Customer";
   const RoleIcon = roleIcons[primaryRole] ?? Home;
   const isAccountSection = location.pathname.startsWith("/account") || location.pathname === "/change-password";
   const isVehicleCatalogPath = location.pathname === "/admin/vehicle-catalog" || vehicleCatalogItems.some((item) => location.pathname.startsWith(item.to));
@@ -230,6 +241,8 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   const [walletOpen, setWalletOpen] = useState(isWalletPath);
   const isPostMgmtPath = location.pathname.startsWith("/admin/posts");
   const [postMgmtOpen, setPostMgmtOpen] = useState(isPostMgmtPath);
+  const isMarketingPath = adminMarketingItems.some((item) => location.pathname.startsWith(item.to));
+  const [marketingOpen, setMarketingOpen] = useState(isMarketingPath);
 
   useEffect(() => {
     if (isVehicleCatalogPath) setVehicleCatalogOpen(true);
@@ -241,7 +254,8 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
     if (isStaffUserMgmtPath) setStaffUserMgmtOpen(true);
     if (isWalletPath) setWalletOpen(true);
     if (isPostMgmtPath) setPostMgmtOpen(true);
-  }, [isVehicleCatalogPath, isVehiclePricingPath, isAdminModerationPath, isStaffModerationPath, isOwnerVehiclePath, isAdminUserMgmtPath, isStaffUserMgmtPath, isWalletPath, isPostMgmtPath]);
+    if (isMarketingPath) setMarketingOpen(true);
+  }, [isVehicleCatalogPath, isVehiclePricingPath, isAdminModerationPath, isStaffModerationPath, isOwnerVehiclePath, isAdminUserMgmtPath, isStaffUserMgmtPath, isWalletPath, isPostMgmtPath, isMarketingPath]);
 
   const mainItems = [
     { to: getDashboardPath([primaryRole]), label: roleLabels[primaryRole] ?? "Khu vực của tôi", icon: RoleIcon },
@@ -438,12 +452,12 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                   collapsed ? "justify-center" : "gap-3 px-3",
                   isWalletPath ? navActiveClass : navInactiveClass,
                 ].join(" ")}
-                title="Ví tiền"
+                title="Quản lý tài chính"
               >
-                <Wallet className="h-4 w-4 shrink-0" />
+                <Landmark className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Ví tiền</span>
+                    <span className="flex-1 text-left">Quản lý tài chính</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -456,7 +470,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                         }
                       }}
                       className={expandButtonClass}
-                      aria-label="Mở mục ví tiền"
+                      aria-label="Mở mục quản lý tài chính"
                     >
                       <ChevronDown className={`h-4 w-4 transition-transform ${walletOpen ? "rotate-180" : ""}`} />
                     </span>
@@ -528,6 +542,59 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
             <>
               {!collapsed && <span className="my-1 block border-t border-slate-100" />}
               <NavItem collapsed={collapsed} to="/admin/broadcast" label="Gửi thông báo" icon={Megaphone} />
+            </>
+          )}
+
+          {primaryRole === "Admin" && !isOwnerVerificationSection && (
+            <>
+              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
+              <button
+                type="button"
+                onClick={() => {
+                  setMarketingOpen(true);
+                  navigate("/admin/banners");
+                }}
+                className={[
+                  navBaseClass,
+                  "w-full",
+                  collapsed ? "justify-center" : "gap-3 px-3",
+                  isMarketingPath ? navActiveClass : navInactiveClass,
+                ].join(" ")}
+                title="Marketing"
+              >
+                <Megaphone className="h-4 w-4 shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="flex-1 text-left">Marketing</span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setMarketingOpen((prev) => !prev);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setMarketingOpen((prev) => !prev);
+                        }
+                      }}
+                      className={expandButtonClass}
+                      aria-label="Mở marketing"
+                    >
+                      <ChevronDown className={`h-4 w-4 transition-transform ${marketingOpen ? "rotate-180" : ""}`} />
+                    </span>
+                  </>
+                )}
+              </button>
+              {!collapsed && marketingOpen && (
+                <div className={nestedNavClass}>
+                  {adminMarketingItems.map((item) => (
+                    <NavItem key={item.to} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
+                  ))}
+                </div>
+              )}
             </>
           )}
 
@@ -896,8 +963,6 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 </div>
               )}
 
-              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
-              <NavItem collapsed={collapsed} to="/admin/cms-pages" label="Trang CMS" icon={FileText} />
             </>
           )}
         </div>

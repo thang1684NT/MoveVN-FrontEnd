@@ -5,6 +5,7 @@ import FormDropdown from "@/components/common/FormDropdown";
 import { Skeleton } from "@/components/common/Skeleton";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { getCatalogAreas, getCatalogFeatures, getVehicleById, getVehiclePricing, updateVehicle, updateVehiclePricing } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
@@ -94,6 +95,9 @@ export default function OwnerVehicleEditPage() {
   const [depositPercent, setDepositPercent] = useState(20);
   const [securityRequiresDeposit, setSecurityRequiresDeposit] = useState(false);
   const [securityDepositAmount, setSecurityDepositAmount] = useState("");
+  const [deliveryFreeKm, setDeliveryFreeKm] = useState("");
+  const [deliveryFeePerKm, setDeliveryFeePerKm] = useState("");
+  const [deliveryMaxKm, setDeliveryMaxKm] = useState("");
   const [surchargePolicies, setSurchargePolicies] = useState<VehicleSurchargePolicy[]>([]);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -102,6 +106,17 @@ export default function OwnerVehicleEditPage() {
     () => areas.filter((area) => area.province === selectedProvince).sort((a, b) => a.district.localeCompare(b.district)),
     [areas, selectedProvince],
   );
+  const descriptionSuggestionRequest = useMemo(() => {
+    if (!vehicle || !Number.isInteger(year) || year < 1900) return null;
+    return {
+      brandId: vehicle.brandId,
+      modelId: vehicle.modelId,
+      variantId: vehicle.variantId,
+      vehicleType: vehicle.vehicleType,
+      year,
+      featureIds: selectedFeatureIds,
+    };
+  }, [selectedFeatureIds, vehicle, year]);
 
   const loadData = useCallback(async () => {
     if (!id) return;
@@ -134,6 +149,9 @@ export default function OwnerVehicleEditPage() {
       setAutoMinPrice((pricingData?.autoMinPrice ?? vehicleData.autoMinPrice ?? "").toString());
       setAutoMaxPrice((pricingData?.autoMaxPrice ?? vehicleData.autoMaxPrice ?? "").toString());
       setDepositPercent(Math.max(20, vehicleData.depositPercent ?? 20));
+      setDeliveryFreeKm(vehicleData.deliveryFreeRadiusKm != null ? String(vehicleData.deliveryFreeRadiusKm) : "");
+      setDeliveryFeePerKm(vehicleData.deliveryFeePerKm != null ? String(vehicleData.deliveryFeePerKm) : "");
+      setDeliveryMaxKm(vehicleData.deliveryMaxRadiusKm != null ? String(vehicleData.deliveryMaxRadiusKm) : "");
       setSecurityRequiresDeposit(vehicleData.securityRequiresDeposit ?? false);
       setSecurityDepositAmount(vehicleData.securityDepositAmount ? String(vehicleData.securityDepositAmount) : "");
       setSurchargePolicies(vehicleData.surchargePolicies ?? []);
@@ -166,6 +184,23 @@ export default function OwnerVehicleEditPage() {
     return depositPercent >= 20 && depositPercent <= 50;
   }
 
+  function deliveryNumberOrNull(value: string): number | null {
+    if (value.trim() === "") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  function isDeliveryValid() {
+    const free = deliveryFreeKm.trim() === "" ? null : Number(deliveryFreeKm);
+    const perKm = deliveryFeePerKm.trim() === "" ? null : Number(deliveryFeePerKm);
+    const max = deliveryMaxKm.trim() === "" ? null : Number(deliveryMaxKm);
+    if (free !== null && (!Number.isFinite(free) || free < 0 || free > 1000)) return false;
+    if (perKm !== null && (!Number.isFinite(perKm) || perKm < 0 || perKm > 1000000)) return false;
+    if (max !== null && (!Number.isFinite(max) || max < 1 || max > 10000)) return false;
+    if (free !== null && max !== null && max < free) return false;
+    return true;
+  }
+
   function isCollateralValid() {
     return !securityRequiresDeposit || (Number(securityDepositAmount) > 0);
   }
@@ -186,7 +221,7 @@ export default function OwnerVehicleEditPage() {
   }
 
   async function handleSaveInfo() {
-    if (!vehicle || !id || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
+    if (!vehicle || !id || !isDepositValid() || !isDeliveryValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
     setSaving("info");
     setError(null);
     try {
@@ -201,6 +236,9 @@ export default function OwnerVehicleEditPage() {
         longitude,
         pricePerDay: vehicle.pricePerDay,
         depositPercent,
+        deliveryFreeRadiusKm: deliveryNumberOrNull(deliveryFreeKm),
+        deliveryFeePerKm: deliveryNumberOrNull(deliveryFeePerKm),
+        deliveryMaxRadiusKm: deliveryNumberOrNull(deliveryMaxKm),
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds: selectedFeatureIds,
@@ -216,7 +254,7 @@ export default function OwnerVehicleEditPage() {
   }
 
   async function handleSaveFeatures() {
-    if (!vehicle || !id || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
+    if (!vehicle || !id || !isDepositValid() || !isDeliveryValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
     setSaving("features");
     setError(null);
     try {
@@ -231,6 +269,9 @@ export default function OwnerVehicleEditPage() {
         longitude,
         pricePerDay: vehicle.pricePerDay,
         depositPercent,
+        deliveryFreeRadiusKm: deliveryNumberOrNull(deliveryFreeKm),
+        deliveryFeePerKm: deliveryNumberOrNull(deliveryFeePerKm),
+        deliveryMaxRadiusKm: deliveryNumberOrNull(deliveryMaxKm),
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds: selectedFeatureIds,
@@ -249,7 +290,7 @@ export default function OwnerVehicleEditPage() {
   }
 
   async function handleSavePricing() {
-    if (!vehicle || !id || !isPricingValid() || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
+    if (!vehicle || !id || !isPricingValid() || !isDepositValid() || !isDeliveryValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)) return;
     setSaving("pricing");
     setError(null);
     try {
@@ -264,6 +305,9 @@ export default function OwnerVehicleEditPage() {
         longitude,
         pricePerDay: vehicle.pricePerDay,
         depositPercent,
+        deliveryFreeRadiusKm: deliveryNumberOrNull(deliveryFreeKm),
+        deliveryFeePerKm: deliveryNumberOrNull(deliveryFeePerKm),
+        deliveryMaxRadiusKm: deliveryNumberOrNull(deliveryMaxKm),
         securityRequiresDeposit,
         securityDepositAmount: securityRequiresDeposit ? Number(securityDepositAmount) : 0,
         featureIds: selectedFeatureIds,
@@ -389,17 +433,19 @@ export default function OwnerVehicleEditPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-slate-700">Biển số xe</label>
-                  <input value={licensePlate} onChange={(e) => setLicensePlate(e.target.value)} placeholder="VD: 51A-12345" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  <input value={licensePlate} readOnly aria-readonly="true" placeholder="VD: 51A-12345" className="h-10 w-full cursor-not-allowed rounded-lg border border-slate-300 bg-slate-100 px-3 text-sm text-slate-500 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-slate-700">Số km đã đi</label>
                   <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0} placeholder="VD: 15000" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
-              <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700">Mô tả</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Mô tả thêm về xe..." className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-              </div>
+              <VehicleDescriptionField
+                value={description}
+                onChange={setDescription}
+                request={descriptionSuggestionRequest}
+                placeholder="Mô tả thêm về xe..."
+              />
             </div>
           )}
 
@@ -513,6 +559,25 @@ export default function OwnerVehicleEditPage() {
                   </div>
                 </label>
                 {!isDepositValid() && <p className="text-sm text-red-600">Phần trăm tiền cọc phải từ 20 đến 50%.</p>}
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                <p className="block text-sm font-medium text-slate-700">Giao xe tận nơi</p>
+                <p className="mt-0.5 block text-xs text-slate-500">Tự đặt bán kính và phí giao xe cho xe này. Để trống một ô để dùng cấu hình chung của sàn.</p>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600">Miễn phí trong (km)</label>
+                    <input type="number" value={deliveryFreeKm} onChange={(e) => setDeliveryFreeKm(e.target.value)} min={0} max={1000} placeholder="VD: 5" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600">Phí mỗi km vượt (VNĐ)</label>
+                    <input type="number" value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min={0} max={1000000} placeholder="VD: 10000" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-600">Tối đa (km)</label>
+                    <input type="number" value={deliveryMaxKm} onChange={(e) => setDeliveryMaxKm(e.target.value)} min={1} max={10000} placeholder="VD: 50" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                </div>
+                {!isDeliveryValid() && <p className="mt-2 text-sm text-red-600">Bán kính miễn phí 0–1000 km, phí/km 0–1.000.000đ, tối đa 1–10000 km và phải ≥ bán kính miễn phí.</p>}
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <label className="flex items-center gap-3">

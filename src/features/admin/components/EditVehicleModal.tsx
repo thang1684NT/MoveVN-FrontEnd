@@ -8,6 +8,7 @@ import { getAdminVehicleDetail, updateAdminVehicle } from "@/features/admin/serv
 import type { UpdateAdminVehicleRequest } from "@/features/admin/types";
 import type { CatalogArea, PricingSuggestionResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
+import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 
 type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
@@ -111,6 +112,18 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const brandOptions = useMemo(() => brands.map((b) => ({ value: String(b.id), label: b.name })), [brands]);
   const modelOptions = useMemo(() => models.map((m) => ({ value: String(m.id), label: m.name })), [models]);
   const variantOptions = useMemo(() => variants.map((v) => ({ value: String(v.id), label: v.name })), [variants]);
+  const descriptionSuggestionRequest = useMemo(() => {
+    const vehicleYear = Number(year);
+    if (!brandId || !modelId || !vehicleType || !Number.isInteger(vehicleYear) || vehicleYear < 1900) return null;
+    return {
+      brandId,
+      modelId,
+      variantId,
+      vehicleType,
+      year: vehicleYear,
+      featureIds,
+    };
+  }, [brandId, featureIds, modelId, variantId, vehicleType, year]);
 
   useEffect(() => {
     if (!vehicleType) return;
@@ -526,11 +539,12 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
               )}
 
               {/* Description */}
-              <div>
-                <label className="mb-1.5 block text-sm font-semibold text-slate-800">Mô tả</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
-                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition hover:border-slate-300 hover:bg-slate-50 focus:border-brand-500 focus:ring-4 focus:ring-brand-100" placeholder="Mô tả xe..." />
-              </div>
+              <VehicleDescriptionField
+                value={description}
+                onChange={setDescription}
+                request={descriptionSuggestionRequest}
+                placeholder="Mô tả xe..."
+              />
 
               {/* Cavet xe */}
               <div className="border-t border-slate-200 pt-5">

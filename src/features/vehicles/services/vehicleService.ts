@@ -19,6 +19,8 @@ import type {
   VehicleModerationListItem,
   VehicleModerationDetailResponse,
   VehicleModerationOverviewResponse,
+  VehicleDescriptionSuggestionRequest,
+  VehicleDescriptionSuggestionResponse,
 } from "@/features/vehicles/types";
 
 const catalogRequestCache = new Map<string, Promise<unknown>>();
@@ -68,9 +70,23 @@ export async function uploadVehicleDocument(id: number, file: File) {
   return res.data.data;
 }
 
+export async function completeVehicle(data: CreateVehicleRequest, file: File, verificationId: string) {
+  const formData = new FormData();
+  formData.append("vehicle", JSON.stringify(data));
+  formData.append("verificationId", verificationId);
+  formData.append("file", file);
+  const res = await apiClient.post<ApiResponse<VehicleResponse>>(endpoints.vehicles.complete, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data.data;
+}
+
 export type VehicleDocumentPreviewResponse = {
   recommendation: string;
   message: string | null;
+  flags: string[];
+  verificationId: string | null;
+  expiresAt: string | null;
 };
 
 export async function previewVehicleDocument(file: File, vehicleType: string, brandId: number, modelId: number, licensePlate: string) {
@@ -119,6 +135,14 @@ export async function getPricingSuggestion(modelId: number, areaId: number, opti
       vacantRate: options?.vacantRate ?? 1,
     },
   });
+  return res.data.data;
+}
+
+export async function generateVehicleDescription(data: VehicleDescriptionSuggestionRequest) {
+  const res = await apiClient.post<ApiResponse<VehicleDescriptionSuggestionResponse>>(
+    endpoints.vehicles.descriptionSuggestion,
+    data,
+  );
   return res.data.data;
 }
 
@@ -218,6 +242,34 @@ export async function rejectVehicleDocument(role: "staff" | "admin", vehicleId: 
 export async function requestVehicleDocumentMoreInfo(role: "staff" | "admin", vehicleId: number, documentId: number, reason: string) {
   const base = role === "staff" ? endpoints.staff.vehicles : endpoints.admin.vehicles;
   await apiClient.post(`${base}/${vehicleId}/documents/${documentId}/request-more-info`, { reason });
+}
+
+export type VehicleDocumentOcrTestResult = {
+  valid: boolean;
+  documentType: string;
+  registrationVehicleType: string;
+  vehicleTypeMatchesExpected: boolean;
+  licensePlateMatchesExpected?: boolean | null;
+  brandMatchesExpected?: boolean | null;
+  modelMatchesExpected?: boolean | null;
+  ocrConfidence: number;
+  extracted?: {
+    licensePlate?: string | null;
+    ownerName?: string | null;
+    brand?: string | null;
+    model?: string | null;
+    engineNumber?: string | null;
+    chassisNumber?: string | null;
+  } | null;
+  flags: string[];
+  recommendation: string;
+  message?: string | null;
+};
+
+export async function testVehicleDocumentOcr(role: "staff" | "admin", vehicleId: number, documentId: number) {
+  const base = role === "staff" ? endpoints.staff.vehicles : endpoints.admin.vehicles;
+  const res = await apiClient.post<ApiResponse<VehicleDocumentOcrTestResult>>(`${base}/${vehicleId}/documents/${documentId}/test-ocr`);
+  return res.data.data as VehicleDocumentOcrTestResult;
 }
 
 export async function approveVehicleListing(role: "staff" | "admin", vehicleId: number) {

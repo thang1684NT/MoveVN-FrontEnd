@@ -23,6 +23,11 @@ export async function getOwnerBookings(params: BookingListRequest): Promise<{ it
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10 };
 }
 
+export async function getAllBookings(params: BookingListRequest): Promise<{ items: BookingResponse[]; totalCount: number; page: number; pageSize: number }> {
+  const res = await apiClient.get<ApiResponse<{ items: BookingResponse[]; totalCount: number; page: number; pageSize: number }>>(endpoints.bookings.all, { params });
+  return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10 };
+}
+
 export async function approveBooking(id: number): Promise<BookingResponse> {
   const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.approve(id));
   return res.data.data!;
@@ -33,13 +38,13 @@ export async function rejectBooking(id: number, data: RejectBookingRequest): Pro
   return res.data.data!;
 }
 
-export async function completeBooking(id: number): Promise<BookingResponse> {
-  const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.complete(id));
+export async function ownerCompleteBooking(id: number): Promise<BookingResponse> {
+  const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.ownerComplete(id));
   return res.data.data!;
 }
 
-export async function ownerCompleteBooking(id: number): Promise<BookingResponse> {
-  const res = await apiClient.put<ApiResponse<BookingResponse>>(endpoints.bookings.ownerComplete(id));
+export async function staffConfirmCheckIn(id: number, reason: string): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.staffConfirmCheckIn(id), { reason });
   return res.data.data!;
 }
 
@@ -79,5 +84,10 @@ export async function getBookingCancellationQuote(id: number): Promise<BookingCa
 
 export async function cancelBooking(id: number, reason?: string): Promise<BookingResponse> {
   const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.cancel(id), { reason });
+  return res.data.data!;
+}
+
+export async function cancelBookingByOwner(id: number, reason?: string): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/owner-cancel`, { reason });
   return res.data.data!;
 }

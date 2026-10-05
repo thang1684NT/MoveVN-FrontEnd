@@ -32,11 +32,13 @@ import AdminVehicleModelPricingsPage from "@/pages/admin/AdminVehicleModelPricin
 import AdminPricingRulesPage from "@/pages/admin/AdminPricingRulesPage";
 import AdminPlatformFeeRulesPage from "@/pages/admin/AdminPlatformFeeRulesPage";
 import AdminPromotionsPage from "@/pages/admin/AdminPromotionsPage";
+import AdminBannersPage from "@/pages/admin/AdminBannersPage";
 import AdminSystemConfigPage from "@/pages/admin/AdminSystemConfigPage";
 import AdminAiSystemPage from "@/pages/admin/AdminAiSystemPage";
 import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
 import AdminWithdrawalsPage from "@/pages/admin/AdminWithdrawalsPage";
 import AdminWalletsPage from "@/pages/admin/AdminWalletsPage";
+import AdminFinancePage from "@/pages/admin/AdminFinancePage";
 import AdminPostDashboardPage from "@/pages/admin/AdminPostDashboardPage";
 import AdminOwnerVehiclesPage from "@/pages/admin/AdminOwnerVehiclesPage";
 import AdminOwnerVehicleListPage from "@/pages/admin/AdminOwnerVehicleListPage";
@@ -53,9 +55,6 @@ import BecomeOwnerPage from "@/pages/customer/BecomeOwnerPage";
 import CccdVerificationPage from "@/pages/customer/CccdVerificationPage";
 import DriverLicenseVerificationPage from "@/pages/customer/DriverLicenseVerificationPage";
 import OwnerPendingPage from "@/pages/customer/OwnerPendingPage";
-import BookingNewPage from "@/pages/booking/BookingNewPage";
-import BookingListPage from "@/pages/booking/BookingListPage";
-import BookingManagePage from "@/pages/booking/BookingManagePage";
 import BookingDetailPage from "@/pages/booking/BookingDetailPage";
 import ChatPage from "@/pages/chat/ChatPage";
 import CustomerHomePage from "@/pages/customer/CustomerHomePage";
@@ -83,10 +82,12 @@ import AboutPage from "@/pages/public/AboutPage";
 import BlogDetailPage from "@/pages/public/BlogDetailPage";
 import BlogListPage from "@/pages/public/BlogListPage";
 import ForOwnersPage from "@/pages/public/ForOwnersPage";
+import FaqDetailPage from "@/pages/public/FaqDetailPage";
+import FaqPage from "@/pages/public/FaqPage";
+import GuidePage from "@/pages/public/GuidePage";
 import HomePage from "@/pages/public/HomePage";
 import HowItWorksPage from "@/pages/public/HowItWorksPage";
 import PolicyPage from "@/pages/public/PolicyPage";
-import SupportPage from "@/pages/public/SupportPage";
 import VehicleListPage from "@/pages/public/VehicleListPage";
 import VehicleDetailPage from "@/pages/public/VehicleDetailPage";
 import PublicProfilePage from "@/pages/public/PublicProfilePage";
@@ -96,6 +97,7 @@ import StaffNationalIdVerificationsPage from "@/pages/staff/StaffNationalIdVerif
 import StaffSupportTicketDetailPage from "@/pages/staff/StaffSupportTicketDetailPage";
 import StaffSupportTicketListPage from "@/pages/staff/StaffSupportTicketListPage";
 import StaffVehiclesPage from "@/pages/staff/StaffVehiclesPage";
+import StaffBookingListPage from "@/pages/staff/StaffBookingListPage";
 import StaffModerationDashboardPage from "@/pages/staff/StaffModerationDashboardPage";
 import StaffCustomerListPage from "@/pages/staff/StaffCustomerListPage";
 import StaffOwnerListPage from "@/pages/staff/StaffOwnerListPage";
@@ -130,15 +132,17 @@ export default function AppRoutes() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/how-it-works" element={<HowItWorksPage />} />
         <Route path="/for-owners" element={<ForOwnersPage />} />
-        <Route path="/support" element={<SupportPage />} />
         <Route path="/blog" element={<BlogListPage />} />
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
         <Route path="/privacy" element={<Navigate to="/policies/privacy-policy" replace />} />
         <Route path="/terms" element={<Navigate to="/policies/terms-of-service" replace />} />
         <Route path="/policies/:slug" element={<PolicyPage />} />
+        <Route path="/huong-dan/:slug" element={<GuidePage />} />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/faq/:slug" element={<FaqDetailPage />} />
         <Route path="/booking/new" element={<BookingNewRedirect />} />
-        <Route path="/booking/list" element={<BookingListPage />} />
-        <Route path="/booking/manage" element={<BookingManagePage />} />
+        <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
+        <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
         <Route path="/booking/:id" element={<BookingDetailPage />} />
       </Route>
 
@@ -214,6 +218,7 @@ export default function AppRoutes() {
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
+            <Route path="/staff/bookings" element={<StaffBookingListPage />} />
             <Route path="/staff/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/staff/moderation" element={<StaffModerationDashboardPage />} />
             <Route path="/staff/vehicles" element={<StaffVehiclesPage />} />
@@ -229,6 +234,7 @@ export default function AppRoutes() {
             <Route path="/staff/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
             <Route path="/staff/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/staff/wallets" element={<AdminWalletsPage />} />
+            <Route path="/staff/finance" element={<AdminFinancePage />} />
             <Route path="/staff/broadcast" element={<AdminBroadcastNotificationPage />} />
           </Route>
 
@@ -269,10 +275,14 @@ export default function AppRoutes() {
             <Route path="/admin/pricing-rules" element={<AdminPricingRulesPage />} />
             <Route path="/admin/platform-fee-rules" element={<AdminPlatformFeeRulesPage />} />
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
+            <Route path="/admin/banners" element={<AdminBannersPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />
+            <Route path="/admin/finance" element={<AdminFinancePage />} />
+            <Route path="/admin/bookings" element={<StaffBookingListPage />} />
+            <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
           </Route>
         </Route>

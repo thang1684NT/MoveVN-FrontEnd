@@ -98,6 +98,9 @@ export type VehicleResponse = {
   areaId: number | null;
   latitude: number | null;
   longitude: number | null;
+  deliveryFreeRadiusKm: number | null;
+  deliveryFeePerKm: number | null;
+  deliveryMaxRadiusKm: number | null;
   areaName: string | null;
   pricingRegionId: number | null;
   pricingRegionCode: string | null;
@@ -141,6 +144,9 @@ export type CreateVehicleRequest = {
   areaId?: number | null;
   latitude?: number | null;
   longitude?: number | null;
+  deliveryFreeRadiusKm?: number | null;
+  deliveryFeePerKm?: number | null;
+  deliveryMaxRadiusKm?: number | null;
   pricePerDay: number;
   depositPercent: number;
   securityRequiresDeposit: boolean;
@@ -165,12 +171,29 @@ export type UpdateVehicleRequest = {
   areaId?: number | null;
   latitude?: number | null;
   longitude?: number | null;
+  deliveryFreeRadiusKm?: number | null;
+  deliveryFeePerKm?: number | null;
+  deliveryMaxRadiusKm?: number | null;
   pricePerDay: number;
   depositPercent: number;
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
   featureIds: number[];
   surchargePolicies?: VehicleSurchargePolicy[];
+};
+
+export type VehicleDescriptionSuggestionRequest = {
+  brandId: number;
+  modelId: number;
+  variantId?: number | null;
+  vehicleType: string;
+  year: number;
+  featureIds: number[];
+  existingDescription?: string | null;
+};
+
+export type VehicleDescriptionSuggestionResponse = {
+  description: string;
 };
 
 export type CatalogBrand = {

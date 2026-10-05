@@ -1,11 +1,15 @@
-import { ArrowLeft, CalendarDays, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck } from "lucide-react";
+import { ArrowLeft, CalendarDays, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck, Clock, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
+import Alert from "@/components/common/Alert";
 import { getBookingById, confirmCheckIn, confirmCheckOut, getInspectionReports } from "@/features/booking/bookingService";
-import { createPaymentLink, checkPaymentStatus } from "@/features/payments/services/paymentService";
+import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
+import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
+import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
+import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
 import { showToast } from "@/components/common/toastStore";
 import { createCustomerReview, getBookingReviews, hasReviewed } from "@/features/review/reviewService";
@@ -13,6 +17,9 @@ import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import ContractSection from "@/features/contract/components/ContractSection";
+import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
+import { isPickupReached } from "@/features/booking/bookingStatus";
 
 const statusLabels: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -52,7 +59,7 @@ function formatCurrency(n: number) {
 
 export default function CustomerBookingDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const pendingAutoCancelHours = usePendingAutoCancelHours();
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
@@ -67,7 +74,9 @@ export default function CustomerBookingDetailPage() {
   const [inspectionReports, setInspectionReports] = useState<InspectionReportResponse[]>([]);
   const [isConfirmingCheckIn, setIsConfirmingCheckIn] = useState(false);
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
-  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
+  const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
+  const [isPayingTopUp, setIsPayingTopUp] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -76,14 +85,16 @@ export default function CustomerBookingDetailPage() {
       const bookingId = Number(id);
       const result = await getBookingById(bookingId);
       setBooking(result);
-      const [reviewList, reviewed, reports] = await Promise.all([
+      const [reviewList, reviewed, reports, topUp] = await Promise.all([
         getBookingReviews(bookingId),
         hasReviewed(bookingId),
         getInspectionReports(bookingId).catch(() => []),
+        getPendingTopUp(bookingId).catch(() => null),
       ]);
       setReviews(reviewList);
       setAlreadyReviewed(reviewed);
       setInspectionReports(reports);
+      setPendingTopUp(topUp);
     } catch {
       setBooking(null);
       setInspectionReports([]);
@@ -94,84 +105,11 @@ export default function CustomerBookingDetailPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    const orderCodeStr = searchParams.get("orderCode");
-    const status = searchParams.get("status");
-    const cancel = searchParams.get("cancel");
-
-    if (orderCodeStr && !isVerifyingPayment) {
-      const orderCode = Number(orderCodeStr);
-      let cancelled = false;
-      let attempt = 0;
-      const maxAttempts = 10;
-      const intervalMs = 3000;
-
-      const cleanup = () => {
-        setIsVerifyingPayment(false);
-        const newParams = new URLSearchParams(searchParams);
-        newParams.delete("orderCode");
-        newParams.delete("status");
-        newParams.delete("cancel");
-        newParams.delete("id");
-        setSearchParams(newParams, { replace: true });
-      };
-
-      const handleVerifyPayment = async () => {
-        setIsVerifyingPayment(true);
-        showToast({ type: "info", title: "Xác nhận", message: "Đang kiểm tra kết quả thanh toán từ PayOS..." });
-        try {
-          const poll = async (): Promise<void> => {
-            if (cancelled) return;
-            attempt++;
-            try {
-              const res = await checkPaymentStatus(orderCode);
-              if (res.isConfirmed) {
-                showToast({ type: "success", title: "Thành công", message: "Thanh toán cọc thành công!" });
-                void load();
-                cleanup();
-                return;
-              }
-              if (res.status === "Cancelled" || cancel === "true" || status === "CANCELLED") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch thanh toán đã bị hủy." });
-                void load();
-                cleanup();
-                return;
-              }
-              if (res.status === "Expired" || res.status === "Failed") {
-                showToast({ type: "info", title: "Thông báo", message: "Giao dịch đã hết hạn hoặc thất bại." });
-                void load();
-                cleanup();
-                return;
-              }
-              if (attempt >= maxAttempts) {
-                showToast({ type: "info", title: "Hết thời gian", message: "Không nhận được xác nhận. Vui lòng kiểm tra lại sau." });
-                void load();
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            } catch {
-              if (attempt >= maxAttempts) {
-                showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
-                cleanup();
-                return;
-              }
-              setTimeout(poll, intervalMs);
-            }
-          };
-
-          await poll();
-        } catch {
-          showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
-          cleanup();
-        }
-      };
-
-      void handleVerifyPayment();
-
-      return () => { cancelled = true; };
-    }
-  }, [searchParams, setSearchParams, load, isVerifyingPayment]);
+  usePaymentStatusPolling({
+    refresh: load,
+    successMessage: "Thanh toán cọc thành công!",
+    extraParams: [],
+  });
 
   async function handleConfirmCheckOut() {
     if (!booking || isConfirmingCheckOut) return;
@@ -182,8 +120,8 @@ export default function CustomerBookingDetailPage() {
       const reports = await getInspectionReports(booking.id);
       setInspectionReports(reports);
       showToast({ type: "success", title: "Thành công", message: "Chuyến đi đã hoàn tất." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể hoàn tất chuyến đi." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn tất chuyến đi.") });
     } finally {
       setIsConfirmingCheckOut(false);
     }
@@ -198,10 +136,42 @@ export default function CustomerBookingDetailPage() {
       const reports = await getInspectionReports(booking.id);
       setInspectionReports(reports);
       showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận nhận xe." });
-    } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể xác nhận nhận xe." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể xác nhận nhận xe.") });
     } finally {
       setIsConfirmingCheckIn(false);
+    }
+  }
+
+  async function handlePayDepositWithWallet() {
+    if (!booking || isPayingWithWallet) return;
+    setIsPayingWithWallet(true);
+    try {
+      await payDepositWithWallet(booking.id);
+      void load();
+      showToast({ type: "success", title: "Đã đặt cọc", message: "Đặt cọc bằng ví thành công!" });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể thanh toán cọc bằng ví.") });
+    } finally {
+      setIsPayingWithWallet(false);
+    }
+  }
+
+  async function handlePayTopUp() {
+    if (!booking || isPayingTopUp) return;
+    setIsPayingTopUp(true);
+    try {
+      const result = await createBookingTopUpLink(booking.id, window.location.href);
+      if (result.checkoutUrl) {
+        window.location.href = result.checkoutUrl;
+      } else {
+        showToast({ type: "success", title: "Đã thanh toán", message: "Cọc bổ sung đã được xác nhận. Đang cập nhật..." });
+        void load();
+      }
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán cọc bổ sung.") });
+    } finally {
+      setIsPayingTopUp(false);
     }
   }
 
@@ -234,6 +204,7 @@ export default function CustomerBookingDetailPage() {
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const damageDisputeUrl = `/customer/disputes?bookingId=${booking.id}&reportType=Damage&description=${encodeURIComponent("Tôi không đồng ý với biên bản check-out và yêu cầu kiểm tra lại.")}`;
+  const pickupReached = isPickupReached(booking.startDate);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -256,9 +227,36 @@ export default function CustomerBookingDetailPage() {
         </div>
       </section>
 
+      {pendingTopUp && pendingTopUp.amount > 0 && (
+        <Card className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex-1 text-sm">
+              <p className="font-bold">
+                <Clock className="mr-1.5 inline h-4 w-4 text-amber-700" />
+                Thanh toán cọc bổ sung để hoàn tất việc gia hạn hợp đồng
+              </p>
+              <p className="mt-1 text-amber-800">
+                Sau khi gia hạn, tổng tiền thuê tăng lên nên bạn cần bổ sung thêm{" "}
+                <strong>{formatCurrency(pendingTopUp.amount)}</strong>
+                {pendingTopUp.dueAt && (
+                  <>
+                    {" "}
+                    trước <strong>{formatDateTime(pendingTopUp.dueAt)}</strong>
+                  </>
+                )}
+                . Nếu quá hạn, yêu cầu gia hạn sẽ bị hủy và hợp đồng cũ tiếp tục hiệu lực.
+              </p>
+            </div>
+            <Button variant="primary" onClick={handlePayTopUp} isLoading={isPayingTopUp} className="shrink-0 font-bold">
+              <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {booking.status === "Pending" && (
         <Card className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          Chủ xe có 24 giờ để duyệt yêu cầu. Nếu không phản hồi trước <strong>{formatDateTime(new Date(new Date(booking.createdAt).getTime() + 24 * 60 * 60 * 1000).toISOString())}</strong>, hệ thống sẽ tự động từ chối booking.
+          Chủ xe có {pendingAutoCancelHours} giờ để duyệt yêu cầu. Nếu không phản hồi trước <strong>{formatDateTime(new Date(new Date(booking.createdAt).getTime() + pendingAutoCancelHours * 60 * 60 * 1000).toISOString())}</strong>, hệ thống sẽ tự động từ chối booking.
         </Card>
       )}
 
@@ -285,13 +283,18 @@ export default function CustomerBookingDetailPage() {
               </a>
             ))}
           </div>
-          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && (
+          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && pickupReached && (
             <>
               <p className="text-sm text-slate-600">Vui lòng kiểm tra biên bản check-in và ảnh xe trước khi xác nhận.</p>
               <Button variant="primary" className="bg-cyan-700 hover:bg-cyan-800" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn}>
                 <CheckCircle className="h-4 w-4" /> Xác nhận nhận xe
               </Button>
             </>
+          )}
+          {(booking.status === "DepositPaid" || booking.status === "Confirmed") && !pickupReached && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+              Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+            </p>
           )}
           {checkInReport.isCustomerConfirmed && (
             <span className="inline-block rounded-full bg-cyan-100 px-3 py-1 text-xs font-medium text-cyan-700">Đã xác nhận</span>
@@ -322,7 +325,7 @@ export default function CustomerBookingDetailPage() {
               </a>
             ))}
           </div>
-          {booking.status === "InProgress" && (
+          {booking.status === "InProgress" && pickupReached && (
             <>
               <p className="text-sm text-slate-600">Nếu thông tin hoặc hình ảnh có sai sót, hãy mở tranh chấp trước khi xác nhận hoàn tất.</p>
               <div className="flex flex-wrap gap-2">
@@ -336,6 +339,11 @@ export default function CustomerBookingDetailPage() {
                 </Link>
               </div>
             </>
+          )}
+          {booking.status === "InProgress" && !pickupReached && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+              Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+            </p>
           )}
           {checkOutReport.isCustomerConfirmed && (
             <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">Đã xác nhận</span>
@@ -406,38 +414,70 @@ export default function CustomerBookingDetailPage() {
         </Card>
       )}
 
-      {booking.status === "Approved" && (
-        <Card className="space-y-4 rounded-md p-5">
-          <h2 className="text-lg font-bold text-slate-950">Thanh toán đặt cọc</h2>
-          <p className="text-sm text-slate-600">
-            Chủ xe đã duyệt booking của bạn. Vui lòng thanh toán cọc{" "}
-            <span className="font-semibold text-slate-900">{formatCurrency(booking.depositAmount)}</span>{" "}
-            qua PayOS để xác nhận đặt xe.
-          </p>
-          {booking.paymentDueAt && (
-            <p className="text-sm font-medium text-amber-700">
-              Hạn thanh toán: {new Date(booking.paymentDueAt).toLocaleString("vi-VN")}. Quá hạn booking sẽ tự hủy.
+      {booking.status === "Approved" && (() => {
+        const now = Date.now();
+        const dueAt = booking.paymentDueAt ? new Date(booking.paymentDueAt).getTime() : null;
+        const startAt = new Date(booking.startDate).getTime();
+        const depositExpired = !dueAt || dueAt <= now || startAt <= now;
+        return (
+          <Card className="space-y-4 rounded-md p-5">
+            <h2 className="text-lg font-bold text-slate-950">Thanh toán đặt cọc</h2>
+            <p className="text-sm text-slate-600">
+              Chủ xe đã duyệt booking của bạn. Vui lòng thanh toán cọc{" "}
+              <span className="font-semibold text-slate-900">{formatCurrency(booking.depositAmount)}</span>{" "}
+              qua PayOS để xác nhận đặt xe.
             </p>
-          )}
-          <Button
-            variant="primary"
-            onClick={async () => {
-              try {
-                const result = await createPaymentLink(booking.id, window.location.href);
-                if (result.checkoutUrl) {
-                  window.location.href = result.checkoutUrl;
-                } else {
-                  showToast({ type: "error", title: "Lỗi", message: "Không nhận được đường dẫn thanh toán." });
-                }
-              } catch {
-                showToast({ type: "error", title: "Lỗi", message: "Không thể tạo liên kết thanh toán." });
-              }
-            }}
-          >
-            <ExternalLink className="h-4 w-4" /> Thanh toán cọc qua PayOS
-          </Button>
-        </Card>
-      )}
+            {booking.paymentDueAt && (
+              <p className="text-sm font-medium text-amber-700 flex items-center gap-1.5">
+                <Clock className="h-4 w-4 text-amber-600" />
+                Hạn thanh toán: {new Date(booking.paymentDueAt).toLocaleString("vi-VN")}. Quá hạn booking sẽ tự hủy.
+              </p>
+            )}
+            {depositExpired ? (
+              <Alert variant="error">
+                Booking không còn hiệu lực để nhận cọc (đã hết hạn thanh toán hoặc đã đến giờ nhận xe). Hệ thống sẽ tự hủy booking này.
+              </Alert>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-600">
+                  Chọn thanh toán qua cổng PayOS hoặc trừ trực tiếp số dư ví MoveVN của bạn.
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <Button
+                    variant="primary"
+                    isLoading={isPayingWithWallet}
+                    onClick={handlePayDepositWithWallet}
+                    className="flex-1"
+                  >
+                    <Wallet className="h-4 w-4" /> Đặt cọc bằng ví
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      try {
+                        const result = await createPaymentLink(booking.id, window.location.href);
+                        if (result.checkoutUrl) {
+                          window.location.href = result.checkoutUrl;
+                        } else {
+                          showToast({ type: "success", title: "Đã thanh toán", message: "Cọc đã được xác nhận. Đang cập nhật trạng thái..." });
+                          void load();
+                        }
+                      } catch (err) {
+                        showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán.") });
+                      }
+                    }}
+                    className="flex-1"
+                  >
+                    <ExternalLink className="h-4 w-4" /> Thanh toán qua PayOS
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Card>
+        );
+      })()}
+
+      <ContractSection booking={booking} />
 
       <BookingCancellationCard booking={booking} onCancelled={setBooking} />
 
@@ -512,6 +552,14 @@ export default function CustomerBookingDetailPage() {
                 Mã {(booking as any).promotionCode}
               </span>
               <span className="font-medium text-green-600">-{formatCurrency((booking as any).promotionDiscount)}</span>
+            </div>
+          )}
+          {booking.deliveryFee > 0 && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-slate-600">
+                Phí giao xe tận nơi{booking.deliveryDistanceKm != null ? ` (${booking.deliveryDistanceKm} km)` : ""}
+              </span>
+              <span className="font-medium text-slate-900">+{formatCurrency(booking.deliveryFee)}</span>
             </div>
           )}
           <div className="flex items-center justify-between text-sm">
