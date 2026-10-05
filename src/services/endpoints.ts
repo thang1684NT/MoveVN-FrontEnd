@@ -59,6 +59,8 @@ export const endpoints = {
 
     cmsPages: "/api/admin/cms-pages",
     cmsPageById: (id: number) => `/api/admin/cms-pages/${id}`,
+    cmsPagesSave: "/api/admin/cms-pages/save",
+    cmsBannerUpload: "/api/admin/banners/upload",
 
   },
   vehicles: {
