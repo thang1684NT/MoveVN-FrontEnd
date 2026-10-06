@@ -83,10 +83,12 @@ import AboutPage from "@/pages/public/AboutPage";
 import BlogDetailPage from "@/pages/public/BlogDetailPage";
 import BlogListPage from "@/pages/public/BlogListPage";
 import ForOwnersPage from "@/pages/public/ForOwnersPage";
+import FaqDetailPage from "@/pages/public/FaqDetailPage";
+import FaqPage from "@/pages/public/FaqPage";
+import GuidePage from "@/pages/public/GuidePage";
 import HomePage from "@/pages/public/HomePage";
 import HowItWorksPage from "@/pages/public/HowItWorksPage";
 import PolicyPage from "@/pages/public/PolicyPage";
-import SupportPage from "@/pages/public/SupportPage";
 import VehicleListPage from "@/pages/public/VehicleListPage";
 import VehicleDetailPage from "@/pages/public/VehicleDetailPage";
 import PublicProfilePage from "@/pages/public/PublicProfilePage";
@@ -131,12 +133,14 @@ export default function AppRoutes() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/how-it-works" element={<HowItWorksPage />} />
         <Route path="/for-owners" element={<ForOwnersPage />} />
-        <Route path="/support" element={<SupportPage />} />
         <Route path="/blog" element={<BlogListPage />} />
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
         <Route path="/privacy" element={<Navigate to="/policies/privacy-policy" replace />} />
         <Route path="/terms" element={<Navigate to="/policies/terms-of-service" replace />} />
         <Route path="/policies/:slug" element={<PolicyPage />} />
+        <Route path="/huong-dan/:slug" element={<GuidePage />} />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/faq/:slug" element={<FaqDetailPage />} />
         <Route path="/booking/new" element={<BookingNewRedirect />} />
         <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
