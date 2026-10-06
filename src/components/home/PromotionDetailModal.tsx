@@ -159,13 +159,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           </div>
         </div>
         {hasPromotion && (
-          <div className="shrink-0 border-t border-slate-100 bg-white px-6 py-4 sm:px-7 dark:border-white/10 dark:bg-surface-modal">
+          <div className="flex shrink-0 justify-center border-t border-slate-100 bg-white px-6 py-3 dark:border-white/10 dark:bg-surface-modal">
             <button
               type="button"
               onClick={handleCtaClick}
               disabled={claimed}
               className={cn(
-                "group flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-white shadow-lg transition-all duration-200 hover:shadow-purple-200 active:scale-95",
+                "group inline-flex min-w-[180px] max-w-full items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold text-white shadow-md transition duration-200 hover:shadow-purple-200 active:scale-95",
                 claimed
                   ? "bg-gradient-to-r from-emerald-500 to-teal-500 shadow-emerald-600/20"
                   : "bg-gradient-to-r from-purple-600 via-violet-600 to-fuchsia-500 shadow-purple-600/25 hover:brightness-110",
