@@ -67,6 +67,17 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
     return () => document.removeEventListener("keydown", handleKey);
   }, [slide, onClose]);
 
+  // Single scrollbar: lock the background page scroll while the popup is open,
+  // so only the overlay's own vertical scrollbar remains.
+  useEffect(() => {
+    if (!slide || typeof document === "undefined") return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [slide]);
+
   function handleCtaClick(e: React.MouseEvent) {
     // Micro-interaction kiểu "nhận vé": hiện feedback rồi mới điều hướng.
     e.preventDefault();
@@ -97,7 +108,7 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           aria-label="Đóng"
           className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-700 shadow-md transition hover:bg-slate-50 dark:bg-neutral-900 dark:text-neutral-200"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
 
         {slide.image && (
@@ -110,13 +121,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
         )}
 
         <div className="promotion-popup-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 sm:p-7">
-          <h3 className="flex items-start gap-2 text-xl font-bold leading-snug text-slate-900 dark:text-text-primary">
-            <span aria-hidden="true">✨</span>
-            <span>{slide.popupTitle || slide.title}</span>
+          <h3 className="text-center text-xl font-bold leading-snug text-slate-900 dark:text-text-primary">
+            {slide.popupTitle || slide.title}
           </h3>
+          <div className="mx-auto mt-3 h-0.5 w-16 rounded-full bg-gradient-to-r from-purple-600 to-fuchsia-500" />
 
           {slide.popupDescription && (
-            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600 md:text-base dark:text-gray-300">
+            <p className="mt-4 whitespace-pre-line text-left text-sm leading-7 text-slate-600 dark:text-gray-300">
               {slide.popupDescription}
             </p>
           )}

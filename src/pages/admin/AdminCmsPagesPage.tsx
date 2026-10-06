@@ -206,27 +206,27 @@ export default function AdminCmsPagesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <table className="w-full table-fixed divide-y divide-slate-200 text-sm">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
-                <th className="px-4 py-3">Tiêu đề</th>
-                <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3">Loại</th>
-                <th className="px-4 py-3">Nhóm</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3">Thứ tự</th>
-                <th className="px-4 py-3">Kích hoạt</th>
-                <th className="px-4 py-3">Cập nhật</th>
-                <th className="px-4 py-3">Thao tác</th>
+                <th className="w-[22%] px-4 py-3">Tiêu đề</th>
+                <th className="w-[20%] px-4 py-3">Slug</th>
+                <th className="w-[10%] px-4 py-3">Loại</th>
+                <th className="w-[11%] px-4 py-3">Nhóm</th>
+                <th className="w-[11%] px-4 py-3">Trạng thái</th>
+                <th className="w-[6%] px-4 py-3">Thứ tự</th>
+                <th className="w-[7%] px-4 py-3">Kích hoạt</th>
+                <th className="w-[7%] px-4 py-3">Cập nhật</th>
+                <th className="w-[6%] px-4 py-3">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {items.map((item) => (
                 <tr key={item.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">{item.title}</td>
-                  <td className="px-4 py-3 text-slate-500">{item.slug}</td>
-                  <td className="px-4 py-3 text-slate-500">{CONTENT_TYPE_LABELS[item.contentType ?? ""] ?? "-"}</td>
-                  <td className="px-4 py-3 text-slate-500">{CATEGORY_LABELS[item.category ?? ""] ?? "-"}</td>
+                  <td className="truncate px-4 py-3 font-medium text-slate-900" title={item.title}>{item.title}</td>
+                  <td className="truncate px-4 py-3 text-slate-500" title={item.slug}>{item.slug}</td>
+                  <td className="truncate px-4 py-3 text-slate-500">{CONTENT_TYPE_LABELS[item.contentType ?? ""] ?? "-"}</td>
+                  <td className="truncate px-4 py-3 text-slate-500">{CATEGORY_LABELS[item.category ?? ""] ?? "-"}</td>
                   <td className="px-4 py-3"><CmsStatusBadge status={item.status} /></td>
                   <td className="px-4 py-3 text-slate-500">{item.displayOrder}</td>
                   <td className="px-4 py-3">
