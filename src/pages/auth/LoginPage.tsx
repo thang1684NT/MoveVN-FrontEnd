@@ -19,29 +19,6 @@ type LoginErrors = {
   password?: string;
 };
 
-function GoogleMark() {
-  return (
-    <svg aria-hidden="true" className="h-5 w-5 shrink-0" viewBox="0 0 24 24">
-      <path
-        fill="#4285F4"
-        d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.57 5.57 0 0 1-2.41 3.65v3.02h3.9c2.29-2.11 3.53-5.22 3.53-8.91Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.9-3.02c-1.08.73-2.47 1.16-4.03 1.16-3.1 0-5.73-2.09-6.66-4.92H1.29v3.13A12 12 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.34 14.31a7.2 7.2 0 0 1 0-4.62V6.56H1.29a12 12 0 0 0 0 10.88l4.05-3.13Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.77c1.76 0 3.35.61 4.6 1.8l3.42-3.42A11.97 11.97 0 0 0 12 0 12 12 0 0 0 1.29 6.56l4.05 3.13c.93-2.83 3.56-4.92 6.66-4.92Z"
-      />
-    </svg>
-  );
-}
-
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -183,42 +160,17 @@ export default function LoginPage() {
         </div>
 
         {googleClientId ? (
-          <div
-            className={`relative h-12 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300 hover:shadow ${
-              isSubmitting ? "pointer-events-none opacity-70" : ""
-            }`}
-          >
-            {/* Giao diện nút Google tự vẽ — đồng bộ với UI MoveVN */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 inline-flex items-center justify-center gap-3 text-sm font-semibold text-slate-700"
-            >
-              {isSubmitting ? (
-                <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
-              ) : (
-                <GoogleMark />
-              )}
-              <span>Tiếp tục với Google</span>
-            </div>
-            {/*
-              Nút thật của Google (trong suốt, hứng click) — vẫn dùng flow credential
-              chuẩn nên backend giữ nguyên (nhận idToken).
-              Truyền đủ width + logo_alignment, locale="vi" ở GoogleOAuthProvider
-              để fix lỗi GSI: logo_alignment=undefined&width=undefined&locale=undefined.
-            */}
-            <div className="absolute inset-0 cursor-pointer opacity-0 [&>div]:!h-full [&>div]:!w-full [&iframe]:!h-full [&iframe]:!w-full">
-              <GoogleLogin
-                onSuccess={(credentialResponse) => handleGoogleCredentialSuccess(credentialResponse.credential)}
-                onError={() => setApiError("Đăng nhập Google thất bại. Vui lòng thử lại.")}
-                theme="outline"
-                size="large"
-                text="signin_with"
-                shape="rectangular"
-                width="400"
-                logo_alignment="left"
-                containerProps={{ style: { width: "100%", height: "100%" } }}
-              />
-            </div>
+          <div className={`flex justify-center ${isSubmitting ? "pointer-events-none opacity-70" : ""}`}>
+            <GoogleLogin
+              onSuccess={(credentialResponse) => handleGoogleCredentialSuccess(credentialResponse.credential)}
+              onError={() => setApiError("Đăng nhập Google thất bại. Vui lòng thử lại.")}
+              theme="outline"
+              size="large"
+              text="signin_with"
+              shape="rectangular"
+              width="260"
+              logo_alignment="left"
+            />
           </div>
         ) : (
           <div
