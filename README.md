@@ -39,9 +39,12 @@ Tạo file `.env` từ `.env.example`:
 
 ```env
 VITE_API_BASE_URL=http://localhost:5171
+VITE_GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com
 ```
 
 `VITE_API_BASE_URL` là base URL của backend API. Nếu không khai báo, frontend sẽ dùng giá trị mặc định trong `src/constants/appConstants.ts`.
+
+Khi deploy, đặt `VITE_API_BASE_URL` thành URL backend và `VITE_GOOGLE_CLIENT_ID` thành OAuth Client ID loại Web application trong biến môi trường của nền tảng hosting, rồi build lại frontend. Trong Google Cloud Console, thêm origin chính xác của frontend (ví dụ `https://example.com`, không có đường dẫn) vào Authorized JavaScript origins. Backend cần dùng cùng Client ID để xác thực ID token và cho phép origin frontend trong `Cors:AllowedOrigins`.
 
 ## Cấu Trúc Thư Mục
 
