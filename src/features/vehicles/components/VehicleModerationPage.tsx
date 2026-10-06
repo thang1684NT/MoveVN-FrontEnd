@@ -1,5 +1,5 @@
-import { ArrowLeft, BarChart3, Car, Check, ChevronDown, ClipboardList, Eye, FileBadge, FileText, FlaskConical, Gauge, Image as ImageIcon, MapPin, Search, ShieldAlert, SlidersHorizontal, X, CheckCircle, AlertCircle, Clock, XCircle } from "lucide-react";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { ArrowLeft, BarChart3, Car, Check, ChevronDown, ClipboardList, Eye, FileBadge, FileText, FlaskConical, Gauge, Image as ImageIcon, MapPin, RefreshCw, Search, ShieldAlert, SlidersHorizontal, X, CheckCircle, AlertCircle, Clock, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import type { ImagePreviewItem } from "@/components/common/ImagePreviewModal";
@@ -7,6 +7,7 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { Skeleton } from "@/components/common/Skeleton";
+import { showToast } from "@/components/common/toastStore";
 import useClickOutside from "@/hooks/useClickOutside";
 import {
   approveVehicleDocument,
@@ -23,6 +24,7 @@ import {
   testVehicleDocumentOcr,
   type VehicleDocumentOcrTestResult,
 } from "@/features/vehicles/services/vehicleService";
+import { reindexVehicle, reindexVehicles } from "@/features/vehicles/services/vehicleEmbeddingService";
 import type { CatalogBrand, CatalogModel, VehicleModerationChartPoint, VehicleModerationDetailResponse, VehicleModerationListItem, VehicleModerationOverviewResponse } from "@/features/vehicles/types";
 
 type Role = "staff" | "admin";
@@ -594,6 +596,11 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   const defaults = getModeDefaults(mode);
   const [items, setItems] = useState<VehicleModerationListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [selectedVehicleIds, setSelectedVehicleIds] = useState<number[]>([]);
+  const [reindexingId, setReindexingId] = useState<number | null>(null);
+  const [bulkReindexing, setBulkReindexing] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState("");
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState(defaults.status);
   const [documentStatus, setDocumentStatus] = useState(defaults.documentStatus);
@@ -621,6 +628,11 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   }, [mode]);
 
   useEffect(() => {
+    setPage(1);
+    setSelectedVehicleIds([]);
+  }, [role, mode, keyword, status, documentStatus, vehicleType, brandId, modelId, fuelType, seatCount, transmission]);
+
+  useEffect(() => {
     getCatalogBrands(vehicleType || undefined)
       .then((data) => {
         setBrands(data);
@@ -644,7 +656,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
       .catch(() => setModels([]));
   }, [brandId]);
 
-  const listParams = {
+  const listParams = useMemo(() => ({
     keyword,
     status,
     documentStatus,
@@ -654,19 +666,22 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
     fuelType: fuelType || undefined,
     seatCount: seatCount || undefined,
     transmission: transmission || undefined,
-    page: 1,
+    page,
     pageSize: 20,
-  };
+  }), [keyword, status, documentStatus, vehicleType, brandId, modelId, fuelType, seatCount, transmission, page]);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     getModerationVehicles(role, listParams)
       .then((data) => {
+        if (cancelled) return;
         setItems(data.items);
         setTotalCount(data.totalCount);
       })
-      .finally(() => setLoading(false));
-  }, [role, keyword, status, documentStatus, vehicleType, brandId, modelId, fuelType, seatCount, transmission]);
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [role, listParams]);
 
   useEffect(() => {
     if (role === "admin") {
@@ -731,6 +746,69 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
       await reloadOverview();
     } finally {
       setIsRejecting(false);
+    }
+  }
+
+  const canManageEmbedding = role === "admin" && mode === "listings";
+  const reindexBusy = reindexingId !== null || bulkReindexing;
+  const visibleApprovedIds = items.filter((item) => item.status === "Approved").map((item) => item.id);
+  const allVisibleSelected = visibleApprovedIds.length > 0 && visibleApprovedIds.every((id) => selectedVehicleIds.includes(id));
+  const totalPages = Math.max(1, Math.ceil(totalCount / listParams.pageSize));
+
+  function toggleVehicleSelection(vehicleId: number) {
+    setSelectedVehicleIds((current) => current.includes(vehicleId)
+      ? current.filter((id) => id !== vehicleId)
+      : [...current, vehicleId]);
+  }
+
+  function toggleVisibleSelection() {
+    setSelectedVehicleIds((current) => allVisibleSelected
+      ? current.filter((id) => !visibleApprovedIds.includes(id))
+      : [...new Set([...current, ...visibleApprovedIds])]);
+  }
+
+  async function handleReindexOne(vehicleId: number) {
+    if (reindexBusy) return;
+    setReindexingId(vehicleId);
+    try {
+      const result = await reindexVehicle(vehicleId);
+      showToast(result.ok
+        ? { type: "success", title: "Đã cập nhật embedding", message: `Xe #${vehicleId} đã được lập chỉ mục lại.` }
+        : { type: "error", title: "Cập nhật thất bại", message: result.message || `Xe #${vehicleId} chưa được lập chỉ mục.` });
+    } catch {
+      showToast({ type: "error", title: "Cập nhật thất bại", message: `Không thể cập nhật embedding cho xe #${vehicleId}.` });
+    } finally {
+      setReindexingId(null);
+    }
+  }
+
+  async function handleReindexSelected() {
+    if (reindexBusy || selectedVehicleIds.length === 0) return;
+    const ids = [...selectedVehicleIds];
+    const failedIds: number[] = [];
+    let indexed = 0;
+    setBulkReindexing(true);
+    try {
+      for (let start = 0; start < ids.length; start += 5) {
+        const chunk = ids.slice(start, start + 5);
+        setBulkProgress(`Đang xử lý ${Math.min(start + chunk.length, ids.length)}/${ids.length} xe...`);
+        try {
+          const result = await reindexVehicles(chunk);
+          const successfulIds = new Set(result.items.filter((item) => item.ok).map((item) => item.vehicle_id));
+          indexed += successfulIds.size;
+          failedIds.push(...chunk.filter((id) => !successfulIds.has(id)));
+        } catch {
+          failedIds.push(...ids.slice(start));
+          break;
+        }
+      }
+      setSelectedVehicleIds(failedIds);
+      showToast(failedIds.length === 0
+        ? { type: "success", title: "Đã cập nhật embedding", message: `${indexed} xe đã được lập chỉ mục lại.` }
+        : { type: "error", title: "Cập nhật chưa hoàn tất", message: `${indexed} xe thành công, ${failedIds.length} xe chưa thành công. Các xe lỗi vẫn được chọn để thử lại.` });
+    } finally {
+      setBulkProgress("");
+      setBulkReindexing(false);
     }
   }
 
@@ -924,7 +1002,23 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
 
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <div className="text-sm font-medium text-slate-700">{totalCount} xe</div>
-          {loading && <LoadingSpinner className="h-4 w-4" />}
+          <div className="flex items-center gap-3">
+            {canManageEmbedding && (
+              <>
+                <span className="text-xs text-slate-500">Đã chọn {selectedVehicleIds.length} xe đã duyệt</span>
+                <button
+                  type="button"
+                  onClick={handleReindexSelected}
+                  disabled={selectedVehicleIds.length === 0 || reindexBusy}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${bulkReindexing ? "animate-spin" : ""}`} />
+                  {bulkReindexing ? bulkProgress : "Cập nhật embedding cho xe đã chọn"}
+                </button>
+              </>
+            )}
+            {loading && <LoadingSpinner className="h-4 w-4" />}
+          </div>
         </div>
       </div>
       {loading ? (
@@ -936,6 +1030,18 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50">
+                {canManageEmbedding && (
+                  <th className="px-4 py-3.5">
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả xe đã duyệt trên trang này"
+                      checked={allVisibleSelected}
+                      disabled={visibleApprovedIds.length === 0 || reindexBusy}
+                      onChange={toggleVisibleSelection}
+                      className="h-4 w-4 accent-brand-600"
+                    />
+                  </th>
+                )}
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Xe</th>
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Biển số</th>
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Giai đoạn</th>
@@ -950,6 +1056,20 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                 const showListingActions = mode !== "documents";
                 return (
                 <tr key={item.id} className="transition-colors hover:bg-slate-50/50">
+                  {canManageEmbedding && (
+                    <td className="px-4 py-3.5">
+                      {item.status === "Approved" && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Chọn xe ${item.brandName} ${item.modelName} ${item.licensePlate}`}
+                          checked={selectedVehicleIds.includes(item.id)}
+                          disabled={reindexBusy}
+                          onChange={() => toggleVehicleSelection(item.id)}
+                          className="h-4 w-4 accent-brand-600"
+                        />
+                      )}
+                    </td>
+                  )}
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-2">
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
@@ -991,6 +1111,18 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                       <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50">
                         <Eye className="h-3.5 w-3.5" /> Xem
                       </button>
+                      {canManageEmbedding && item.status === "Approved" && (
+                        <button
+                          type="button"
+                          onClick={() => handleReindexOne(item.id)}
+                          disabled={reindexBusy}
+                          title="Tạo lại embedding cho xe này"
+                          className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <RefreshCw className={`h-3.5 w-3.5 ${reindexingId === item.id ? "animate-spin" : ""}`} />
+                          {reindexingId === item.id ? "Đang cập nhật" : "Cập nhật embedding"}
+                        </button>
+                      )}
                       {showListingActions && item.status === "Pending" && canApproveListing && (
                         <>
                           <button type="button" onClick={() => handleApprove(item.id)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow">
@@ -1028,9 +1160,18 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                 </tr>
               );
               })}
-              {items.length === 0 && <tr><td colSpan={6} className="px-4 py-12 text-center text-slate-400">Không có xe nào.</td></tr>}
+              {items.length === 0 && <tr><td colSpan={canManageEmbedding ? 7 : 6} className="px-4 py-12 text-center text-slate-400">Không có xe nào.</td></tr>}
             </tbody>
           </table>
+          {canManageEmbedding && totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
+              <span>Trang {page}/{totalPages}. Có thể chọn xe qua nhiều trang.</span>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1 || loading} className="rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40">Trước</button>
+                <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages || loading} className="rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40">Sau</button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1077,6 +1218,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
   const [reasonModal, setReasonModal] = useState<{ title: string; confirmLabel: string; confirmColor: "red" | "orange"; action: (reason: string) => Promise<void> } | null>(null);
   const [reasonText, setReasonText] = useState("");
   const [isSubmittingReason, setIsSubmittingReason] = useState(false);
+  const [reindexing, setReindexing] = useState(false);
   const [ocrTest, setOcrTest] = useState<VehicleDocumentOcrTestResult | null>(null);
   const [isOcrTesting, setIsOcrTesting] = useState(false);
   const [ocrTestError, setOcrTestError] = useState<string | null>(null);
@@ -1106,6 +1248,21 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
       await reload();
     } finally {
       setIsSubmittingReason(false);
+    }
+  }
+
+  async function handleReindexDetail() {
+    if (reindexing) return;
+    setReindexing(true);
+    try {
+      const result = await reindexVehicle(id);
+      showToast(result.ok
+        ? { type: "success", title: "Đã cập nhật embedding", message: `Xe #${id} đã được lập chỉ mục lại.` }
+        : { type: "error", title: "Cập nhật thất bại", message: result.message || `Xe #${id} chưa được lập chỉ mục.` });
+    } catch {
+      showToast({ type: "error", title: "Cập nhật thất bại", message: `Không thể cập nhật embedding cho xe #${id}.` });
+    } finally {
+      setReindexing(false);
     }
   }
 
@@ -1156,6 +1313,17 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
           <span className={`h-1.5 w-1.5 rounded-full ${sc.dot}`} />
           {sc.label}
         </span>
+        {role === "admin" && mode === "listings" && vehicle.status === "Approved" && (
+          <button
+            type="button"
+            onClick={handleReindexDetail}
+            disabled={reindexing}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-medium text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${reindexing ? "animate-spin" : ""}`} />
+            {reindexing ? "Đang cập nhật" : "Cập nhật embedding"}
+          </button>
+        )}
         {vehicle.status === "Approved" ? (
           <button type="button" onClick={() => setReasonModal({ title: "Thu hồi duyệt bài", confirmLabel: "Xác nhận thu hồi", confirmColor: "red", action: (reason) => rejectVehicleListing(role, vehicle.id, reason) })} className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-red-700 hover:shadow-md">
             <X className="h-4 w-4" /> Thu hồi duyệt

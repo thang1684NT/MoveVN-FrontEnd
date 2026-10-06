@@ -15,6 +15,7 @@ export const endpoints = {
   },
   admin: {
     users: "/api/admin/users",
+    userStatistics: "/api/admin/users/statistics",
     userById: (id: number) => `/api/admin/users/${id}`,
     userLogs: (id: number) => `/api/admin/users/${id}/logs`,
     userRoles: (id: number) => `/api/admin/users/${id}/roles`,
@@ -44,6 +45,8 @@ export const endpoints = {
     aiTasks: "/api/admin/ai/tasks",
     aiPromptTemplates: "/api/admin/ai/prompt-templates",
     aiTaskConfigs: "/api/admin/ai/task-configs",
+    reindexVehicle: (id: number) => `/api/admin/ai/vehicles/${id}/reindex`,
+    reindexVehicles: "/api/admin/ai/vehicles/reindex-batch",
     createStaff: "/api/admin/staff",
     createCustomer: "/api/admin/customers",
     createOwner: "/api/admin/owners",
@@ -124,6 +127,9 @@ export const endpoints = {
   },
   publicVehicles: {
     list: "/api/public/vehicles",
+    map: "/api/public/vehicles/map",
+    aiFilterMap: "/api/public/vehicles/ai-filter-map",
+    aiFilterSearch: "/api/public/vehicles/ai-filter-search",
     byId: (id: number) => `/api/public/vehicles/${id}`,
     availability: (id: number) => `/api/public/vehicles/${id}/availability`,
     images: (id: number) => `/api/public/vehicles/${id}/images`,
