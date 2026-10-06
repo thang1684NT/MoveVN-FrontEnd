@@ -7,6 +7,7 @@ import useClickOutside from "@/hooks/useClickOutside";
 import { getAdminUsers } from "@/features/admin/services/adminUserService";
 import type { AdminUserListItem, AdminUserListParams } from "@/features/admin/types";
 import { usePresenceStore } from "@/features/presence/usePresence";
+import AdminUserStatisticsPanel from "@/features/admin/components/AdminUserStatisticsPanel";
 
 const PAGE_SIZE = 10;
 
@@ -216,6 +217,8 @@ export default function AdminUsersPage() {
       </div>
 
       {error && <Alert variant="error">{error}</Alert>}
+
+      <AdminUserStatisticsPanel roleFilter={roleFilter} onRoleChange={handleRoleFilter} />
 
       <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">

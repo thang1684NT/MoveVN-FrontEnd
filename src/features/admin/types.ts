@@ -70,6 +70,26 @@ export type AdminUserListParams = {
   pageSize?: number;
 };
 
+export type AdminUserStatisticsParams = {
+  fromDate: string;
+  toDate: string;
+  granularity: "day" | "week" | "month";
+  role?: "Customer" | "Owner" | "Staff" | "Admin";
+};
+
+export type AdminUserStatistics = {
+  fromDate: string;
+  toDate: string;
+  granularity: "day" | "week" | "month";
+  role: string | null;
+  totalUsers: number;
+  newUsers: number;
+  onlineUsers: number;
+  activeUsers: number | null;
+  activityCoverageFrom: string | null;
+  trend: { period: string; newUsers: number; activeUsers: number | null }[];
+};
+
 export type AdminUpdateUserRequest = {
   fullName: string;
   phone?: string | null;

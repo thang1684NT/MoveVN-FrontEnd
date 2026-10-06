@@ -15,6 +15,7 @@ export const endpoints = {
   },
   admin: {
     users: "/api/admin/users",
+    userStatistics: "/api/admin/users/statistics",
     userById: (id: number) => `/api/admin/users/${id}`,
     userLogs: (id: number) => `/api/admin/users/${id}/logs`,
     userRoles: (id: number) => `/api/admin/users/${id}/roles`,
