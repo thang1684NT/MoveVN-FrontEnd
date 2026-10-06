@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import StatisticalReportsPage from "@/pages/reports/StatisticalReportsPage";
+import { reportSections } from "@/features/reporting/reportNavigation";
 import PublicLayout from "@/components/layout/PublicLayout";
 import AccountPage from "@/pages/account/AccountPage";
 import ProfilePage from "@/pages/account/ProfilePage";
@@ -8,7 +9,6 @@ import VerificationOverviewPage from "@/pages/account/VerificationOverviewPage";
 import ChangePasswordPage from "@/pages/account/ChangePasswordPage";
 import LogoutPage from "@/pages/account/LogoutPage";
 import LoginSessionsPage from "@/pages/account/LoginSessionsPage";
-import UnderDevelopment from "@/components/common/UnderDevelopment";
 import AdminHomePage from "@/pages/admin/AdminHomePage";
 import AdminUsersPage from "@/pages/admin/AdminUsersPage";
 import AdminCustomerListPage from "@/pages/admin/AdminCustomerListPage";
@@ -212,7 +212,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
-            <Route path="/staff/reports" element={<StatisticalReportsPage />} />
+            {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={<StatisticalReportsPage section={section.id} />} />)}
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
@@ -238,7 +238,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
-            <Route path="/admin/reports" element={<StatisticalReportsPage />} />
+            {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={<StatisticalReportsPage section={section.id} />} />)}
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
             <Route path="/admin/moderation" element={<AdminModerationDashboardPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />

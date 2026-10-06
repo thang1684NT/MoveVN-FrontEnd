@@ -16,5 +16,27 @@ export function EmptyExplorerRow({ columns }: { columns: number }) {
 }
 export function ExplorerPagination({ page, pageSize, totalCount, onPage }: { page: number; pageSize: number; totalCount: number; onPage: (page: number) => void }) {
   const pages = Math.max(1, Math.ceil(totalCount / pageSize));
-  return <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-text-secondary"><span>{totalCount} kết quả · Trang {page}/{pages}</span><div className="flex gap-2"><Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trước</Button><Button variant="outline" size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau</Button></div></div>;
+  const start = pages <= 7 || page <= 4 ? 1 : page >= pages - 3 ? pages - 4 : page - 1;
+  const end = pages <= 7 ? pages : page <= 4 ? 5 : page >= pages - 3 ? pages : page + 1;
+  const pageNumbers: (number | "start-gap" | "end-gap")[] = [
+    ...(start > 1 ? [1, "start-gap" as const] : []),
+    ...Array.from({ length: end - start + 1 }, (_, index) => start + index),
+    ...(end < pages ? ["end-gap" as const, pages] : []),
+  ];
+
+  return <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-text-secondary">
+    <span>{totalCount} kết quả{totalCount > 0 && ` · Trang ${page}/${pages}`}</span>
+    {totalCount > 0 && <nav aria-label="Phân trang báo cáo" className="flex flex-wrap items-center gap-1.5">
+      {pageNumbers.map(number => typeof number === "number" ? <Button
+        key={number}
+        type="button"
+        variant={number === page ? "primary" : "outline"}
+        size="sm"
+        className="min-w-9 tabular-nums"
+        aria-label={`Trang ${number}`}
+        aria-current={number === page ? "page" : undefined}
+        onClick={() => { if (number !== page) onPage(number); }}
+      >{number}</Button> : <span key={number} aria-hidden="true" className="px-1">…</span>)}
+    </nav>}
+  </div>;
 }
