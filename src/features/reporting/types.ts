@@ -22,6 +22,14 @@ export type UserExplorerReport = {
   activity: { available: boolean; totalEvents: number | null; activeUsers: number | null;
     trend: { period: string; events: number; activeUsers: number }[]; eventTypes: { event: string; count: number }[] };
 };
+export type OtpPurposeReport = { purpose: string; created: number; used: number; unused: number; failedAttempts: number; successfulInPeriod: number };
+export type VerificationExplorerReport = {
+  snapshotAt: string;
+  otp: { created: number; used: number; unused: number; failedAttempts: number; successfulInPeriod: number;
+    usedWithoutTimestamp: number; purposes: OtpPurposeReport[] };
+  nationalId: { submitted: number; applicants: number; verifiedInPeriod: number; verifiedWithoutTimestamp: number;
+    statuses: { status: string; count: number; percentage: number }[] };
+};
 export type ReportMetrics = {
   bookingsCreated: number; completedBookings: number; cancelledBookings: number; rejectedBookings: number;
   completionEvents: number; bookingValue: number; recordedRevenue: number; revenueTransactions: number;
