@@ -1,21 +1,31 @@
-import { useCallback, useEffect, useReducer } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
-import { Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Link as LinkIcon, Heading1, Heading2, Heading3 } from "lucide-react";
+import Image from "@tiptap/extension-image";
+import { Bold, Italic, Underline as UnderlineIcon, List, ListOrdered, Link as LinkIcon, Heading1, Heading2, Heading3, ImagePlus, Trash2 } from "lucide-react";
+import useClickOutside from "@/hooks/useClickOutside";
+import type { AddedPendingImage } from "@/features/cms/utils/pendingImages";
 
 type Props = {
   content: string;
   onChange: (html: string) => void;
   placeholder?: string;
   showHeadings?: boolean;
+  /**
+   * When provided, an image button is shown. Selected/pasted/dropped files are kept
+   * LOCAL (no upload): the handler creates blob previews and returns one entry per
+   * accepted file. The editor inserts a preview <img> per entry.
+   */
+  onAddPendingImages?: (files: File[]) => AddedPendingImage[];
 };
 
-function ToolbarButton({ onClick, isActive, children }: { onClick: () => void; isActive: boolean; children: React.ReactNode }) {
+function ToolbarButton({ onClick, isActive, children, title }: { onClick: () => void; isActive: boolean; children: React.ReactNode; title?: string }) {
   return (
     <button
       type="button"
+      title={title}
       onClick={onClick}
       className={`inline-flex h-8 w-8 items-center justify-center rounded text-sm transition-colors ${
         isActive ? "bg-brand-100 text-brand-700" : "text-slate-500 hover:bg-slate-100"
@@ -26,11 +36,65 @@ function ToolbarButton({ onClick, isActive, children }: { onClick: () => void; i
   );
 }
 
-export default function RichTextEditor({ content, onChange, placeholder, showHeadings }: Props) {
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+function isSafeLinkUrl(url: string): boolean {
+  const value = url.trim();
+  return (
+    value.startsWith("https://") ||
+    value.startsWith("http://") ||
+    value.startsWith("mailto:") ||
+    value.startsWith("tel:") ||
+    value.startsWith("/")
+  );
+}
+
+function extractImageFiles(source: DataTransfer | null | undefined): File[] {
+  if (!source?.files?.length) return [];
+  return Array.from(source.files).filter((file) => file.type.startsWith("image/"));
+}
+
+export default function RichTextEditor({ content, onChange, placeholder, showHeadings, onAddPendingImages }: Props) {
   const [, forceRender] = useReducer(x => x + 1, 0);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkError, setLinkError] = useState("");
+  const [imageError, setImageError] = useState("");
+  const linkBoxRef = useRef<HTMLDivElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  useClickOutside(linkBoxRef, () => setLinkOpen(false));
+
+  const editorRef = useRef<Editor | null>(null);
+
+  const handleImageFiles = useCallback((files: File[]) => {
+    const editorInstance = editorRef.current;
+    if (!editorInstance || !onAddPendingImages) return;
+    const valid = files.filter((file) => {
+      const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
+      return IMAGE_EXTENSIONS.includes(ext) && file.size > 0 && file.size <= IMAGE_MAX_BYTES;
+    });
+    if (valid.length < files.length) {
+      setImageError("Một số ảnh bị bỏ qua: chỉ chấp nhận JPG/PNG/WebP dưới 5MB.");
+    } else {
+      setImageError("");
+    }
+    if (!valid.length) return;
+    const added = onAddPendingImages(valid);
+    if (!added.length) return;
+    const chain = editorInstance.chain().focus();
+    for (const item of added) {
+      chain.setImage({ src: item.previewUrl });
+    }
+    chain.run();
+  }, [onAddPendingImages]);
+
+  // editorProps handlers are bound once: always call the latest handler.
+  const handleImageFilesRef = useRef(handleImageFiles);
+  handleImageFilesRef.current = handleImageFiles;
 
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: showHeadings ? [1, 2, 3] : [] } }), Underline, Link.configure({ openOnClick: false })],
+    extensions: [StarterKit.configure({ heading: { levels: showHeadings ? [1, 2, 3] : [] } }), Underline, Image, Link.configure({ openOnClick: false })],
     content,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
     editorProps: {
@@ -38,25 +102,61 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
         class: "prose prose-slate max-w-none min-h-[220px] px-3 py-2 text-sm focus:outline-none",
         placeholder: placeholder ?? "",
       },
+      handlePaste: (view, event) => {
+        const files = extractImageFiles(event.clipboardData);
+        if (!files.length) return false;
+        event.preventDefault();
+        handleImageFilesRef.current(files);
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        if (moved) return false;
+        const files = extractImageFiles(event.dataTransfer);
+        if (!files.length) return false;
+        event.preventDefault();
+        handleImageFilesRef.current(files);
+        return true;
+      },
     },
   });
 
   useEffect(() => {
     if (!editor) return;
+    editorRef.current = editor;
     editor.on("transaction", forceRender);
-    return () => void editor.off("transaction", forceRender);
+    return () => {
+      editorRef.current = null;
+      void editor.off("transaction", forceRender);
+    };
   }, [editor]);
 
-  const setLink = useCallback(() => {
+  const openLinkBox = useCallback(() => {
     if (!editor) return;
-    const previousUrl = editor.getAttributes("link").href;
-    const url = window.prompt("URL:", previousUrl ?? "");
-    if (url === null) return;
-    if (url === "") {
+    setLinkUrl(editor.getAttributes("link").href ?? "");
+    setLinkError("");
+    setLinkOpen(true);
+  }, [editor]);
+
+  const applyLink = useCallback(() => {
+    if (!editor) return;
+    const url = linkUrl.trim();
+    if (!url) {
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      setLinkOpen(false);
+      return;
+    }
+    if (!isSafeLinkUrl(url)) {
+      setLinkError("Link phải bắt đầu bằng http(s), mailto:, tel: hoặc /.");
       return;
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    setLinkOpen(false);
+  }, [editor, linkUrl]);
+
+  const removeLink = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    setLinkOpen(false);
   }, [editor]);
 
   if (!editor) return null;
@@ -67,7 +167,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
 
   return (
     <div className="overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-400">
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+      <div className="relative flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5">
         {showHeadings && (
           <>
             <ToolbarButton onClick={() => run((c) => c.toggleHeading({ level: 1 }))} isActive={editor.isActive("heading", { level: 1 })}>
@@ -99,10 +199,62 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
           <ListOrdered className="h-4 w-4" />
         </ToolbarButton>
         <span className="mx-1 h-5 w-px bg-slate-300" />
-        <ToolbarButton onClick={setLink} isActive={editor.isActive("link")}>
+        <ToolbarButton onClick={openLinkBox} isActive={editor.isActive("link")} title="Gắn link">
           <LinkIcon className="h-4 w-4" />
         </ToolbarButton>
-
+        {onAddPendingImages && (
+          <>
+            <ToolbarButton onClick={() => fileRef.current?.click()} isActive={false} title="Chèn ảnh">
+              <ImagePlus className="h-4 w-4" />
+            </ToolbarButton>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                if (files.length) handleImageFiles(files);
+              }}
+            />
+          </>
+        )}
+        {imageError && <span className="px-2 text-xs text-red-600">{imageError}</span>}
+        {linkOpen && (
+          <div ref={linkBoxRef} className="absolute left-2 top-full z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Địa chỉ liên kết</label>
+            <input
+              type="text"
+              value={linkUrl}
+              autoFocus
+              onChange={(e) => { setLinkUrl(e.target.value); setLinkError(""); }}
+              onKeyDown={(e) => { if (e.key === "Enter") applyLink(); if (e.key === "Escape") setLinkOpen(false); }}
+              placeholder="https://..."
+              className="h-9 w-full rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-400"
+            />
+            {linkError && <p className="mt-1 text-xs text-red-600">{linkError}</p>}
+            <div className="mt-2 flex justify-end gap-2">
+              {editor.isActive("link") && (
+                <button
+                  type="button"
+                  onClick={removeLink}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Gỡ link
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={applyLink}
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
+              >
+                Lưu
+              </button>
+            </div>
+          </div>
+        )}
       </div>
       <EditorContent editor={editor} />
     </div>

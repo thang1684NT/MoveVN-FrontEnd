@@ -121,3 +121,11 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
   }
   return fallback;
 }
+
+export function getApiErrorCode(error: unknown): string | null {
+  if (error instanceof AxiosError) {
+    const payload = error.response?.data as { code?: unknown } | undefined;
+    return typeof payload?.code === "string" ? payload.code : null;
+  }
+  return null;
+}

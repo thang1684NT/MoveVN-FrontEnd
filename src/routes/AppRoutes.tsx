@@ -1,109 +1,114 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
-import StatisticalReportsPage from "@/pages/reports/StatisticalReportsPage";
 import { reportSections } from "@/features/reporting/reportNavigation";
 import PublicLayout from "@/components/layout/PublicLayout";
-import AccountPage from "@/pages/account/AccountPage";
-import ProfilePage from "@/pages/account/ProfilePage";
-import VerificationOverviewPage from "@/pages/account/VerificationOverviewPage";
-import ChangePasswordPage from "@/pages/account/ChangePasswordPage";
-import LogoutPage from "@/pages/account/LogoutPage";
-import LoginSessionsPage from "@/pages/account/LoginSessionsPage";
-import AdminHomePage from "@/pages/admin/AdminHomePage";
-import AdminUsersPage from "@/pages/admin/AdminUsersPage";
-import AdminCustomerListPage from "@/pages/admin/AdminCustomerListPage";
-import AdminOwnerListPage from "@/pages/admin/AdminOwnerListPage";
-import AdminStaffListPage from "@/pages/admin/AdminStaffListPage";
-import AdminUserDetailPage from "@/pages/admin/AdminUserDetailPage";
-import AdminModerationDashboardPage from "@/pages/admin/AdminModerationDashboardPage";
-import AdminVehicleCatalogPage from "@/pages/admin/AdminVehicleCatalogPage";
-import AdminVehicleBrandsPage from "@/pages/admin/AdminVehicleBrandsPage";
-import AdminVehicleModelsPage from "@/pages/admin/AdminVehicleModelsPage";
-import AdminCarVariantsPage from "@/pages/admin/AdminCarVariantsPage";
-import AdminMotorbikeVariantsPage from "@/pages/admin/AdminMotorbikeVariantsPage";
-import AdminDriverLicenseClassesPage from "@/pages/admin/AdminDriverLicenseClassesPage";
-import AdminDriverLicenseVerificationsPage from "@/pages/admin/AdminDriverLicenseVerificationsPage";
-import AdminNationalIdVerificationsPage from "@/pages/admin/AdminNationalIdVerificationsPage";
-import AdminCmsPagesPage from "@/pages/admin/AdminCmsPagesPage";
-import AdminCmsEditPage from "@/pages/admin/AdminCmsEditPage";
-import AdminVehicleFeaturesPage from "@/pages/admin/AdminVehicleFeaturesPage";
-import AdminPricingRegionsPage from "@/pages/admin/AdminPricingRegionsPage";
-import AdminAreasPage from "@/pages/admin/AdminAreasPage";
-import AdminVehicleModelPricingsPage from "@/pages/admin/AdminVehicleModelPricingsPage";
-import AdminPricingRulesPage from "@/pages/admin/AdminPricingRulesPage";
-import AdminPlatformFeeRulesPage from "@/pages/admin/AdminPlatformFeeRulesPage";
-import AdminPromotionsPage from "@/pages/admin/AdminPromotionsPage";
-import AdminBannersPage from "@/pages/admin/AdminBannersPage";
-import AdminSystemConfigPage from "@/pages/admin/AdminSystemConfigPage";
-import AdminAiSystemPage from "@/pages/admin/AdminAiSystemPage";
-import AdminVehiclesPage from "@/pages/admin/AdminVehiclesPage";
-import AdminWithdrawalsPage from "@/pages/admin/AdminWithdrawalsPage";
-import AdminWalletsPage from "@/pages/admin/AdminWalletsPage";
-import AdminFinancePage from "@/pages/admin/AdminFinancePage";
-import AdminPostDashboardPage from "@/pages/admin/AdminPostDashboardPage";
-import AdminOwnerVehiclesPage from "@/pages/admin/AdminOwnerVehiclesPage";
-import AdminOwnerVehicleListPage from "@/pages/admin/AdminOwnerVehicleListPage";
-import AdminBroadcastNotificationPage from "@/pages/admin/AdminBroadcastNotificationPage";
-import ForgotPasswordPage from "@/pages/auth/ForgotPasswordPage";
-import LoginPage from "@/pages/auth/LoginPage";
-import OwnerRegisterPage from "@/pages/auth/OwnerRegisterPage";
-import RegisterPage from "@/pages/auth/RegisterPage";
-import ResetPasswordPage from "@/pages/auth/ResetPasswordPage";
-import VerifyEmailPage from "@/pages/auth/VerifyEmailPage";
-import BankInfoPage from "@/pages/customer/BankInfoPage";
-import WalletPage from "@/pages/account/WalletPage";
-import BecomeOwnerPage from "@/pages/customer/BecomeOwnerPage";
-import CccdVerificationPage from "@/pages/customer/CccdVerificationPage";
-import DriverLicenseVerificationPage from "@/pages/customer/DriverLicenseVerificationPage";
-import OwnerPendingPage from "@/pages/customer/OwnerPendingPage";
-import BookingDetailPage from "@/pages/booking/BookingDetailPage";
-import ChatPage from "@/pages/chat/ChatPage";
-import CustomerHomePage from "@/pages/customer/CustomerHomePage";
-import CustomerBookingDetailPage from "@/pages/customer/CustomerBookingDetailPage";
-import CustomerBookingListPage from "@/pages/customer/CustomerBookingListPage";
-import CustomerCreateBookingPage from "@/pages/customer/CustomerCreateBookingPage";
-import CustomerPromotionsPage from "@/pages/customer/CustomerPromotionsPage";
-import CustomerVoucherHuntPage from "@/pages/customer/CustomerVoucherHuntPage";
-import CustomerVoucherWalletPage from "@/pages/customer/CustomerVoucherWalletPage";
-import CustomerSupportTicketDetailPage from "@/pages/customer/CustomerSupportTicketDetailPage";
-import CustomerSupportTicketListPage from "@/pages/customer/CustomerSupportTicketListPage";
-import CustomerFavoriteVehiclesPage from "@/pages/customer/CustomerFavoriteVehiclesPage";
-import DisputePage from "@/pages/disputes/DisputePage";
-import ForbiddenPage from "@/pages/ForbiddenPage";
-import NotFoundPage from "@/pages/NotFoundPage";
-import OwnerHomePage from "@/pages/owner/OwnerHomePage";
-import OwnerBookingDetailPage from "@/pages/owner/OwnerBookingDetailPage";
-import OwnerBookingListPage from "@/pages/owner/OwnerBookingListPage";
-import OwnerVehicleListPage from "@/pages/owner/OwnerVehicleListPage";
-import OwnerVehicleDetailPage from "@/pages/owner/OwnerVehicleDetailPage";
-import OwnerVehicleAddPage from "@/pages/owner/OwnerVehicleAddPage";
-import OwnerVehicleEditPage from "@/pages/owner/OwnerVehicleEditPage";
-import OwnerPromotionApprovalsPage from "@/pages/owner/OwnerPromotionsPage";
-import AboutPage from "@/pages/public/AboutPage";
-import BlogDetailPage from "@/pages/public/BlogDetailPage";
-import BlogListPage from "@/pages/public/BlogListPage";
-import ForOwnersPage from "@/pages/public/ForOwnersPage";
 import HomePage from "@/pages/public/HomePage";
-import HowItWorksPage from "@/pages/public/HowItWorksPage";
-import PolicyPage from "@/pages/public/PolicyPage";
-import SupportPage from "@/pages/public/SupportPage";
-import VehicleListPage from "@/pages/public/VehicleListPage";
-import VehicleDetailPage from "@/pages/public/VehicleDetailPage";
-import PublicProfilePage from "@/pages/public/PublicProfilePage";
-import StaffHomePage from "@/pages/staff/StaffHomePage";
-import StaffDriverLicenseVerificationsPage from "@/pages/staff/StaffDriverLicenseVerificationsPage";
-import StaffNationalIdVerificationsPage from "@/pages/staff/StaffNationalIdVerificationsPage";
-import StaffSupportTicketDetailPage from "@/pages/staff/StaffSupportTicketDetailPage";
-import StaffSupportTicketListPage from "@/pages/staff/StaffSupportTicketListPage";
-import StaffVehiclesPage from "@/pages/staff/StaffVehiclesPage";
-import StaffBookingListPage from "@/pages/staff/StaffBookingListPage";
-import StaffModerationDashboardPage from "@/pages/staff/StaffModerationDashboardPage";
-import StaffCustomerListPage from "@/pages/staff/StaffCustomerListPage";
-import StaffOwnerListPage from "@/pages/staff/StaffOwnerListPage";
-import StaffUserDetailPage from "@/pages/staff/StaffUserDetailPage";
 import GuestRoute from "@/routes/GuestRoute";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
+
+const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
+const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
+const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
+const VerificationOverviewPage = lazy(() => import("@/pages/account/VerificationOverviewPage"));
+const ChangePasswordPage = lazy(() => import("@/pages/account/ChangePasswordPage"));
+const LogoutPage = lazy(() => import("@/pages/account/LogoutPage"));
+const LoginSessionsPage = lazy(() => import("@/pages/account/LoginSessionsPage"));
+const AdminHomePage = lazy(() => import("@/pages/admin/AdminHomePage"));
+const AdminUsersPage = lazy(() => import("@/pages/admin/AdminUsersPage"));
+const AdminCustomerListPage = lazy(() => import("@/pages/admin/AdminCustomerListPage"));
+const AdminOwnerListPage = lazy(() => import("@/pages/admin/AdminOwnerListPage"));
+const AdminStaffListPage = lazy(() => import("@/pages/admin/AdminStaffListPage"));
+const AdminUserDetailPage = lazy(() => import("@/pages/admin/AdminUserDetailPage"));
+const AdminModerationDashboardPage = lazy(() => import("@/pages/admin/AdminModerationDashboardPage"));
+const AdminVehicleCatalogPage = lazy(() => import("@/pages/admin/AdminVehicleCatalogPage"));
+const AdminVehicleBrandsPage = lazy(() => import("@/pages/admin/AdminVehicleBrandsPage"));
+const AdminVehicleModelsPage = lazy(() => import("@/pages/admin/AdminVehicleModelsPage"));
+const AdminCarVariantsPage = lazy(() => import("@/pages/admin/AdminCarVariantsPage"));
+const AdminMotorbikeVariantsPage = lazy(() => import("@/pages/admin/AdminMotorbikeVariantsPage"));
+const AdminDriverLicenseClassesPage = lazy(() => import("@/pages/admin/AdminDriverLicenseClassesPage"));
+const AdminDriverLicenseVerificationsPage = lazy(() => import("@/pages/admin/AdminDriverLicenseVerificationsPage"));
+const AdminNationalIdVerificationsPage = lazy(() => import("@/pages/admin/AdminNationalIdVerificationsPage"));
+const AdminCmsPagesPage = lazy(() => import("@/pages/admin/AdminCmsPagesPage"));
+const AdminCmsEditPage = lazy(() => import("@/pages/admin/AdminCmsEditPage"));
+const AdminVehicleFeaturesPage = lazy(() => import("@/pages/admin/AdminVehicleFeaturesPage"));
+const AdminPricingRegionsPage = lazy(() => import("@/pages/admin/AdminPricingRegionsPage"));
+const AdminAreasPage = lazy(() => import("@/pages/admin/AdminAreasPage"));
+const AdminVehicleModelPricingsPage = lazy(() => import("@/pages/admin/AdminVehicleModelPricingsPage"));
+const AdminPricingRulesPage = lazy(() => import("@/pages/admin/AdminPricingRulesPage"));
+const AdminPlatformFeeRulesPage = lazy(() => import("@/pages/admin/AdminPlatformFeeRulesPage"));
+const AdminPromotionsPage = lazy(() => import("@/pages/admin/AdminPromotionsPage"));
+const AdminBannersPage = lazy(() => import("@/pages/admin/AdminBannersPage"));
+const AdminSystemConfigPage = lazy(() => import("@/pages/admin/AdminSystemConfigPage"));
+const AdminAiSystemPage = lazy(() => import("@/pages/admin/AdminAiSystemPage"));
+const AdminVehiclesPage = lazy(() => import("@/pages/admin/AdminVehiclesPage"));
+const AdminWithdrawalsPage = lazy(() => import("@/pages/admin/AdminWithdrawalsPage"));
+const AdminWalletsPage = lazy(() => import("@/pages/admin/AdminWalletsPage"));
+const AdminFinancePage = lazy(() => import("@/pages/admin/AdminFinancePage"));
+const AdminAuditLogPage = lazy(() => import("@/pages/admin/AdminAuditLogPage"));
+const AdminPostDashboardPage = lazy(() => import("@/pages/admin/AdminPostDashboardPage"));
+const AdminOwnerVehiclesPage = lazy(() => import("@/pages/admin/AdminOwnerVehiclesPage"));
+const AdminOwnerVehicleListPage = lazy(() => import("@/pages/admin/AdminOwnerVehicleListPage"));
+const AdminBroadcastNotificationPage = lazy(() => import("@/pages/admin/AdminBroadcastNotificationPage"));
+const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
+const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
+const OwnerRegisterPage = lazy(() => import("@/pages/auth/OwnerRegisterPage"));
+const RegisterPage = lazy(() => import("@/pages/auth/RegisterPage"));
+const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
+const VerifyEmailPage = lazy(() => import("@/pages/auth/VerifyEmailPage"));
+const BankInfoPage = lazy(() => import("@/pages/customer/BankInfoPage"));
+const WalletPage = lazy(() => import("@/pages/account/WalletPage"));
+const BecomeOwnerPage = lazy(() => import("@/pages/customer/BecomeOwnerPage"));
+const CccdVerificationPage = lazy(() => import("@/pages/customer/CccdVerificationPage"));
+const DriverLicenseVerificationPage = lazy(() => import("@/pages/customer/DriverLicenseVerificationPage"));
+const OwnerPendingPage = lazy(() => import("@/pages/customer/OwnerPendingPage"));
+const BookingDetailPage = lazy(() => import("@/pages/booking/BookingDetailPage"));
+const ChatPage = lazy(() => import("@/pages/chat/ChatPage"));
+const CustomerHomePage = lazy(() => import("@/pages/customer/CustomerHomePage"));
+const CustomerBookingDetailPage = lazy(() => import("@/pages/customer/CustomerBookingDetailPage"));
+const CustomerBookingListPage = lazy(() => import("@/pages/customer/CustomerBookingListPage"));
+const CustomerCreateBookingPage = lazy(() => import("@/pages/customer/CustomerCreateBookingPage"));
+const CustomerPromotionsPage = lazy(() => import("@/pages/customer/CustomerPromotionsPage"));
+const CustomerVoucherHuntPage = lazy(() => import("@/pages/customer/CustomerVoucherHuntPage"));
+const CustomerVoucherWalletPage = lazy(() => import("@/pages/customer/CustomerVoucherWalletPage"));
+const CustomerSupportTicketDetailPage = lazy(() => import("@/pages/customer/CustomerSupportTicketDetailPage"));
+const CustomerSupportTicketListPage = lazy(() => import("@/pages/customer/CustomerSupportTicketListPage"));
+const CustomerFavoriteVehiclesPage = lazy(() => import("@/pages/customer/CustomerFavoriteVehiclesPage"));
+const DisputePage = lazy(() => import("@/pages/disputes/DisputePage"));
+const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
+const OwnerHomePage = lazy(() => import("@/pages/owner/OwnerHomePage"));
+const OwnerBookingDetailPage = lazy(() => import("@/pages/owner/OwnerBookingDetailPage"));
+const OwnerBookingListPage = lazy(() => import("@/pages/owner/OwnerBookingListPage"));
+const OwnerVehicleListPage = lazy(() => import("@/pages/owner/OwnerVehicleListPage"));
+const OwnerVehicleDetailPage = lazy(() => import("@/pages/owner/OwnerVehicleDetailPage"));
+const OwnerVehicleAddPage = lazy(() => import("@/pages/owner/OwnerVehicleAddPage"));
+const OwnerVehicleEditPage = lazy(() => import("@/pages/owner/OwnerVehicleEditPage"));
+const OwnerPromotionApprovalsPage = lazy(() => import("@/pages/owner/OwnerPromotionsPage"));
+const AboutPage = lazy(() => import("@/pages/public/AboutPage"));
+const BlogDetailPage = lazy(() => import("@/pages/public/BlogDetailPage"));
+const BlogListPage = lazy(() => import("@/pages/public/BlogListPage"));
+const ForOwnersPage = lazy(() => import("@/pages/public/ForOwnersPage"));
+const FaqDetailPage = lazy(() => import("@/pages/public/FaqDetailPage"));
+const FaqPage = lazy(() => import("@/pages/public/FaqPage"));
+const GuidePage = lazy(() => import("@/pages/public/GuidePage"));
+const HowItWorksPage = lazy(() => import("@/pages/public/HowItWorksPage"));
+const PolicyPage = lazy(() => import("@/pages/public/PolicyPage"));
+const VehicleListPage = lazy(() => import("@/pages/public/VehicleListPage"));
+const VehicleDetailPage = lazy(() => import("@/pages/public/VehicleDetailPage"));
+const PublicProfilePage = lazy(() => import("@/pages/public/PublicProfilePage"));
+const StaffHomePage = lazy(() => import("@/pages/staff/StaffHomePage"));
+const StaffDriverLicenseVerificationsPage = lazy(() => import("@/pages/staff/StaffDriverLicenseVerificationsPage"));
+const StaffNationalIdVerificationsPage = lazy(() => import("@/pages/staff/StaffNationalIdVerificationsPage"));
+const StaffSupportTicketDetailPage = lazy(() => import("@/pages/staff/StaffSupportTicketDetailPage"));
+const StaffSupportTicketListPage = lazy(() => import("@/pages/staff/StaffSupportTicketListPage"));
+const StaffVehiclesPage = lazy(() => import("@/pages/staff/StaffVehiclesPage"));
+const StaffBookingListPage = lazy(() => import("@/pages/staff/StaffBookingListPage"));
+const StaffModerationDashboardPage = lazy(() => import("@/pages/staff/StaffModerationDashboardPage"));
+const StaffCustomerListPage = lazy(() => import("@/pages/staff/StaffCustomerListPage"));
+const StaffOwnerListPage = lazy(() => import("@/pages/staff/StaffOwnerListPage"));
+const StaffUserDetailPage = lazy(() => import("@/pages/staff/StaffUserDetailPage"));
 
 function BookingNewRedirect() {
   const [searchParams] = useSearchParams();
@@ -122,6 +127,7 @@ function BookingNewRedirect() {
 
 export default function AppRoutes() {
   return (
+    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">Đang tải trang...</div>}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
@@ -131,12 +137,14 @@ export default function AppRoutes() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/how-it-works" element={<HowItWorksPage />} />
         <Route path="/for-owners" element={<ForOwnersPage />} />
-        <Route path="/support" element={<SupportPage />} />
         <Route path="/blog" element={<BlogListPage />} />
         <Route path="/blog/:slug" element={<BlogDetailPage />} />
         <Route path="/privacy" element={<Navigate to="/policies/privacy-policy" replace />} />
         <Route path="/terms" element={<Navigate to="/policies/terms-of-service" replace />} />
         <Route path="/policies/:slug" element={<PolicyPage />} />
+        <Route path="/huong-dan/:slug" element={<GuidePage />} />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/faq/:slug" element={<FaqDetailPage />} />
         <Route path="/booking/new" element={<BookingNewRedirect />} />
         <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
@@ -276,6 +284,7 @@ export default function AppRoutes() {
             <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
             <Route path="/admin/banners" element={<AdminBannersPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
+            <Route path="/admin/audit-logs" element={<AdminAuditLogPage />} />
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />
@@ -290,5 +299,6 @@ export default function AppRoutes() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   );
 }

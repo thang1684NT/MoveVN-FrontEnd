@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { getCmsPageNavigation } from "@/features/cms/services/cmsService";
+import { splitCmsNav } from "@/features/cms/utils/navigation";
 import type { CmsPageNavigationItem } from "@/features/cms/types";
 import {
   CalendarDays,
@@ -20,6 +21,19 @@ import { getDashboardPath } from "@/features/auth/utils/roleRedirect";
 import useClickOutside from "@/hooks/useClickOutside";
 import { usePresenceConnection } from "@/features/presence/usePresenceConnection";
 import moveVnLogo from "../../../Logo/movevn_wordmark.svg";
+
+/** Max links per footer column. Extra links overflow into a title-less column right after. */
+const MAX_FOOTER_LINKS = 4;
+
+function chunkLinks<T>(items: T[]): T[][] {
+  // Fill 4 link rows in the left sub-column first; only the 5th+ link flows right.
+  // (Title row is not counted — 4 means 4 links.)
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += MAX_FOOTER_LINKS) {
+    chunks.push(items.slice(i, i + MAX_FOOTER_LINKS));
+  }
+  return chunks;
+}
 
 
 export default function PublicLayout() {
@@ -43,11 +57,15 @@ export default function PublicLayout() {
     { href: "/vehicle", label: "Thuê xe" },
     { href: "/how-it-works", label: "Cách hoạt động" },
     { href: "/for-owners", label: "Chủ xe" },
-    { href: "/support", label: "Hỗ trợ" },
+    { href: "/faq", label: "Hỗ trợ" },
   ];
 
   useEffect(() => {
-    getCmsPageNavigation().then(setCmsNav).catch(() => {});
+    getCmsPageNavigation()
+      .then(setCmsNav)
+      .catch((err) => {
+        console.error("Failed to load CMS navigation", err);
+      });
 
     const handleScroll = () => {
       const scrolled = window.scrollY > 20;
@@ -59,6 +77,20 @@ export default function PublicLayout() {
   const accountRef = useRef<HTMLDivElement>(null);
   const dashboardPath = getDashboardPath(user?.roles ?? []);
   const isSignedIn = Boolean(token && user);
+
+  const { policyNav, guideNav } = splitCmsNav(cmsNav);
+  const policyChunks = chunkLinks(policyNav);
+  const guideChunks = chunkLinks(guideNav);
+
+  // Fixed 6-track footer grid: overflow links live INSIDE their parent cell,
+  // so the column count never grows and Hỗ trợ can never wrap to a new row.
+  // (Full class literals so Tailwind JIT can generate them.)
+  const policyWide = policyChunks.length > 1;
+  const guideWide = guideChunks.length > 1;
+  let footerGridCols = "lg:grid-cols-[1.2fr_1fr_1fr_1fr_1.4fr_1fr]";
+  if (policyWide && guideWide) footerGridCols = "lg:grid-cols-[1fr_0.9fr_0.9fr_2fr_2fr_1fr]";
+  else if (guideWide) footerGridCols = "lg:grid-cols-[1fr_0.9fr_0.9fr_1fr_2.6fr_1fr]";
+  else if (policyWide) footerGridCols = "lg:grid-cols-[1.2fr_1fr_1fr_1.8fr_1.4fr_1fr]";
 
   const initials =
     user?.fullName
@@ -278,7 +310,7 @@ export default function PublicLayout() {
           id="contact"
           className="border-t border-slate-100 bg-white py-12 text-slate-600 transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:text-text-secondary dark:shadow-[0_-16px_40px_rgba(0,0,0,0.18)]"
         >
-          <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-5 lg:px-8">
+          <div className={`grid w-full gap-10 px-4 sm:px-8 md:grid-cols-3 lg:px-12 ${footerGridCols}`}>
             <div>
               <img
                 src={darkMode ? `${moveVnLogo}#dark` : moveVnLogo}
@@ -328,11 +360,32 @@ export default function PublicLayout() {
               <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
                 Chính Sách
               </h3>
-              <div className="mt-4 flex flex-col gap-3 text-sm">
-                {cmsNav.map((item) => (
-                  <Link key={item.slug} to={`/policies/${item.slug}`} className="hover:text-brand-600 dark:hover:text-brand-300">
-                    {item.title}
-                  </Link>
+              <div className={policyChunks.length > 1 ? "mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2" : "mt-4 flex flex-col gap-3 text-sm"}>
+                {policyChunks.map((items, chunkIndex) => (
+                  <div key={`policy-chunk-${chunkIndex}`} className="flex flex-col gap-3 text-sm">
+                    {items.map((item) => (
+                      <Link key={item.slug} to={`/policies/${item.slug}`} className="hover:text-brand-600 dark:hover:text-brand-300">
+                        {item.title}
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                Tìm Hiểu Thêm
+              </h3>
+              <div className={guideChunks.length > 1 ? "mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2" : "mt-4 flex flex-col gap-3 text-sm"}>
+                {guideChunks.map((items, chunkIndex) => (
+                  <div key={`guide-chunk-${chunkIndex}`} className="flex flex-col gap-3 text-sm">
+                    {items.map((item) => (
+                      <Link key={item.slug} to={`/huong-dan/${item.slug}`} className="hover:text-brand-600 dark:hover:text-brand-300">
+                        {item.title}
+                      </Link>
+                    ))}
+                  </div>
                 ))}
               </div>
             </div>
@@ -342,8 +395,8 @@ export default function PublicLayout() {
                 Hỗ trợ
               </h3>
               <div className="mt-4 flex flex-col gap-3 text-sm">
-                <Link to="/support" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Trung tâm hỗ trợ
+                <Link to="/faq" className="hover:text-brand-600 dark:hover:text-brand-300">
+                  Hỏi và trả lời
                 </Link>
                 <a href="mailto:support@movevn.com" className="hover:text-brand-600 dark:hover:text-brand-300">
                   support@movevn.com

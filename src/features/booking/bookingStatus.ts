@@ -8,6 +8,8 @@ export const BOOKING_STATUS_LABELS: Record<string, string> = {
   DepositPaid: "Đã đặt cọc",
   Confirmed: "Đã xác nhận",
   InProgress: "Đang nhận xe",
+  Returning: "Đang trả xe",
+  Returned: "Đã trả xe, chờ nhận",
   Completed: "Hoàn thành",
 };
 
@@ -42,22 +44,24 @@ export interface EscrowHoldInfo {
 
 export const ESCROW_HOLD_HOURS = 48;
 
-export function escrowHoldInfo(checkOutReport: InspectionReportResponse | undefined, now = Date.now()): EscrowHoldInfo {
-  if (!checkOutReport) {
-    return { hasCheckOutReport: false, holdUntilMs: 0, withinHoldWindow: false, remainingHours: 0 };
-  }
-  const holdUntilMs = new Date(checkOutReport.createdAt).getTime() + ESCROW_HOLD_HOURS * 60 * 60 * 1000;
-  const withinHoldWindow = now < holdUntilMs;
+export function escrowHoldInfo(
+  checkOutReport: InspectionReportResponse | undefined,
+  completedAt?: string | null,
+  now = Date.now(),
+): EscrowHoldInfo {
+  const base = completedAt ? new Date(completedAt).getTime() : checkOutReport ? new Date(checkOutReport.createdAt).getTime() : 0;
+  const withinHoldWindow = base > 0 && now < base + ESCROW_HOLD_HOURS * 60 * 60 * 1000;
+  const remainingHours = base > 0 ? Math.max(Math.ceil((base + ESCROW_HOLD_HOURS * 60 * 60 * 1000 - now) / (60 * 60 * 1000)), 0) : 0;
   return {
-    hasCheckOutReport: true,
-    holdUntilMs,
+    hasCheckOutReport: Boolean(checkOutReport),
+    holdUntilMs: base > 0 ? base + ESCROW_HOLD_HOURS * 60 * 60 * 1000 : 0,
     withinHoldWindow,
-    remainingHours: Math.max(Math.ceil((holdUntilMs - now) / (60 * 60 * 1000)), 0),
+    remainingHours,
   };
 }
 
 export function canOwnerSettle(status: string, escrowStatus: string): boolean {
-  return escrowStatus === "Held" && (status === "InProgress" || status === "Completed");
+  return escrowStatus === "Held" && status === "Completed";
 }
 
 export function canCreateCheckIn(status: string, hasReport: boolean): boolean {
@@ -65,7 +69,7 @@ export function canCreateCheckIn(status: string, hasReport: boolean): boolean {
 }
 
 export function canCreateCheckOut(status: string, hasReport: boolean): boolean {
-  return status === "InProgress" && !hasReport;
+  return (status === "InProgress" || status === "Returning") && !hasReport;
 }
 
 export function canOwnerCancelBooking(status: string, startDate: string, now = Date.now()): boolean {

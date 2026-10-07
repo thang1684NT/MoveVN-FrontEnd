@@ -20,7 +20,7 @@ export default function App() {
   }
 
   return (
-    <GoogleOAuthProvider clientId={googleClientId}>
+    <GoogleOAuthProvider clientId={googleClientId} locale="vi">
       {app}
     </GoogleOAuthProvider>
   );

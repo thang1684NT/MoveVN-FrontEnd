@@ -70,6 +70,26 @@ export type AdminUserListParams = {
   pageSize?: number;
 };
 
+export type AdminUserStatisticsParams = {
+  fromDate: string;
+  toDate: string;
+  granularity: "day" | "week" | "month";
+  role?: "Customer" | "Owner" | "Staff" | "Admin";
+};
+
+export type AdminUserStatistics = {
+  fromDate: string;
+  toDate: string;
+  granularity: "day" | "week" | "month";
+  role: string | null;
+  totalUsers: number;
+  newUsers: number;
+  onlineUsers: number;
+  activeUsers: number | null;
+  activityCoverageFrom: string | null;
+  trend: { period: string; newUsers: number; activeUsers: number | null }[];
+};
+
 export type AdminUpdateUserRequest = {
   fullName: string;
   phone?: string | null;
@@ -240,6 +260,10 @@ export type CreateAdminVehicleRequest = {
   longitude?: number | null;
   pricePerDay: number;
   depositPercent: number;
+  deliveryFreeRadiusKm?: number | null;
+  deliveryFeePerKm?: number | null;
+  deliveryMaxRadiusKm?: number | null;
+
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
   pricingMode?: string | null;
@@ -284,6 +308,10 @@ export type UpdateAdminVehicleRequest = {
   longitude?: number | null;
   pricePerDay: number;
   depositPercent: number;
+  deliveryFreeRadiusKm?: number | null;
+  deliveryFeePerKm?: number | null;
+  deliveryMaxRadiusKm?: number | null;
+
   securityRequiresDeposit: boolean;
   securityDepositAmount: number;
   pricingMode?: string | null;
@@ -291,6 +319,8 @@ export type UpdateAdminVehicleRequest = {
   autoMinPrice?: number | null;
   autoMaxPrice?: number | null;
   featureIds: number[];
+  imageUrls: string[];
+  featuredImageIndex: number;
   documentFileUrl?: string | null;
   useOcr: boolean;
   surchargePolicies?: VehicleSurchargePolicy[];

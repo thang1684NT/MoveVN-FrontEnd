@@ -22,6 +22,9 @@ export interface BookingResponse {
   escrowHeldAt?: string;
   escrowSettledAt?: string;
   paymentDueAt?: string;
+  customerReportedReturnAt?: string;
+  returnedAt?: string;
+  completedAt?: string;
   pickupAddress: string;
   returnAddress?: string;
   deliveryDistanceKm?: number | null;
@@ -143,6 +146,8 @@ export interface CheckInOutImageResponse {
 }
 
 export interface InspectionReportResponse {
+  actualReturnAt?: string;
+  lateReturnFee?: number;
   id: number;
   bookingId: number;
   type: string;
