@@ -24,6 +24,21 @@ function compactNumber(value: number) {
   return value.toLocaleString("vi-VN");
 }
 
+function formatOwnerName(name: string | null, fallbackId: number) {
+  if (!name) return `chủ xe #${fallbackId}`;
+  const trimmed = name.trim().replace(/\s+/g, " ");
+  // Nếu tên lưu HOA toàn bộ (VD: NGUYỄN NAM THẮNG) thì chuẩn hoá về Title Case cho dễ đọc
+  const letters = trimmed.replace(/[^A-Za-zÀ-ỹ]/g, "");
+  const upperCount = trimmed.replace(/[^A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/g, "").length;
+  const isAllUpper = letters.length > 0 && upperCount / letters.length > 0.8;
+  if (!isAllUpper) return trimmed;
+  return trimmed
+    .toLocaleLowerCase("vi-VN")
+    .split(" ")
+    .map((w) => (w ? w.charAt(0).toLocaleUpperCase("vi-VN") + w.slice(1) : w))
+    .join(" ");
+}
+
 export default function AdminOwnerVehicleListPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -63,7 +78,22 @@ export default function AdminOwnerVehicleListPage() {
     return () => { cancelled = true; };
   }, [numericOwnerId, vehicleType, page, refreshKey]);
 
-  const displayName = ownerName || `chủ xe #${numericOwnerId}`;
+  const displayName = formatOwnerName(ownerName, numericOwnerId);
+  const backTo = (location.state as { from?: string } | null)?.from;
+
+  function handleBack() {
+    if (backTo) {
+      navigate(backTo);
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/admin/posts/owners");
+    }
+  }
+
+  function goToOwnerDetail() {
+    navigate(`/admin/users/${numericOwnerId}`, { state: { from: location.pathname } });
+  }
 
   return (
     <div className="space-y-6 p-6">
@@ -71,20 +101,33 @@ export default function AdminOwnerVehicleListPage() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/admin/posts/owners")}
+            onClick={handleBack}
+            title={backTo ? `Quay lại (${backTo})` : "Quay lại"}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
               {ownerLoading ? (
                 <Skeleton className="inline-block h-7 w-48 align-middle" />
               ) : (
-                `Xe của ${displayName}`
+                <>
+                  <span className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Xe của </span>
+                  <button
+                    type="button"
+                    onClick={goToOwnerDetail}
+                    className="bg-transparent p-0 text-left align-baseline text-xl font-bold tracking-tight text-slate-900 underline-offset-4 sm:text-2xl hover:text-brand-700 hover:underline"
+                    title="Xem chi tiết người dùng"
+                  >
+                    {displayName}
+                  </button>
+                </>
               )}
             </h1>
-            <p className="text-sm text-slate-500">Danh sách xe. Nhấn &ldquo;Thêm xe&rdquo; để tạo tin đăng mới.</p>
+            <p className="text-sm text-slate-500">
+              Danh sách xe. Nhấn &ldquo;Thêm xe&rdquo; để tạo tin đăng mới. Nhấn vào tên chủ xe để xem chi tiết người dùng.
+            </p>
           </div>
         </div>
         <button

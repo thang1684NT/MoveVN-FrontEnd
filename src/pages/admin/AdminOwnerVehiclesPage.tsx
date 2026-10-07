@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/common/Skeleton";
 import { getAdminOwnersWithVehicles } from "@/features/admin/services/adminPostManagementService";
 import type { AdminOwnerListItem, PagedResult } from "@/features/admin/types";
@@ -7,6 +7,7 @@ import { Search, Car, Bike, ChevronLeft, ChevronRight, ShieldCheck, Eye } from "
 
 export default function AdminOwnerVehiclesPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [data, setData] = useState<PagedResult<AdminOwnerListItem> | null>(null);
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState("");
@@ -32,7 +33,7 @@ export default function AdminOwnerVehiclesPage() {
     <div className="space-y-6 p-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Xe của chủ xe</h1>
-        <p className="text-sm text-slate-500">Quản lý xe theo từng chủ xe. Nhấn vào chủ xe để xem danh sách xe.</p>
+        <p className="text-sm text-slate-500">Nhấn vào chủ xe để xem chi tiết người dùng. Nhấn &ldquo;Xem xe&rdquo; để xem danh sách xe.</p>
       </div>
 
       <form onSubmit={handleSearch} className="flex items-center gap-3">
@@ -73,7 +74,8 @@ export default function AdminOwnerVehiclesPage() {
                   <tr
                     key={owner.userId}
                     className="hover:bg-slate-50/50 transition-colors cursor-pointer"
-                    onClick={() => navigate(`/admin/posts/owners/${owner.userId}`)}
+                    onClick={() => navigate(`/admin/users/${owner.userId}`, { state: { from: location.pathname } })}
+                    title="Xem chi tiết người dùng"
                   >
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
@@ -84,7 +86,7 @@ export default function AdminOwnerVehiclesPage() {
                             {owner.fullName.charAt(0)}
                           </div>
                         )}
-                        <span className="font-medium text-slate-800">{owner.fullName}</span>
+                        <span className="font-medium text-slate-800 hover:text-brand-700 hover:underline">{owner.fullName}</span>
                       </div>
                     </td>
                     <td className="px-5 py-3 text-slate-600">{owner.email ?? "-"}</td>
@@ -110,7 +112,7 @@ export default function AdminOwnerVehiclesPage() {
                     <td className="px-5 py-3 text-right">
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); navigate(`/admin/posts/owners/${owner.userId}`); }}
+                        onClick={(e) => { e.stopPropagation(); navigate(`/admin/posts/owners/${owner.userId}`, { state: { from: location.pathname } }); }}
                         className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 transition-colors"
                       >
                         <Eye className="h-3.5 w-3.5" /> Xem xe
