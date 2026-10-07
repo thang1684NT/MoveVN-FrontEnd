@@ -25,7 +25,7 @@ function formatCurrency(value: number) {
 
 function getBookingTone(status: string) {
   if (status === "Completed") return "emerald" as const;
-  if (["Confirmed", "InProgress", "Approved", "DepositPaid"].includes(status)) return "blue" as const;
+  if (["Confirmed", "InProgress", "Returning", "Returned", "Approved", "DepositPaid"].includes(status)) return "blue" as const;
   if (status === "Pending") return "amber" as const;
   if (["Rejected", "Cancelled"].includes(status)) return "rose" as const;
   return "slate" as const;
@@ -58,11 +58,11 @@ export default function CustomerHomePage() {
     let completedCount = 0;
 
     bookings.forEach((booking) => {
-      if (["Completed", "Confirmed", "InProgress", "Approved", "DepositPaid"].includes(booking.status)) {
+      if (["Completed", "Confirmed", "InProgress", "Returning", "Returned", "Approved", "DepositPaid"].includes(booking.status)) {
         totalSpend += booking.totalAmount;
       }
       if (booking.status === "Pending") pendingCount++;
-      if (["Confirmed", "InProgress", "Approved", "DepositPaid"].includes(booking.status)) activeCount++;
+      if (["Confirmed", "InProgress", "Returning", "Returned", "Approved", "DepositPaid"].includes(booking.status)) activeCount++;
       if (booking.status === "Completed") completedCount++;
     });
 
@@ -88,7 +88,7 @@ export default function CustomerHomePage() {
     });
 
     bookings.forEach((booking) => {
-      if (["Completed", "Confirmed", "InProgress", "Approved", "DepositPaid"].includes(booking.status)) {
+      if (["Completed", "Confirmed", "InProgress", "Returning", "Returned", "Approved", "DepositPaid"].includes(booking.status)) {
         const bookingDate = new Date(booking.startDate);
         const match = monthStats.find((month) => month.monthIndex === bookingDate.getMonth());
         if (match) match.value += booking.totalAmount;
