@@ -45,6 +45,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import type { UserRole } from "@/features/auth/types";
+import { reportSections } from "@/features/reporting/reportNavigation";
 
 const roleLabels: Record<UserRole, string> = {
   Admin: "Quản trị",
@@ -221,6 +222,14 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   // tài khoản có nhiều role không bị nhầm sidebar; chỉ dùng activeRole khi ở
   // trang không thuộc khu vực role cụ thể (vd /chat, /account).
   const primaryRole = getRoleFromPath(location.pathname) ?? activeRole ?? user?.roles[0] ?? "Customer";
+  const reportsPath = primaryRole === "Staff" ? "/staff/reports" : "/admin/reports";
+  const isReportsPath = location.pathname === reportsPath || location.pathname.startsWith(`${reportsPath}/`);
+  const [reportsOpen, setReportsOpen] = useState(isReportsPath);
+  const reportsSearch = isReportsPath ? location.search : "";
+
+  useEffect(() => {
+    if (isReportsPath) setReportsOpen(true);
+  }, [isReportsPath, location.pathname]);
   const RoleIcon = roleIcons[primaryRole] ?? Home;
   const isAccountSection = location.pathname.startsWith("/account") || location.pathname === "/change-password";
   const isVehicleCatalogPath = location.pathname === "/admin/vehicle-catalog" || vehicleCatalogItems.some((item) => location.pathname.startsWith(item.to));
@@ -439,7 +448,34 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
             </>
           )}
 
-          {!isOwnerVerificationSection && items.map((item) => (
+          {!isOwnerVerificationSection && items.map((item) => item.to === reportsPath ? (
+            <div key={item.to} className="space-y-1">
+              <div className={[navBaseClass, "w-full", collapsed ? "justify-center" : "gap-1 pr-3", isReportsPath ? navActiveClass : navInactiveClass].join(" ")}>
+                <button
+                  type="button"
+                  className={`flex h-full min-w-0 items-center ${collapsed ? "w-full justify-center" : "flex-1 gap-3 pl-3 text-left"}`}
+                  title="Báo cáo thống kê"
+                  onClick={() => { setReportsOpen(true); navigate(reportsPath + reportsSearch); }}
+                >
+                  <BarChart3 className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span>Báo cáo thống kê</span>}
+                </button>
+                {!collapsed && <button
+                  type="button"
+                  className={expandButtonClass}
+                  aria-label={reportsOpen ? "Thu gọn báo cáo thống kê" : "Mở mục báo cáo thống kê"}
+                  aria-expanded={reportsOpen}
+                  aria-controls="report-sidebar-sections"
+                  onClick={() => setReportsOpen(value => !value)}
+                >
+                  <ChevronDown className={`h-4 w-4 transition-transform ${reportsOpen ? "rotate-180" : ""}`} />
+                </button>}
+              </div>
+              {!collapsed && <div id="report-sidebar-sections" hidden={!reportsOpen} className={nestedNavClass}>
+                {reportSections.map(section => <NavItem key={section.id} end collapsed={false} to={reportsPath + section.path + reportsSearch} label={section.label} icon={section.icon} />)}
+              </div>}
+            </div>
+          ) : (
             <NavItem key={item.to} end={item.to === dashboardPath} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
           ))}
 
