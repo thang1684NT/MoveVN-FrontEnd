@@ -17,6 +17,7 @@ import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 import { isPickupReached } from "@/features/booking/bookingStatus";
@@ -82,6 +83,8 @@ export default function CustomerBookingDetailPage() {
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
+  const [contractRefresh, setContractRefresh] = useState(0);
+  const bumpContracts = () => setContractRefresh((v) => v + 1);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -122,6 +125,7 @@ export default function CustomerBookingDetailPage() {
     try {
       const updated = await confirmCheckOut(booking.id);
       setBooking(updated);
+      bumpContracts();
       const reports = await getInspectionReports(booking.id);
       setInspectionReports(reports);
       showToast({ type: "success", title: "Thành công", message: "Chuyến đi đã hoàn tất." });
@@ -138,6 +142,7 @@ export default function CustomerBookingDetailPage() {
     try {
       const updated = await reportReturn(booking.id);
       setBooking(updated);
+      bumpContracts();
       showToast({ type: "success", title: "Đã báo trả xe", message: "Bạn đã báo đã trả xe. Chủ xe sẽ lập biên bản và xác nhận." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi thông báo trả xe.") });
@@ -152,6 +157,7 @@ export default function CustomerBookingDetailPage() {
     try {
       const updated = await confirmCheckIn(booking.id);
       setBooking(updated);
+      bumpContracts();
       const reports = await getInspectionReports(booking.id);
       setInspectionReports(reports);
       showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận nhận xe." });
@@ -356,6 +362,8 @@ export default function CustomerBookingDetailPage() {
             <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {checkOutReport.fuelLevel || "-"}</p>
             <p><span className="font-semibold text-slate-700">Tình trạng:</span> {checkOutReport.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
             <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(checkOutReport.createdAt)}</p>
+            <p>Giờ bàn giao thực tế: {checkOutReport.actualReturnAt ? formatDateTime(checkOutReport.actualReturnAt) : "Biên bản cũ chưa ghi riêng"}</p>
+            <p>Phụ phí trả trễ: {(checkOutReport.lateReturnFee ?? 0).toLocaleString("vi-VN")}đ</p>
           </div>
           {checkOutReport.damageDescription && <p className="text-sm text-slate-700">{checkOutReport.damageDescription}</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -367,10 +375,10 @@ export default function CustomerBookingDetailPage() {
           </div>
           {(booking.status === "Returning" || booking.status === "InProgress") && pickupReached && (
             <>
-              <p className="text-sm text-slate-600">Nếu thông tin hoặc hình ảnh có sai sót, hãy mở tranh chấp trước khi xác nhận. Sau khi bạn xác nhận, chủ xe sẽ kiểm tra và xác nhận đã nhận xe.</p>
+              <p className="text-sm text-slate-600">Kiểm tra giờ bàn giao, hình ảnh và phụ phí. Khi xác nhận, bạn đồng ý biên bản và cho phép thu phụ phí trả trễ từ ví; nếu thiếu tiền, khoản phí còn chờ thanh toán. Nếu có sai sót, hãy mở tranh chấp trước khi xác nhận.</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="primary" className="bg-emerald-600 hover:bg-emerald-700" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut}>
-                  <CheckCircle className="h-4 w-4" /> Xác nhận đã trả xe
+                  <CheckCircle className="h-4 w-4" /> Đồng ý biên bản và phụ phí
                 </Button>
                 <Link to={damageDisputeUrl}>
                   <Button type="button" variant="secondary" className="border-red-200 text-red-700 hover:bg-red-50">
@@ -516,9 +524,10 @@ export default function CustomerBookingDetailPage() {
         );
       })()}
 
-      <ContractSection booking={booking} />
+      <ContractSection booking={booking} refreshToken={contractRefresh} />
 
-      <BookingCancellationCard booking={booking} onCancelled={setBooking} />
+      <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={(b) => { setBooking(b); bumpContracts(); }} />
+      <BookingCancellationCard booking={booking} onCancelled={(b) => { setBooking(b); bumpContracts(); }} />
 
       <Card className="space-y-4 rounded-md p-5">
         <h2 className="text-lg font-bold text-slate-950">Thông tin thuê xe</h2>
@@ -527,14 +536,14 @@ export default function CustomerBookingDetailPage() {
             <CalendarDays className="h-5 w-5 text-brand-700" />
             <div>
               <p className="text-xs text-slate-500">Ngày nhận xe</p>
-              <p className="text-sm font-medium text-slate-900">{formatDate(booking.startDate)}</p>
+              <p className="text-sm font-medium text-slate-900">{formatDateTime(booking.startDate)}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <CalendarDays className="h-5 w-5 text-brand-700" />
             <div>
               <p className="text-xs text-slate-500">Ngày trả xe</p>
-              <p className="text-sm font-medium text-slate-900">{formatDate(booking.endDate)}</p>
+              <p className="text-sm font-medium text-slate-900">{formatDateTime(booking.endDate)}</p>
             </div>
           </div>
           <div className="flex items-center gap-3">

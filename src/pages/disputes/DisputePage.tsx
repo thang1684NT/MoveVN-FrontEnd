@@ -217,7 +217,7 @@ export default function DisputePage() {
     void (async () => {
       try {
         const loaded: BookingResponse[] = [];
-        for (const s of ["Completed", "Returned"]) {
+        for (const s of ["Completed", "Returned", "Returning"]) {
           let fetched = 0;
           for (let bookingPage = 1; ; bookingPage++) {
             const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: s, page: bookingPage, pageSize: 50 });
@@ -698,6 +698,7 @@ export default function DisputePage() {
                           <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {report.fuelLevel || "-"}</p>
                           <p><span className="font-semibold text-slate-700">Tình trạng:</span> {report.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
                           <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(report.createdAt)}</p>
+                          {report.actualReturnAt && <p><span className="font-semibold text-slate-700">Giờ bàn giao thực tế:</span> {formatDateTime(report.actualReturnAt)}</p>}
                         </div>
                         {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{report.damageDescription}</p>}
                         {report.images.length > 0 && (

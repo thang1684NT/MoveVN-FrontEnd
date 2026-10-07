@@ -79,6 +79,7 @@ function getTransactionLabel(type: string) {
 function getStatusBadgeClass(status: string) {
   switch (status) {
     case "Pending":
+    case "NeedsManualReview":
       return "bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300";
     case "Approved":
       return "bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300";
@@ -94,6 +95,7 @@ function getStatusBadgeClass(status: string) {
 function getStatusText(status: string) {
   switch (status) {
     case "Pending": return "Chờ xử lý";
+    case "NeedsManualReview": return "Đang đối soát chuyển tiền";
     case "Approved": return "Đã duyệt";
     case "Completed": return "Thành công";
     case "Rejected": return "Đã từ chối";
@@ -544,7 +546,7 @@ export default function WalletPage() {
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadgeClass(w.status)}`}>
                           {getStatusText(w.status)}
                         </span>
-                        {(w.status === "Pending" || w.status === "Approved") && (
+                        {w.status === "Pending" && !w.externalTransactionRef && (
                           <button
                             onClick={() => handleCancelWithdrawal(w.id)}
                             className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 hover:bg-red-200 transition-colors"

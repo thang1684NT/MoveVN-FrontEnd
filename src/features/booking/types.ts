@@ -146,6 +146,8 @@ export interface CheckInOutImageResponse {
 }
 
 export interface InspectionReportResponse {
+  actualReturnAt?: string;
+  lateReturnFee?: number;
   id: number;
   bookingId: number;
   type: string;

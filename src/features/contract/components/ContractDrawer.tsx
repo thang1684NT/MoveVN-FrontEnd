@@ -11,6 +11,7 @@ type Props = {
   title: string;
   content: ContractContent | null;
   canSign: boolean;
+  signLoading?: boolean;
   audit: ContractAuditLogItem[];
   auditLoading: boolean;
   onClose: () => void;
@@ -36,7 +37,7 @@ const roleLabels: Record<string, string> = {
   System: "Hệ thống",
 };
 
-export default function ContractDrawer({ open, title, content, canSign, audit, auditLoading, onClose, onDownloadPdf, onSign }: Props) {
+export default function ContractDrawer({ open, title, content, canSign, signLoading = false, audit, auditLoading, onClose, onDownloadPdf, onSign }: Props) {
   const [showHistory, setShowHistory] = useState(false);
   if (!open || !content) return null;
   return createPortal(
@@ -103,7 +104,7 @@ export default function ContractDrawer({ open, title, content, canSign, audit, a
             Tải PDF
           </Button>
           {canSign && (
-            <Button type="button" variant="warning" size="sm" onClick={onSign}>
+            <Button type="button" variant="warning" size="sm" onClick={onSign} isLoading={signLoading}>
               <FileSignature className="h-4 w-4" />
               Ký hợp đồng
             </Button>

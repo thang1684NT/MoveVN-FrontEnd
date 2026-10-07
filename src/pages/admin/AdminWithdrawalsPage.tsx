@@ -10,6 +10,7 @@ import { getWithdrawalAuditLog, type WithdrawalAuditLogItem } from "@/features/f
 import type { WithdrawalRequestDto, WithdrawalListRequest } from "@/features/wallets/types";
 import Card from "@/components/ui/Card";
 import Button from "@/components/common/Button";
+import Pagination from "@/components/common/Pagination";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
@@ -17,80 +18,14 @@ import {
   Clock,
   CheckCircle,
   XCircle,
-  ExternalLink,
   Filter,
   FileText,
   AlertCircle,
-  Download,
   History
 } from "lucide-react";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
-}
-
-function resolveBankBin(bankBin: string | undefined, bankName: string): string {
-  const bankBinMap: Record<string, string> = {
-    "VCB": "970436", "Vietcombank": "970436",
-    "BIDV": "970418",
-    "ICB": "970415", "VietinBank": "970415", "CTG": "970415",
-    "VBA": "970405", "Agribank": "970405", "AGR": "970405",
-    "MB": "970422", "MB Bank": "970422",
-    "TCB": "970407", "Techcombank": "970407",
-    "ACB": "970416",
-    "VPB": "970432", "VPBank": "970432",
-    "TPB": "970423", "TPBank": "970423",
-    "STB": "970403", "Sacombank": "970403",
-    "HDB": "970437", "HDBank": "970437",
-    "SHB": "970443",
-    "VIB": "970441",
-    "LPB": "970449", "LienVietPostBank": "970449",
-    "MSB": "970426",
-    "SCB": "970429",
-    "OCB": "970448",
-    "SEAB": "970440", "SeABank": "970440", "SSB": "970440",
-    "KLB": "970452", "KienlongBank": "970452",
-    "ABB": "970425", "ABBANK": "970425",
-    "VAB": "970427", "VietABank": "970427",
-    "NAB": "970428", "Nam A Bank": "970428",
-    "PVCB": "970412", "PVcomBank": "970412",
-    "EIB": "970431", "Eximbank": "970431",
-    "BAB": "970409", "BAC A BANK": "970409",
-    "VRB": "970421",
-    "CIMB": "422589",
-    "HSBC": "458761",
-    "BVB": "970438",
-    "NCB": "970419",
-    "SGB": "970400", "SaigonBank": "970400", "SGICB": "970400",
-  };
-
-  // 1. Prioritize resolving by bank name to bypass any database seeds/mismatches
-  if (bankName) {
-    const upperName = bankName.toUpperCase();
-    
-    // Sort keys by descending length to match more specific bank name strings first
-    const sortedKeys = Object.keys(bankBinMap).sort((a, b) => b.length - a.length);
-    for (const key of sortedKeys) {
-      if (upperName.includes(key.toUpperCase())) {
-        return bankBinMap[key];
-      }
-    }
-  }
-
-  // 2. Fallback to raw bankBin from database if it's a valid 6-digit BIN
-  if (bankBin && /^\d{6}$/.test(bankBin)) {
-    return bankBin;
-  }
-
-  // 3. Match raw database bankBin against map keys
-  if (bankBin) {
-    const upperBin = bankBin.toUpperCase();
-    for (const [key, bin] of Object.entries(bankBinMap)) {
-      if (upperBin === key.toUpperCase()) return bin;
-    }
-  }
-
-  return "";
 }
 
 export default function AdminWithdrawalsPage() {
@@ -163,10 +98,7 @@ export default function AdminWithdrawalsPage() {
       showToast({ type: "error", title: "Lỗi", message: "Vui lòng nhập lý do từ chối." });
       return;
     }
-    if (actionType === "complete" && !externalRef.trim()) {
-      showToast({ type: "error", title: "Lỗi", message: "Vui lòng nhập mã giao dịch ngân hàng." });
-      return;
-    }
+
 
     try {
       setIsSubmitting(true);
@@ -174,7 +106,7 @@ export default function AdminWithdrawalsPage() {
         await approveWithdrawal(selectedRequest.id, { note });
         showToast({ type: "success", title: "Thành công", message: `Đã duyệt yêu cầu #${selectedRequest.id}` });
       } else if (actionType === "complete") {
-        await completeWithdrawal(selectedRequest.id, { note, externalTransactionRef: externalRef });
+        await completeWithdrawal(selectedRequest.id, { note, externalTransactionRef: externalRef.trim() || undefined });
         showToast({ type: "success", title: "Thành công", message: `Đã xác nhận thanh toán yêu cầu #${selectedRequest.id}` });
       } else if (actionType === "reject") {
         await rejectWithdrawal(selectedRequest.id, { reason: note });
@@ -188,6 +120,7 @@ export default function AdminWithdrawalsPage() {
     } catch (err: any) {
       const errMsg = err.response?.data?.message || "Thao tác thất bại.";
       showToast({ type: "error", title: "Lỗi", message: errMsg });
+      await fetchWithdrawals();
     } finally {
       setIsSubmitting(false);
     }
@@ -195,6 +128,8 @@ export default function AdminWithdrawalsPage() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case "NeedsManualReview":
+        return <span className="text-amber-700 font-semibold text-xs">Đang đối soát</span>;
       case "Pending":
         return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300 flex items-center gap-1 w-max"><Clock className="w-3.5 h-3.5" /> Chờ xử lý</span>;
       case "Approved":
@@ -215,7 +150,7 @@ export default function AdminWithdrawalsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Yêu cầu rút tiền</h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Duyệt, thực hiện chuyển tiền thủ công và từ chối các yêu cầu rút tiền của chủ xe.</p>
+          <p className="text-slate-500 dark:text-slate-400 mt-1">Duyệt chuyển tiền qua PayOS và đối soát kết quả các yêu cầu rút tiền.</p>
         </div>
       </div>
 
@@ -229,6 +164,7 @@ export default function AdminWithdrawalsPage() {
             { value: "", label: "Tất cả" },
             { value: "Pending", label: "Chờ xử lý" },
             { value: "Approved", label: "Đã duyệt" },
+            { value: "NeedsManualReview", label: "Đang đối soát" },
             { value: "Completed", label: "Thành công" },
             { value: "Rejected", label: "Bị từ chối" }
           ].map(f => (
@@ -329,19 +265,19 @@ export default function AdminWithdrawalsPage() {
                               </button>
                             </>
                           )}
-                          {w.status === "Approved" && (
+                          {(w.status === "Approved" || w.status === "NeedsManualReview") && (
                             <>
                               <button
-                                onClick={() => { setSelectedRequest(w); setActionType("complete"); }}
+                                onClick={() => { setSelectedRequest(w); setActionType("complete"); setExternalRef(w.externalTransactionRef ?? ""); }}
                                 className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 transition-colors"
                               >
-                                Đã chuyển khoản
+                                Đối soát kết quả
                               </button>
                               <button
                                 onClick={() => { setSelectedRequest(w); setActionType("reject"); }}
                                 className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900/20 dark:text-rose-400 transition-colors"
                               >
-                                Từ chối
+                                Hoàn ví nếu thất bại
                               </button>
                             </>
                           )}
@@ -392,27 +328,7 @@ export default function AdminWithdrawalsPage() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-              <span className="text-xs text-slate-500">Hiển thị trang {page}/{totalPages}</span>
-              <div className="flex gap-2">
-                <Button
-                  disabled={page === 1}
-                  onClick={() => setPage(p => p - 1)}
-                  className="px-3 py-1 text-xs border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  Trước
-                </Button>
-                <Button
-                  disabled={page === totalPages}
-                  onClick={() => setPage(p => p + 1)}
-                  className="px-3 py-1 text-xs border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  Sau
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </Card>
       )}
 
@@ -428,7 +344,7 @@ export default function AdminWithdrawalsPage() {
                 {actionType === "reject" && <XCircle className="w-5 h-5 text-rose-600" />}
                 {actionType === "approve" && "Duyệt yêu cầu rút tiền"}
                 {actionType === "complete" && "Xác nhận chuyển khoản"}
-                {actionType === "reject" && "Từ chối yêu cầu rút tiền"}
+                {actionType === "reject" && (selectedRequest.status === "Pending" ? "Từ chối yêu cầu rút tiền" : "Xác minh lệnh chuyển thất bại")}
               </h3>
               <button 
                 onClick={() => { setSelectedRequest(null); setActionType(null); }} 
@@ -471,50 +387,25 @@ export default function AdminWithdrawalsPage() {
                 </div>
               </div>
 
-              {actionType === "approve" && (() => {
-                const bin = resolveBankBin(selectedRequest.bankBin, selectedRequest.bankName);
-                if (!bin || !selectedRequest.bankAccountNumber) return null;
-                const encodedNote = encodeURIComponent(`Rut tien ${selectedRequest.id}`);
-                const qrUrl = `https://img.vietqr.io/image/${bin}-${selectedRequest.bankAccountNumber}-compact2.png?amount=${selectedRequest.amount}&addInfo=${encodedNote}&accountName=${encodeURIComponent(selectedRequest.bankAccountHolderName || "")}`;
-                return (
-                  <div className="bg-blue-50/50 dark:bg-blue-950/20 p-4 rounded-xl border border-blue-100 dark:border-blue-900/50 text-center space-y-3">
-                    <p className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">Mã QR chuyển khoản</p>
-                    <div className="bg-white p-2 rounded-lg inline-block border border-slate-100 dark:border-slate-800 shadow-sm">
-                      <img
-                        src={qrUrl}
-                        alt={`QR chuyển khoản #${selectedRequest.id}`}
-                        className="w-52 h-auto mx-auto rounded"
-                        onError={(e) => { (e.target as HTMLImageElement).alt = "Không thể tải mã QR"; }}
-                      />
-                    </div>
-                    <div>
-                      <a
-                        href={qrUrl}
-                        download={`QR-RutTien-${selectedRequest.id}.png`}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-200 transition-colors"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Tải mã QR
-                      </a>
-                    </div>
-                    <p className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
-                      BIN: {bin} · STK: {selectedRequest.bankAccountNumber} · {formatCurrency(selectedRequest.amount)}
-                    </p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">
-                      Quét mã QR bằng ứng dụng ngân hàng để chuyển khoản chính xác số tiền.
-                    </p>
-                  </div>
-                );
-              })()}
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Duyệt yêu cầu sẽ gửi lệnh chuyển tiền qua PayOS. Hệ thống chỉ hoàn tất sau khi xác minh tiền đã chuyển thành công. Yêu cầu đã gửi chỉ được hoàn ví khi PayOS xác nhận chuyển thất bại.
+              </p>
+
+              {actionType === "reject" && selectedRequest.status !== "Pending" && (
+                <div className="bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-xs p-3 rounded-lg flex gap-2">
+                  <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>Hệ thống sẽ tra cứu PayOS. Tiền chỉ được hoàn vào ví nếu đúng lệnh này có trạng thái FAILED; PROCESSING hoặc không tìm thấy lệnh vẫn tiếp tục giữ tiền.</span>
+                </div>
+              )}
 
               {actionType === "complete" && (
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block">
-                    Mã giao dịch ngân hàng (External Transaction Ref) *
+                    Mã lệnh chi PayOS (tùy chọn)
                   </label>
                   <input
                     type="text"
-                    placeholder="Nhập mã giao dịch của ngân hàng chuyển tiền..."
+                    placeholder="Để trống để hệ thống tra cứu lệnh đã gửi"
                     value={externalRef}
                     onChange={(e) => setExternalRef(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"

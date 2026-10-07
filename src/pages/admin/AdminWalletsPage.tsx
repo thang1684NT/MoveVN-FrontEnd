@@ -11,6 +11,7 @@ import type {
 } from "@/features/wallets/types";
 import Card from "@/components/ui/Card";
 import Button from "@/components/common/Button";
+import Pagination from "@/components/common/Pagination";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
@@ -85,6 +86,7 @@ export default function AdminWalletsPage() {
   const [isAdjusting, setIsAdjusting] = useState(false);
   const [adjustAmount, setAdjustAmount] = useState<number | "">("");
   const [adjustNote, setAdjustNote] = useState("");
+  const [adjustmentKey, setAdjustmentKey] = useState<string | null>(null);
   const [isSubmittingAdjustment, setIsSubmittingAdjustment] = useState(false);
 
   // Thu/Chi filter for the transaction list
@@ -139,14 +141,18 @@ export default function AdminWalletsPage() {
 
     try {
       setIsSubmittingAdjustment(true);
+      const requestKey = adjustmentKey ?? crypto.randomUUID();
+      setAdjustmentKey(requestKey);
       await adjustWalletBalance(selectedUserId, {
         amount: Number(adjustAmount),
-        note: adjustNote
+        note: adjustNote,
+        idempotencyKey: requestKey
       });
       showToast({ type: "success", title: "Thành công", message: "Điều chỉnh số dư ví thành công." });
       setIsAdjusting(false);
       setAdjustAmount("");
       setAdjustNote("");
+      setAdjustmentKey(null);
       // Reload detail and list
       await fetchDetail(selectedUserId);
       await fetchWallets();
@@ -256,27 +262,7 @@ export default function AdminWalletsPage() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-              <span className="text-xs text-slate-500">Hiển thị trang {page}/{totalPages}</span>
-              <div className="flex gap-2">
-                <Button
-                  disabled={page === 1}
-                  onClick={() => setPage(p => p - 1)}
-                  className="px-3 py-1 text-xs border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  Trước
-                </Button>
-                <Button
-                  disabled={page === totalPages}
-                  onClick={() => setPage(p => p + 1)}
-                  className="px-3 py-1 text-xs border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  Sau
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </Card>
       )}
 
@@ -340,7 +326,7 @@ export default function AdminWalletsPage() {
                         type="number"
                         placeholder="VD: 100000 (cộng) hoặc -50000 (trừ)"
                         value={adjustAmount}
-                        onChange={(e) => setAdjustAmount(e.target.value ? Number(e.target.value) : "")}
+                        onChange={(e) => { setAdjustAmount(e.target.value ? Number(e.target.value) : ""); setAdjustmentKey(null); }}
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
@@ -352,7 +338,7 @@ export default function AdminWalletsPage() {
                         type="text"
                         placeholder="VD: Điều chỉnh do giao dịch hoàn tiền bị lỗi..."
                         value={adjustNote}
-                        onChange={(e) => setAdjustNote(e.target.value)}
+                        onChange={(e) => { setAdjustNote(e.target.value); setAdjustmentKey(null); }}
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
@@ -360,7 +346,7 @@ export default function AdminWalletsPage() {
                   <div className="flex justify-end gap-2 pt-2">
                     <Button
                       variant="ghost"
-                      onClick={() => setIsAdjusting(false)}
+                      onClick={() => { setIsAdjusting(false); setAdjustmentKey(null); }}
                       className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
                     >
                       Hủy bỏ

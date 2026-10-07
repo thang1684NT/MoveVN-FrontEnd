@@ -77,6 +77,11 @@ export async function reportReturn(id: number): Promise<BookingResponse> {
   return res.data.data!;
 }
 
+export async function reportOwnerNoShow(id: number): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/no-show/report`);
+  return res.data.data!;
+}
+
 export async function confirmReceipt(
   id: number,
   body?: { hasDamages?: boolean; damageNote?: string },

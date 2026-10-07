@@ -91,7 +91,7 @@ export async function getAdminWalletDetail(userId: number, params: { txPage: num
   return res.data.data!;
 }
 
-export async function adjustWalletBalance(userId: number, data: { amount: number; note: string }): Promise<WalletDto> {
+export async function adjustWalletBalance(userId: number, data: { amount: number; note: string; idempotencyKey: string }): Promise<WalletDto> {
   const res = await apiClient.post<ApiResponse<WalletDto>>(`/api/admin/wallets/${userId}/adjust`, data);
   return res.data.data!;
 }
