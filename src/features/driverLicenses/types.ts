@@ -34,6 +34,8 @@ export type CustomerDriverLicense = {
   vehicleType: string;
   driverLicenseNumber?: string | null;
   licenseClass?: string | null;
+  licenseIssueDate?: string | null;
+  licenseExpiryStatus?: string | null;
   frontImageUrl?: string | null;
   verificationRequestId: number;
   ocrConfidence?: number | null;

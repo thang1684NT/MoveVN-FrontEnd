@@ -1,6 +1,6 @@
-import { ArrowLeft, BadgeCheck, Briefcase, Calendar, CheckCircle, CreditCard, Eye, History, IdCard, Laptop, Mail, Monitor, Phone, Shield, Smartphone, Star, User, XCircle } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Briefcase, Calendar, Car, CheckCircle, CreditCard, Eye, History, IdCard, Laptop, Mail, Monitor, Phone, Shield, Smartphone, Star, User, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -45,6 +45,18 @@ const AdminRoleIcon = roleIcons.Admin;
 export default function AdminUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTo = (location.state as { from?: string } | null)?.from;
+
+  function handleBack() {
+    if (backTo) {
+      navigate(backTo);
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/admin/users");
+    }
+  }
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -224,6 +236,7 @@ export default function AdminUserDetailPage() {
 
   const status = statusConfig[user.status] ?? { dot: "bg-slate-400", bg: "bg-slate-100", text: "text-slate-700", label: user.status };
   const hasProfile = user.customerProfile || user.ownerProfile || user.staffProfile;
+  const isOwner = user.roles.includes("Owner" as UserRole);
 
   return (
     <div className="space-y-6">
@@ -231,7 +244,8 @@ export default function AdminUserDetailPage() {
       <div className="flex items-center gap-4">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={handleBack}
+          title={backTo ? `Quay lại (${backTo})` : "Quay lại"}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -240,6 +254,16 @@ export default function AdminUserDetailPage() {
           <h1 className="text-xl font-semibold text-slate-900">Chi tiết người dùng</h1>
           <p className="mt-0.5 text-sm text-slate-500">Quản lý thông tin và vai trò tài khoản.</p>
         </div>
+        {isOwner && (
+          <Button
+            variant="secondary"
+            onClick={() => navigate(`/admin/posts/owners/${user.userId}`, { state: { from: `/admin/users/${user.userId}` } })}
+            className="shrink-0 border-orange-300 text-orange-700 hover:bg-orange-50"
+          >
+            <Car className="h-4 w-4" />
+            Quản lý xe
+          </Button>
+        )}
       </div>
 
       {error && <Alert variant="error">{error}</Alert>}
@@ -526,9 +550,20 @@ export default function AdminUserDetailPage() {
                 {/* Owner Profile */}
                 {user.ownerProfile && (
                   <div className="px-6 py-5">
-                    <div className="flex items-center gap-2 mb-4">
-                      <CreditCard className="h-4 w-4 text-orange-600" />
-                      <h4 className="text-sm font-semibold text-slate-900">Chủ xe</h4>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="h-4 w-4 text-orange-600" />
+                        <h4 className="text-sm font-semibold text-slate-900">Chủ xe</h4>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(`/admin/posts/owners/${user.userId}`, { state: { from: `/admin/users/${user.userId}` } })}
+                        className="border-orange-300 text-orange-700 hover:bg-orange-50"
+                      >
+                        <Car className="h-4 w-4" />
+                        Quản lý xe
+                      </Button>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <VerificationItem

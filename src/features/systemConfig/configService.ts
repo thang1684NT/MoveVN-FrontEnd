@@ -9,6 +9,8 @@ export interface PublicConfigResponse {
   deliveryFreeRadiusKm: number;
   deliveryFeePerKm: number;
   deliveryMaxRadiusKm: number;
+  withdrawalMinAmount: number;
+  withdrawalMaxAmount: number;
 }
 
 export interface DeliveryConfig {
@@ -33,6 +35,8 @@ export async function getPublicConfig(): Promise<PublicConfigResponse> {
       deliveryFreeRadiusKm: DELIVERY_DEFAULTS.freeKm,
       deliveryFeePerKm: DELIVERY_DEFAULTS.perKm,
       deliveryMaxRadiusKm: DELIVERY_DEFAULTS.maxKm,
+      withdrawalMinAmount: 5000,
+      withdrawalMaxAmount: 100_000_000,
       ...(res.data.data ?? {}),
     };
   } catch {
@@ -42,6 +46,8 @@ export async function getPublicConfig(): Promise<PublicConfigResponse> {
       deliveryFreeRadiusKm: DELIVERY_DEFAULTS.freeKm,
       deliveryFeePerKm: DELIVERY_DEFAULTS.perKm,
       deliveryMaxRadiusKm: DELIVERY_DEFAULTS.maxKm,
+      withdrawalMinAmount: 5000,
+      withdrawalMaxAmount: 100_000_000,
     };
   }
   return cachedConfig;
@@ -64,6 +70,13 @@ export async function getDeliveryConfig(): Promise<DeliveryConfig> {
     perKm: Math.max(0, config.deliveryFeePerKm ?? DELIVERY_DEFAULTS.perKm),
     maxKm: Math.max(1, config.deliveryMaxRadiusKm ?? DELIVERY_DEFAULTS.maxKm),
   };
+}
+
+export async function getWithdrawalLimits(): Promise<{ min: number; max: number }> {
+  const config = await getPublicConfig();
+  const min = Math.max(0, config.withdrawalMinAmount ?? 5000);
+  const max = Math.max(min, config.withdrawalMaxAmount ?? 100_000_000);
+  return { min, max };
 }
 
 function usePublicConfigValue(selector: (c: PublicConfigResponse) => number, fallback: number): number {

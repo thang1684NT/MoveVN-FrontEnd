@@ -11,6 +11,7 @@ import type {
 } from "@/features/wallets/types";
 import Card from "@/components/ui/Card";
 import Button from "@/components/common/Button";
+import Pagination from "@/components/common/Pagination";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
@@ -32,8 +33,7 @@ function formatCurrency(amount: number) {
   return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
 }
 
-function getTransactionLabel(type: string) {
-  const map: Record<string, string> = {
+function getTransactionLabel(type: string) {  const map: Record<string, string> = {
     TopUp: "Nạp tiền",
     BookingEarning: "Thu nhập cho thuê",
     Refund: "Hoàn tiền",
@@ -48,6 +48,21 @@ function getTransactionLabel(type: string) {
   };
   return map[type] || type;
 }
+
+const INCOME_TX_TYPES = new Set([
+  "TopUp",
+  "BookingEarning",
+  "Refund",
+  "PayoutReversal",
+  "DisputeCompensation",
+  "PlatformFeeRevenue",
+]);
+
+function isIncomeTx(type: string) {
+  return INCOME_TX_TYPES.has(type);
+}
+
+type TxDirectionFilter = "" | "in" | "out";
 
 export default function AdminWalletsPage() {
   const user = useAuthStore((state) => state.user);
@@ -71,7 +86,11 @@ export default function AdminWalletsPage() {
   const [isAdjusting, setIsAdjusting] = useState(false);
   const [adjustAmount, setAdjustAmount] = useState<number | "">("");
   const [adjustNote, setAdjustNote] = useState("");
+  const [adjustmentKey, setAdjustmentKey] = useState<string | null>(null);
   const [isSubmittingAdjustment, setIsSubmittingAdjustment] = useState(false);
+
+  // Thu/Chi filter for the transaction list
+  const [txDirectionFilter, setTxDirectionFilter] = useState<TxDirectionFilter>("");
 
   const fetchWallets = async () => {
     try {
@@ -122,14 +141,18 @@ export default function AdminWalletsPage() {
 
     try {
       setIsSubmittingAdjustment(true);
+      const requestKey = adjustmentKey ?? crypto.randomUUID();
+      setAdjustmentKey(requestKey);
       await adjustWalletBalance(selectedUserId, {
         amount: Number(adjustAmount),
-        note: adjustNote
+        note: adjustNote,
+        idempotencyKey: requestKey
       });
       showToast({ type: "success", title: "Thành công", message: "Điều chỉnh số dư ví thành công." });
       setIsAdjusting(false);
       setAdjustAmount("");
       setAdjustNote("");
+      setAdjustmentKey(null);
       // Reload detail and list
       await fetchDetail(selectedUserId);
       await fetchWallets();
@@ -142,6 +165,12 @@ export default function AdminWalletsPage() {
   };
 
   const totalPages = Math.ceil(totalCount / pageSize);
+
+  const visibleTransactions = (detail?.transactions ?? []).filter((tx) => {
+    if (txDirectionFilter === "in") return isIncomeTx(tx.type);
+    if (txDirectionFilter === "out") return !isIncomeTx(tx.type);
+    return true;
+  });
 
   return (
     <div className="space-y-6">
@@ -233,33 +262,13 @@ export default function AdminWalletsPage() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center">
-              <span className="text-xs text-slate-500">Hiển thị trang {page}/{totalPages}</span>
-              <div className="flex gap-2">
-                <Button
-                  disabled={page === 1}
-                  onClick={() => setPage(p => p - 1)}
-                  className="px-3 py-1 text-xs border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  Trước
-                </Button>
-                <Button
-                  disabled={page === totalPages}
-                  onClick={() => setPage(p => p + 1)}
-                  className="px-3 py-1 text-xs border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"
-                >
-                  Sau
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </Card>
       )}
 
       {/* Wallet detail modal */}
       {selectedUserId && detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto">
           <Card className="w-full max-w-4xl bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800 my-8">
             <div className="flex items-center justify-between p-6 border-b border-slate-100 dark:border-slate-800">
               <div>
@@ -317,7 +326,7 @@ export default function AdminWalletsPage() {
                         type="number"
                         placeholder="VD: 100000 (cộng) hoặc -50000 (trừ)"
                         value={adjustAmount}
-                        onChange={(e) => setAdjustAmount(e.target.value ? Number(e.target.value) : "")}
+                        onChange={(e) => { setAdjustAmount(e.target.value ? Number(e.target.value) : ""); setAdjustmentKey(null); }}
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
@@ -329,7 +338,7 @@ export default function AdminWalletsPage() {
                         type="text"
                         placeholder="VD: Điều chỉnh do giao dịch hoàn tiền bị lỗi..."
                         value={adjustNote}
-                        onChange={(e) => setAdjustNote(e.target.value)}
+                        onChange={(e) => { setAdjustNote(e.target.value); setAdjustmentKey(null); }}
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
@@ -337,7 +346,7 @@ export default function AdminWalletsPage() {
                   <div className="flex justify-end gap-2 pt-2">
                     <Button
                       variant="ghost"
-                      onClick={() => setIsAdjusting(false)}
+                      onClick={() => { setIsAdjusting(false); setAdjustmentKey(null); }}
                       className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
                     >
                       Hủy bỏ
@@ -367,18 +376,42 @@ export default function AdminWalletsPage() {
 
               {/* Transactions list */}
               <div className="space-y-3">
-                <h4 className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1">
-                  <ArrowUpDown className="w-4 h-4 text-slate-400" />
-                  Giao dịch ví gần đây
-                </h4>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1">
+                    <ArrowUpDown className="w-4 h-4 text-slate-400" />
+                    Giao dịch ví gần đây
+                  </h4>
+                  <div className="flex items-center gap-1.5">
+                    {([
+                      { value: "", label: "Tất cả" },
+                      { value: "in", label: "Thu" },
+                      { value: "out", label: "Chi" },
+                    ] as { value: TxDirectionFilter; label: string }[]).map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setTxDirectionFilter(option.value)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                          txDirectionFilter === option.value
+                            ? "bg-brand-600 text-white"
+                            : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="border border-slate-100 dark:border-slate-800 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto">
-                  {detail.transactions.length === 0 ? (
+                  {visibleTransactions.length === 0 ? (
                     <div className="p-8 text-center text-slate-400 text-sm">
-                      Chưa có giao dịch nào được ghi nhận.
+                      {detail.transactions.length === 0
+                        ? "Chưa có giao dịch nào được ghi nhận."
+                        : "Không có giao dịch thu/chi nào phù hợp bộ lọc."}
                     </div>
                   ) : (
-                    detail.transactions.map((tx) => {
-                      const isPositive = tx.type === "TopUp" || tx.type === "BookingEarning" || tx.type === "Refund" || tx.type === "PayoutReversal" || tx.type === "DisputeCompensation" || tx.type === "PlatformFeeRevenue";
+                    visibleTransactions.map((tx) => {
+                      const isPositive = isIncomeTx(tx.type);
                       return (
                         <div key={tx.id} className="p-4 hover:bg-slate-50/50 dark:hover:bg-slate-800/10 transition-colors text-xs sm:text-sm">
                           <div className="flex justify-between items-start">

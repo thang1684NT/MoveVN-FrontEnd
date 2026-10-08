@@ -23,13 +23,13 @@ import {
   Timer
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
-import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, confirmCheckIn, confirmCheckOut, cancelBookingByOwner, staffConfirmCheckIn } from "@/features/booking/bookingService";
+import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
 import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
@@ -40,6 +40,7 @@ import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
@@ -51,6 +52,8 @@ const statusLabels: Record<string, string> = {
   DepositPaid: "Đã đặt cọc",
   Confirmed: "Đã xác nhận",
   InProgress: "Đang nhận xe",
+  Returning: "Đang trả xe",
+  Returned: "Đã trả xe, chờ nhận",
   Completed: "Hoàn thành",
 };
 
@@ -62,6 +65,8 @@ const statusColors: Record<string, string> = {
   DepositPaid: "border-violet-200 bg-violet-50 text-violet-750",
   Confirmed: "border-emerald-250 bg-emerald-50 text-emerald-800",
   InProgress: "border-cyan-200 bg-cyan-50 text-cyan-755",
+  Returning: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  Returned: "border-cyan-200 bg-cyan-50 text-cyan-755",
   Completed: "border-emerald-200 bg-emerald-50 text-emerald-850",
 };
 
@@ -73,6 +78,11 @@ function formatDate(dateStr: string) {
 function formatDateTime(dateStr: string) {
   const d = new Date(dateStr);
   return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
+}
+
+function formatTime(dateStr: string) {
+  const d = new Date(dateStr);
+  return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
 }
 
 function formatCurrency(n: number) {
@@ -90,6 +100,7 @@ export default function BookingDetailPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [inspectionReports, setInspectionReports] = useState<InspectionReportResponse[]>([]);
+  const [actualReturnAt, setActualReturnAt] = useState("");
   const [odometerKm, setOdometerKm] = useState("");
   const [fuelLevel, setFuelLevel] = useState("");
   const [damageNoted, setDamageNoted] = useState(false);
@@ -102,6 +113,7 @@ export default function BookingDetailPage() {
   const [damageOutDescription, setDamageOutDescription] = useState("");
   const [isConfirmingCheckIn, setIsConfirmingCheckIn] = useState(false);
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
+  const [isReportingReturn, setIsReportingReturn] = useState(false);
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
   const [showOwnerCancelModal, setShowOwnerCancelModal] = useState(false);
   const [ownerCancelReason, setOwnerCancelReason] = useState("");
@@ -109,6 +121,8 @@ export default function BookingDetailPage() {
   const [staffCheckInReason, setStaffCheckInReason] = useState("");
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
+  const [contractRefresh, setContractRefresh] = useState(0);
+  const bumpContracts = () => setContractRefresh((v) => v + 1);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -144,6 +158,7 @@ export default function BookingDetailPage() {
     try {
       const updated = await approveBooking(booking.id);
       setBooking(updated);
+      bumpContracts();
       showToast({ type: "success", title: "Đã duyệt", message: "Booking đã được duyệt thành công." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể duyệt booking.") });
@@ -158,6 +173,7 @@ export default function BookingDetailPage() {
     try {
       const updated = await rejectBooking(booking.id, { reason: rejectReason.trim() });
       setBooking(updated);
+      bumpContracts();
       showToast({ type: "success", title: "Đã từ chối", message: "Booking đã bị từ chối." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể từ chối booking.") });
@@ -190,9 +206,25 @@ export default function BookingDetailPage() {
     try {
       const updated = await ownerCompleteBooking(booking.id);
       setBooking(updated);
+      bumpContracts();
       showToast({ type: "success", title: "Hoàn thành chuyến đi", message: "Xác nhận chuyến đi hoàn thành thành công." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn thành chuyến đi.") });
+    } finally {
+      setIsProcessing(false);
+    }
+  }
+
+  async function handleOwnerConfirmReceipt() {
+    if (!booking || isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const updated = await confirmReceipt(booking.id);
+      setBooking(updated);
+      bumpContracts();
+      showToast({ type: "success", title: "Đã nhận xe", message: "Bạn đã xác nhận đã nhận xe. Chuyến đi đã hoàn tất." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể xác nhận nhận xe.") });
     } finally {
       setIsProcessing(false);
     }
@@ -229,7 +261,9 @@ export default function BookingDetailPage() {
     if (!booking || isProcessing || checkOutImages.length === 0) return;
     setIsProcessing(true);
     try {
+      if (!actualReturnAt) throw new Error("Vui lòng nhập giờ bàn giao thực tế.");
       const formData = new FormData();
+      formData.append("actualReturnAt", new Date(actualReturnAt).toISOString());
       if (odometerOutKm) formData.append("odometerKm", odometerOutKm);
       if (fuelOutLevel) formData.append("fuelLevel", fuelOutLevel);
       formData.append("damageNoted", String(damageOutNoted));
@@ -282,6 +316,20 @@ export default function BookingDetailPage() {
     }
   }
 
+  async function handleReportReturn() {
+    if (!booking || isReportingReturn) return;
+    setIsReportingReturn(true);
+    try {
+      const updated = await reportReturn(booking.id);
+      setBooking(updated);
+      showToast({ type: "success", title: "Đã báo trả xe", message: "Bạn đã báo đã trả xe. Chủ xe sẽ lập biên bản và xác nhận." });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi thông báo trả xe.") });
+    } finally {
+      setIsReportingReturn(false);
+    }
+  }
+
   async function handlePayDepositWithWallet() {
     if (!booking || isPayingWithWallet) return;
     setIsPayingWithWallet(true);
@@ -320,6 +368,7 @@ export default function BookingDetailPage() {
     try {
       const updated = await cancelBookingByOwner(booking.id, ownerCancelReason.trim() || undefined);
       setBooking(updated);
+      bumpContracts();
       setShowOwnerCancelModal(false);
       setOwnerCancelReason("");
       showToast({ type: "success", title: "Đã hủy booking", message: "Booking đã bị hủy. Toàn bộ tiền cọc đã được hoàn vào ví khách hàng." });
@@ -354,7 +403,7 @@ export default function BookingDetailPage() {
   const isOwner = primaryRole === "Owner";
   const isCustomer = primaryRole === "Customer";
   const escrowSettling = canOwnerSettle(booking.status, booking.escrowStatus);
-  const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport);
+  const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport, booking.completedAt);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
   const pickupReached = isPickupReached(booking.startDate);
 
@@ -491,7 +540,11 @@ export default function BookingDetailPage() {
                 <div className="relative pl-5 border-l-2 border-brand-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-brand-100" />
                   <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Nhận xe</p>
-                  <p className="text-lg font-extrabold text-slate-900">{formatDate(booking.startDate)}</p>
+                  <p className="text-lg font-extrabold text-slate-900">{formatDateTime(booking.startDate)}</p>
+                  <div className="flex items-center gap-1 text-sm font-semibold text-brand-700 pt-0.5">
+                    <Clock className="h-4 w-4 shrink-0" />
+                    <span>{formatTime(booking.startDate)}</span>
+                  </div>
                   <div className="flex items-start gap-1 text-sm text-slate-600 pt-0.5">
                     <MapPin className="h-4.5 w-4.5 text-slate-400 shrink-0 mt-0.5" />
                     <span>{booking.pickupAddress}</span>
@@ -502,7 +555,11 @@ export default function BookingDetailPage() {
                 <div className="relative pl-5 border-l-2 border-emerald-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100" />
                   <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">Trả xe</p>
-                  <p className="text-lg font-extrabold text-slate-900">{formatDate(booking.endDate)}</p>
+                  <p className="text-lg font-extrabold text-slate-900">{formatDateTime(booking.endDate)}</p>
+                  <div className="flex items-center gap-1 text-sm font-semibold text-emerald-700 pt-0.5">
+                    <Clock className="h-4 w-4 shrink-0" />
+                    <span>{formatTime(booking.endDate)}</span>
+                  </div>
                   <div className="flex items-start gap-1 text-sm text-slate-600 pt-0.5">
                     <MapPin className="h-4.5 w-4.5 text-slate-400 shrink-0 mt-0.5" />
                     <span>{booking.returnAddress || booking.pickupAddress}</span>
@@ -834,6 +891,7 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   </div>
+                  <p className="text-sm">Giờ bàn giao: {checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString("vi-VN") : "Biên bản cũ chưa ghi riêng"}. Phụ phí trả trễ: {(checkOutReport.lateReturnFee ?? 0).toLocaleString("vi-VN")}đ.</p>
                   {checkOutReport.damageDescription && (
                     <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
@@ -852,12 +910,21 @@ export default function BookingDetailPage() {
                       </div>
                     </div>
                   )}
-                  {isCustomer && !checkOutReport.isCustomerConfirmed && booking.status === "InProgress" && pickupReached && (
+                  {isOwner && booking.status === "Returning" && (
+                    <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
+                      <Clock className="h-5 w-5 text-amber-600 shrink-0" />
+                      <p className="text-sm text-amber-800">
+                        Đã lập biên bản. Đang chờ khách hàng xác nhận đã trả xe, sau đó bạn có thể xác nhận đã nhận.
+                      </p>
+                    </div>
+                  )}
+                  {isCustomer && booking.status === "Returning" && <Link className="block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}>Không đồng ý giờ bàn giao / biên bản / phụ phí — mở tranh chấp</Link>}
+                  {isCustomer && !checkOutReport.isCustomerConfirmed && (booking.status === "Returning" || booking.status === "InProgress") && pickupReached && (
                     <Button variant="primary" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut} className="w-full font-bold shadow-md">
-                      <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã trả xe & hoàn tất chuyến
+                      <Check className="h-4 w-4 mr-1.5" /> Đồng ý biên bản và thanh toán phụ phí trả trễ
                     </Button>
                   )}
-                  {isCustomer && !checkOutReport.isCustomerConfirmed && booking.status === "InProgress" && !pickupReached && (
+                  {isCustomer && !checkOutReport.isCustomerConfirmed && (booking.status === "Returning" || booking.status === "InProgress") && !pickupReached && (
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                       <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                       <p className="text-sm text-amber-800">
@@ -866,12 +933,13 @@ export default function BookingDetailPage() {
                     </div>
                   )}
                 </div>
-              ) : isOwner && booking.status === "InProgress" && pickupReached ? (
+              ) : isOwner && (booking.status === "InProgress" || booking.status === "Returning") && pickupReached ? (
                 <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                   <div className="flex gap-2.5 items-start">
                     <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">Tạo biên bản check-out xe</h4>
+                      <label className="block text-sm">Giờ thực tế nhận lại xe<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /></label>
                       <p className="text-xs text-slate-500 mt-0.5">Ghi nhận tình trạng xe tại thời điểm nhận lại từ khách hàng.</p>
                     </div>
                   </div>
@@ -913,6 +981,23 @@ export default function BookingDetailPage() {
                   <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0} className="w-full shadow-md font-bold">
                     Xác nhận tạo biên bản Check-out
                   </Button>
+                </div>
+              ) : isCustomer && booking.status === "InProgress" && pickupReached ? (
+                <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
+                  <Check className="h-5 w-5 text-brand-600 shrink-0" />
+                  <div className="flex-1 text-sm text-slate-600">
+                    Bạn đã đưa xe về đúng điểm trả? Bấm để báo chủ xe đã trả xe.
+                  </div>
+                  <Button variant="primary" onClick={handleReportReturn} isLoading={isReportingReturn} className="font-bold shadow-md shrink-0">
+                    <Check className="h-4 w-4 mr-1.5" /> Tôi đã trả xe
+                  </Button>
+                </div>
+              ) : isCustomer && booking.status === "Returning" ? (
+                <div className="flex gap-2.5 items-center rounded-xl bg-indigo-50 p-4 border border-indigo-200">
+                  <Clock className="h-5 w-5 text-indigo-600 shrink-0" />
+                  <p className="text-sm text-slate-600">
+                    Bạn đã báo trả xe. Chủ xe sẽ lập biên bản check-out và bạn xác nhận để hoàn tất.
+                  </p>
                 </div>
               ) : isCustomer && booking.status === "InProgress" ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
@@ -992,7 +1077,7 @@ export default function BookingDetailPage() {
           </Card>
 
           {/* Hợp đồng thuê xe */}
-          <ContractSection booking={booking} />
+          <ContractSection booking={booking} refreshToken={contractRefresh} />
 
           {/* Status Transitions Timeline */}
           <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
@@ -1120,6 +1205,18 @@ export default function BookingDetailPage() {
                 );
               })()}
 
+              {/* Owner Confirm Receipt */}
+              {isOwner && booking.status === "Returned" && (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Khách đã trả xe. Kiểm tra phương tiện rồi xác nhận đã nhận để hoàn tất chuyến đi.
+                  </p>
+                  <Button variant="primary" onClick={handleOwnerConfirmReceipt} isLoading={isProcessing} className="w-full font-bold bg-cyan-700 hover:bg-cyan-800 border-none shadow-md">
+                    <Check className="h-4.5 w-4.5 mr-1" /> Xác nhận đã nhận xe
+                  </Button>
+                </div>
+              )}
+
               {/* Owner Settle Escrow Card */}
               {isOwner && escrowSettling && (
                 <div className="space-y-4">
@@ -1130,7 +1227,7 @@ export default function BookingDetailPage() {
                     <div className="rounded-lg bg-amber-50 border border-amber-250 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
                       <Timer className="h-4 w-4 text-amber-600" />
                       <span>
-                        Khoản cọc được sàn giữ <strong>48 giờ</strong> sau check-out để khách có thể mở tranh chấp. Có thể nhận tiền sau khoảng <strong>{holdRemainingHours} giờ</strong> nữa.
+                        Khoản cọc được sàn giữ <strong>48 giờ</strong> sau khi hoàn tất để khách có thể mở tranh chấp. Có thể nhận tiền sau khoảng <strong>{holdRemainingHours} giờ</strong> nữa.
                       </span>
                     </div>
                   ) : pickupReached ? (
@@ -1179,6 +1276,7 @@ export default function BookingDetailPage() {
           {/* Customer Cancellation Request */}
           {primaryRole === "Customer" && (
             <div className="w-full">
+              <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={setBooking} />
               <BookingCancellationCard booking={booking} onCancelled={setBooking} />
             </div>
           )}

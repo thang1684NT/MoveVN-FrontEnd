@@ -31,6 +31,7 @@ import {
   Percent,
   ReceiptText,
   Scale,
+  ScrollText,
   Settings,
   ShieldCheck,
   TicketPercent,
@@ -79,7 +80,6 @@ const vehiclePricingItems = [
 
 const adminModerationItems = [
   { to: "/admin/vehicle-documents", label: "Giấy tờ xe", icon: FileBadge },
-  { to: "/admin/vehicle-listings", label: "Tin đăng xe", icon: ClipboardList },
   { to: "/admin/driver-license-verifications", label: "Xác minh GPLX", icon: FileBadge },
   { to: "/admin/national-id-verifications", label: "Xác minh CCCD", icon: IdCard },
   { to: "/admin/disputes", label: "Tranh chấp", icon: Scale },
@@ -87,6 +87,7 @@ const adminModerationItems = [
 
 const adminPostMgmtItems = [
   { to: "/admin/posts", label: "Thống kê tin", icon: BarChart3, end: true },
+  { to: "/admin/vehicle-listings", label: "Tin đăng xe", icon: ClipboardList },
   { to: "/admin/posts/owners", label: "Xe của chủ xe", icon: Car },
 ];
 
@@ -239,7 +240,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   const walletItems = primaryRole === "Admin" ? adminWalletItems : staffWalletItems;
   const isWalletPath = walletItems.some((item) => location.pathname.startsWith(item.to));
   const [walletOpen, setWalletOpen] = useState(isWalletPath);
-  const isPostMgmtPath = location.pathname.startsWith("/admin/posts");
+  const isPostMgmtPath = location.pathname.startsWith("/admin/posts") || adminPostMgmtItems.some((item) => location.pathname.startsWith(item.to));
   const [postMgmtOpen, setPostMgmtOpen] = useState(isPostMgmtPath);
   const isMarketingPath = adminMarketingItems.some((item) => location.pathname.startsWith(item.to));
   const [marketingOpen, setMarketingOpen] = useState(isMarketingPath);
@@ -262,8 +263,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   ];
 
   if (primaryRole === "Admin") {
+    mainItems.push({ to: "/admin/bookings", label: "Quản lý booking", icon: CalendarCheck });
     mainItems.push({ to: "/admin/reports", label: "Báo cáo thống kê", icon: BarChart3 });
     mainItems.push({ to: "/admin/system-config", label: "Cấu hình hệ thống", icon: Settings });
+    mainItems.push({ to: "/admin/audit-logs", label: "Nhật ký hoạt động", icon: ScrollText });
     mainItems.push({ to: "/admin/ai-system", label: "Hệ thống AI", icon: Bot });
     mainItems.push({ to: "/admin/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
   }
@@ -284,6 +287,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   }
 
   if (primaryRole === "Staff") {
+    mainItems.push({ to: "/staff/bookings", label: "Quản lý booking", icon: CalendarCheck });
     mainItems.push({ to: "/staff/reports", label: "Báo cáo thống kê", icon: BarChart3 });
     mainItems.push({ to: "/staff/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
     mainItems.push({ to: "/staff/broadcast", label: "Gửi thông báo", icon: Megaphone });
