@@ -1,3 +1,5 @@
+import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import { ArrowLeft, CalendarDays, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck, Clock, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -123,14 +125,15 @@ export default function CustomerBookingDetailPage() {
     if (!booking || isConfirmingCheckOut) return;
     setIsConfirmingCheckOut(true);
     try {
-      const updated = await confirmCheckOut(booking.id);
+      const updated = await confirmCheckOut(booking.id, inspectionReports.find(r => r.type === "CheckOut")?.version ?? 1);
       setBooking(updated);
       bumpContracts();
       const reports = await getInspectionReports(booking.id);
       setInspectionReports(reports);
-      showToast({ type: "success", title: "Thành công", message: "Chuyến đi đã hoàn tất." });
+      showToast({ type: "success", title: "Thành công", message: "Đã xác nhận biên bản, đang chờ chủ xe xác nhận nhận lại xe." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn tất chuyến đi.") });
+      await load();
     } finally {
       setIsConfirmingCheckOut(false);
     }
@@ -365,6 +368,7 @@ export default function CustomerBookingDetailPage() {
             <p>Giờ bàn giao thực tế: {checkOutReport.actualReturnAt ? formatDateTime(checkOutReport.actualReturnAt) : "Biên bản cũ chưa ghi riêng"}</p>
             <p>Phụ phí trả trễ: {(checkOutReport.lateReturnFee ?? 0).toLocaleString("vi-VN")}đ</p>
           </div>
+          <CheckoutReportHistory report={checkOutReport} />
           {checkOutReport.damageDescription && <p className="text-sm text-slate-700">{checkOutReport.damageDescription}</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {checkOutReport.images.map((image) => (
@@ -526,6 +530,7 @@ export default function CustomerBookingDetailPage() {
 
       <ContractSection booking={booking} refreshToken={contractRefresh} />
 
+      <OutstandingSurchargeCard booking={booking} />
       <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={(b) => { setBooking(b); bumpContracts(); }} />
       <BookingCancellationCard booking={booking} onCancelled={(b) => { setBooking(b); bumpContracts(); }} />
 

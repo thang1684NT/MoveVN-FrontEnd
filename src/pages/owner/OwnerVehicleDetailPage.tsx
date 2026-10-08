@@ -565,6 +565,12 @@ export default function OwnerVehicleDetailPage() {
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-amber-100 border border-amber-200" /> Đã đặt</span>
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-slate-100 border border-slate-200" /> Còn trống</span>
               </div>
+              <p className="mt-3 text-xs text-slate-600">Mỗi chuyến có 60 phút chuẩn bị xe trước khi giao chuyến tiếp theo. Khoảng đệm không tính tiền thuê.</p>
+              <div className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-slate-500">
+                {busyPeriods.filter(p => p.endAt && p.unavailableUntil).map((period, index) => <p key={index}>
+                  Chuẩn bị xe: {new Date(period.endAt!).toLocaleString("vi-VN")} – {new Date(period.unavailableUntil!).toLocaleString("vi-VN")}
+                </p>)}
+              </div>
             </div>
 
             {blockedDatesLoading ? (

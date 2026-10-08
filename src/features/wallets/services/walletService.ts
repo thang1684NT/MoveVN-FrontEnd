@@ -65,6 +65,11 @@ export async function getAllWithdrawals(params?: WithdrawalListRequest): Promise
   return res.data.data!;
 }
 
+export async function getWithdrawalById(id: number): Promise<WithdrawalRequestDto> {
+  const res = await apiClient.get<ApiResponse<WithdrawalRequestDto>>(`/api/withdrawals/${id}`);
+  return res.data.data!;
+}
+
 export async function approveWithdrawal(id: number, data: { note?: string }): Promise<WithdrawalRequestDto> {
   const res = await apiClient.put<ApiResponse<WithdrawalRequestDto>>(`/api/withdrawals/${id}/approve`, data);
   return res.data.data!;
