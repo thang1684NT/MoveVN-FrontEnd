@@ -332,13 +332,18 @@ export type VehicleVerificationLogResponse = {
 };
 
 export type BusyPeriod = {
+  startAt?: string;
+  endAt?: string;
+  unavailableFrom?: string;
+  unavailableUntil?: string;
   startDate: string;
   endDate: string;
-  type: "booking" | "blocked";
+  type: "booking" | "blocked" | "preparation";
 };
 
 export type VehicleAvailabilityResponse = {
   vehicleId: number;
+  turnaroundMinutes: number;
   busyPeriods: BusyPeriod[];
 };
 

@@ -1,11 +1,14 @@
 export interface BookingResponse {
+  outstandingSurchargeAmount?: number;
   id: number;
   bookingCode: string;
   customerId: number;
+  customerName?: string | null;
   vehicleId: number;
   vehicleName?: string;
   vehicleImage?: string;
   ownerId: number;
+  ownerName?: string | null;
   startDate: string;
   endDate: string;
   totalDays: number;
@@ -146,6 +149,8 @@ export interface CheckInOutImageResponse {
 }
 
 export interface InspectionReportResponse {
+  version: number;
+  revisions?: Array<{ version: number; changedBy: number; reason: string; snapshotJson: string; createdAt: string }>;
   actualReturnAt?: string;
   lateReturnFee?: number;
   id: number;

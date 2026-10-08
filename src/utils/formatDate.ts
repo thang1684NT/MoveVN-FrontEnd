@@ -4,3 +4,14 @@ export function formatDate(value: string | number | Date, locale = "vi-VN") {
     timeStyle: "short",
   }).format(new Date(value));
 }
+
+export function formatVietnameseDateTime(value?: string | null) {
+  if (!value?.trim()) return "Chưa có thời gian";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Chưa có thời gian";
+  return date.toLocaleString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
+}

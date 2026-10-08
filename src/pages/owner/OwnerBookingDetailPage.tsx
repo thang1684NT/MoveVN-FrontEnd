@@ -1,3 +1,6 @@
+import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
+import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import { ArrowLeft, CalendarDays, Camera, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -372,6 +375,11 @@ export default function OwnerBookingDetailPage() {
           </div>
         </div>
 
+        <OutstandingSurchargeCard booking={booking} />
+        {checkOutReport && <>
+          <CheckoutReportEditor booking={booking} report={checkOutReport} onSaved={load} />
+          <CheckoutReportHistory report={checkOutReport} />
+        </>}
         {(checkInReport || checkOutReport) && (
           <div className="space-y-3">
             {[checkInReport, checkOutReport].filter(Boolean).map((report) => (

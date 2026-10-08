@@ -14,6 +14,16 @@ import type {
 
 const emptyPage = { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 };
 
+export type TrafficFineAction = "verify" | "respond" | "payment-proof" | "review-payment" | "reject" | "confirm-owner-receipt";
+export async function updateTrafficFine(id: number, action: TrafficFineAction, data: {
+  expectedVersion: number; note?: string; acceptResponsibility?: boolean;
+  amount?: number; paidAt?: string; transactionReference?: string; evidenceUrls?: string;
+  evidenceUploadTokens?: string[]; proofId?: number; accept?: boolean;
+}) {
+  const res = await apiClient.put<ApiResponse<DisputeDetailResponse>>(`${endpoints.disputes.byId(id)}/traffic-fine/${action}`, data);
+  return res.data.data!;
+}
+
 export async function createDispute(data: CreateDisputeRequest) {
   const res = await apiClient.post<ApiResponse<DisputeDetailResponse>>(endpoints.disputes.base, data);
   return res.data.data!;

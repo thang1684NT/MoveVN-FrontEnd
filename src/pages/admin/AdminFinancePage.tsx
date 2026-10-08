@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import Alert from "@/components/common/Alert";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
@@ -18,15 +19,16 @@ import {
   getRevenueReport,
   type FinanceOverview,
   type RevenueReport,
+  type FinanceGranularity,
+  type FinanceDetailKind,
 } from "@/features/finance/services/financeService";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getApiErrorMessage } from "@/services/apiClient";
+import FinanceDetailPanel from "@/features/finance/components/FinanceDetailPanel";
+import { financePeriodLabels, financePeriodRange, shiftFinancePeriod, vietnamToday, type FinancePeriod } from "@/features/finance/financePeriod";
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat("vi-VN").format(value) + "đ";
-}
-
-function toISODate(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 function formatCompact(value: number) {
@@ -54,12 +56,14 @@ function niceCeiling(value: number): number {
   return niceF * base;
 }
 
-type Granularity = "day" | "week" | "month";
+type Granularity = FinanceGranularity;
 
 const granularityLabels: Record<Granularity, string> = {
   day: "Ngày",
   week: "Tuần",
   month: "Tháng",
+  quarter: "Quý",
+  year: "Năm",
 };
 
 export default function AdminFinancePage() {
@@ -72,41 +76,33 @@ export default function AdminFinancePage() {
   const [granularity, setGranularity] = useState<Granularity>("day");
   const [report, setReport] = useState<RevenueReport | null>(null);
   const [isLoadingReport, setIsLoadingReport] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState<FinancePeriod>("month");
+  const [anchor, setAnchor] = useState(vietnamToday);
+  const [customRange, setCustomRange] = useState(() => financePeriodRange("month", vietnamToday()));
+  const [detailKind, setDetailKind] = useState<FinanceDetailKind>("fees");
+  const detailRef = useRef<HTMLDivElement>(null);
+  const range = useMemo(() => period === "custom" ? customRange : financePeriodRange(period, anchor), [period, anchor, customRange]);
+  const validRange = Boolean(range.from && range.to && range.from <= range.to);
+
+  function selectDetail(kind: FinanceDetailKind) {
+    setDetailKind(kind);
+    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 
   useEffect(() => {
     let active = true;
-    setIsLoadingOverview(true);
-    getFinanceOverview()
-      .then((data) => { if (active) setOverview(data); })
-      .catch(() => {})
-      .finally(() => { if (active) setIsLoadingOverview(false); });
-    return () => { active = false; };
-  }, []);
-
-  const loadReport = useCallback(async () => {
-    setIsLoadingReport(true);
-    try {
-      const to = new Date();
-      let from: Date;
-      if (granularity === "week") {
-        from = new Date(to);
-        from.setDate(to.getDate() - (12 * 7 - 1));
-      } else if (granularity === "month") {
-        from = new Date(to.getFullYear(), to.getMonth() - 11, 1);
-      } else {
-        from = new Date(to);
-        from.setDate(to.getDate() - 29);
-      }
-      const data = await getRevenueReport({ from: toISODate(from), to: toISODate(to), granularity });
-      setReport(data);
-    } catch {
-      setReport(null);
-    } finally {
-      setIsLoadingReport(false);
+    if (!validRange) {
+      setOverview(null); setReport(null); setIsLoadingOverview(false); setIsLoadingReport(false);
+      return;
     }
-  }, [granularity]);
-
-  useEffect(() => { void loadReport(); }, [loadReport]);
+    setIsLoadingOverview(true); setIsLoadingReport(true); setError(null);
+    void Promise.all([getFinanceOverview(range), getRevenueReport({ ...range, granularity })])
+      .then(([summary, revenue]) => { if (active) { setOverview(summary); setReport(revenue); } })
+      .catch(err => { if (active) { setOverview(null); setReport(null); setError(getApiErrorMessage(err, "Không tải được dữ liệu tài chính.")); } })
+      .finally(() => { if (active) { setIsLoadingOverview(false); setIsLoadingReport(false); } });
+    return () => { active = false; };
+  }, [range, granularity, validRange]);
 
   const chartWrapRef = useRef<HTMLDivElement>(null);
   const [chartWrapWidth, setChartWrapWidth] = useState(0);
@@ -120,7 +116,7 @@ export default function AdminFinancePage() {
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isLoadingReport, report?.points.length]);
 
   const chartMax = useMemo(() => {
     const values = (report?.points ?? []).flatMap((p) => [p.platformFeeRevenue, p.withdrawalsPaid]);
@@ -160,12 +156,7 @@ export default function AdminFinancePage() {
       const feeHeight = (point.platformFeeRevenue / chartMax) * (bottom - top);
       const payoutHeight = (point.withdrawalsPaid / chartMax) * (bottom - top);
       let label = point.label;
-      if (granularity === "week") {
-        label = `Tuần ${index + 1}`;
-      } else if (granularity === "month") {
-        const month = Number(point.period.slice(5, 7));
-        label = Number.isFinite(month) && month >= 1 && month <= 12 ? `T${month}` : point.label;
-      }
+      if (granularity === "day" || granularity === "week") label = `${point.period.slice(8, 10)}/${point.period.slice(5, 7)}`;
       return { point, centerX, feeHeight, payoutHeight, barWidth, label };
     });
   }, [report, chartMax, chartGeometry, granularity]);
@@ -173,9 +164,9 @@ export default function AdminFinancePage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <DashboardHeader
-        eyebrow="Financial management"
+        eyebrow="Tài chính hệ thống"
         title="Quản lý tài chính"
-        description="Theo dõi tiền hệ thống, khoản tạm giữ, tiền chi và toàn bộ giao dịch ví trong một màn hình."
+        description="Đối chiếu phí nền tảng, cọc đang giữ, tiền về ví và tiền chuyển ra ngân hàng theo từng kỳ."
         actions={
           <Link to={`${basePath}/withdrawals`}>
             <Button variant="secondary" className="inline-flex items-center gap-2">
@@ -186,48 +177,99 @@ export default function AdminFinancePage() {
         }
       />
 
+      <SectionPanel title="Kỳ báo cáo" description="Số tổng, biểu đồ và danh sách cùng dùng khoảng ngày dưới đây, theo giờ Việt Nam. Tuần tính từ thứ Hai đến Chủ nhật.">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="space-y-1 text-sm"><span className="block font-semibold">Lọc theo kỳ</span>
+            <select aria-label="Lọc theo kỳ" value={period} onChange={event => {
+              const next = event.target.value as FinancePeriod;
+              if (next === "custom") setCustomRange(range);
+              else setGranularity(next === "year" || next === "quarter" ? "month" : "day");
+              setPeriod(next);
+            }} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card">
+              {Object.entries(financePeriodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {period === "custom" ? <>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">Từ ngày</span><input aria-label="Từ ngày báo cáo" type="date" value={customRange.from} onChange={e => setCustomRange(prev => ({ ...prev, from: e.target.value }))} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card" /></label>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">Đến ngày</span><input aria-label="Đến ngày báo cáo" type="date" value={customRange.to} onChange={e => setCustomRange(prev => ({ ...prev, to: e.target.value }))} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card" /></label>
+          </> : <>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">Chọn ngày trong kỳ</span><input aria-label="Chọn ngày trong kỳ" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card" /></label>
+            <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, -1))}>Kỳ trước</Button>
+            <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, 1))}>Kỳ sau</Button>
+            <Button variant="ghost" onClick={() => setAnchor(vietnamToday())}>Kỳ hiện tại</Button>
+          </>}
+        </div>
+        <p className="mt-3 text-sm text-slate-500">Đang xem: {range.from.split("-").reverse().join("/")} – {range.to.split("-").reverse().join("/")} (UTC+7).</p>
+        {!validRange && <p className="mt-2 text-sm text-rose-600">Vui lòng chọn đủ ngày; ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
+      </SectionPanel>
+      {error && <Alert variant="error" title="Không thể tải báo cáo">{error}</Alert>}
+
       {isLoadingOverview ? (
         <div className="flex min-h-[180px] items-center justify-center">
           <LoadingSpinner />
         </div>
-      ) : (
+      ) : overview ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <button type="button" aria-label="Xem danh sách phí nền tảng" onClick={() => selectDetail("fees")} className="text-left">
           <StatCard
+            className="h-full"
             icon={Banknote}
-            label="Tiền hệ thống"
+            label="Phí nền tảng đã thu"
             tone="brand"
             value={formatCurrency(overview?.systemRevenue ?? 0)}
-            description="Tổng phí nền tảng đã thu"
+            description={`Trong kỳ · ${formatCurrency(overview.cancellationFeeRevenue)} từ hủy booking`}
           />
+          </button>
+          <button type="button" aria-label="Xem danh sách cọc đang giữ" onClick={() => selectDetail("held")} className="text-left">
           <StatCard
+            className="h-full"
             icon={Hourglass}
             label="Tạm giữ"
             tone="amber"
             value={formatCurrency(overview?.heldAmount ?? 0)}
-            description={`${overview?.heldCount ?? 0} khoản escrow đang giữ`}
+            description={`${overview.heldCount} khoản cọc nhận trong kỳ còn đang giữ`}
           />
+          </button>
+          <button type="button" aria-label="Xem danh sách tiền chi ngân hàng" onClick={() => selectDetail("payouts")} className="text-left">
           <StatCard
+            className="h-full"
             icon={Wallet}
-            label="Tiền chi"
+            label="Đã chi ngân hàng"
             tone="blue"
             value={formatCurrency(overview?.paidOutAmount ?? 0)}
-            description="Tổng rút tiền đã hoàn tất"
+            description="Rút tiền và chi tự động đã hoàn tất trong kỳ"
           />
+          </button>
+          <button type="button" aria-label="Xem danh sách giao dịch ví" onClick={() => selectDetail("transactions")} className="text-left">
           <StatCard
+            className="h-full"
             icon={ReceiptText}
-            label="Tổng giao dịch"
+            label="Giao dịch ví"
             tone="emerald"
             value={`${overview?.transactionCount ?? 0} GD`}
-            description={`Tổng luân chuyển ${formatCurrency(overview?.transactionVolume ?? 0)}`}
+            description={`Giá trị ghi sổ ${formatCurrency(overview.transactionVolume)}`}
           />
+          </button>
         </div>
-      )}
+      ) : null}
+
+      {overview && !isLoadingOverview && <div className="flex flex-wrap gap-3">
+        <Button variant="secondary" onClick={() => selectDetail("owner-earnings")}>Về ví chủ xe: {formatCurrency(overview.ownerEarnings)}</Button>
+        <Button variant="secondary" onClick={() => selectDetail("refunds")}>Hoàn vào ví: {formatCurrency(overview.refundsPaid)}</Button>
+        <Button variant="secondary" onClick={() => selectDetail("cancellations")}>Booking đã hủy: {overview.cancellationCount}</Button>
+        <p className="w-full text-xs text-slate-500">Toàn hệ thống hiện đang giữ {formatCurrency(overview.allHeldAmount)} tiền cọc. Nhấn các ô tổng tiền để xem danh sách.</p>
+      </div>}
+
+      <div ref={detailRef} className="scroll-mt-24">
+        {validRange && <FinanceDetailPanel key={`${detailKind}:${range.from}:${range.to}`} kind={detailKind} from={range.from} to={range.to} basePath={basePath} onSelect={setDetailKind} />}
+      </div>
 
       <SectionPanel
         title="Báo cáo doanh thu"
         description="Phí nền tảng thu được và tiền rút đã chi theo thời gian."
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-500">Nhóm biểu đồ theo:</span>
             {(Object.keys(granularityLabels) as Granularity[]).map((g) => (
               <button
                 key={g}

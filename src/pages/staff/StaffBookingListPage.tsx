@@ -171,11 +171,15 @@ export default function StaffBookingListPage() {
                         <span className="grid h-10 w-10 place-items-center rounded-md bg-slate-100 text-slate-500">
                           <CalendarCheck className="h-4 w-4" />
                         </span>
-                        <span className="font-semibold text-slate-950">Khách #{item.customerId}</span>
+                        <Link to={`${basePath}/users/${item.customerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
+                          {item.customerName?.trim() || `Khách hàng #${item.customerId}`}
+                        </Link>
                       </div>
                     </td>
                     <td className="px-5 py-4">
-                      <span className="font-semibold text-slate-900">Chủ xe #{item.ownerId}</span>
+                      <Link to={`${basePath}/users/${item.ownerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
+                        {item.ownerName?.trim() || `Chủ xe #${item.ownerId}`}
+                      </Link>
                     </td>
                     <td className="px-5 py-4 text-slate-600">{formatDate(item.startDate)}</td>
                     <td className="px-5 py-4 text-slate-600">{formatDate(item.endDate)}</td>

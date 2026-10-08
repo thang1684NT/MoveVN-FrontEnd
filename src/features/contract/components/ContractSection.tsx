@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CalendarPlus, Eye, FileSignature, FileText, Paperclip, PlusCircle, Send } from "lucide-react";
 import Card from "@/components/ui/Card";
 import Button from "@/components/common/Button";
@@ -51,6 +52,8 @@ function formatDateTime(dateStr?: string) {
 const liveStatuses = ["Draft", "PendingSigning", "Overdue", "Active"];
 
 export default function ContractSection({ booking, refreshToken = 0 }: { booking: BookingResponse; refreshToken?: number }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedContractId = Number(searchParams.get("contractId"));
   const user = useAuthStore((s) => s.user);
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -67,6 +70,18 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
   const [content, setContent] = useState<ContractContent | null>(null);
 
   const isStaffOrAdmin = Boolean(user?.roles?.some((r) => r === "Staff" || r === "Admin"));
+  useEffect(() => {
+    if (!isStaffOrAdmin || !Number.isSafeInteger(linkedContractId) || linkedContractId <= 0) return;
+    let active = true;
+    void getContractContent(linkedContractId).then((detail) => {
+      if (!active) return;
+      if (detail.bookingId !== booking.id) throw new Error("Hợp đồng không thuộc đơn đặt xe này.");
+      setContent(detail);
+    }).catch((err) => {
+      if (active) showToast({ type: "error", title: "Không thể mở hợp đồng", message: getApiErrorMessage(err, "Hợp đồng không tồn tại hoặc không thuộc đơn đặt xe này.") });
+    });
+    return () => { active = false; };
+  }, [linkedContractId, booking.id, isStaffOrAdmin]);
   const isBookingOwner = user?.userId === booking.ownerId;
   const canManage = isStaffOrAdmin || isBookingOwner;
   const hasLive = contracts.some((c) => liveStatuses.includes(c.status));
@@ -491,7 +506,10 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         signLoading={contentContract ? signingId === contentContract.id : false}
         audit={audit}
         auditLoading={auditLoading}
-        onClose={() => setContent(null)}
+        onClose={() => {
+          setContent(null);
+          if (searchParams.has("contractId")) setSearchParams((params) => { params.delete("contractId"); return params; }, { replace: true });
+        }}
         onDownloadPdf={() => { if (contentContract) void handleDownloadPdf(contentContract); }}
         onSign={() => { if (contentContract) void handleSign(contentContract); }}
       />
