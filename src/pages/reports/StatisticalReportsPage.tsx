@@ -16,6 +16,7 @@ import { formatDate, moneyFormat, numberFormat, reportLabels, shiftDate, validat
 import type { ReportFilters, ReportGranularity, StatisticalReport } from "@/features/reporting/types";
 import { reportSections, type ReportSection } from "@/features/reporting/reportNavigation";
 import { ExplorerPagination } from "@/features/reporting/components/ExplorerCommon";
+import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
 
 const controlClass = "w-full rounded-md border border-ui-border bg-surface-card px-3 py-2.5 text-sm text-text-primary focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 const thClass = "whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-text-secondary";
@@ -25,7 +26,7 @@ function Comparison({ current, previous }: { current: number; previous: number }
   return <span className="text-xs text-text-secondary">{change === null ? current === 0 ? "Không phát sinh ở cả hai kỳ" : "Kỳ trước chưa phát sinh" : `${change > 0 ? "+" : ""}${change.toFixed(1)}% so với kỳ trước`}</span>;
 }
 
-export default function StatisticalReportsPage({ section = "overview" }: { section?: ReportSection }) {
+export default function StatisticalReportsPage({ section = "overview" }: { section?: Exclude<ReportSection, "exports"> }) {
   const location = useLocation();
   const reportsPath = location.pathname.startsWith("/staff/") ? "/staff/reports" : "/admin/reports";
   const currentSection = reportSections.find(item => item.id === section)!;
@@ -91,6 +92,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
   return <div className="min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardHeader className="[&>div:first-child]:md:grid-cols-1 [&>div:first-child]:lg:grid-cols-[minmax(0,1fr)_auto] [&>div:first-child>div:last-child]:md:justify-start [&>div:first-child>div:last-child]:lg:justify-end" eyebrow="BÁO CÁO THỐNG KÊ" title={currentSection.label} description={currentSection.description} actions={<>
       <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Làm mới</Button>
+      {!isExplorerSection && <ReportExportLink kind={section === "operations" ? "operations" : "overview"} filters={filters} />}
       <Button disabled={loading || !report} isLoading={exporting} aria-describedby={isExplorerSection ? "report-csv-scope" : undefined} onClick={() => void exportReport()}><Download className="h-4 w-4" />{isExplorerSection ? "CSV tổng quan" : "Xuất CSV"}</Button>
     </>} />
     <details key={section} className="rounded-md border border-ui-border bg-surface-card p-3 md:hidden">
