@@ -1,7 +1,9 @@
 import { useEffect, useState, Fragment } from "react";
 import { createPortal } from "react-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   getAllWithdrawals,
+  getWithdrawalById,
   approveWithdrawal,
   completeWithdrawal,
   rejectWithdrawal
@@ -29,6 +31,8 @@ function formatCurrency(amount: number) {
 }
 
 export default function AdminWithdrawalsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedWithdrawalId = Number(searchParams.get("withdrawalId"));
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequestDto[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -72,6 +76,18 @@ export default function AdminWithdrawalsPage() {
   const fetchWithdrawals = async () => {
     try {
       setLoading(true);
+      setError(null);
+      if (Number.isSafeInteger(linkedWithdrawalId) && linkedWithdrawalId > 0) {
+        const request = await getWithdrawalById(linkedWithdrawalId);
+        setWithdrawals([request]);
+        setTotalCount(1);
+        setExpandedAuditId(request.id);
+        setLoadingAuditId(request.id);
+        const history = await getWithdrawalAuditLog(request.id).catch(() => []);
+        setAuditItems((prev) => ({ ...prev, [request.id]: history }));
+        setLoadingAuditId(null);
+        return;
+      }
       const params: WithdrawalListRequest = {
         page,
         pageSize,
@@ -81,6 +97,8 @@ export default function AdminWithdrawalsPage() {
       setWithdrawals(res.items);
       setTotalCount(res.totalCount);
     } catch (err: any) {
+      setWithdrawals([]);
+      setTotalCount(0);
       console.error("Error loading withdrawals:", err);
       setError("Không thể tải danh sách yêu cầu rút tiền.");
     } finally {
@@ -90,7 +108,7 @@ export default function AdminWithdrawalsPage() {
 
   useEffect(() => {
     fetchWithdrawals();
-  }, [page, status]);
+  }, [page, status, linkedWithdrawalId]);
 
   const handleActionSubmit = async () => {
     if (!selectedRequest || !actionType) return;
@@ -152,6 +170,12 @@ export default function AdminWithdrawalsPage() {
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Yêu cầu rút tiền</h1>
           <p className="text-slate-500 dark:text-slate-400 mt-1">Duyệt chuyển tiền qua PayOS và đối soát kết quả các yêu cầu rút tiền.</p>
         </div>
+        {linkedWithdrawalId > 0 && (
+          <Button variant="secondary" onClick={() => {
+            setPage(1); setStatus(""); setExpandedAuditId(null);
+            setSearchParams((params) => { params.delete("withdrawalId"); return params; }, { replace: true });
+          }}>Xem tất cả yêu cầu</Button>
+        )}
       </div>
 
       <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-4">

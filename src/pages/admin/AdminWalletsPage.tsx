@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { 
   getAdminWallets, 
   getAdminWalletDetail, 
@@ -65,6 +66,8 @@ function isIncomeTx(type: string) {
 type TxDirectionFilter = "" | "in" | "out";
 
 export default function AdminWalletsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedUserId = Number(searchParams.get("userId"));
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.roles?.includes("Admin") ?? false;
   const [wallets, setWallets] = useState<AdminWalletListItem[]>([]);
@@ -163,6 +166,10 @@ export default function AdminWalletsPage() {
       setIsSubmittingAdjustment(false);
     }
   };
+
+  useEffect(() => {
+    if (Number.isSafeInteger(linkedUserId) && linkedUserId > 0) void fetchDetail(linkedUserId);
+  }, [linkedUserId]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -281,7 +288,10 @@ export default function AdminWalletsPage() {
                 </p>
               </div>
               <button 
-                onClick={() => { setSelectedUserId(null); setDetail(null); setIsAdjusting(false); }} 
+                onClick={() => {
+                  setSelectedUserId(null); setDetail(null); setIsAdjusting(false);
+                  if (searchParams.has("userId")) setSearchParams((params) => { params.delete("userId"); return params; }, { replace: true });
+                }}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="w-6 h-6" />

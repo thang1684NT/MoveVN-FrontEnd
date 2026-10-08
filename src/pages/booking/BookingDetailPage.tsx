@@ -1,3 +1,6 @@
+import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
+import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import {
   ArrowLeft,
   CalendarDays,
@@ -94,6 +97,9 @@ export default function BookingDetailPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const primaryRole = user?.roles[0] ?? "Customer";
+  const userProfilePath = (userId: number) =>
+    user?.roles.includes("Admin") ? `/admin/users/${userId}`
+      : user?.roles.includes("Staff") ? `/staff/users/${userId}` : `/users/${userId}`;
   const pendingAutoCancelHours = usePendingAutoCancelHours();
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -305,12 +311,13 @@ export default function BookingDetailPage() {
     if (!booking || isConfirmingCheckOut) return;
     setIsConfirmingCheckOut(true);
     try {
-      const updated = await confirmCheckOut(booking.id);
+      const updated = await confirmCheckOut(booking.id, inspectionReports.find(r => r.type === "CheckOut")?.version ?? 1);
       setBooking(updated);
       setInspectionReports(await getInspectionReports(booking.id));
       showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận hoàn tất trả xe." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn tất chuyến đi.") });
+      await load();
     } finally {
       setIsConfirmingCheckOut(false);
     }
@@ -511,16 +518,18 @@ export default function BookingDetailPage() {
               )}
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold text-slate-900 leading-tight">
-                  {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
+                  <Link to={`/vehicle/${booking.vehicleId}`} className="hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+                    {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
+                  </Link>
                 </h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
                   <div className="flex items-center gap-1.5">
                     <User className="h-4 w-4 text-slate-400" />
-                    <span>Mã chủ xe: <span className="font-semibold text-slate-700">{booking.ownerId}</span></span>
+                    <span>Chủ xe: <Link to={userProfilePath(booking.ownerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.ownerName?.trim() || `Chủ xe #${booking.ownerId}`}</Link></span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-355" />
-                    <span>Mã khách: <span className="font-semibold text-slate-700">{booking.customerId}</span></span>
+                    <span>Khách thuê: <Link to={userProfilePath(booking.customerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.customerName?.trim() || `Khách hàng #${booking.customerId}`}</Link></span>
                   </div>
                 </div>
               </div>
@@ -892,6 +901,8 @@ export default function BookingDetailPage() {
                     </div>
                   </div>
                   <p className="text-sm">Giờ bàn giao: {checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString("vi-VN") : "Biên bản cũ chưa ghi riêng"}. Phụ phí trả trễ: {(checkOutReport.lateReturnFee ?? 0).toLocaleString("vi-VN")}đ.</p>
+                  <CheckoutReportHistory report={checkOutReport} />
+                  {isOwner && <CheckoutReportEditor booking={booking} report={checkOutReport} onSaved={load} />}
                   {checkOutReport.damageDescription && (
                     <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
@@ -1273,6 +1284,7 @@ export default function BookingDetailPage() {
             </Card>
           )}
 
+          <OutstandingSurchargeCard booking={booking} />
           {/* Customer Cancellation Request */}
           {primaryRole === "Customer" && (
             <div className="w-full">

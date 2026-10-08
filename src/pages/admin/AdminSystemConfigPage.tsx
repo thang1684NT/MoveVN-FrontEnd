@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { BadgeDollarSign, Mail, RefreshCw, Save, ShieldAlert, SlidersHorizontal, Timer, ToggleLeft } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -33,6 +34,7 @@ function getInputType(item: SystemConfigItem) {
 }
 
 export default function AdminSystemConfigPage() {
+  const { hash } = useLocation();
   const [configs, setConfigs] = useState<SystemConfigItem[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -69,6 +71,10 @@ export default function AdminSystemConfigPage() {
       return acc;
     }, {});
   }, [configs]);
+
+  useEffect(() => {
+    if (/^#config-\d+$/.test(hash) && configs.length > 0) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [hash, configs]);
 
   const changedItems = useMemo(
     () => configs.filter((item) => draft[item.configKey] !== item.configValue),
@@ -183,7 +189,7 @@ export default function AdminSystemConfigPage() {
                   const isChanged = currentValue !== item.configValue;
 
                   return (
-                    <div key={item.configKey} className="grid gap-4 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_180px] md:items-center">
+                    <div id={`config-${item.id}`} key={item.configKey} className="grid scroll-mt-24 gap-4 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_180px] md:items-center target:bg-brand-50">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-semibold text-slate-950">{item.displayName}</h3>

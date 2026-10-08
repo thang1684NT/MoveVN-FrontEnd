@@ -1,3 +1,5 @@
+import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
+import { rentalAvailabilityError } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, CalendarDays, Car, MapPin, TicketPercent, DollarSign, Tag, Loader2, X, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -6,8 +8,8 @@ import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
 import { createBooking } from "@/features/booking/bookingService";
-import { createPricingQuote, getPublicVehicleById } from "@/features/vehicles/services/publicVehicleService";
-import type { PricingQuoteResponse } from "@/features/vehicles/types";
+import { createPricingQuote, getPublicVehicleById, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
+import type { PricingQuoteResponse, BusyPeriod } from "@/features/vehicles/types";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
@@ -54,7 +56,22 @@ export default function CustomerCreateBookingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nextAvailableDate, setNextAvailableDate] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const scheduleError = rentalAvailabilityError(startDate, endDate, busyPeriods);
+
+  useEffect(() => {
+    if (!vehicleId) return;
+    let cancelled = false;
+    setAvailabilityLoading(true); setAvailabilityError(false);
+    getVehicleAvailability(vehicleId).then(data => {
+      if (!data) throw new Error("Missing availability");
+      if (!cancelled) setBusyPeriods(data.busyPeriods);
+    }).catch(() => { if (!cancelled) setAvailabilityError(true); })
+      .finally(() => { if (!cancelled) setAvailabilityLoading(false); });
+    return () => { cancelled = true; };
+  }, [vehicleId]);
 
   const [promoCode, setPromoCode] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
@@ -93,7 +110,7 @@ export default function CustomerCreateBookingPage() {
   }, [startDate, endDate]);
 
   useEffect(() => {
-    if (!vehicleId || !startDate || !endDate || new Date(endDate) <= new Date(startDate)) {
+    if (!vehicleId || !startDate || !endDate || scheduleError || availabilityLoading || availabilityError) {
       setPricingQuote(null);
       return;
     }
@@ -107,7 +124,7 @@ export default function CustomerCreateBookingPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [vehicleId, startDate, endDate]);
+  }, [vehicleId, startDate, endDate, scheduleError, availabilityLoading, availabilityError]);
 
   useEffect(() => {
     void getDeliveryConfig().then(setDeliveryConfig).catch(() => {});
@@ -208,6 +225,7 @@ export default function CustomerCreateBookingPage() {
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
+    if (availabilityLoading || availabilityError || scheduleError) { setError(scheduleError || "Chưa có lịch xe hợp lệ. Vui lòng tải lại trang."); return; }
     if (!vehicleId || !startDate || !endDate || !pickupAddress.trim()) {
       setError("Vui lòng điền đầy đủ thông tin.");
       return;
@@ -262,7 +280,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
+  }, [availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
 
   if (!vehicleId) {
     return (
@@ -319,34 +337,9 @@ export default function CustomerCreateBookingPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                <CalendarDays className="mr-1 inline h-3.5 w-3.5" />Nhận xe lúc
-              </label>
-              <input
-                type="datetime-local"
-                value={startDate}
-                min={today + "T00:00"}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 px-3 text-sm"
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                <CalendarDays className="mr-1 inline h-3.5 w-3.5" />Trả xe lúc
-              </label>
-              <input
-                type="datetime-local"
-                value={endDate}
-                min={startDate ? startDate.slice(0, 10) + "T00:00" : today + "T00:00"}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 px-3 text-sm"
-                required
-              />
-            </div>
-          </div>
+          {availabilityLoading ? <p className="text-sm">Đang tải lịch xe...</p> : <RentalPeriodPicker startDate={startDate} endDate={endDate} busyPeriods={busyPeriods} onStartDateChange={setStartDate} onEndDateChange={setEndDate} />}
+          <p className="text-xs text-slate-500">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến; không tính thêm tiền thuê.</p>
+          {(scheduleError || availabilityError) && <p className="text-sm text-red-600">{availabilityError ? "Không tải được lịch xe. Vui lòng tải lại trang." : scheduleError}</p>}
 
           <AddressAutocomplete
             value={pickupAddress}
@@ -573,7 +566,7 @@ export default function CustomerCreateBookingPage() {
         )}
 
         <div className="flex justify-end">
-          <Button type="submit" variant="primary" isLoading={isSubmitting}>
+          <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={availabilityLoading || availabilityError || Boolean(scheduleError) || !startDate || !endDate}>
             Gửi yêu cầu đặt xe
           </Button>
         </div>
