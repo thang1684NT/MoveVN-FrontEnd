@@ -1,582 +1,425 @@
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
-import { Car, CheckCheck, MessageSquare, Send, Wifi, WifiOff } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowUpRight, Car, Check, CheckCheck, MessageSquare, RefreshCw, Search, Send, Wifi, WifiOff, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import { getAuthUser, getToken, useAuthStore } from "@/features/auth/hooks/useAuth";
-import {
-  getChatMessages,
-  getChatRooms,
-  getOrCreateChatRoomByBooking,
-  markChatRoomAsRead,
-  sendChatMessage,
-} from "@/features/chat/chatService";
-import type { ChatMessage, ChatMessageCreatedPayload, ChatRoom } from "@/features/chat/types";
+import { getToken, useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getChatMessages, getChatRooms, getOrCreateChatRoomByBooking, markChatRoomAsRead, sendChatMessage } from "@/features/chat/chatService";
+import { getCounterpart, getInitials, mergeMessages, sortRooms, updateRoom } from "@/features/chat/chatState";
+import type { ChatMessage, ChatMessageCreatedPayload, ChatParticipant, ChatRoom } from "@/features/chat/types";
 import { usePresenceStore } from "@/features/presence/usePresence";
 import { getApiBaseUrl, getApiErrorMessage } from "@/services/apiClient";
 
-function formatTime(value: string) {
-  const date = new Date(value);
-  const now = new Date();
-  const isToday =
-    date.getDate() === now.getDate() &&
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear();
+const PAGE_SIZE = 50;
+const dateOptions = { timeZone: "Asia/Ho_Chi_Minh" };
+const dayKey = (value: string) => new Intl.DateTimeFormat("vi-VN", { ...dateOptions, day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
+const timeLabel = (value: string) => new Intl.DateTimeFormat("vi-VN", { ...dateOptions, hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+const activityLabel = (value: string) => dayKey(value) === dayKey(new Date().toISOString()) ? timeLabel(value) : new Intl.DateTimeFormat("vi-VN", { ...dateOptions, day: "2-digit", month: "2-digit" }).format(new Date(value));
+const searchable = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
-  if (isToday) {
-    return new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" }).format(date);
-  }
-  return new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
-
-function getAvatarInitials(name: string) {
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
-
-function formatPresence(isOnline: boolean, lastSeenAt?: string | null) {
+function presenceLabel(isOnline: boolean, lastSeen?: string | null) {
   if (isOnline) return "Đang hoạt động";
-  if (!lastSeenAt) return "Ngoại tuyến";
-
-  const lastSeen = new Date(lastSeenAt);
-  const elapsedMinutes = Math.max(0, Math.floor((Date.now() - lastSeen.getTime()) / 60_000));
-  if (elapsedMinutes < 1) return "Vừa mới hoạt động";
-  if (elapsedMinutes < 60) return `Hoạt động ${elapsedMinutes} phút trước`;
-
-  const elapsedHours = Math.floor(elapsedMinutes / 60);
-  if (elapsedHours < 24) return `Hoạt động ${elapsedHours} giờ trước`;
-
-  return `Hoạt động ${new Intl.DateTimeFormat("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: lastSeen.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  }).format(lastSeen)}`;
+  if (!lastSeen || Number.isNaN(Date.parse(lastSeen))) return "Ngoại tuyến";
+  const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(lastSeen)) / 60_000));
+  if (minutes < 1) return "Vừa hoạt động";
+  if (minutes < 60) return `Hoạt động ${minutes} phút trước`;
+  if (minutes < 1440) return `Hoạt động ${Math.floor(minutes / 60)} giờ trước`;
+  return `Hoạt động ${dayKey(lastSeen)}`;
 }
 
-function moveRoomToTop(rooms: ChatRoom[], room: ChatRoom, unreadCount?: number) {
-  const existing = rooms.find((item) => item.id === room.id);
-  const nextRoom = {
-    ...(existing ?? room),
-    ...room,
-    unreadCount: unreadCount ?? existing?.unreadCount ?? room.unreadCount,
-  };
-
-  return [nextRoom, ...rooms.filter((item) => item.id !== room.id)].sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  );
-}
-
-function appendMessage(messages: ChatMessage[], message: ChatMessage) {
-  if (messages.some((item) => item.id === message.id)) {
-    return messages;
-  }
-
-  return [...messages, message].sort((a, b) => new Date(a.sentAt).getTime() - new Date(b.sentAt).getTime());
+function Avatar({ participant, online }: { participant: ChatParticipant; online: boolean }) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  return <div className="relative shrink-0">
+    <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-brand-100 text-sm font-bold text-brand-700 dark:bg-brand-950 dark:text-brand-200">
+      {participant.avatarUrl && failedImage !== participant.avatarUrl
+        ? <img src={participant.avatarUrl} alt="" className="h-full w-full object-cover" onError={() => setFailedImage(participant.avatarUrl!)} />
+        : getInitials(participant.fullName)}
+    </div>
+    <span title={online ? "Đang hoạt động" : "Ngoại tuyến"} className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-surface-card ${online ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-500"}`} />
+  </div>;
 }
 
 export default function ChatPage() {
+  const userId = useAuthStore((state) => state.user?.userId);
+  return userId ? <ChatWorkspace key={userId} userId={Number(userId)} /> : null;
+}
+
+function ChatWorkspace({ userId }: { userId: number }) {
   const { bookingId } = useParams<{ bookingId?: string }>();
-  const user = useAuthStore((state) => state.user);
   const presenceUsers = usePresenceStore((state) => state.users);
   const hydratePresenceUsers = usePresenceStore((state) => state.hydrateUsers);
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [mobileThread, setMobileThread] = useState(Boolean(bookingId));
+  const [query, setQuery] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [isLoadingRooms, setIsLoadingRooms] = useState(true);
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const [connectionReady, setConnectionReady] = useState(false);
+  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [olderLoading, setOlderLoading] = useState(false);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [hasOlder, setHasOlder] = useState(false);
+  const [sendingRoomId, setSendingRoomId] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<"connecting" | "connected" | "disconnected">("connecting");
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [showLatest, setShowLatest] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const connectionRef = useRef<HubConnection | null>(null);
   const selectedRoomRef = useRef<string | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const cacheRef = useRef<Record<string, ChatMessage[]>>({});
+  const seenEvents = useRef(new Set<string>());
+  const roomRevision = useRef(0);
+  const roomVersions = useRef<Record<string, number>>({});
+  const roomsRequest = useRef(0);
+  const messagesRequest = useRef(0);
+  const appliedBooking = useRef<string | undefined>(undefined);
+  const mobileThreadRef = useRef(Boolean(bookingId));
+  mobileThreadRef.current = mobileThread;
+  const sendLock = useRef(false);
+  const stickToBottom = useRef(true);
+  const prependScroll = useRef<{ height: number; top: number } | null>(null);
+  const selectionKey = `movevn_chat_selected_${userId}`;
+  const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
+  const counterpart = selectedRoom ? getCounterpart(selectedRoom, userId) : null;
+  const counterpartPresence = counterpart ? presenceUsers[counterpart.userId] ?? counterpart : null;
+  const draft = selectedRoomId ? drafts[selectedRoomId] ?? "" : "";
+  const unreadTotal = rooms.reduce((total, room) => total + room.unreadCount, 0);
+  const filteredRooms = useMemo(() => rooms.filter((room) => searchable(`${getCounterpart(room, userId).fullName} ${room.bookingCode} ${room.vehicleName ?? ""}`).includes(searchable(query.trim()))), [rooms, query, userId]);
+  const bookingPath = selectedRoom ? `/${Number(selectedRoom.ownerId) === userId ? "owner" : "customer"}/bookings/${selectedRoom.bookingId}` : "/chat";
 
-  const selectedRoom = useMemo(
-    () => rooms.find((room) => room.id === selectedRoomId) ?? null,
-    [rooms, selectedRoomId],
-  );
+  // Fit the remaining viewport without scrolling the site's header or sidebar.
+  useLayoutEffect(() => {
+    const fit = () => {
+      const element = workspaceRef.current;
+      if (!element) return;
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
+      element.style.height = `${Math.max(240, bottom - element.getBoundingClientRect().top - 24)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    window.visualViewport?.addEventListener("resize", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      window.visualViewport?.removeEventListener("resize", fit);
+    };
+  }, []);
 
-  const otherParticipant = useMemo(() => {
-    if (!selectedRoom || !user) return null;
-    return selectedRoom.participants.find((participant) => participant.userId !== user.userId) ?? null;
-  }, [selectedRoom, user]);
-  const otherPresence = otherParticipant
-    ? presenceUsers[otherParticipant.userId] ?? {
-        isOnline: otherParticipant.isOnline,
-        lastSeenAt: otherParticipant.lastSeenAt ?? null,
-      }
-    : null;
+  useLayoutEffect(() => {
+    const feed = feedRef.current;
+    if (!feed) return;
+    if (prependScroll.current) {
+      feed.scrollTop = prependScroll.current.top + feed.scrollHeight - prependScroll.current.height;
+      prependScroll.current = null;
+    } else if (stickToBottom.current) feed.scrollTop = feed.scrollHeight;
+  }, [messages, messagesLoading, mobileThread]);
 
-  const bookingDetailPath = selectedRoom
-    ? user?.userId === selectedRoom.ownerId
-      ? `/owner/bookings/${selectedRoom.bookingId}`
-      : `/customer/bookings/${selectedRoom.bookingId}`
-    : "/chat";
+  useLayoutEffect(() => {
+    const input = textareaRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 112)}px`;
+  }, [draft, selectedRoomId]);
 
-  useEffect(() => {
-    selectedRoomRef.current = selectedRoomId;
-  }, [selectedRoomId]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, selectedRoomId]);
+  const selectRoom = useCallback((roomId: string) => {
+    if (selectedRoomRef.current !== roomId) {
+      setMessages(cacheRef.current[roomId] ?? []);
+      setMessagesLoading(true);
+    }
+    selectedRoomRef.current = roomId;
+    stickToBottom.current = true;
+    prependScroll.current = null;
+    setSelectedRoomId(roomId);
+    setMobileThread(true);
+    setShowLatest(false);
+    try { sessionStorage.setItem(selectionKey, roomId); } catch { /* Storage may be disabled. */ }
+  }, [selectionKey]);
 
   const loadRooms = useCallback(async () => {
-    setIsLoadingRooms(true);
+    const requestId = ++roomsRequest.current;
+    const initialRevision = roomRevision.current;
+    setRoomsLoading(true);
     setError(null);
     try {
-      const [roomPage, bookingRoom] = await Promise.all([
-        getChatRooms({ page: 1, pageSize: 30 }),
-        bookingId ? getOrCreateChatRoomByBooking(Number(bookingId)) : Promise.resolve(null),
-      ]);
-
-      const nextRooms = bookingRoom ? moveRoomToTop(roomPage.items, bookingRoom, 0) : roomPage.items;
-      setRooms(nextRooms);
-      hydratePresenceUsers(
-        nextRooms.flatMap((room) =>
-          room.participants.map((participant) => ({
-            userId: participant.userId,
-            isOnline: participant.isOnline,
-            lastSeenAt: participant.lastSeenAt ?? null,
-          })),
-        ),
-      );
-      setSelectedRoomId((current) => bookingRoom?.id ?? current ?? nextRooms[0]?.id ?? null);
+      const items: ChatRoom[] = [];
+      let pageNumber = 1;
+      let total = Infinity;
+      while (items.length < total) {
+        const page = await getChatRooms({ page: pageNumber++, pageSize: PAGE_SIZE });
+        if (requestId !== roomsRequest.current) return;
+        items.push(...page.items);
+        total = page.totalCount;
+        if (!page.items.length) break;
+      }
+      const bookingRoom = bookingId ? await getOrCreateChatRoomByBooking(Number(bookingId)) : null;
+      if (requestId !== roomsRequest.current) return;
+      const nextRooms = bookingRoom ? updateRoom(items, bookingRoom) : sortRooms(items);
+      // A delayed snapshot must not undo a message or read receipt received
+      // since the request started. Rooms absent from a fresh snapshot expire.
+      setRooms((current) => current.reduce((result, room) => {
+        const snapshot = result.find((item) => item.id === room.id);
+        if ((roomVersions.current[room.id] ?? 0) > initialRevision) return updateRoom(result, {
+          ...snapshot, ...room,
+        });
+        return snapshot && (Date.parse(room.lastMessage?.sentAt ?? "") || 0) > (Date.parse(snapshot.lastMessage?.sentAt ?? "") || 0)
+          ? updateRoom(result, { ...snapshot, lastMessage: room.lastMessage, unreadCount: room.unreadCount }) : result;
+      }, nextRooms));
+      hydratePresenceUsers(nextRooms.flatMap((room) => room.participants.map((participant) => ({
+        userId: Number(participant.userId), isOnline: participant.isOnline, lastSeenAt: participant.lastSeenAt ?? null,
+      }))));
+      let saved: string | null = null;
+      try { saved = sessionStorage.getItem(selectionKey); } catch { /* Storage may be disabled. */ }
+      const applyBookingSelection = bookingRoom && appliedBooking.current !== bookingId;
+      const preferred = applyBookingSelection ? bookingRoom.id : selectedRoomRef.current ?? saved ?? bookingRoom?.id;
+      const selected = nextRooms.find((room) => room.id === preferred)?.id ?? nextRooms[0]?.id ?? null;
+      if (selected !== selectedRoomRef.current) {
+        setMessages(selected ? cacheRef.current[selected] ?? [] : []);
+        setMessagesLoading(Boolean(selected));
+      }
+      selectedRoomRef.current = selected;
+      setSelectedRoomId(selected);
+      if (applyBookingSelection) { appliedBooking.current = bookingId; setMobileThread(true); }
     } catch (err) {
-      setError(getApiErrorMessage(err, "Không thể tải danh sách chat."));
+      if (requestId === roomsRequest.current) setError(getApiErrorMessage(err, "Không thể tải cuộc trò chuyện. Hãy thử lại."));
     } finally {
-      setIsLoadingRooms(false);
+      if (requestId === roomsRequest.current) setRoomsLoading(false);
     }
-  }, [bookingId, hydratePresenceUsers]);
+  }, [bookingId, hydratePresenceUsers, selectionKey]);
 
   useEffect(() => {
+    const lifecycle = roomsRequest;
     void loadRooms();
+    return () => { lifecycle.current++; };
   }, [loadRooms]);
 
-  useEffect(() => {
-    if (!selectedRoomId) {
-      setMessages([]);
-      return;
-    }
+  const acknowledge = useCallback(async (roomId: string) => {
+    if (document.visibilityState !== "visible" || (!window.matchMedia("(min-width: 768px)").matches && !mobileThreadRef.current)) return;
+    try {
+      const updated = await markChatRoomAsRead(roomId);
+      roomVersions.current[roomId] = ++roomRevision.current;
+      setRooms((current) => updateRoom(current, updated));
+    } catch { /* Keep unread badges until the next successful read. */ }
+  }, []);
 
-    let isMounted = true;
-    setIsLoadingMessages(true);
+  useEffect(() => {
+    if (!selectedRoomId) { setMessages([]); return; }
+    const lifecycle = messagesRequest;
+    const generation = ++lifecycle.current;
+    let alive = true;
+    setMessages(cacheRef.current[selectedRoomId] ?? []);
+    setMessagesLoading(true);
+    setOlderLoading(false);
+    setHistoryPage(1);
+    setHasOlder(false);
     setError(null);
-
-    getChatMessages(selectedRoomId, { page: 1, pageSize: 50 })
-      .then(async (page) => {
-        if (!isMounted) return;
-        setMessages(page.items);
-        const updated = await markChatRoomAsRead(selectedRoomId);
-        if (!isMounted) return;
-        setRooms((current) => moveRoomToTop(current, updated, 0));
-      })
-      .catch((err) => {
-        if (isMounted) setError(getApiErrorMessage(err, "Không thể tải tin nhắn."));
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingMessages(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedRoomId]);
+    stickToBottom.current = true;
+    getChatMessages(selectedRoomId, { page: 1, pageSize: PAGE_SIZE }).then((page) => {
+      if (!alive) return;
+      const merged = mergeMessages(selectedRoomId, cacheRef.current[selectedRoomId] ?? [], page.items);
+      cacheRef.current[selectedRoomId] = merged;
+      setMessages(merged);
+      setHasOlder(page.items.length < page.totalCount);
+      void acknowledge(selectedRoomId);
+    }).catch((err) => {
+      if (alive) setError(getApiErrorMessage(err, "Không thể tải tin nhắn. Bấm làm mới để thử lại."));
+    }).finally(() => { if (alive) setMessagesLoading(false); });
+    return () => { alive = false; if (lifecycle.current === generation) lifecycle.current++; };
+  }, [selectedRoomId, refreshVersion, acknowledge]);
 
   useEffect(() => {
-    const token = getToken();
-    const currentUser = getAuthUser();
-    if (!token || !currentUser) return;
+    if (mobileThread && selectedRoomId && !messagesLoading) void acknowledge(selectedRoomId);
+  }, [mobileThread, selectedRoomId, messagesLoading, acknowledge]);
 
-    const connection = new HubConnectionBuilder()
-      .withUrl(`${getApiBaseUrl()}/hubs/chat`, {
-        accessTokenFactory: () => getToken() ?? "",
-      })
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build();
-
+  useEffect(() => {
+    const connection = new HubConnectionBuilder().withUrl(`${getApiBaseUrl()}/hubs/chat`, { accessTokenFactory: () => getToken() ?? "" }).withAutomaticReconnect().configureLogging(LogLevel.Warning).build();
     connectionRef.current = connection;
-
-    connection.on("chat.messageCreated", (payload: ChatMessageCreatedPayload) => {
-      const activeRoomId = selectedRoomRef.current;
-      const isActiveRoom = payload.message.roomId === activeRoomId;
-      const isIncoming = payload.message.senderId !== currentUser.userId;
-
-      if (isActiveRoom) {
-        setMessages((current) => appendMessage(current, payload.message));
-        void markChatRoomAsRead(payload.message.roomId).then((updated) => {
-          setRooms((current) => moveRoomToTop(current, updated, 0));
-        }).catch(() => undefined);
+    let alive = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const resync = () => { void loadRooms(); setRefreshVersion((value) => value + 1); };
+    const start = async () => {
+      if (!alive || connection.state !== HubConnectionState.Disconnected) return;
+      setConnectionStatus("connecting");
+      try {
+        await connection.start();
+        if (alive) { setConnectionStatus("connected"); resync(); }
+      } catch {
+        if (alive) { setConnectionStatus("disconnected"); retryTimer = setTimeout(() => void start(), 10_000); }
       }
-
+    };
+    connection.on("chat.messageCreated", (payload: ChatMessageCreatedPayload) => {
+      if (seenEvents.current.has(payload.message.id)) return;
+      seenEvents.current.add(payload.message.id);
+      const roomId = payload.message.roomId;
+      roomVersions.current[roomId] = ++roomRevision.current;
+      const incoming = Number(payload.message.senderId) !== userId;
+      cacheRef.current[roomId] = mergeMessages(roomId, cacheRef.current[roomId] ?? [], [payload.message]);
+      if (roomId === selectedRoomRef.current) {
+        setMessages(cacheRef.current[roomId]);
+        if (incoming) void acknowledge(roomId);
+      }
+      // Broadcast rooms are mapped for the sender, not the recipient. Older
+      // servers have no per-user counts, so retain the deduplicated fallback.
       setRooms((current) => {
         const existing = current.find((room) => room.id === payload.room.id);
-        const unreadCount = isActiveRoom
-          ? 0
-          : (existing?.unreadCount ?? payload.room.unreadCount ?? 0) + (isIncoming ? 1 : 0);
-        return moveRoomToTop(current, payload.room, unreadCount);
+        return updateRoom(current, payload.room, payload.recipientUnreadCounts?.[String(userId)]
+          ?? (existing?.unreadCount ?? 0) + (incoming ? 1 : 0));
       });
     });
-
     connection.on("chat.roomUpdated", (room: ChatRoom) => {
-      setRooms((current) => moveRoomToTop(current, room, room.id === selectedRoomRef.current ? 0 : room.unreadCount));
+      roomVersions.current[room.id] = ++roomRevision.current;
+      setRooms((current) => updateRoom(current, room));
     });
-
-    connection.onreconnecting(() => setConnectionReady(false));
-    connection.onreconnected(() => {
-      setConnectionReady(true);
-      const activeRoomId = selectedRoomRef.current;
-      if (activeRoomId) {
-        void connection.invoke("JoinRoom", activeRoomId).catch(() => undefined);
-      }
+    connection.onreconnecting(() => setConnectionStatus("connecting"));
+    connection.onreconnected(() => { if (alive) { setConnectionStatus("connected"); resync(); } });
+    connection.onclose(() => {
+      if (alive) { setConnectionStatus("disconnected"); retryTimer = setTimeout(() => void start(), 10_000); }
     });
-    connection.onclose(() => setConnectionReady(false));
-
-    connection
-      .start()
-      .then(() => setConnectionReady(true))
-      .catch(() => setConnectionReady(false));
-
+    void start();
+    const onVisible = () => { if (document.visibilityState === "visible") { resync(); void start(); } };
+    window.addEventListener("online", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      setConnectionReady(false);
+      alive = false;
+      clearTimeout(retryTimer);
+      window.removeEventListener("online", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
       connection.off("chat.messageCreated");
       connection.off("chat.roomUpdated");
       void connection.stop();
       connectionRef.current = null;
     };
-  }, []);
+  }, [userId, loadRooms, acknowledge]);
 
   useEffect(() => {
     const connection = connectionRef.current;
-    if (!selectedRoomId || !connectionReady || connection?.state !== HubConnectionState.Connected) return;
-
+    if (!selectedRoomId || connectionStatus !== "connected" || connection?.state !== HubConnectionState.Connected) return;
     void connection.invoke("JoinRoom", selectedRoomId).catch(() => undefined);
-    return () => {
-      void connection.invoke("LeaveRoom", selectedRoomId).catch(() => undefined);
-    };
-  }, [connectionReady, selectedRoomId]);
+    return () => { if (connection.state === HubConnectionState.Connected) void connection.invoke("LeaveRoom", selectedRoomId).catch(() => undefined); };
+  }, [selectedRoomId, connectionStatus]);
+
+  async function loadOlder() {
+    if (!selectedRoomId || olderLoading || !hasOlder) return;
+    const roomId = selectedRoomId;
+    const nextPage = historyPage + 1;
+    const generation = messagesRequest.current;
+    setOlderLoading(true);
+    try {
+      const page = await getChatMessages(roomId, { page: nextPage, pageSize: PAGE_SIZE });
+      if (selectedRoomRef.current !== roomId || messagesRequest.current !== generation) return;
+      const feed = feedRef.current;
+      if (feed) prependScroll.current = { height: feed.scrollHeight, top: feed.scrollTop };
+      cacheRef.current[roomId] = mergeMessages(roomId, cacheRef.current[roomId] ?? [], page.items);
+      setMessages(cacheRef.current[roomId]);
+      setHistoryPage(nextPage);
+      setHasOlder(nextPage * PAGE_SIZE < page.totalCount);
+    } catch (err) {
+      if (selectedRoomRef.current === roomId && messagesRequest.current === generation) setError(getApiErrorMessage(err, "Không thể tải tin nhắn cũ. Hãy thử lại."));
+    } finally { if (selectedRoomRef.current === roomId && messagesRequest.current === generation) setOlderLoading(false); }
+  }
 
   async function handleSend() {
-    if (!selectedRoomId || !draft.trim() || isSending) return;
-    setIsSending(true);
+    if (!selectedRoomId || !draft.trim() || sendLock.current || messagesLoading) return;
+    const roomId = selectedRoomId;
+    const sentDraft = draft;
+    sendLock.current = true;
+    setSendingRoomId(roomId);
     setError(null);
-    const content = draft.trim();
     try {
-      const sent = await sendChatMessage(selectedRoomId, { content });
-      setDraft("");
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
+      const sent = await sendChatMessage(roomId, { content: sentDraft.trim() });
+      roomVersions.current[roomId] = ++roomRevision.current;
+      setDrafts((current) => current[roomId] === sentDraft ? { ...current, [roomId]: "" } : current);
+      cacheRef.current[roomId] = mergeMessages(roomId, cacheRef.current[roomId] ?? [], [sent]);
+      if (selectedRoomRef.current === roomId) {
+        stickToBottom.current = true;
+        setShowLatest(false);
+        setMessages(cacheRef.current[roomId]);
       }
-      setMessages((current) => appendMessage(current, sent));
       setRooms((current) => {
-        const room = current.find((item) => item.id === selectedRoomId);
-        if (!room) return current;
-        return moveRoomToTop(current, {
-          ...room,
-          lastMessage: { text: sent.content, senderId: sent.senderId, sentAt: sent.sentAt },
-          updatedAt: sent.sentAt,
-        }, 0);
+        const room = current.find((item) => item.id === roomId);
+        return room ? updateRoom(current, { ...room, lastMessage: { text: sent.content, senderId: sent.senderId, sentAt: sent.sentAt }, updatedAt: sent.sentAt }) : current;
       });
     } catch (err) {
-      setError(getApiErrorMessage(err, "Không thể gửi tin nhắn."));
-    } finally {
-      setIsSending(false);
-    }
+      if (selectedRoomRef.current === roomId) setError(getApiErrorMessage(err, "Không thể gửi tin nhắn. Nội dung đã được giữ lại để thử lại."));
+    } finally { sendLock.current = false; setSendingRoomId(null); }
   }
 
-  function handleTextareaChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    setDraft(event.target.value);
-    event.target.style.height = "auto";
-    event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`;
-  }
-
-  return (
-    <div className="mx-auto flex h-[calc(100vh-7rem)] min-h-[620px] max-w-6xl flex-col gap-4">
-      {/* Page header */}
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-700">Chat realtime</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-950">Tin nhắn booking</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          {/* Connection status */}
-          <span
-            className={[
-              "flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium",
-              connectionReady
-                ? "bg-emerald-50 text-emerald-700"
-                : "bg-slate-100 text-slate-500",
-            ].join(" ")}
-          >
-            {connectionReady ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-            {connectionReady ? "Đang kết nối" : "Đang tải..."}
-          </span>
-          {selectedRoom?.bookingId ? (
-            <Link to={bookingDetailPath}>
-              <Button variant="secondary" size="sm">Xem booking</Button>
-            </Link>
-          ) : null}
-        </div>
-      </header>
-
-      {error ? (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
-      ) : null}
-
-      <div className="grid min-h-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[320px_1fr]">
-        {/* Room list sidebar */}
-        <aside className="flex min-h-0 flex-col border-b border-slate-200 bg-slate-50 lg:border-b-0 lg:border-r">
-          <div className="border-b border-slate-200 px-4 py-3.5">
-            <p className="text-sm font-semibold text-slate-900">Cuộc trò chuyện</p>
-            <p className="mt-0.5 text-xs text-slate-500">{rooms.length} phòng chat</p>
-          </div>
-          <div className="flex-1 overflow-y-auto p-2">
-            {isLoadingRooms ? (
-              <div className="flex h-32 items-center justify-center">
-                <LoadingSpinner />
-              </div>
-            ) : rooms.length === 0 ? (
-              <div className="mt-8 flex flex-col items-center gap-2 px-4 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
-                  <MessageSquare className="h-7 w-7 text-slate-300" />
-                </div>
-                <p className="text-sm font-medium text-slate-600">Chưa có phòng chat</p>
-                <p className="text-xs text-slate-400">Mở chi tiết booking để bắt đầu chat</p>
-              </div>
-            ) : (
-              rooms.map((room) => {
-                const participant = room.participants.find((item) => item.userId !== user?.userId);
-                const participantPresence = participant
-                  ? presenceUsers[participant.userId] ?? {
-                      isOnline: participant.isOnline,
-                      lastSeenAt: participant.lastSeenAt ?? null,
-                    }
-                  : null;
-                const isActive = room.id === selectedRoomId;
-                const initials = getAvatarInitials(participant?.fullName ?? "?");
-                return (
-                  <button
-                    key={room.id}
-                    type="button"
-                    onClick={() => setSelectedRoomId(room.id)}
-                    className={[
-                      "mb-1 w-full rounded-lg border px-3 py-3 text-left transition-all duration-150",
-                      isActive
-                        ? "border-brand-200 bg-white shadow-sm"
-                        : "border-transparent hover:border-slate-200 hover:bg-white",
-                    ].join(" ")}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="relative shrink-0">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-sm font-semibold text-white shadow-sm">
-                          {initials}
-                        </div>
-                        <span
-                          className={[
-                            "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white",
-                            participantPresence?.isOnline ? "bg-emerald-500" : "bg-slate-300",
-                          ].join(" ")}
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="truncate text-sm font-semibold text-slate-900">
-                            {participant?.fullName ?? "Người dùng"}
-                          </p>
-                          {room.unreadCount > 0 ? (
-                            <span className="flex min-h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold leading-none text-white">
-                              {room.unreadCount}
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-0.5 truncate text-[11px] font-medium text-slate-400">
-                          Booking {room.bookingCode}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {room.lastMessage?.text ?? "Chưa có tin nhắn"}
-                        </p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </aside>
-
-        {/* Chat area */}
-        <section className="flex min-h-0 flex-col">
-          {selectedRoom ? (
-            <>
-              {/* Chat header */}
-              <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="relative shrink-0">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-slate-400 to-slate-600 text-sm font-semibold text-white shadow-sm">
-                      {getAvatarInitials(otherParticipant?.fullName ?? "?")}
-                    </div>
-                    <span
-                      className={[
-                        "absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white",
-                        otherPresence?.isOnline ? "bg-emerald-500" : "bg-slate-300",
-                      ].join(" ")}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-slate-950">
-                      {otherParticipant?.fullName ?? "Người dùng"}
-                    </p>
-                    <p
-                      className={`truncate text-xs ${
-                        otherPresence?.isOnline ? "text-emerald-600" : "text-slate-400"
-                      }`}
-                    >
-                      {formatPresence(otherPresence?.isOnline ?? false, otherPresence?.lastSeenAt)}
-                    </p>
-                    <p className="truncate text-xs text-slate-500">
-                      {selectedRoom.bookingCode}
-                      {selectedRoom.vehicleName ? ` · ${selectedRoom.vehicleName}` : ""}
-                    </p>
-                  </div>
-                </div>
-                {selectedRoom.vehicleId ? (
-                  <div className="hidden items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 sm:flex">
-                    <Car className="h-3.5 w-3.5" />
-                    Xe #{selectedRoom.vehicleId}
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Messages */}
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto bg-app-canvas-cool px-4 py-4">
-                {isLoadingMessages ? (
-                  <div className="flex h-full items-center justify-center">
-                    <LoadingSpinner />
-                  </div>
-                ) : messages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-sm">
-                      <MessageSquare className="h-8 w-8 text-slate-300" />
-                    </div>
-                    <p className="text-sm font-medium text-slate-500">Chưa có tin nhắn</p>
-                    <p className="text-xs text-slate-400">Hãy bắt đầu trao đổi về booking này</p>
-                  </div>
-                ) : (
-                  messages.map((message, index) => {
-                    const isMine = message.senderId === user?.userId;
-                    const prevMessage = messages[index - 1];
-                    const showAvatar =
-                      !isMine &&
-                      (index === 0 || prevMessage?.senderId !== message.senderId);
-
-                    return (
-                      <div
-                        key={message.id}
-                        className={`flex items-end gap-2 ${isMine ? "justify-end" : "justify-start"}`}
-                      >
-                        {!isMine ? (
-                          <div
-                            className={[
-                              "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white shadow-sm",
-                              showAvatar
-                                ? "bg-gradient-to-br from-brand-500 to-violet-600"
-                                : "invisible",
-                            ].join(" ")}
-                          >
-                            {getAvatarInitials(message.senderName)}
-                          </div>
-                        ) : null}
-                        <div className={`max-w-[72%] ${isMine ? "" : ""}`}>
-                          {showAvatar && !isMine ? (
-                            <p className="mb-1 ml-1 text-[11px] font-semibold text-slate-500">{message.senderName}</p>
-                          ) : null}
-                          <div
-                            className={[
-                              "rounded-2xl px-4 py-2.5 shadow-sm",
-                              isMine
-                                ? "rounded-br-sm bg-brand-600 text-white"
-                                : "rounded-bl-sm bg-white text-slate-800",
-                            ].join(" ")}
-                          >
-                            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{message.content}</p>
-                            <div className={`mt-1 flex items-center gap-1 ${isMine ? "justify-end" : "justify-end"}`}>
-                              <p className={`text-[10px] ${isMine ? "text-brand-200" : "text-slate-400"}`}>
-                                {formatTime(message.sentAt)}
-                              </p>
-                              {isMine && message.isRead ? (
-                                <CheckCheck className="h-3 w-3 text-brand-200" />
-                              ) : null}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Input area */}
-              <div className="border-t border-slate-200 bg-white p-3">
-                <div className="flex items-end gap-2">
-                  <textarea
-                    ref={textareaRef}
-                    value={draft}
-                    onChange={handleTextareaChange}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && !event.shiftKey) {
-                        event.preventDefault();
-                        void handleSend();
-                      }
-                    }}
-                    rows={1}
-                    maxLength={2000}
-                    placeholder="Nhập tin nhắn... (Enter để gửi, Shift+Enter xuống dòng)"
-                    className="min-h-10 flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm outline-none transition-colors focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
-                    style={{ maxHeight: "120px" }}
-                  />
-                  <Button
-                    onClick={handleSend}
-                    isLoading={isSending}
-                    disabled={!draft.trim()}
-                    className="h-10 w-10 shrink-0 rounded-xl !p-0"
-                  >
-                    <Send className="h-4 w-4" />
-                  </Button>
-                </div>
-                {draft.length > 1800 ? (
-                  <p className="mt-1 text-right text-xs text-slate-400">{draft.length}/2000</p>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-50 shadow-sm">
-                <MessageSquare className="h-10 w-10 text-slate-300" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-600">Chọn một cuộc trò chuyện</p>
-                <p className="mt-1 text-xs text-slate-400">
-                  Hoặc mở từ chi tiết booking để bắt đầu chat
-                </p>
-              </div>
-            </div>
-          )}
-        </section>
+  return <div ref={workspaceRef} className="mx-auto flex h-[calc(100dvh-7rem)] min-w-0 max-w-6xl flex-col gap-4">
+    <header className="flex shrink-0 items-center justify-between gap-3">
+      <div>
+        <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">Tin nhắn</h1>
+        <p className="mt-1 hidden text-sm text-slate-500 sm:block">Trao đổi với khách thuê và chủ xe theo từng booking.</p>
       </div>
+      <div className="flex items-center gap-2">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium ${connectionStatus === "connected" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"}`} role="status">
+          {connectionStatus === "connected" ? <Wifi size={14} /> : <WifiOff size={14} />}
+          {connectionStatus === "connected" ? "Đã kết nối" : connectionStatus === "connecting" ? "Đang kết nối…" : "Mất kết nối · đang thử lại"}
+        </span>
+        <button type="button" title="Làm mới tin nhắn" aria-label="Làm mới tin nhắn" className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-500 hover:text-brand-600 disabled:opacity-50" disabled={roomsLoading} onClick={() => { void loadRooms(); setRefreshVersion((value) => value + 1); }}><RefreshCw size={16} className={roomsLoading ? "animate-spin" : ""} /></button>
+      </div>
+    </header>
+    {error && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{error}<button aria-label="Đóng thông báo lỗi" type="button" onClick={() => setError(null)}><X size={16} /></button></div>}
+    <div className="grid min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)]">
+      <aside aria-label="Danh sách cuộc trò chuyện" className={`${mobileThread ? "hidden" : "flex"} min-h-0 flex-col border-slate-200 md:flex md:border-r`}>
+        <div className="shrink-0 border-b border-slate-200 p-4">
+          <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-sm font-bold text-slate-900">Cuộc trò chuyện <span className="ml-1 font-normal text-slate-400">({rooms.length})</span></h2>{unreadTotal > 0 && <span className="rounded-full bg-brand-50 px-2 py-1 text-[11px] font-semibold text-brand-700 dark:bg-brand-950 dark:text-brand-200">{unreadTotal} chưa đọc</span>}</div>
+          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100 dark:focus-within:ring-brand-950"><Search size={16} className="shrink-0 text-slate-400" /><input aria-label="Tìm cuộc trò chuyện" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên, mã booking, biển số…" className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-xs text-slate-800 outline-none" />{query && <button type="button" aria-label="Xóa tìm kiếm" onClick={() => setQuery("")}><X size={14} className="text-slate-400" /></button>}</label>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+          {roomsLoading && !rooms.length ? <div className="flex h-40 items-center justify-center"><LoadingSpinner /></div> : !filteredRooms.length ? <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center"><MessageSquare size={32} className="text-slate-300" /><p className="text-sm font-semibold text-slate-700">{query ? "Không tìm thấy cuộc trò chuyện" : "Chưa có cuộc trò chuyện"}</p><p className="text-xs leading-5 text-slate-500">{query ? "Thử tìm theo tên hoặc mã booking khác." : "Mở chi tiết booking và chọn nhắn tin để bắt đầu."}</p></div> : filteredRooms.map((room) => {
+            const person = getCounterpart(room, userId);
+            const presence = presenceUsers[person.userId] ?? person;
+            const active = room.id === selectedRoomId;
+            return <button key={room.id} type="button" data-room-id={room.id} aria-pressed={active} onClick={() => selectRoom(room.id)} className={`mb-1 w-full rounded-xl border p-3 text-left transition-colors ${active ? "border-brand-200 bg-brand-50/70 dark:border-brand-800 dark:bg-brand-950/40" : "border-transparent hover:bg-slate-50 dark:hover:bg-white/5"}`}>
+              <div className="flex gap-3"><Avatar participant={person} online={presence.isOnline} /><div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-semibold text-slate-900" title={person.fullName}>{person.fullName}</p><span className="shrink-0 text-[10px] text-slate-400">{activityLabel(room.lastMessage?.sentAt ?? room.createdAt)}</span></div>
+                <p className="mt-1 truncate text-[11px] text-slate-500">{person.role === "Customer" ? "Khách thuê" : "Chủ xe"} · {room.bookingCode}</p>
+                <div className="mt-1.5 flex items-center justify-between gap-2"><p className={`truncate text-xs ${room.unreadCount > 0 ? "font-semibold text-slate-800" : "text-slate-500"}`}>{room.lastMessage ? `${Number(room.lastMessage.senderId) === userId ? "Bạn: " : ""}${room.lastMessage.text}` : "Chưa có tin nhắn"}</p>{room.unreadCount > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[10px] font-bold text-white">{room.unreadCount > 99 ? "99+" : room.unreadCount}</span>}</div>
+              </div></div>
+            </button>;
+          })}
+        </div>
+      </aside>
+      <section aria-label="Nội dung cuộc trò chuyện" className={`${mobileThread ? "flex" : "hidden"} relative min-h-0 min-w-0 flex-col md:flex`}>
+        {selectedRoom && counterpart ? <>
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-3 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3"><button type="button" aria-label="Quay lại cuộc trò chuyện" onClick={() => setMobileThread(false)} className="rounded-lg p-1 text-slate-500 md:hidden"><ArrowLeft size={20} /></button><Avatar participant={counterpart} online={counterpartPresence?.isOnline ?? false} /><div className="min-w-0"><h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">{counterpart.fullName}</h2><p className="mt-0.5 truncate text-xs text-slate-500">{counterpart.role === "Customer" ? "Khách thuê" : "Chủ xe"} · <span className={counterpartPresence?.isOnline ? "text-emerald-600 dark:text-emerald-400" : ""}>{presenceLabel(counterpartPresence?.isOnline ?? false, counterpartPresence?.lastSeenAt)}</span></p></div></div>
+            {selectedRoom.bookingId > 0 && <Link to={bookingPath} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:border-brand-300 hover:text-brand-700">Booking <ArrowUpRight size={14} /></Link>}
+          </div>
+          <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500 sm:px-5"><Car size={15} className="shrink-0 text-brand-600" /><span className="min-w-0 truncate"><span className="font-semibold text-slate-700">{selectedRoom.bookingCode}</span><span className="mx-2 text-slate-300">|</span>{selectedRoom.vehicleName || `Xe #${selectedRoom.vehicleId}`}</span></div>
+          <div ref={feedRef} data-chat-feed className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-slate-50/70 px-4 py-5 dark:bg-surface-base sm:px-6" onScroll={() => {
+            const feed = feedRef.current;
+            if (!feed) return;
+            stickToBottom.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80;
+            setShowLatest(!stickToBottom.current);
+          }}>
+            {messagesLoading ? <div className="flex h-full items-center justify-center"><LoadingSpinner /></div> : <>
+              {hasOlder && <div className="text-center"><button type="button" disabled={olderLoading} onClick={() => void loadOlder()} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:text-brand-700 disabled:opacity-50">{olderLoading ? "Đang tải…" : "Xem tin nhắn trước đó"}</button></div>}
+              {!messages.length ? <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center"><div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-100 bg-white text-brand-400 dark:border-brand-900"><MessageSquare size={28} /></div><p className="text-sm font-semibold text-slate-700">Bắt đầu cuộc trò chuyện</p><p className="max-w-xs text-xs leading-5 text-slate-500">Trao đổi với {counterpart.fullName} về thời gian nhận xe, địa điểm và booking này.</p></div> : messages.map((message, index) => {
+                const mine = Number(message.senderId) === userId;
+                const newDay = !index || dayKey(message.sentAt) !== dayKey(messages[index - 1].sentAt);
+                return <div key={message.id} data-message-id={message.id}>
+                  {newDay && <div className="mb-5 flex items-center gap-3 pt-2"><span className="h-px flex-1 bg-slate-200" /><span className="text-[10px] font-medium text-slate-400">{dayKey(message.sentAt) === dayKey(new Date().toISOString()) ? "Hôm nay" : dayKey(message.sentAt)}</span><span className="h-px flex-1 bg-slate-200" /></div>}
+                  <div className={`flex ${mine ? "justify-end" : "justify-start"}`}><div className="max-w-[85%] sm:max-w-[75%]">
+                    <div className={`whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-6 shadow-sm [overflow-wrap:anywhere] ${mine ? "rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}>{message.content}</div>
+                    <div className={`mt-1 flex items-center gap-1 px-1 text-[10px] text-slate-400 ${mine ? "justify-end" : ""}`}><time dateTime={message.sentAt} title={dayKey(message.sentAt)}>{timeLabel(message.sentAt)}</time>{mine && <span title={message.isRead ? "Đã đọc" : "Đã gửi"}>{message.isRead ? <CheckCheck size={13} className="text-brand-500" /> : <Check size={13} />}</span>}</div>
+                  </div></div>
+                </div>;
+              })}
+            </>}
+          </div>
+          {showLatest && <button type="button" onClick={() => { if (feedRef.current) feedRef.current.scrollTop = feedRef.current.scrollHeight; stickToBottom.current = true; setShowLatest(false); }} className="absolute bottom-28 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-brand-200 bg-white px-3 py-2 text-xs font-semibold text-brand-700 shadow-md"><ArrowDown size={14} />Tin nhắn mới nhất</button>}
+          <div className="shrink-0 border-t border-slate-200 bg-white p-3 sm:px-5">
+            <div className="flex items-end gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100 dark:focus-within:ring-brand-950">
+              <textarea ref={textareaRef} aria-label="Nội dung tin nhắn" value={draft} maxLength={2000} rows={1} placeholder="Nhập tin nhắn…" disabled={messagesLoading} onChange={(event) => { if (selectedRoomId) setDrafts((current) => ({ ...current, [selectedRoomId]: event.target.value })); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void handleSend(); } }} className="max-h-28 min-h-10 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-2 text-sm text-slate-800 outline-none disabled:opacity-50" />
+              <button type="button" aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled={!draft.trim() || sendingRoomId !== null || messagesLoading} onClick={() => void handleSend()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800">{sendingRoomId === selectedRoomId ? <RefreshCw size={17} className="animate-spin" /> : <Send size={17} />}</button>
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2 px-1 text-[10px] text-slate-400"><span><span className="hidden sm:inline">Enter để gửi · Shift + Enter xuống dòng</span><span className="sm:hidden">Mỗi cuộc trò chuyện gắn với một booking</span></span><span className={draft.length >= 2000 ? "text-amber-600" : ""}>{draft.length}/2.000</span></div>
+          </div>
+        </> : <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center"><MessageSquare size={40} className="text-brand-300" /><h2 className="text-base font-semibold text-slate-700">Tin nhắn booking của bạn</h2><p className="text-sm text-slate-500">Chọn một cuộc trò chuyện để xem và gửi tin nhắn.</p></div>}
+      </section>
     </div>
-  );
+  </div>;
 }

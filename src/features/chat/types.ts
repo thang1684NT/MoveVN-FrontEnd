@@ -55,6 +55,7 @@ export interface ChatMessage {
 export interface ChatMessageCreatedPayload {
   message: ChatMessage;
   room: ChatRoom;
+  recipientUnreadCounts?: Record<string, number>;
 }
 
 export interface SendChatMessageRequest {
