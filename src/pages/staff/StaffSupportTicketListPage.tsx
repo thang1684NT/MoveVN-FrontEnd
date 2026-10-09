@@ -8,6 +8,7 @@ import FormDropdown from "@/components/common/FormDropdown";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import { SupportNavigation } from "@/features/supportQuality/components/QualityCommon";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import {
@@ -182,6 +183,7 @@ export default function StaffSupportTicketListPage() {
       />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+        <div className="md:col-span-2 xl:col-span-5"><SupportNavigation /></div>
         {statusSummaryCards.map((card) => {
           const Icon = card.icon;
           const isActive = statusFilter === card.status;

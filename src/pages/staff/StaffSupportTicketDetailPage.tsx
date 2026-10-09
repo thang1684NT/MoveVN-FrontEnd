@@ -6,6 +6,7 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
+import TicketQualityPanel from "@/features/supportQuality/components/TicketQualityPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import SupportTicketAttachmentGallery from "@/features/supportTickets/components/SupportTicketAttachmentGallery";
 import SupportTicketAttachmentInput from "@/features/supportTickets/components/SupportTicketAttachmentInput";
@@ -245,6 +246,7 @@ export default function StaffSupportTicketDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <TicketQualityPanel ticketId={ticket.id} revision={`${ticket.status}:${ticket.messages.length}`} />
           <SectionPanel title="Xử lý ticket" description="Cập nhật trạng thái để khách hàng biết tiến độ.">
             <div className="space-y-4">
               <label className="block text-sm font-semibold text-slate-700">
