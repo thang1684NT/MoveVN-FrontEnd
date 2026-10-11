@@ -9,6 +9,7 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
 
 const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
+const ReportCenterPage = lazy(() => import("@/pages/reports/ReportCenterPage"));
 const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
 const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
 const VerificationOverviewPage = lazy(() => import("@/pages/account/VerificationOverviewPage"));
@@ -220,7 +221,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
-            {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={<StatisticalReportsPage section={section.id} />} />)}
+            {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
@@ -246,7 +247,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
-            {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={<StatisticalReportsPage section={section.id} />} />)}
+            {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
             <Route path="/admin/moderation" element={<AdminModerationDashboardPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
