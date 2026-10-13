@@ -19,6 +19,7 @@ import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import { InspectionReportCard } from "@/features/booking/components/InspectionSection";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
@@ -374,7 +375,7 @@ export default function CustomerBookingDetailPage() {
               Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
             </p>
           )}
-        </InspectionReportCard>
+        </Card>
       )}
 
       {(checkInReport || checkOutReport) && (

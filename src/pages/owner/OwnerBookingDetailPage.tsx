@@ -1,7 +1,7 @@
 import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
-import { ArrowLeft, CalendarDays, Camera, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
@@ -410,13 +410,13 @@ export default function OwnerBookingDetailPage() {
               Co ghi nhận hư hỏng/tình trạng cần lưu ý
             </label>
             <textarea value={damageDescription} onChange={(e) => setDamageDescription(e.target.value)} rows={3} placeholder="Mô tả tình trạng xe, vết xước, phụ kiện đi kèm..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600 hover:bg-slate-100">
-              <Camera className="mb-2 h-6 w-6 text-brand-700" />
-              <span className="font-semibold">{canCreateCheckIn ? "Chọn ảnh before" : "Chọn ảnh after"}</span>
-              <span className="mt-1 text-xs">JPG, PNG, WebP - tối đa 12 ảnh</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => setInspectionImages(Array.from(e.target.files ?? []).slice(0, 12))} />
-            </label>
-            {inspectionImages.length > 0 && <p className="text-xs font-medium text-slate-500">Đã chọn {inspectionImages.length} ảnh</p>}
+            <PhotoPicker
+              files={inspectionImages}
+              onChange={setInspectionImages}
+              label={canCreateCheckIn ? "Ảnh hiện trạng bàn giao" : "Ảnh hiện trạng hoàn trả"}
+              required
+              disabled={isProcessing}
+            />
             <Button variant="primary" onClick={() => handleCreateInspectionReport(canCreateCheckIn ? "CheckIn" : "CheckOut")} isLoading={isProcessing} disabled={inspectionImages.length === 0 || (canCreateCheckOut && !actualReturnAt)}>
               {canCreateCheckIn ? "Tạo biên bản check-in" : "Tạo biên bản check-out"}
             </Button>
