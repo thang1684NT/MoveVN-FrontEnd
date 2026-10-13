@@ -129,7 +129,7 @@ function RecentPostsTable({ posts }: { posts: AdminPostRecentItem[] }) {
         <h2 className="text-sm font-semibold text-slate-900">Tin đăng gần đây</h2>
         <button
           type="button"
-          onClick={() => navigate("/admin/posts/owners")}
+          onClick={() => navigate("/admin/vehicle-listings", { state: { from: "/admin/posts" } })}
           className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 transition-colors"
         >
           Xem tất cả <ArrowRight className="h-3.5 w-3.5" />

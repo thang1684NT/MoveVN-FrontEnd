@@ -49,9 +49,9 @@ function getModeDefaults(mode?: ModerationMode) {
   if (mode === "listings") {
     return {
       title: "Duyệt bài đăng xe",
-      description: "Duyệt bài đăng sau khi hồ sơ xe đã xác thực.",
+      description: "Duyệt bài đăng, bao gồm cả xe chưa có giấy tờ nhưng được admin duyệt override.",
       status: "",
-      documentStatus: "Verified",
+      documentStatus: "",
     };
   }
 
@@ -1013,7 +1013,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                   className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${bulkReindexing ? "animate-spin" : ""}`} />
-                  {bulkReindexing ? bulkProgress : "Cập nhật embedding cho xe đã chọn"}
+                  {bulkReindexing ? bulkProgress : "embedding"}
                 </button>
               </>
             )}
@@ -1108,19 +1108,19 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                   </td>
                   <td className="px-4 py-3.5">
                     <div className="flex items-center gap-1.5">
-                      <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50">
-                        <Eye className="h-3.5 w-3.5" /> Xem
+                      <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} title="Xem chi tiết" aria-label="Xem chi tiết" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50">
+                        <Eye className="h-3.5 w-3.5" />
                       </button>
                       {canManageEmbedding && item.status === "Approved" && (
                         <button
                           type="button"
                           onClick={() => handleReindexOne(item.id)}
                           disabled={reindexBusy}
-                          title="Tạo lại embedding cho xe này"
+                          title="embedding"
                           className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <RefreshCw className={`h-3.5 w-3.5 ${reindexingId === item.id ? "animate-spin" : ""}`} />
-                          {reindexingId === item.id ? "Đang cập nhật" : "Cập nhật embedding"}
+                          embedding
                         </button>
                       )}
                       {showListingActions && item.status === "Pending" && canApproveListing && (
@@ -1318,10 +1318,11 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
             type="button"
             onClick={handleReindexDetail}
             disabled={reindexing}
+            title="embedding"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-medium text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${reindexing ? "animate-spin" : ""}`} />
-            {reindexing ? "Đang cập nhật" : "Cập nhật embedding"}
+            embedding
           </button>
         )}
         {vehicle.status === "Approved" ? (
@@ -1368,7 +1369,16 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
               </div>
               <div>
                 <span className="text-xs font-medium text-slate-400">Chủ xe</span>
-                <p className="mt-1 font-medium text-slate-800">{vehicle.ownerName || `#${vehicle.ownerId}`}</p>
+                <p className="mt-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/${role}/users/${vehicle.ownerId}`, { state: { from: location.pathname } })}
+                    className="font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-4"
+                    title="Xem chi tiết người dùng"
+                  >
+                    {vehicle.ownerName || `#${vehicle.ownerId}`}
+                  </button>
+                </p>
               </div>
               <div>
                 <span className="text-xs font-medium text-slate-400">Giá thuê</span>
