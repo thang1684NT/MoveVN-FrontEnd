@@ -12,6 +12,10 @@ function formatDateTime(dateStr: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
+function formatMoney(value: number) {
+  return `${new Intl.NumberFormat("vi-VN").format(value)}đ`;
+}
+
 /* ------------------------------------------------------------------ */
 /* PhotoPicker: chọn ảnh và XEM TRƯỚC NGAY, không cần bấm gửi.         */
 /* ------------------------------------------------------------------ */
@@ -125,10 +129,12 @@ type InspectionReportCardProps = {
   report: InspectionReportResponse;
   title: string;
   photosLabel: string;
+  /** Khối lịch sử sửa biên bản (team CheckoutReportHistory) — trang nào cần thì truyền vào. */
+  history?: ReactNode;
   children?: ReactNode;
 };
 
-export function InspectionReportCard({ report, title, photosLabel, children }: InspectionReportCardProps) {
+export function InspectionReportCard({ report, title, photosLabel, history, children }: InspectionReportCardProps) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const confirmed = report.isCustomerConfirmed;
 
@@ -163,7 +169,21 @@ export function InspectionReportCard({ report, title, photosLabel, children }: I
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Ngày lập</p>
           <p className="mt-0.5 text-base font-bold text-slate-800 dark:text-slate-100">{formatDateTime(report.createdAt)}</p>
         </div>
+        {report.actualReturnAt && (
+          <div className="rounded-lg border border-slate-100 bg-white p-3 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">Giờ bàn giao thực tế</p>
+            <p className="mt-0.5 text-base font-bold text-slate-800 dark:text-slate-100">{formatDateTime(report.actualReturnAt)}</p>
+          </div>
+        )}
+        {report.lateReturnFee != null && report.lateReturnFee > 0 && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 shadow-sm dark:border-amber-800 dark:bg-amber-950/40">
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">Phụ phí trả trễ</p>
+            <p className="mt-0.5 text-base font-bold text-amber-700 dark:text-amber-300">{formatMoney(report.lateReturnFee)}</p>
+          </div>
+        )}
       </div>
+
+      {history}
 
       {report.damageDescription && (
         <div className="rounded-lg border border-slate-100 bg-white p-3.5 shadow-sm dark:border-neutral-700 dark:bg-neutral-800">
