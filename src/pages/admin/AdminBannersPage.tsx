@@ -89,6 +89,7 @@ export default function AdminBannersPage() {
   const [isActive, setIsActive] = useState(true);
 
   const [previewSrc, setPreviewSrc] = useState<string | null>(null);
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const dragCounter = useRef(0);
@@ -268,18 +269,60 @@ export default function AdminBannersPage() {
       return;
     }
 
+    // Instant local preview: admin sees the image immediately, no waiting for upload.
+    if (localPreview) URL.revokeObjectURL(localPreview);
+    const previewUrl = URL.createObjectURL(file);
+    setLocalPreview(previewUrl);
+
     setUploading(true);
     setUploadError("");
     try {
-      const result = await uploadBannerImage(file);
+      // Downscale/compress client-side so the upload itself is fast.
+      const optimized = await compressBannerImage(file);
+      const result = await uploadBannerImage(optimized);
       setImageUrl(result.imageUrl);
       setImagePublicId(result.imagePublicId);
       setImageTouched(true);
     } catch (err) {
       setUploadError(getApiMessage(err, "Tải ảnh thất bại."));
     } finally {
+      URL.revokeObjectURL(previewUrl);
+      setLocalPreview(null);
       setUploading(false);
     }
+  }
+
+  /**
+   * Resize to max 1920px wide + re-encode (JPEG/WebP q0.85) so uploads are small
+   * and fast. Skips files that are already small enough. Banners display as
+   * 16/9 cover, so 1920px loses no visible quality.
+   */
+  async function compressBannerImage(file: File): Promise<File> {
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    if (!bitmap) return file;
+    const MAX_W = 1920;
+    const needsResize = bitmap.width > MAX_W;
+    const needsReencode = file.size > 1024 * 1024;
+    if (!needsResize && !needsReencode) {
+      bitmap.close();
+      return file;
+    }
+    const scale = needsResize ? MAX_W / bitmap.width : 1;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const mime = file.type === "image/webp" ? "image/webp" : "image/jpeg";
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.85));
+    if (!blob) return file;
+    const base = file.name.replace(/\.[^.]+$/, "");
+    return new File([blob], `${base}${mime === "image/webp" ? ".webp" : ".jpg"}`, { type: mime });
   }
 
   function validateForm() {
@@ -619,9 +662,19 @@ export default function AdminBannersPage() {
                 dragActive ? "border-brand-500 bg-brand-50" : "border-slate-300 bg-slate-50/50"
               }`}
             >
-              {imageUrl ? (
-                <button type="button" onClick={() => setPreviewSrc(imageUrl)} title="Xem ảnh">
-                  <img src={imageUrl} alt="Banner preview" className="h-20 w-36 rounded-md border border-slate-200 bg-white object-cover" />
+              {imageUrl || localPreview ? (
+                <button
+                  type="button"
+                  onClick={() => imageUrl && setPreviewSrc(imageUrl)}
+                  title={imageUrl ? "Xem ảnh" : "Đang tải lên..."}
+                  className="relative"
+                >
+                  <img src={imageUrl || localPreview!} alt="Banner preview" className="h-20 w-36 rounded-md border border-slate-200 bg-white object-cover" />
+                  {uploading && (
+                    <span className="absolute inset-0 flex items-center justify-center rounded-md bg-white/60 text-xs font-semibold text-slate-600">
+                      Đang tải...
+                    </span>
+                  )}
                 </button>
               ) : (
                 <div className="flex h-20 w-36 items-center justify-center rounded-md border border-dashed border-slate-300 bg-white px-2 text-center text-xs text-slate-400">

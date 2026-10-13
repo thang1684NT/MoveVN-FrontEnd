@@ -12,8 +12,37 @@ import {
   type CmsPageListItem,
 } from "@/features/admin/services/adminCmsService";
 import { showToast } from "@/components/common/toastStore";
+import { getApiErrorCode } from "@/services/apiClient";
+import { CATEGORY_LABELS, CATEGORY_OPTIONS, CONTENT_TYPE_LABELS, CONTENT_TYPE_OPTIONS } from "@/features/cms/utils/labels";
 
 const PAGE_SIZE = 10;
+
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  PUBLISHED: {
+    label: "Đã xuất bản",
+    className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300",
+  },
+  DRAFT: {
+    label: "Nháp",
+    className: "bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300",
+  },
+};
+
+export function CmsStatusBadge({ status }: { status: string }) {
+  const meta = STATUS_META[status];
+  if (!meta) {
+    return (
+      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-500/20 dark:bg-neutral-800 dark:text-gray-400">
+        {status}
+      </span>
+    );
+  }
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${meta.className}`}>
+      {meta.label}
+    </span>
+  );
+}
 
 export default function AdminCmsPagesPage() {
   const navigate = useNavigate();
@@ -22,36 +51,55 @@ export default function AdminCmsPagesPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [keyword, setKeyword] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
 
-  const load = useCallback(async (p: number, kw: string) => {
+  const load = useCallback(async (p: number, kw: string, st: string, tp: string, cat: string) => {
     setIsLoading(true); setError(null);
     try {
-      const result = await getAdminCmsPages(kw || undefined, p, PAGE_SIZE);
+      const result = await getAdminCmsPages(kw || undefined, p, PAGE_SIZE, {
+        status: st || undefined,
+        contentType: tp || undefined,
+        category: cat || undefined,
+      });
       setItems(result.items); setTotalCount(result.totalCount); setPage(result.page); setTotalPages(result.totalPages);
     } catch { setError("Không thể tải danh sách CMS."); }
     finally { setIsLoading(false); }
   }, []);
 
-  useEffect(() => { void load(1, ""); }, [load]);
+  useEffect(() => { void load(1, "", "", "", ""); }, [load]);
 
-  function handleSearch() { setPage(1); void load(1, keyword); }
+  function handleSearch() { setPage(1); void load(1, keyword, statusFilter, typeFilter, categoryFilter); }
 
   function goToPage(p: number) {
     if (p < 1 || p > totalPages) return;
-    setPage(p); void load(p, keyword);
+    setPage(p); void load(p, keyword, statusFilter, typeFilter, categoryFilter);
   }
 
   function handleToggleActive(item: CmsPageListItem) {
     const newActive = !item.isActive;
     setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, isActive: newActive } : i));
-    updateAdminCmsPage(item.id, { title: item.title, content: item.content, isActive: newActive })
-      .then(() => showToast({ type: "success", title: newActive ? "Đã kích hoạt" : "Đã tắt", message: `Trang "${item.title}" ${newActive ? "đã được kích hoạt." : "đã tắt."}` }))
-      .catch(() => {
+    updateAdminCmsPage(item.id, { title: item.title, content: item.content, isActive: newActive, expectedVersion: item.version })
+      .then((updated) => {
+        setItems((prev) => prev.map((i) =>
+          i.id === item.id
+            ? { ...i, isActive: updated.isActive, status: updated.status, version: updated.version }
+            : i,
+        ));
+        showToast({ type: "success", title: newActive ? "Đã kích hoạt" : "Đã tắt", message: `Trang "${item.title}" ${newActive ? "đã được kích hoạt." : "đã tắt."}` });
+      })
+      .catch((err) => {
+        if (getApiErrorCode(err) === "CMS_11003") {
+          showToast({ type: "error", title: "Xung đột", message: "Trang vừa được người khác cập nhật. Đang tải lại dữ liệu mới nhất." });
+          void load(page, keyword, statusFilter, typeFilter, categoryFilter);
+          return;
+        }
         setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, isActive: !newActive } : i));
         showToast({ type: "error", title: "Thất bại", message: "Không thể thay đổi trạng thái." });
       });
@@ -62,10 +110,14 @@ export default function AdminCmsPagesPage() {
       await deleteAdminCmsPage(id);
       showToast({ type: "success", title: "Đã xoá", message: "Trang CMS đã được xoá." });
       setConfirmDelete(null);
-      const result = await getAdminCmsPages(keyword || undefined, page, PAGE_SIZE);
+      const result = await getAdminCmsPages(keyword || undefined, page, PAGE_SIZE, {
+        status: statusFilter || undefined,
+        contentType: typeFilter || undefined,
+        category: categoryFilter || undefined,
+      });
       if (page > result.totalPages && result.totalPages > 0) {
         setPage(result.totalPages);
-        void load(result.totalPages, keyword);
+        void load(result.totalPages, keyword, statusFilter, typeFilter, categoryFilter);
       } else {
         setItems(result.items); setTotalCount(result.totalCount); setPage(result.page); setTotalPages(result.totalPages);
       }
@@ -114,6 +166,38 @@ export default function AdminCmsPagesPage() {
           <button type="button" onClick={handleSearch} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800">
             <Search className="h-4 w-4" /> Tìm
           </button>
+          <select
+            value={statusFilter}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); void load(1, keyword, e.target.value, typeFilter, categoryFilter); }}
+            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+            aria-label="Trạng thái"
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="PUBLISHED">Đã xuất bản</option>
+            <option value="DRAFT">Nháp</option>
+          </select>
+          <select
+            value={typeFilter}
+            onChange={(e) => { setTypeFilter(e.target.value); setPage(1); void load(1, keyword, statusFilter, e.target.value, categoryFilter); }}
+            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+            aria-label="Loại nội dung"
+          >
+            <option value="">Tất cả loại</option>
+            {CONTENT_TYPE_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+          <select
+            value={categoryFilter}
+            onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); void load(1, keyword, statusFilter, typeFilter, e.target.value); }}
+            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+            aria-label="Nhóm chủ đề"
+          >
+            <option value="">Tất cả nhóm</option>
+            {CATEGORY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
@@ -122,21 +206,29 @@ export default function AdminCmsPagesPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+          <table className="w-full table-fixed divide-y divide-slate-200 text-sm">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
-                <th className="px-4 py-3">Tiêu đề</th>
-                <th className="px-4 py-3">Slug</th>
-                <th className="px-4 py-3">Kích hoạt</th>
-                <th className="px-4 py-3">Cập nhật</th>
-                <th className="px-4 py-3">Thao tác</th>
+                <th className="w-[22%] px-4 py-3">Tiêu đề</th>
+                <th className="w-[20%] px-4 py-3">Slug</th>
+                <th className="w-[10%] px-4 py-3">Loại</th>
+                <th className="w-[11%] px-4 py-3">Nhóm</th>
+                <th className="w-[11%] px-4 py-3">Trạng thái</th>
+                <th className="w-[6%] px-4 py-3">Thứ tự</th>
+                <th className="w-[7%] px-4 py-3">Kích hoạt</th>
+                <th className="w-[7%] px-4 py-3">Cập nhật</th>
+                <th className="w-[6%] px-4 py-3">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {items.map((item) => (
                 <tr key={item.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">{item.title}</td>
-                  <td className="px-4 py-3 text-slate-500">{item.slug}</td>
+                  <td className="truncate px-4 py-3 font-medium text-slate-900" title={item.title}>{item.title}</td>
+                  <td className="truncate px-4 py-3 text-slate-500" title={item.slug}>{item.slug}</td>
+                  <td className="truncate px-4 py-3 text-slate-500">{CONTENT_TYPE_LABELS[item.contentType ?? ""] ?? "-"}</td>
+                  <td className="truncate px-4 py-3 text-slate-500">{CATEGORY_LABELS[item.category ?? ""] ?? "-"}</td>
+                  <td className="px-4 py-3"><CmsStatusBadge status={item.status} /></td>
+                  <td className="px-4 py-3 text-slate-500">{item.displayOrder}</td>
                   <td className="px-4 py-3">
                     <button type="button" onClick={() => handleToggleActive(item)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 ${item.isActive ? "bg-brand-600" : "bg-slate-300"}`} role="switch" aria-checked={item.isActive}>
                       <span className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform ${item.isActive ? "translate-x-5" : "translate-x-0"}`} />
@@ -156,7 +248,7 @@ export default function AdminCmsPagesPage() {
                 </tr>
               ))}
               {!isLoading && items.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">Không có trang CMS nào.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">Không có trang CMS nào.</td></tr>
               )}
             </tbody>
           </table>

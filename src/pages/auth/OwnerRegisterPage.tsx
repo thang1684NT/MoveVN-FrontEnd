@@ -6,6 +6,7 @@ import FormField from "@/components/common/FormField";
 import PasswordField from "@/components/common/PasswordField";
 import { showToast } from "@/components/common/toastStore";
 import AuthLayout from "@/features/auth/components/AuthLayout";
+import PromoTrapezoids from "@/components/home/PromoTrapezoids";
 import { registerOwnerOnboarding } from "@/features/owner/services/ownerService";
 import { getFriendlyAuthError } from "@/features/auth/utils/authErrors";
 import { validateConfirmPassword, validateEmail, validateFullName, validatePassword, validatePhone } from "@/utils/validation";
@@ -91,6 +92,7 @@ export default function OwnerRegisterPage() {
   }
 
   return (
+    <>
     <AuthLayout title="Đăng ký chủ xe" description="Tạo tài khoản và đăng ký làm chủ xe trên MoveVN!">
       <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
         {apiError ? <Alert variant="error">{apiError}</Alert> : null}
@@ -159,5 +161,9 @@ export default function OwnerRegisterPage() {
         </p>
       </form>
     </AuthLayout>
+    <div className="overflow-x-clip bg-white dark:bg-black">
+      <PromoTrapezoids />
+    </div>
+    </>
   );
 }

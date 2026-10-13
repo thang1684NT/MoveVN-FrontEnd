@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, CalendarCheck, Car, CheckCircle2, Download, RefreshCw, Ticket, TrendingUp, Users } from "lucide-react";
 import Button from "@/components/common/Button";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -9,8 +9,14 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { downloadStatisticalReport, getStatisticalReport } from "@/features/reporting/reportService";
 import ReportBreakdownPanel from "@/features/reporting/components/ReportBreakdownPanel";
 import ReportTrendChart from "@/features/reporting/components/ReportTrendChart";
+import BookingReportTab from "@/features/reporting/components/BookingReportTab";
+import VehicleReportTab from "@/features/reporting/components/VehicleReportTab";
+import UserReportTab from "@/features/reporting/components/UserReportTab";
 import { formatDate, moneyFormat, numberFormat, reportLabels, shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
 import type { ReportFilters, ReportGranularity, StatisticalReport } from "@/features/reporting/types";
+import { reportSections, type ReportSection } from "@/features/reporting/reportNavigation";
+import { ExplorerPagination } from "@/features/reporting/components/ExplorerCommon";
+import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
 
 const controlClass = "w-full rounded-md border border-ui-border bg-surface-card px-3 py-2.5 text-sm text-text-primary focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 const thClass = "whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-text-secondary";
@@ -20,13 +26,16 @@ function Comparison({ current, previous }: { current: number; previous: number }
   return <span className="text-xs text-text-secondary">{change === null ? current === 0 ? "Không phát sinh ở cả hai kỳ" : "Kỳ trước chưa phát sinh" : `${change > 0 ? "+" : ""}${change.toFixed(1)}% so với kỳ trước`}</span>;
 }
 
-export default function StatisticalReportsPage() {
+export default function StatisticalReportsPage({ section = "overview" }: { section?: Exclude<ReportSection, "exports"> }) {
+  const location = useLocation();
+  const reportsPath = location.pathname.startsWith("/staff/") ? "/staff/reports" : "/admin/reports";
+  const currentSection = reportSections.find(item => item.id === section)!;
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filters, setFilters] = useState<ReportFilters>(() => {
+  const filters = useMemo<ReportFilters>(() => {
     const today = vietnamToday();
     const mode = searchParams.get("granularity");
     return { fromDate: searchParams.get("fromDate") ?? shiftDate(today, -29), toDate: searchParams.get("toDate") ?? today, granularity: mode === "week" || mode === "month" ? mode : "day" };
-  });
+  }, [searchParams]);
   const [draft, setDraft] = useState(filters);
   const [report, setReport] = useState<StatisticalReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -35,9 +44,10 @@ export default function StatisticalReportsPage() {
   const [exportError, setExportError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [refresh, setRefresh] = useState(0);
-  const [tab, setTab] = useState<"overview" | "operations">("overview");
   const [staffPage, setStaffPage] = useState(1);
   const [staffSort, setStaffSort] = useState<"resolvedInPeriod" | "openTickets">("resolvedInPeriod");
+
+  useEffect(() => { setDraft(filters); setFilterError(null); }, [filters]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -57,7 +67,7 @@ export default function StatisticalReportsPage() {
     const invalid = validateReportFilters(next);
     setFilterError(invalid);
     if (invalid) return;
-    setDraft(next); setFilters({ ...next });
+    setDraft(next);
     setSearchParams({ fromDate: next.fromDate, toDate: next.toDate, granularity: next.granularity }, { replace: true });
   }
   function preset(key: "7" | "30" | "month" | "previousMonth") {
@@ -75,13 +85,22 @@ export default function StatisticalReportsPage() {
   const sortedStaff = useMemo(() => [...(report?.staffPerformance ?? [])].sort((a, b) => b[staffSort] - a[staffSort] || a.staffId - b.staffId), [report, staffSort]);
   const visibleStaff = sortedStaff.slice((staffPage - 1) * 10, staffPage * 10);
   const s = report?.summary; const p = report?.previousSummary;
+  const isExplorerSection = section === "bookings" || section === "vehicles" || section === "users";
   const hasActivity = s && (s.bookingsCreated + s.revenueTransactions + s.newUsers + s.newVehicles + s.ticketsCreated + s.ticketsResolved + s.disputesCreated + s.disputesResolved + s.completionEvents > 0);
 
-  return <div className="space-y-5 text-text-primary">
-    <DashboardHeader eyebrow="MOVEVN REPORTS" title="Báo cáo thống kê" description="Theo dõi kinh doanh và vận hành, so sánh kỳ trước và xuất số liệu theo khoảng thời gian." actions={<>
+  // Keep wide report tables from imposing their intrinsic width on the shared flex layout.
+  return <div className="min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
+    <DashboardHeader className="[&>div:first-child]:md:grid-cols-1 [&>div:first-child]:lg:grid-cols-[minmax(0,1fr)_auto] [&>div:first-child>div:last-child]:md:justify-start [&>div:first-child>div:last-child]:lg:justify-end" eyebrow="BÁO CÁO THỐNG KÊ" title={currentSection.label} description={currentSection.description} actions={<>
       <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Làm mới</Button>
-      <Button disabled={loading || !report} isLoading={exporting} onClick={() => void exportReport()}><Download className="h-4 w-4" />Xuất CSV</Button>
+      {!isExplorerSection && <ReportExportLink kind={section === "operations" ? "operations" : "overview"} filters={filters} />}
+      <Button disabled={loading || !report} isLoading={exporting} aria-describedby={isExplorerSection ? "report-csv-scope" : undefined} onClick={() => void exportReport()}><Download className="h-4 w-4" />{isExplorerSection ? "CSV tổng quan" : "Xuất CSV"}</Button>
     </>} />
+    <details key={section} className="rounded-md border border-ui-border bg-surface-card p-3 md:hidden">
+      <summary className="cursor-pointer text-sm font-semibold">Chọn mục báo cáo · {currentSection.label}</summary>
+      <nav aria-label="Các mục báo cáo" className="mt-3 space-y-1 border-l border-brand-100 pl-2 dark:border-ui-border">
+        {reportSections.map(({ id, path, label, icon: Icon }) => <NavLink key={id} end to={reportsPath + path + location.search} className={({ isActive }) => `flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? "bg-brand-50 font-semibold text-brand-700 dark:bg-brand-950/50 dark:text-brand-300" : "text-text-secondary hover:bg-surface-subtle"}`}><Icon className="h-4 w-4 shrink-0" />{label}</NavLink>)}
+      </nav>
+    </details>
     <SectionPanel title="Thời gian báo cáo" description="Ngày Việt Nam (UTC+7), tính cả ngày bắt đầu và kết thúc. Tối đa 366 ngày.">
       <form onSubmit={event => { event.preventDefault(); apply(); }} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
         <label className="space-y-1.5 text-sm font-medium">Từ ngày<input type="date" min="2000-01-01" max={vietnamToday()} value={draft.fromDate} onChange={e => setDraft({ ...draft, fromDate: e.target.value })} className={controlClass} required /></label>
@@ -92,6 +111,7 @@ export default function StatisticalReportsPage() {
       <div className="mt-4 flex flex-wrap gap-2">{([ ["7", "7 ngày"], ["30", "30 ngày"], ["month", "Tháng này"], ["previousMonth", "Tháng trước"] ] as const).map(([key, label]) => <Button key={key} size="sm" variant="outline" disabled={exporting} onClick={() => preset(key)}>{label}</Button>)}</div>
       {filterError && <p role="alert" className="mt-3 text-sm text-rose-600">{filterError}</p>}
     </SectionPanel>
+    {isExplorerSection && <p id="report-csv-scope" className="text-xs text-text-secondary">CSV tổng quan gồm số liệu kinh doanh và hỗ trợ & vận hành theo kỳ đã chọn. Danh sách trong mục đang xem được tra cứu trực tiếp trên trang.</p>}
     {exportError && <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{exportError}</p>}
     {loading && <div role="status" aria-live="polite" className="space-y-4"><p className="flex items-center gap-2 text-sm text-text-secondary"><RefreshCw className="h-4 w-4 animate-spin" />Đang tổng hợp báo cáo…</p><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map(key => <div key={key} className="h-36 animate-pulse rounded-lg bg-slate-200 dark:bg-neutral-800" />)}</div></div>}
     {!loading && error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-5 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"><AlertCircle className="h-5 w-5" /><p className="flex-1">{error}</p><Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>Thử lại</Button></div>}
@@ -101,17 +121,8 @@ export default function StatisticalReportsPage() {
         <p>Cập nhật {new Date(report.generatedAt).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}</p>
       </div>
       {!hasActivity && <p role="status" className="rounded-md border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">Không phát sinh hoạt động trong kỳ đã chọn. Bạn có thể chọn khoảng thời gian khác; hiện trạng toàn hệ thống vẫn hiển thị bên dưới.</p>}
-      <div role="tablist" aria-label="Nhóm báo cáo" className="flex gap-2 border-b border-ui-border">
-        {([ ["overview", "Tổng quan kinh doanh"], ["operations", "Hỗ trợ & vận hành"] ] as const).map(([key, label]) => <button key={key} id={`report-tab-${key}`} role="tab" tabIndex={tab === key ? 0 : -1} aria-selected={tab === key} aria-controls="report-content" onClick={() => setTab(key)} onKeyDown={event => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-            event.preventDefault();
-            const next = event.key === "Home" ? "overview" : event.key === "End" ? "operations" : key === "overview" ? "operations" : "overview";
-            setTab(next); document.getElementById(`report-tab-${next}`)?.focus();
-          }
-        }} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === key ? "border-brand-600 text-brand-700 dark:text-brand-300" : "border-transparent text-text-secondary hover:text-text-primary"}`}>{label}</button>)}
-      </div>
-      <div id="report-content" role="tabpanel" aria-labelledby={`report-tab-${tab}`} className="space-y-5">
-        {tab === "overview" ? <>
+      <div id="report-content" role="region" aria-label={currentSection.label} className="space-y-5">
+        {section === "overview" ? <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Doanh thu đã ghi nhận" icon={TrendingUp} value={moneyFormat.format(s.recordedRevenue)} tone="emerald" description={<Comparison current={s.recordedRevenue} previous={p.recordedRevenue} />} />
             <StatCard label="Đơn tạo mới" icon={CalendarCheck} value={numberFormat.format(s.bookingsCreated)} tone="blue" description={<Comparison current={s.bookingsCreated} previous={p.bookingsCreated} />} />
@@ -132,7 +143,7 @@ export default function StatisticalReportsPage() {
           <SectionPanel title="Top 10 xe theo kết quả đặt thuê" description="Đơn tạo trong kỳ. Xếp theo số đơn hiện hoàn tất, rồi giá trị của các đơn đó.">
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{["Xe", "Loại xe", "Đơn mới", "Đơn hoàn tất", "Giá trị đơn hoàn tất"].map(label => <th key={label} scope="col" className={thClass}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{report.topVehicles.map(vehicle => <tr key={vehicle.vehicleId}><td className={tdClass}><strong>{vehicle.vehicleName}</strong><p className="mt-1 text-xs text-text-secondary">Mã xe #{vehicle.vehicleId}</p></td><td className={tdClass}>{reportLabels[vehicle.vehicleType] ?? vehicle.vehicleType}</td><td className={tdClass}>{vehicle.bookingsCreated}</td><td className={tdClass}>{vehicle.completedBookings}</td><td className={`${tdClass} whitespace-nowrap font-semibold`}>{moneyFormat.format(vehicle.completedBookingValue)}</td></tr>)}{!report.topVehicles.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">Chưa có đơn thuê trong kỳ.</td></tr>}</tbody></table></div>
           </SectionPanel>
-        </> : <>
+        </> : section === "operations" ? <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Ticket tạo mới" icon={Ticket} value={s.ticketsCreated} tone="blue" description={<Comparison current={s.ticketsCreated} previous={p.ticketsCreated} />} />
             <StatCard label="Ticket xử lý trong kỳ" icon={CheckCircle2} value={s.ticketsResolved} tone="emerald" description="Theo ResolvedAt, kể cả ticket tạo trước kỳ" />
@@ -148,9 +159,9 @@ export default function StatisticalReportsPage() {
           </div>
           <SectionPanel title="Kết quả xử lý ticket theo nhân viên" description="Theo người được phân công hiện tại, không phải lịch sử phân công. Ticket xử lý có thể được tạo trước kỳ." action={<select aria-label="Sắp xếp nhân viên" value={staffSort} onChange={e => { setStaffSort(e.target.value as typeof staffSort); setStaffPage(1); }} className={controlClass}><option value="resolvedInPeriod">Xử lý nhiều nhất</option><option value="openTickets">Còn mở nhiều nhất</option></select>}>
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{["Nhân viên", "Ticket mới được phân công", "Còn mở hiện tại", "Xử lý trong kỳ", "Thời gian TB"].map(label => <th key={label} scope="col" className={thClass}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{visibleStaff.map(staff => <tr key={staff.staffId}><td className={tdClass}><strong>{staff.staffName}</strong><p className="mt-1 text-xs text-text-secondary">#{staff.staffId}</p></td><td className={tdClass}>{staff.assignedTickets}</td><td className={tdClass}>{staff.openTickets}</td><td className={`${tdClass} font-semibold text-emerald-600`}>{staff.resolvedInPeriod}</td><td className={`${tdClass} whitespace-nowrap`}>{staff.averageResolutionHours === null ? "—" : `${numberFormat.format(staff.averageResolutionHours)} giờ`}</td></tr>)}{!visibleStaff.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">Chưa có ticket được phân công phù hợp.</td></tr>}</tbody></table></div>
-            {sortedStaff.length > 10 && <div className="mt-4 flex items-center justify-end gap-3 text-sm"><Button variant="outline" size="sm" disabled={staffPage === 1} onClick={() => setStaffPage(value => value - 1)}>Trước</Button><span>{staffPage}/{Math.ceil(sortedStaff.length / 10)}</span><Button variant="outline" size="sm" disabled={staffPage * 10 >= sortedStaff.length} onClick={() => setStaffPage(value => value + 1)}>Sau</Button></div>}
+            <ExplorerPagination page={staffPage} pageSize={10} totalCount={sortedStaff.length} onPage={setStaffPage} />
           </SectionPanel>
-        </>}
+        </> : section === "bookings" ? <BookingReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : section === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
       </div>
       <SectionPanel title="Hiện trạng toàn hệ thống" description="Số liệu tại thời điểm tải báo cáo, không chịu bộ lọc ngày.">
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[

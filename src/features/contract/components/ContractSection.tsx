@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { CalendarPlus, Eye, FileSignature, FileText, Paperclip, PlusCircle, Send } from "lucide-react";
 import Card from "@/components/ui/Card";
 import Button from "@/components/common/Button";
@@ -7,10 +8,10 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import type { BookingResponse } from "@/features/booking/types";
-import { createContract, downloadContractPdf, extendContract, getContractContent, getContractsByBooking, requestSignOtp, sendForSigning, verifySignOtp, verifyViewPin, viewContractContent } from "@/features/contract/contractService";
+import { createContract, downloadContractPdf, extendContract, getContractContent, getContractAudit, getContractsByBooking, requestSignOtp, sendForSigning, verifySignOtp, verifyViewPin, viewContractContent, type ContractAuditLogItem } from "@/features/contract/contractService";
 import type { ContractContent, ContractItem } from "@/features/contract/types";
 import ContractOtpModal from "@/features/contract/components/ContractOtpModal";
-import ContractContentModal from "@/features/contract/components/ContractContentModal";
+import ContractDrawer from "@/features/contract/components/ContractDrawer";
 import PinVerifyModal from "@/features/pin/components/PinVerifyModal";
 import PinSetupModal from "@/features/pin/components/PinSetupModal";
 import PinForgotModal from "@/features/pin/components/PinForgotModal";
@@ -50,7 +51,9 @@ function formatDateTime(dateStr?: string) {
 
 const liveStatuses = ["Draft", "PendingSigning", "Overdue", "Active"];
 
-export default function ContractSection({ booking }: { booking: BookingResponse }) {
+export default function ContractSection({ booking, refreshToken = 0 }: { booking: BookingResponse; refreshToken?: number }) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedContractId = Number(searchParams.get("contractId"));
   const user = useAuthStore((s) => s.user);
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,10 +65,23 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   const [pinLockoutSeconds, setPinLockoutSeconds] = useState<number | null>(null);
   const [pinRemainingAttempts, setPinRemainingAttempts] = useState<number | null>(null);
   const [signTarget, setSignTarget] = useState<ContractItem | null>(null);
+  const [signingId, setSigningId] = useState<number | null>(null);
   const [extendTarget, setExtendTarget] = useState<ContractItem | null>(null);
   const [content, setContent] = useState<ContractContent | null>(null);
 
   const isStaffOrAdmin = Boolean(user?.roles?.some((r) => r === "Staff" || r === "Admin"));
+  useEffect(() => {
+    if (!isStaffOrAdmin || !Number.isSafeInteger(linkedContractId) || linkedContractId <= 0) return;
+    let active = true;
+    void getContractContent(linkedContractId).then((detail) => {
+      if (!active) return;
+      if (detail.bookingId !== booking.id) throw new Error("Hợp đồng không thuộc đơn đặt xe này.");
+      setContent(detail);
+    }).catch((err) => {
+      if (active) showToast({ type: "error", title: "Không thể mở hợp đồng", message: getApiErrorMessage(err, "Hợp đồng không tồn tại hoặc không thuộc đơn đặt xe này.") });
+    });
+    return () => { active = false; };
+  }, [linkedContractId, booking.id, isStaffOrAdmin]);
   const isBookingOwner = user?.userId === booking.ownerId;
   const canManage = isStaffOrAdmin || isBookingOwner;
   const hasLive = contracts.some((c) => liveStatuses.includes(c.status));
@@ -86,15 +102,29 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
 
   useEffect(() => {
     void loadContracts();
-  }, [loadContracts]);
+    // refreshToken: trang cha tăng sau mỗi thao tác đổi booking (duyệt/hủy/quyết toán...)
+    // để danh sách hợp đồng không bị cũ (vd duyệt tự tạo nháp mà UI vẫn hiện "chưa có").
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadContracts, refreshToken]);
 
   async function handleSign(contract: ContractItem) {
-    setSignTarget(contract);
+    // Mở hộp OTP chỉ sau khi server đã tạo và xếp mail gửi mã (tránh hiện hộp
+    // trong lúc request còn chạy khiến người dùng tưởng chưa gửi).
+    if (signingId !== null) return;
+    setSigningId(contract.id);
     try {
+      // Nháp cũ chưa gửi: gửi ký trước rồi mới xin OTP (gộp 2 bước thành 1 lần bấm).
+      if (contract.status === "Draft") {
+        await sendForSigning(contract.id);
+        await loadContracts();
+      }
       await requestSignOtp(contract.id);
+      setSignTarget(contract);
     } catch (err) {
-      setSignTarget(null);
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi mã OTP lúc này. Vui lòng thử lại.") });
+      await loadContracts();
+    } finally {
+      setSigningId(null);
     }
   }
 
@@ -103,20 +133,35 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
   }
 
   function canSign(contract: ContractItem) {
-    if (contract.status !== "PendingSigning" || !isParty(contract)) return false;
+    // Nháp cũ (Draft): bấm Ký là tự gửi rồi ký tiếp nên cho hiện nút luôn.
+    if ((contract.status !== "PendingSigning" && contract.status !== "Draft") || !isParty(contract)) return false;
     if (user?.userId === contract.ownerId) return contract.ownerSignStatus !== "Signed";
     if (user?.userId === contract.customerId) return contract.customerSignStatus !== "Signed";
     return false;
   }
 
   async function handleCreate() {
+    if (isCreating) return;
     setIsCreating(true);
     try {
       const created = await createContract(booking.id);
-      showToast({ type: "success", title: "Thành công", message: `Đã tạo hợp đồng ${created.contractNumber} (v${created.version}).` });
+      showToast({ type: "success", title: "Thành công", message: `Đã tạo và gửi hợp đồng ${created.contractNumber} (v${created.version}). Hai bên kiểm tra email để ký OTP.` });
       await loadContracts();
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo hợp đồng.") });
+      const message = getApiErrorMessage(err, "Không thể tạo hợp đồng.");
+      const alreadyExists = message.includes("đang soạn")
+        || message.includes("chờ ký")
+        || message.includes("đang hiệu lực");
+      showToast({
+        type: alreadyExists ? "info" : "error",
+        title: alreadyExists ? "Đã có hợp đồng" : "Lỗi",
+        message: alreadyExists
+          ? "Booking này đã có hợp đồng (tự tạo lúc duyệt). Danh sách bên dưới vừa được cập nhật, bạn tiếp tục ký tại đó."
+          : message,
+      });
+      // Đồng bộ lại danh sách: có thể hợp đồng đã tồn tại (tự tạo khi duyệt/bấm 2 lần)
+      // nên tải lại để hiện hợp đồng hiện có thay vì vẫn báo "chưa có".
+      await loadContracts();
     } finally {
       setIsCreating(false);
     }
@@ -167,6 +212,7 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       if (target.purpose === "view") {
         const detail = await verifyViewPin(target.contract.id, pinCode);
         setContent(detail);
+        void loadContracts();
       } else {
         await downloadContractPdf(target.contract.id, pinCode, "pin");
         showToast({ type: "success", title: "Thành công", message: "File PDF hợp đồng đã được tải xuống." });
@@ -207,6 +253,8 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
       try {
         const detail = await getContractContent(contract.id);
         setContent(detail);
+        // Tải lại danh sách để nút Ký trong drawer tính đúng trạng thái mới nhất.
+        void loadContracts();
       } catch (err) {
         showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể mở hợp đồng.") });
       }
@@ -217,6 +265,7 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
     try {
       const detail = await viewContractContent(contract.id);
       setContent(detail);
+      void loadContracts();
       return;
     } catch {
       // Chưa có phiếu xem -> nhập mã PIN (không gửi OTP qua email nữa).
@@ -259,6 +308,24 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
     await openPinFlow("download", contract);
   }
 
+  const contentContract = content ? contracts.find((c) => c.id === content.id) ?? null : null;
+  const [audit, setAudit] = useState<ContractAuditLogItem[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  useEffect(() => {
+    if (!content) {
+      setAudit([]);
+      return;
+    }
+    let active = true;
+    setAuditLoading(true);
+    getContractAudit(content.id)
+      .then((items) => { if (active) setAudit(items); })
+      .catch(() => { if (active) setAudit([]); })
+      .finally(() => { if (active) setAuditLoading(false); });
+    return () => { active = false; };
+  }, [content?.id]);
+
   return (
     <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
       <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
@@ -281,8 +348,8 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
           </div>
         ) : contracts.length === 0 ? (
           <p className="text-sm text-slate-500 italic">
-            Chưa có hợp đồng cho booking này.
-            {canCreate ? " Booking đã được duyệt, bạn có thể tạo hợp đồng." : ""}
+            Chưa có hợp đồng cho booking này (thường được tự tạo và gửi ký lúc duyệt).
+            {canCreate ? " Nếu thiếu, bạn có thể tạo và gửi ký ngay tại đây." : ""}
             {!creatableStatuses.includes(booking.status) ? " Hợp đồng chỉ được tạo khi booking đã được duyệt (Approved) hoặc sau khi khách đã đặt cọc." : ""}
           </p>
         ) : (
@@ -336,14 +403,14 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
                               Xem hợp đồng
                             </Button>
                           )}
-                          {canManage && contract.status === "Draft" && (
+                          {canManage && contract.status === "Draft" && !canSign(contract) && (
                             <Button type="button" variant="primary" size="sm" onClick={() => handleSendForSigning(contract)} isLoading={sendingId === contract.id}>
                               <Send className="h-4 w-4" />
                               Gửi để ký
                             </Button>
                           )}
                           {canSign(contract) && (
-                            <Button type="button" variant="warning" size="sm" onClick={() => void handleSign(contract)}>
+                            <Button type="button" variant="warning" size="sm" onClick={() => void handleSign(contract)} isLoading={signingId === contract.id}>
                               <FileSignature className="h-4 w-4" />
                               Ký hợp đồng
                             </Button>
@@ -425,17 +492,26 @@ export default function ContractSection({ booking }: { booking: BookingResponse 
           await verifySignOtp(signTarget!.id, otp);
           showToast({ type: "success", title: "Thành công", message: "Bạn đã ký hợp đồng thành công." });
           setSignTarget(null);
+          // Ký từ trong drawer xem thì đóng drawer để lộ bảng trạng thái mới.
+          setContent(null);
           await loadContracts();
         }}
       />
 
-      <ContractContentModal
+      <ContractDrawer
+        open={content !== null}
+        title={content ? `Hợp đồng ${content.contractNumber} · v${content.version}` : ""}
         content={content}
-        onClose={() => setContent(null)}
-        onDownloadPdf={(contractId) => {
-          const contract = contracts.find((c) => c.id === contractId);
-          if (contract) void handleDownloadPdf(contract);
+        canSign={contentContract ? canSign(contentContract) : false}
+        signLoading={contentContract ? signingId === contentContract.id : false}
+        audit={audit}
+        auditLoading={auditLoading}
+        onClose={() => {
+          setContent(null);
+          if (searchParams.has("contractId")) setSearchParams((params) => { params.delete("contractId"); return params; }, { replace: true });
         }}
+        onDownloadPdf={() => { if (contentContract) void handleDownloadPdf(contentContract); }}
+        onSign={() => { if (contentContract) void handleSign(contentContract); }}
       />
 
       <ExtendContractModal contract={extendTarget} onClose={() => setExtendTarget(null)} onSubmit={handleExtend} />

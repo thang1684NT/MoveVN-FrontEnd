@@ -863,6 +863,28 @@ body {
   background: #8118f5;
 }
 
+.promotion-popup-scrollbar {
+  scrollbar-color: var(--color-primary) transparent;
+  scrollbar-width: thin;
+}
+
+.promotion-popup-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.promotion-popup-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.promotion-popup-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--color-primary);
+  border-radius: 999px;
+}
+
+.promotion-popup-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--color-primary-hover);
+}
+
 .sidebar-scrollbar {
   scrollbar-color: rgba(154, 53, 255, 0.28) transparent;
   scrollbar-width: thin;

@@ -18,16 +18,16 @@ import { getPublicVehicles } from "@/features/vehicles/services/publicVehicleSer
 import { getCatalogAreas } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, VehicleListItemResponse } from "@/features/vehicles/types";
 import { blogPosts } from "@/features/blog/blogPosts";
-import heroBg from "@/assets/hero-movevn-light.png";
-import heroAirportTransfer from "@/assets/hero-airport-transfer.png";
-import heroCoastalSuv from "@/assets/hero-coastal-suv.png";
-import heroMistyScooters from "@/assets/hero-misty-scooters.png";
-import featureSafety from "@/assets/feature-safety.png";
-import featureBooking from "@/assets/feature-booking.png";
-import featureDigitalPaperwork from "@/assets/feature-digital-paperwork.png";
-import featurePayment from "@/assets/feature-payment.png";
-import featureDelivery from "@/assets/feature-delivery.png";
-import featureVehicleVariety from "@/assets/feature-vehicle-variety.png";
+import heroBg from "@/assets/hero-movevn-light.webp";
+import heroAirportTransfer from "@/assets/hero-airport-transfer.webp";
+import heroCoastalSuv from "@/assets/hero-coastal-suv.webp";
+import heroMistyScooters from "@/assets/hero-misty-scooters.webp";
+import featureSafety from "@/assets/feature-safety.webp";
+import featureBooking from "@/assets/feature-booking.webp";
+import featureDigitalPaperwork from "@/assets/feature-digital-paperwork.webp";
+import featurePayment from "@/assets/feature-payment.webp";
+import featureDelivery from "@/assets/feature-delivery.webp";
+import featureVehicleVariety from "@/assets/feature-vehicle-variety.webp";
 import HomeChatWidget from "@/components/chat/HomeChatWidget";
 import PromotionCarousel, { type PromotionSlide } from "@/components/home/PromotionCarousel";
 import { getHomepageBanners } from "@/features/banners/services/bannerService";
@@ -134,6 +134,56 @@ const heroSlides = [
   { src: heroAirportTransfer, position: "object-[72%_center]" },
 ];
 
+function HomeHeroSlideshow() {
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setActiveIndex((index) => (index + 1) % heroSlides.length);
+      }
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <>
+      <div className="absolute inset-0 z-0">
+        {heroSlides.map((slide, index) => (
+          <img
+            key={slide.src}
+            src={slide.src}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            fetchPriority={index === 0 ? "high" : "auto"}
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+              index === activeIndex ? "opacity-100" : "opacity-0"
+            } ${slide.position}`}
+          />
+        ))}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
+      </div>
+      <div className="absolute inset-x-0 bottom-6 z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2">
+          {heroSlides.map((slide, index) => (
+            <button
+              key={slide.src}
+              type="button"
+              onClick={() => setActiveIndex(index)}
+              className={`h-2.5 rounded-full transition-all ${
+                index === activeIndex ? "w-9 bg-brand-600 shadow-md shadow-brand-600/30" : "w-2.5 bg-slate-300 hover:bg-brand-300"
+              }`}
+              aria-current={index === activeIndex ? "true" : undefined}
+              aria-label={`Chọn ảnh banner ${index + 1}`}
+            />
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
 function toDateTimeLocalValue(date: Date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
   return localDate.toISOString().slice(0, 16);
@@ -147,7 +197,6 @@ export default function HomePage() {
   const [searchStartDate, setSearchStartDate] = useState(() => toDateTimeLocalValue(new Date()));
   const [searchEndDate, setSearchEndDate] = useState(() => toDateTimeLocalValue(new Date(Date.now() + 86_400_000)));
   const [searchError, setSearchError] = useState("");
-  const [activeHeroIndex, setActiveHeroIndex] = useState(0);
 
   const [vehicles, setVehicles] = useState<VehicleListItemResponse[]>([]);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
@@ -171,13 +220,6 @@ export default function HomePage() {
         .sort((a, b) => a.label.localeCompare(b.label, "vi")),
     [areas, searchProvince],
   );
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setActiveHeroIndex((index) => (index + 1) % heroSlides.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, []);
 
   useEffect(() => {
     const fetchVehicles = async () => {
@@ -290,21 +332,7 @@ export default function HomePage() {
     <div className="bg-slate-50 dark:bg-surface-base text-slate-800 dark:text-neutral-200 transition-colors duration-300 font-sans selection:bg-brand-500 selection:text-white">
       {/* 1. HERO SECTION */}
       <section className="relative flex min-h-[760px] flex-col justify-center overflow-hidden bg-neutral-900 pb-16 pt-8 sm:min-h-[650px] sm:pb-20 sm:pt-10 lg:h-[clamp(620px,72vh,700px)] lg:min-h-0 lg:py-0">
-        {/* Background slider with polite scrim overlay */}
-        <div className="absolute inset-0 z-0">
-          {heroSlides.map((slide, index) => (
-            <img
-              key={slide.src}
-              src={slide.src}
-              alt=""
-              aria-hidden="true"
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${
-                index === activeHeroIndex ? "opacity-100 scale-[1.01]" : "opacity-0 scale-100"
-              } transition-all duration-700 pointer-events-none ${slide.position}`}
-            />
-          ))}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80 pointer-events-none" />
-        </div>
+        <HomeHeroSlideshow />
 
         <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-10 sm:px-6 sm:py-12 lg:h-full lg:flex-none lg:px-8 lg:py-10">
           <div className="w-full max-w-3xl">
@@ -370,20 +398,6 @@ export default function HomePage() {
               })}
             </div>
 
-            <div className="mt-4 flex items-center gap-2">
-              {heroSlides.map((slide, index) => (
-                <button
-                  key={slide.src}
-                  type="button"
-                  onClick={() => setActiveHeroIndex(index)}
-                  className={`h-2.5 rounded-full transition-all ${
-                    index === activeHeroIndex ? "w-9 bg-brand-600 shadow-md shadow-brand-600/30" : "w-2.5 bg-slate-300 hover:bg-brand-300"
-                  }`}
-                  aria-current={index === activeHeroIndex ? "true" : undefined}
-                  aria-label={`Chọn ảnh banner ${index + 1}`}
-                />
-              ))}
-            </div>
           </div>
         </div>
       </section>
@@ -601,6 +615,8 @@ export default function HomePage() {
               <img
                 src={dest.image}
                 alt={dest.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
@@ -646,6 +662,8 @@ export default function HomePage() {
                   <img
                     src={item.image}
                     alt=""
+                    loading="lazy"
+                    decoding="async"
                     className="relative h-full w-full object-contain drop-shadow-[0_22px_18px_rgba(91,33,182,0.18)] transition duration-500 group-hover:-translate-y-1 group-hover:drop-shadow-[0_26px_22px_rgba(91,33,182,0.25)]"
                   />
                 </div>
@@ -681,6 +699,8 @@ export default function HomePage() {
             <img
               src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80"
               alt="Thuê Xe Tự Lái"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-8 text-white">
@@ -707,6 +727,8 @@ export default function HomePage() {
             <img
               src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&q=80"
               alt="Thuê Xe Có Tài Xế"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-8 text-white">
@@ -804,7 +826,7 @@ export default function HomePage() {
             [1, 2, 3].map((_, idx) => (
               <div key={idx} className="rounded-2xl border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-surface-subtle p-5 shadow-sm">
                 <div className="aspect-[16/10] bg-slate-100 dark:bg-neutral-800 rounded-xl overflow-hidden relative mb-4">
-                  <img src={`https://images.unsplash.com/photo-${idx === 0 ? '1549317661-bd32c8ce0db2' : idx === 1 ? '1502877338535-766e1452684a' : '1541899481282-d53bffe3c35d'}?auto=format&fit=crop&w=600&q=80`} alt="Car" className="w-full h-full object-cover" />
+                  <img src={`https://images.unsplash.com/photo-${idx === 0 ? '1549317661-bd32c8ce0db2' : idx === 1 ? '1502877338535-766e1452684a' : '1541899481282-d53bffe3c35d'}?auto=format&fit=crop&w=600&q=80`} alt="Car" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </div>
                 <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-neutral-400 mb-2">
                   <span>TP. Hồ Chí Minh</span>
@@ -834,6 +856,8 @@ export default function HomePage() {
                     <img
                       src={v.featuredImage || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80"}
                       alt={`${v.brandName} ${v.modelName}`}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <span className="absolute top-3 left-3 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md text-brand-600 dark:text-brand-400 text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-sm">
@@ -897,6 +921,8 @@ export default function HomePage() {
                 <img
                   src={featureBooking}
                   alt="Đặt xe nhanh chóng trên MoveVN"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                 />
               </div>
@@ -927,6 +953,8 @@ export default function HomePage() {
                 <img
                   src={featureVehicleVariety}
                   alt="Đăng xe và quản lý thu nhập trên MoveVN"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                 />
               </div>
@@ -995,6 +1023,8 @@ export default function HomePage() {
                 <img
                   src={featureDigitalPaperwork}
                   alt="Giao diện ứng dụng MoveVN"
+                  loading="lazy"
+                  decoding="async"
                   className="aspect-square w-full object-cover"
                 />
                 <div className="flex items-center justify-between border-t border-brand-100 px-4 py-3 text-[10px] font-bold text-slate-500 dark:border-brand-900/60 dark:text-gray-400">
@@ -1044,6 +1074,7 @@ export default function HomePage() {
                     src={post.heroImage}
                     alt={post.heroAlt}
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                 </div>

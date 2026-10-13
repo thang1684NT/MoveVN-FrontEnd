@@ -6,6 +6,7 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
+import TicketQualityPanel from "@/features/supportQuality/components/TicketQualityPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import SupportTicketAttachmentGallery from "@/features/supportTickets/components/SupportTicketAttachmentGallery";
 import SupportTicketAttachmentInput from "@/features/supportTickets/components/SupportTicketAttachmentInput";
@@ -135,6 +136,7 @@ export default function CustomerSupportTicketDetailPage() {
         </div>
       </SectionPanel>
 
+      <TicketQualityPanel ticketId={ticket.id} revision={`${ticket.status}:${ticket.messages.length}`} customer />
       <SectionPanel title="Trao đổi" description="Tin nhắn mới nhất nằm ở cuối cuộc trò chuyện.">
         <div className="space-y-4">
           {ticket.messages.map((item) => {

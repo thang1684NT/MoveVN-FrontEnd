@@ -37,6 +37,23 @@ export async function verifyViewPin(contractId: number, pinCode: string): Promis
   return res.data.data!;
 }
 
+export interface ContractAuditLogItem {
+  contractId: number;
+  actorId?: number | null;
+  actorName?: string | null;
+  actorRole?: string | null;
+  action: string;
+  oldStatus?: string | null;
+  newStatus?: string | null;
+  note?: string | null;
+  timestamp: string;
+}
+
+export async function getContractAudit(contractId: number): Promise<ContractAuditLogItem[]> {
+  const res = await apiClient.get<ApiResponse<ContractAuditLogItem[]>>(endpoints.contracts.audit(contractId));
+  return res.data.data ?? [];
+}
+
 export async function getContractContent(contractId: number): Promise<ContractContent> {
   const res = await apiClient.get<ApiResponse<ContractContent>>(endpoints.contracts.byId(contractId));
   return res.data.data!;

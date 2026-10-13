@@ -1,8 +1,18 @@
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
-import type { ReportFilters, StatisticalReport } from "./types";
+import type { BookingExplorerReport, ExplorerQuery, ReportFilters, StatisticalReport, UserExplorerReport, VehicleExplorerReport, VerificationExplorerReport } from "./types";
 
 const reportPath = "/api/reports/statistics";
+
+async function getExplorer<T>(path: string, params: ExplorerQuery, signal?: AbortSignal): Promise<T> {
+  const response = await apiClient.get<ApiResponse<T>>(`${reportPath}/${path}`, { params, signal });
+  if (!response.data.status || !response.data.data) throw new Error(response.data.message || "Không thể tải báo cáo.");
+  return response.data.data;
+}
+export const getBookingExplorer = (query: ExplorerQuery, signal?: AbortSignal) => getExplorer<BookingExplorerReport>("bookings", query, signal);
+export const getVehicleExplorer = (query: ExplorerQuery, signal?: AbortSignal) => getExplorer<VehicleExplorerReport>("vehicles", query, signal);
+export const getUserExplorer = (query: ExplorerQuery, signal?: AbortSignal) => getExplorer<UserExplorerReport>("users", query, signal);
+export const getVerificationExplorer = (query: ExplorerQuery, signal?: AbortSignal) => getExplorer<VerificationExplorerReport>("verification", query, signal);
 
 export async function getStatisticalReport(filters: ReportFilters, signal?: AbortSignal) {
   const response = await apiClient.get<ApiResponse<StatisticalReport>>(reportPath, { params: filters, signal });

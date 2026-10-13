@@ -2,12 +2,55 @@ import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
 
 export interface FinanceOverview {
+  cancellationFeeRevenue: number;
+  ownerEarnings: number;
+  refundsPaid: number;
+  cancellationCount: number;
+  allHeldAmount: number;
   systemRevenue: number;
   heldAmount: number;
   heldCount: number;
   paidOutAmount: number;
   transactionCount: number;
   transactionVolume: number;
+}
+
+export type FinanceGranularity = "day" | "week" | "month" | "quarter" | "year";
+export type FinanceDetailKind = "fees" | "held" | "payouts" | "transactions" | "cancellations" | "owner-earnings" | "refunds";
+
+export interface FinanceEntry {
+  id: number;
+  occurredAt: string;
+  status: string;
+  transactionType?: string | null;
+  source?: string | null;
+  bookingId?: number | null;
+  bookingCode?: string | null;
+  walletId?: number | null;
+  withdrawalId?: number | null;
+  userId?: number | null;
+  userName?: string | null;
+  ownerId?: number | null;
+  ownerName?: string | null;
+  customerId?: number | null;
+  customerName?: string | null;
+  amount: number;
+  platformFee: number;
+  ownerAmount: number;
+  refundAmount: number;
+  note?: string | null;
+}
+
+export interface FinanceDetails {
+  kind: FinanceDetailKind;
+  items: FinanceEntry[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalAmount: number;
+  totalPlatformFee: number;
+  totalOwnerAmount: number;
+  totalRefundAmount: number;
 }
 
 export interface RevenuePoint {
@@ -40,8 +83,8 @@ export interface WithdrawalAuditLogItem {
 
 const BASE_URL = "/api/admin/finance";
 
-export async function getFinanceOverview(): Promise<FinanceOverview> {
-  const res = await apiClient.get<ApiResponse<FinanceOverview>>(`${BASE_URL}/overview`);
+export async function getFinanceOverview(params?: { from: string; to: string }): Promise<FinanceOverview> {
+  const res = await apiClient.get<ApiResponse<FinanceOverview>>(`${BASE_URL}/overview`, { params });
   if (!res.data.status) throw new Error(res.data.message || "Không tải được tổng quan tài chính.");
   return res.data.data!;
 }
@@ -49,10 +92,19 @@ export async function getFinanceOverview(): Promise<FinanceOverview> {
 export async function getRevenueReport(params: {
   from: string;
   to: string;
-  granularity: "day" | "week" | "month";
+  granularity: FinanceGranularity;
 }): Promise<RevenueReport> {
   const res = await apiClient.get<ApiResponse<RevenueReport>>(`${BASE_URL}/revenue`, { params });
   if (!res.data.status) throw new Error(res.data.message || "Không tải được báo cáo doanh thu.");
+  return res.data.data!;
+}
+
+export async function getFinanceDetails(params: {
+  kind: FinanceDetailKind; from: string; to: string; page: number; pageSize: number;
+  keyword?: string; transactionType?: string;
+}): Promise<FinanceDetails> {
+  const res = await apiClient.get<ApiResponse<FinanceDetails>>(`${BASE_URL}/details`, { params });
+  if (!res.data.status) throw new Error(res.data.message || "Không tải được danh sách tài chính.");
   return res.data.data!;
 }
 

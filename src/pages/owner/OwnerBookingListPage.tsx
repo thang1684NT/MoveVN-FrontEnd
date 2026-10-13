@@ -21,6 +21,8 @@ const statusLabels: Record<string, string> = {
   Confirmed: "Đã xác nhận",
   DepositPaid: "Đã đặt cọc",
   InProgress: "Đang nhận xe",
+  Returning: "Đang trả xe",
+  Returned: "Đã trả xe, chờ nhận",
   Pending: "Chờ duyệt",
   Rejected: "Đã từ chối",
 };
@@ -32,6 +34,8 @@ const statusOptions = [
   { value: "Approved", label: "Đã duyệt" },
   { value: "Confirmed", label: "Đã xác nhận" },
   { value: "InProgress", label: "Đang nhận xe" },
+  { value: "Returning", label: "Đang trả xe" },
+  { value: "Returned", label: "Đã trả xe, chờ nhận" },
   { value: "Completed", label: "Hoàn thành" },
   { value: "Rejected", label: "Đã từ chối" },
   { value: "Cancelled", label: "Đã hủy" },
@@ -50,7 +54,7 @@ function formatCurrency(value: number) {
 
 function getStatusTone(status: string) {
   if (status === "Completed") return "emerald" as const;
-  if (["Approved", "Confirmed", "DepositPaid", "InProgress"].includes(status)) return "blue" as const;
+  if (["Approved", "Confirmed", "DepositPaid", "InProgress", "Returning", "Returned"].includes(status)) return "blue" as const;
   if (status === "Pending") return "amber" as const;
   if (["Rejected", "Cancelled"].includes(status)) return "rose" as const;
   return "slate" as const;
@@ -164,7 +168,9 @@ export default function OwnerBookingListPage() {
                         <span className="grid h-10 w-10 place-items-center rounded-md bg-slate-100 text-slate-500">
                           <CalendarCheck className="h-4 w-4" />
                         </span>
-                        <span className="font-semibold text-slate-950">Khách #{item.customerId}</span>
+                        <Link to={`/users/${item.customerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
+                          {item.customerName?.trim() || `Khách hàng #${item.customerId}`}
+                        </Link>
                       </div>
                     </td>
                     <td className="px-5 py-4 text-slate-600">{formatDate(item.startDate)}</td>

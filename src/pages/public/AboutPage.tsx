@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CheckCircle2, ShieldCheck, UsersRound } from "lucide-react";
+import PromoTrapezoids from "@/components/home/PromoTrapezoids";
 
 const values = [
   {
@@ -21,7 +22,7 @@ const values = [
 
 export default function AboutPage() {
   return (
-    <div className="bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white min-h-screen transition-colors duration-300">
+    <div className="bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white min-h-screen overflow-x-clip transition-colors duration-300">
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
           <p className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-brand-600 dark:text-brand-400">
@@ -29,7 +30,7 @@ export default function AboutPage() {
           </p>
           <h1 className="mt-4 text-4xl font-black uppercase tracking-tight sm:text-5xl">
             Nền tảng thuê xe{" "}
-            <span className="italic lowercase text-brand-600 dark:text-brand-400">
+            <span className="text-brand-600 dark:text-brand-400">
               minh bạch
             </span>{" "}
             cho mọi hành trình
@@ -66,6 +67,8 @@ export default function AboutPage() {
             );
           })}
         </div>
+
+        <PromoTrapezoids />
       </section>
     </div>
   );

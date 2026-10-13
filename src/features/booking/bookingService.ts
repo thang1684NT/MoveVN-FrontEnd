@@ -67,8 +67,34 @@ export async function confirmCheckIn(id: number): Promise<BookingResponse> {
   return res.data.data!;
 }
 
-export async function confirmCheckOut(id: number): Promise<BookingResponse> {
-  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.confirmCheckOut(id));
+export async function confirmCheckOut(id: number, expectedVersion = 1): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.confirmCheckOut(id), { expectedVersion });
+  return res.data.data!;
+}
+
+export async function amendCheckout(id: number, request: {
+  expectedVersion: number; reason: string; actualReturnAt: string;
+  odometerKm?: number; fuelLevel?: string; damageNoted: boolean; damageDescription?: string;
+}): Promise<InspectionReportResponse> {
+  const res = await apiClient.patch<ApiResponse<InspectionReportResponse>>(`/api/bookings/${id}/check-out`, request);
+  return res.data.data!;
+}
+
+export async function reportReturn(id: number): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.reportReturn(id));
+  return res.data.data!;
+}
+
+export async function reportOwnerNoShow(id: number): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/no-show/report`);
+  return res.data.data!;
+}
+
+export async function confirmReceipt(
+  id: number,
+  body?: { hasDamages?: boolean; damageNote?: string },
+): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.confirmReceipt(id), body);
   return res.data.data!;
 }
 

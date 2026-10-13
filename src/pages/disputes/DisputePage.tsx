@@ -1,5 +1,9 @@
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
+import TrafficFinePanel, { validProofFiles, trafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
+import TrafficFineCreateFields, { emptyTrafficFineForm } from "@/features/disputes/TrafficFineCreateFields";
+import { auditActionLabels, formatAuditDetail, formatAuditRole } from "@/features/admin/auditLogLabels";
 import { useSearchParams, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -67,7 +71,7 @@ const compensationDirectionLabels: Record<CompensationDirection, string> = {
 
 const settlementMethodLabels: Record<DisputeSettlementMethod, string> = {
   ExternalOnly: "Thanh toán trực tiếp giữa hai bên",
-  DepositThenExternal: "Trừ từ cọc hệ thống giữ, phần còn lại thanh toán trực tiếp",
+  DepositThenExternal: "Thanh toán từ ví, phần thiếu thanh toán trực tiếp",
 };
 
 const problemLabels: Record<string, string> = {
@@ -104,6 +108,10 @@ function formatCurrency(value?: number | null) {
 
 export default function DisputePage() {
   const [searchParams] = useSearchParams();
+  const linkedDisputeId = Number(searchParams.get("disputeId"));
+  useEffect(() => {
+    if (Number.isSafeInteger(linkedDisputeId) && linkedDisputeId > 0) void openDetail(linkedDisputeId);
+  }, [linkedDisputeId]);
   const activeRole = useAuthStore((state) => state.activeRole);
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
@@ -120,6 +128,8 @@ export default function DisputePage() {
   const [totalPages, setTotalPages] = useState(0);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [fineStatusFilter, setFineStatusFilter] = useState("");
   const [keywordDraft, setKeywordDraft] = useState("");
   const [keyword, setKeyword] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -129,6 +139,8 @@ export default function DisputePage() {
   const [escalationReason, setEscalationReason] = useState("");
   const [paymentScope, setPaymentScope] = useState("BookingDeposit");
   const [paymentNote, setPaymentNote] = useState("");
+  const [fineForm, setFineForm] = useState({ ...emptyTrafficFineForm });
+  const [ownerReceiptFiles, setOwnerReceiptFiles] = useState<File[]>([]);
   const [showCreateConfirm, setShowCreateConfirm] = useState(false);
   const [showCreateFormModal, setShowCreateFormModal] = useState(false);
   const [openSections, setOpenSections] = useState<Set<string>>(new Set(["info", "actions", "settlement", "evidenceRequest", "resolution"]));
@@ -140,6 +152,9 @@ export default function DisputePage() {
     evidenceUrls: "",
   });
   const [actionForm, setActionForm] = useState({
+    adjustCheckout: false,
+    finalLateReturnFee: "",
+    correctedReturnAt: "",
     resolution: "",
     compensationDirection: "NoCompensation" as CompensationDirection,
     settlementMethod: "ExternalOnly" as DisputeSettlementMethod,
@@ -178,6 +193,8 @@ export default function DisputePage() {
     try {
       const params: DisputeListRequest = { page: nextPage, pageSize: PAGE_SIZE };
       if (status) params.status = status;
+      if (typeFilter) params.reportType = typeFilter;
+      if (typeFilter === "TrafficFine" && fineStatusFilter) params.trafficFineStatus = fineStatusFilter;
       if (search) params.keyword = search;
       const result = isStaff || isAdmin ? await getStaffDisputes(params) : await getMyDisputes(params);
       setItems(result.items);
@@ -192,7 +209,7 @@ export default function DisputePage() {
     } finally {
       setIsLoading(false);
     }
-  }, [isAdmin, isStaff]);
+  }, [isAdmin, isStaff, typeFilter, fineStatusFilter]);
 
   useEffect(() => {
     void load(1, statusFilter, keyword);
@@ -217,19 +234,24 @@ export default function DisputePage() {
     void (async () => {
       try {
         const loaded: BookingResponse[] = [];
-        for (let bookingPage = 1; ; bookingPage++) {
-          const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: "Completed", page: bookingPage, pageSize: 50 });
-          loaded.push(...result.items);
-          if (cancelled) return;
-          if (!result.items.length || loaded.length >= result.totalCount) break;
+        for (const s of createForm.reportType === "TrafficFine" ? ["Completed", "Returned", "Returning", "InProgress"] : ["Completed", "Returned", "Returning"]) {
+          let fetched = 0;
+          for (let bookingPage = 1; ; bookingPage++) {
+            const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: s, page: bookingPage, pageSize: 50 });
+            loaded.push(...result.items);
+            fetched += result.items.length;
+            if (cancelled) return;
+            if (!result.items.length || fetched >= result.totalCount) break;
+          }
         }
+        loaded.sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate));
         setBookings(loaded);
       } catch (error) {
-        if (!cancelled) showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải booking đã hoàn tất.") });
+        if (!cancelled) showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải booking đã hoàn tất hoặc đã trả xe.") });
       } finally { if (!cancelled) setBookingsLoading(false); }
     })();
     return () => { cancelled = true; };
-  }, [showCreateFormModal, canCreate, role]);
+  }, [showCreateFormModal, canCreate, role, createForm.reportType]);
 
   async function openDetail(id: number) {
     try {
@@ -239,6 +261,9 @@ export default function DisputePage() {
       setEscalationReason("");
       setPaymentNote(detail.paymentAdjustmentNote ?? "");
       setActionForm({
+        adjustCheckout: detail.reportType === "LateReturn",
+        finalLateReturnFee: String(detail.inspectionReports.find(r => r.type === "CheckOut")?.lateReturnFee ?? 0),
+        correctedReturnAt: "",
         resolution: detail.resolution ?? "",
         compensationDirection: detail.compensationDirection ?? "NoCompensation",
         settlementMethod: detail.settlementMethod ?? "ExternalOnly",
@@ -267,6 +292,13 @@ export default function DisputePage() {
 
   function handleCreateClick(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (createForm.reportType === "TrafficFine" && (!validProofFiles(createEvidenceImages.map(i => i.file))
+      || !fineForm.noticeNumber.trim() || !fineForm.issuingAuthority.trim() || !fineForm.licensePlate.trim()
+      || !fineForm.violationAt || !fineForm.dueAt || !Number.isSafeInteger(Number(fineForm.amount)) || Number(fineForm.amount) <= 0
+      || (fineForm.paymentMode === "ReimburseOwner" && (!fineForm.ownerPaidAt || !validProofFiles(ownerReceiptFiles))))) {
+      showToast({ type: "error", title: "Thông tin phạt nguội chưa đầy đủ", message: "Nhập thông tin thông báo, số tiền nguyên VND và tải ảnh thông báo. Nếu chủ xe đã ứng tiền, cần thêm ngày nộp và biên lai." });
+      return;
+    }
     setShowCreateConfirm(true);
   }
 
@@ -278,6 +310,8 @@ export default function DisputePage() {
         ? await uploadDisputeEvidenceImages(createEvidenceImages.map((image) => image.file))
         : { urls: [], tokens: [] };
       const evidenceUrls = uploadedUrls.urls.join("\n");
+      const ownerReceipt = createForm.reportType === "TrafficFine" && fineForm.paymentMode === "ReimburseOwner"
+        ? await uploadDisputeEvidenceImages(ownerReceiptFiles) : undefined;
       const dispute = await createDispute({
         bookingId: Number(createForm.bookingId),
         reportType: createForm.reportType,
@@ -285,9 +319,18 @@ export default function DisputePage() {
         description: createForm.description,
         evidenceUrls: evidenceUrls || null,
         evidenceUploadTokens: uploadedUrls.tokens,
+        trafficFine: createForm.reportType === "TrafficFine" ? {
+          noticeNumber: fineForm.noticeNumber, issuingAuthority: fineForm.issuingAuthority, licensePlate: fineForm.licensePlate,
+          amount: Number(fineForm.amount), paymentMode: fineForm.paymentMode,
+          violationAt: new Date(`${fineForm.violationAt}+07:00`).toISOString(),
+          dueAt: new Date(`${fineForm.dueAt}T23:59:59+07:00`).toISOString(),
+          ...(ownerReceipt ? { ownerPaidAt: new Date(`${fineForm.ownerPaidAt}+07:00`).toISOString(),
+            ownerPaymentEvidenceUrls: ownerReceipt.urls.join("\n"), ownerPaymentEvidenceTokens: ownerReceipt.tokens } : {}),
+        } : undefined,
       });
       createEvidenceImages.forEach((image) => URL.revokeObjectURL(image.previewUrl));
       setCreateEvidenceImages([]);
+      setFineForm({ ...emptyTrafficFineForm }); setOwnerReceiptFiles([]);
       setCreateForm({ bookingId: "", reportType: "Other", description: "", evidenceUrls: "" });
       setShowCreateFormModal(false);
       await openDetail(dispute.id);
@@ -337,14 +380,24 @@ export default function DisputePage() {
 
   async function runAction(action: "investigate" | "resolve" | "escalate" | "override") {
     if (!selected) return;
+    if ((action === "resolve" || action === "override") && actionForm.adjustCheckout
+      && (!actionForm.finalLateReturnFee.trim() || !Number.isInteger(Number(actionForm.finalLateReturnFee)) || Number(actionForm.finalLateReturnFee) < 0)) {
+      showToast({ type: "error", title: "Phụ phí chưa hợp lệ", message: "Nhập số nguyên VND không âm; nhập 0 để miễn phạt." });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const payload = {
+        checkoutAdjustment: actionForm.adjustCheckout && action !== "escalate" ? {
+          expectedVersion: selected.inspectionReports.find(r => r.type === "CheckOut")?.version ?? 1,
+          finalLateReturnFee: Number(actionForm.finalLateReturnFee),
+          actualReturnAt: actionForm.correctedReturnAt ? new Date(actionForm.correctedReturnAt).toISOString() : undefined,
+        } : undefined,
         resolution: action === "escalate" && canCreate ? escalationReason : actionForm.resolution,
         paymentAdjustmentNote: selected.reportType === "Payment" ? paymentNote : null,
-        compensationDirection: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) ? "NoCompensation" as const : actionForm.compensationDirection,
+        compensationDirection: actionForm.adjustCheckout || ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) ? "NoCompensation" as const : actionForm.compensationDirection,
         settlementMethod: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection !== "CustomerPaysOwner" ? "ExternalOnly" : actionForm.settlementMethod,
-        compensationAmount: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
+        compensationAmount: actionForm.adjustCheckout || ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
         updatedAt: selected.updatedAt,
       };
       const updated =
@@ -452,7 +505,7 @@ export default function DisputePage() {
 
   const partyRole = selected?.customerId === user?.userId ? "Customer" : selected?.ownerId === user?.userId ? "Owner" : null;
   const restrictedCompensation = !!selected && ["Payment", "Accident", "TrafficFine"].includes(selected.reportType);
-  const canHandle = !!selected && selected.status !== "Resolved" && (isAdmin || (isStaff && !selected.adminManaged && selected.status !== "Escalated"));
+  const canHandle = !!selected && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (isAdmin || (isStaff && !selected.adminManaged && selected.status !== "Escalated"));
   const requestedParty = partyRole && (selected?.evidenceRequestedFrom === "Both" || selected?.evidenceRequestedFrom === partyRole);
 
   return (
@@ -489,6 +542,12 @@ export default function DisputePage() {
               ))}
             </select>
             <span className="text-sm text-slate-500">{totalCount} tranh chấp</span>
+            <select aria-label="Lọc loại vấn đề" value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setFineStatusFilter(""); }} className="h-9 rounded-md border px-3 text-sm">
+              <option value="">Tất cả loại vấn đề</option>{Object.entries(problemLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            </select>
+            {typeFilter === "TrafficFine" && <select aria-label="Lọc trạng thái phạt nguội" value={fineStatusFilter} onChange={e => setFineStatusFilter(e.target.value)} className="h-9 rounded-md border px-3 text-sm">
+              <option value="">Tất cả hồ sơ phạt nguội</option>{Object.entries(trafficFineStatusLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            </select>}
           </div>
 
           <form onSubmit={submitSearch} className="flex w-full gap-2 lg:w-auto">
@@ -545,10 +604,11 @@ export default function DisputePage() {
                     <td className="px-3 py-3 align-top">
                       <p className="font-medium">{problemLabels[item.reportType] ?? item.reportType}</p>
                       <p className="line-clamp-2 text-slate-700">{item.description}</p>
+                      {item.trafficFineAmount != null && <p className="mt-1 text-xs text-slate-500">{formatCurrency(item.trafficFineAmount)} · Hạn {formatDateTime(item.trafficFineDueAt)}</p>}
                     </td>
                     <td className="px-3 py-3 align-top">
                       <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>
-                        {statusLabels[item.status] ?? item.status}
+                        {item.trafficFineStatus ? trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus : statusLabels[item.status] ?? item.status}
                       </span>
                     </td>
                     <td className="px-3 py-3 align-top text-slate-700">
@@ -585,7 +645,7 @@ export default function DisputePage() {
         <div role="dialog" aria-modal="true" aria-label="Chi tiết tranh chấp" className="fixed inset-0 z-50 overflow-hidden">
           {/* Overlay */}
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+            className="absolute inset-0 bg-slate-900/40 transition-opacity"
             onClick={() => setSelected(null)}
           />
 
@@ -693,6 +753,7 @@ export default function DisputePage() {
                           <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {report.fuelLevel || "-"}</p>
                           <p><span className="font-semibold text-slate-700">Tình trạng:</span> {report.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
                           <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(report.createdAt)}</p>
+                          {report.actualReturnAt && <p><span className="font-semibold text-slate-700">Giờ bàn giao thực tế:</span> {formatDateTime(report.actualReturnAt)}</p>}
                         </div>
                         {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{report.damageDescription}</p>}
                         {report.images.length > 0 && (
@@ -711,6 +772,7 @@ export default function DisputePage() {
               </div>
             )}
 
+            {selected.reportType === "TrafficFine" && <TrafficFinePanel key={selected.id} dispute={selected} userId={user?.userId} role={role} onChange={detail => { setSelected(detail); void load(page, statusFilter, keyword); }} />}
             {/* --- Phán quyết --- */}
             {selected.resolution && (
               <div className="overflow-hidden rounded-md border border-emerald-200 bg-white">
@@ -721,8 +783,11 @@ export default function DisputePage() {
                 {openSections.has("resolution") && (
                   <div className="border-t border-emerald-100 p-5 space-y-2 text-sm">
                     <p className="whitespace-pre-line text-slate-700">{selected.resolution}</p>
+                    <CheckoutDecisionSummary json={selected.checkoutAdjustmentJson} appliedAt={selected.checkoutAdjustmentAppliedAt} />
                     {selected.reportType === "Payment" ? (
                       <p className="whitespace-pre-line text-slate-700">Ghi chú đề xuất điều chỉnh thanh toán: {selected.paymentAdjustmentNote}</p>
+                    ) : selected.reportType === "TrafficFine" ? (
+                      <p>Trạng thái thanh toán được theo dõi trong hồ sơ phạt nguội và lịch sử chứng từ.</p>
                     ) : restrictedCompensation ? (
                       <p>Không phát sinh bồi thường qua nền tảng. Hồ sơ được chuyển cho bên có thẩm quyền.</p>
                     ) : (
@@ -780,10 +845,18 @@ export default function DisputePage() {
                       className="mt-1 w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                     />
                   </label>
+                  {selected.inspectionReports.some(r => r.type === "CheckOut") && <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={actionForm.adjustCheckout} disabled={selected.reportType === "LateReturn"} onChange={e => setActionForm(prev => ({ ...prev, adjustCheckout: e.target.checked, compensationDirection: "NoCompensation", compensationAmount: "" }))} /> Điều chỉnh phụ phí checkout theo quyết định</label>
+                    {actionForm.adjustCheckout && <>
+                      <label className="block">Phụ phí trả trễ cuối cùng (0đ để miễn phạt)<input aria-label="Phụ phí trả trễ cuối cùng" type="number" min="0" step="1" value={actionForm.finalLateReturnFee} onChange={e => setActionForm(prev => ({ ...prev, finalLateReturnFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      <label className="block">Sửa giờ bàn giao nếu biên bản sai (không bắt buộc)<input type="datetime-local" value={actionForm.correctedReturnAt} onChange={e => setActionForm(prev => ({ ...prev, correctedReturnAt: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      <p className="text-xs">Chỉ áp dụng khi quyết định có hiệu lực. Phí mới thay phí cũ; phần đã thu vượt mức mới được hoàn vào ví khách. Không nhập lại khoản chênh lệch này thành bồi thường.</p>
+                    </>}
+                  </div>}
                   {actionForm.compensationDirection === "CustomerPaysOwner" && (
                     <p className="text-sm text-slate-600">
                       {actionForm.settlementMethod === "DepositThenExternal"
-                        ? "Phần bồi thường sẽ được trừ từ cọc hệ thống đang giữ, số còn lại do khách tự thanh toán cho chủ xe."
+                        ? "Phần bồi thường được chuyển từ ví bên phải trả; phần thiếu tiếp tục xử lý bên ngoài."
                         : "Hai bên tự thanh toán bên ngoài hệ thống."}
                     </p>
                   )}
@@ -794,7 +867,7 @@ export default function DisputePage() {
                       Hướng bồi thường
                       <select
                         aria-label="Hướng bồi thường"
-                        disabled={restrictedCompensation}
+                        disabled={restrictedCompensation || actionForm.adjustCheckout}
                         value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "CustomerPaysOwner" ? prev.settlementMethod : "ExternalOnly", compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
                         className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
@@ -882,7 +955,7 @@ export default function DisputePage() {
 
             {canCreate && partyRole && !selected.adminManaged && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
               <section className="space-y-3 border-t border-slate-200 py-4">
-                {selected.status === "DecisionIssued" && <>
+                {selected.reportType !== "TrafficFine" && selected.status === "DecisionIssued" && <>
                   <h3 className="font-semibold">Chờ xác nhận kết quả</h3>
                   <p className="text-sm">Khách: {selected.customerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"} · Chủ xe: {selected.ownerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"}</p>
                   <Button onClick={() => void acceptResult()} isLoading={isSubmitting} disabled={partyRole === "Customer" ? selected.customerAccepted : selected.ownerAccepted}>Chấp nhận kết quả xử lý</Button>
@@ -892,7 +965,7 @@ export default function DisputePage() {
               </section>
             )}
             {/* --- Khách: Xác nhận quyết toán --- */}
-            {canCreate && selected.status === "AwaitingExternalSettlement" && (
+            {canCreate && selected.reportType !== "TrafficFine" && selected.status === "AwaitingExternalSettlement" && (
               <div className="overflow-hidden rounded-md border border-fuchsia-200 bg-white">
                 <button type="button" onClick={() => toggleSection("settlement")} className="flex w-full items-center justify-between bg-gradient-to-r from-fuchsia-50 to-fuchsia-100/50 px-5 py-3 text-left transition hover:bg-fuchsia-100/50">
                   <h3 className="text-sm font-bold text-fuchsia-900">Chờ xác nhận quyết toán</h3>
@@ -957,7 +1030,7 @@ export default function DisputePage() {
             )}
 
             {/* --- Admin: Cưỡng chế đóng --- */}
-            {isAdmin && selected.status !== "Resolved" && (
+            {isAdmin && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (
               <div className="overflow-hidden rounded-md border border-red-200 bg-white">
                 <button type="button" onClick={() => toggleSection("adminClose")} className="flex w-full items-center justify-between bg-gradient-to-r from-red-50 to-red-100/50 px-5 py-3 text-left transition hover:bg-red-100/50">
                   <h3 className="text-sm font-bold text-red-900">Đóng hồ sơ</h3>
@@ -987,9 +1060,9 @@ export default function DisputePage() {
                       {selected.auditLogs.map((log) => (
                         <div key={log.id} className="relative group">
                           <div className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-white" />
-                          <p className="text-sm font-medium text-slate-800">{log.action}</p>
-                          <p className="text-xs text-slate-500">{log.actorName} · {formatDateTime(log.createdAt)}</p>
-                          {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-600">{log.newValue}</p>}
+                          <p className="text-sm font-medium text-slate-800">{auditActionLabels[log.action] ?? log.action}</p>
+                          <p className="text-xs text-slate-500">{log.actorName} · {formatAuditRole(log.actorRole)} · {formatDateTime(log.createdAt)}</p>
+                          {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-600">{formatAuditDetail(log.newValue, "Dispute")}</p>}
                         </div>
                       ))}
                     </div>
@@ -1031,6 +1104,7 @@ export default function DisputePage() {
                 Loại vấn đề
                 <select
                   value={createForm.reportType}
+                  aria-label="Loại vấn đề"
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, reportType: event.target.value }))}
                   className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
@@ -1038,7 +1112,8 @@ export default function DisputePage() {
                 </select>
               </label>
               {createForm.reportType === "Damage" && <p className="text-sm text-amber-800">Cần biên bản trả xe và gửi trong 48 giờ kể từ lúc trả xe.</p>}
-              {["Accident", "TrafficFine"].includes(createForm.reportType) && <p className="text-sm">Không giới hạn 48 giờ. Không phát sinh bồi thường qua nền tảng.</p>}
+              {createForm.reportType === "Accident" && <p className="text-sm">Không giới hạn 48 giờ. Không phát sinh bồi thường qua nền tảng.</p>}
+              {createForm.reportType === "TrafficFine" && <TrafficFineCreateFields value={fineForm} onChange={setFineForm} owner={role === "Owner"} receipts={ownerReceiptFiles} onReceipts={setOwnerReceiptFiles} />}
               {createForm.reportType === "Payment" && <label className="block text-sm">Khoản thanh toán<select value={paymentScope} onChange={event => setPaymentScope(event.target.value)} className="mt-1 w-full rounded-md border p-2"><option value="BookingDeposit">Tiền cọc booking qua nền tảng</option><option value="PlatformCommission">Phí nền tảng</option></select><span className="mt-1 block text-sm text-amber-800">Không tiếp nhận tiền thế chấp và tiền thuê còn lại thanh toán trực tiếp.</span></label>}
               <label className="block text-sm font-medium text-slate-700">
                 Mô tả sự việc
@@ -1095,7 +1170,9 @@ export default function DisputePage() {
               <h3 className="text-lg font-bold text-slate-950">Trước khi tạo tranh chấp</h3>
             </div>
             <p className="mt-3 text-sm text-slate-700">
-              Vui lòng liên hệ trực tiếp với bên kia để giải quyết vấn đề. Nếu không thể thống nhất, hãy tiếp tục tạo tranh chấp trên hệ thống.
+              {createForm.reportType === "TrafficFine"
+                ? "Kiểm tra thông báo, biển số, thời điểm vi phạm và ảnh chứng từ. Hồ sơ được gửi để xác minh, chưa ghi nhận trách nhiệm hoặc đã nộp phạt."
+                : "Vui lòng liên hệ trực tiếp với bên kia để giải quyết vấn đề. Nếu không thể thống nhất, hãy tiếp tục tạo tranh chấp trên hệ thống."}
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="secondary" onClick={() => setShowCreateConfirm(false)}>

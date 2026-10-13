@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CalendarCheck, CarFront, ClipboardCheck, Search } from "lucide-react";
+import PromoTrapezoids from "@/components/home/PromoTrapezoids";
 
 const steps = [
   {
@@ -26,7 +27,7 @@ const steps = [
 
 export default function HowItWorksPage() {
   return (
-    <div className="bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white min-h-screen transition-colors duration-300">
+    <div className="bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white min-h-screen overflow-x-clip transition-colors duration-300">
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
           <div>
@@ -65,6 +66,8 @@ export default function HowItWorksPage() {
             })}
           </div>
         </div>
+
+        <PromoTrapezoids />
       </section>
     </div>
   );

@@ -3,6 +3,8 @@ import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 import type {
   AdminUserListParams,
+  AdminUserStatisticsParams,
+  AdminUserStatistics,
   AdminUserListItem,
   AdminUserDetail,
   AdminUpdateUserRequest,
@@ -23,6 +25,12 @@ export async function getAdminUsers(params: AdminUserListParams) {
   });
 
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 };
+}
+
+export async function getAdminUserStatistics(params: AdminUserStatisticsParams) {
+  const res = await apiClient.get<ApiResponse<AdminUserStatistics>>(endpoints.admin.userStatistics, { params });
+  if (!res.data.data) throw new Error("User statistics response is empty.");
+  return res.data.data;
 }
 
 export async function getAdminUserById(id: number) {

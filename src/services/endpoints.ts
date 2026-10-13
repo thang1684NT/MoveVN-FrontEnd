@@ -15,6 +15,7 @@ export const endpoints = {
   },
   admin: {
     users: "/api/admin/users",
+    userStatistics: "/api/admin/users/statistics",
     userById: (id: number) => `/api/admin/users/${id}`,
     userLogs: (id: number) => `/api/admin/users/${id}/logs`,
     userRoles: (id: number) => `/api/admin/users/${id}/roles`,
@@ -44,6 +45,8 @@ export const endpoints = {
     aiTasks: "/api/admin/ai/tasks",
     aiPromptTemplates: "/api/admin/ai/prompt-templates",
     aiTaskConfigs: "/api/admin/ai/task-configs",
+    reindexVehicle: (id: number) => `/api/admin/ai/vehicles/${id}/reindex`,
+    reindexVehicles: "/api/admin/ai/vehicles/reindex-batch",
     createStaff: "/api/admin/staff",
     createCustomer: "/api/admin/customers",
     createOwner: "/api/admin/owners",
@@ -59,6 +62,8 @@ export const endpoints = {
 
     cmsPages: "/api/admin/cms-pages",
     cmsPageById: (id: number) => `/api/admin/cms-pages/${id}`,
+    cmsPagesSave: "/api/admin/cms-pages/save",
+    cmsBannerUpload: "/api/admin/banners/upload",
 
   },
   vehicles: {
@@ -122,6 +127,9 @@ export const endpoints = {
   },
   publicVehicles: {
     list: "/api/public/vehicles",
+    map: "/api/public/vehicles/map",
+    aiFilterMap: "/api/public/vehicles/ai-filter-map",
+    aiFilterSearch: "/api/public/vehicles/ai-filter-search",
     byId: (id: number) => `/api/public/vehicles/${id}`,
     availability: (id: number) => `/api/public/vehicles/${id}/availability`,
     images: (id: number) => `/api/public/vehicles/${id}/images`,
@@ -141,6 +149,8 @@ export const endpoints = {
     confirmCheckIn: (id: number) => `/api/bookings/${id}/check-in/confirm`,
     staffConfirmCheckIn: (id: number) => `/api/bookings/${id}/check-in/confirm/override`,
     confirmCheckOut: (id: number) => `/api/bookings/${id}/check-out/confirm`,
+    reportReturn: (id: number) => `/api/bookings/${id}/check-out/report-return`,
+    confirmReceipt: (id: number) => `/api/bookings/${id}/check-out/confirm-receipt`,
     inspectionReports: (id: number) => `/api/bookings/${id}/inspection-reports`,
     cancellationQuote: (id: number) => `/api/bookings/${id}/cancellation-quote`,
     cancel: (id: number) => `/api/bookings/${id}/cancel`,
@@ -153,6 +163,7 @@ export const endpoints = {
     requestViewOtp: (id: number) => `/api/contracts/${id}/request-view-otp`,
     verifyViewOtp: (id: number) => `/api/contracts/${id}/verify-view-otp`,
     verifyViewPin: (id: number) => `/api/contracts/${id}/verify-view-pin`,
+    audit: (id: number) => `/api/contracts/${id}/audit`,
     viewByGrant: (id: number) => `/api/contracts/${id}/view`,
     requestSignOtp: (id: number) => `/api/contracts/${id}/request-sign-otp`,
     verifySignOtp: (id: number) => `/api/contracts/${id}/verify-sign-otp`,

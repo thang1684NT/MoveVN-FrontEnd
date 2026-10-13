@@ -36,13 +36,15 @@ const statusLabels: Record<string, string> = {
   Confirmed: "Đã xác nhận",
   DepositPaid: "Đã đặt cọc",
   InProgress: "Đang chạy",
+  Returning: "Đang trả xe",
+  Returned: "Đã trả xe",
   Pending: "Chờ duyệt",
   Rejected: "Đã từ chối",
 };
 
 function getStatusTone(status: string) {
   if (status === "Completed") return "emerald" as const;
-  if (["Approved", "Confirmed", "DepositPaid", "InProgress"].includes(status)) return "blue" as const;
+  if (["Approved", "Confirmed", "DepositPaid", "InProgress", "Returning", "Returned"].includes(status)) return "blue" as const;
   if (status === "Pending") return "amber" as const;
   if (["Rejected", "Cancelled"].includes(status)) return "rose" as const;
   return "slate" as const;

@@ -83,6 +83,10 @@ export default function ContractOtpModal({
 
         <OtpInput value={otp} onChange={setOtp} error={error} disabled={isSubmitting} />
 
+        <p className="text-xs leading-relaxed text-slate-400">
+          Mã thường đến trong khoảng 1 phút. Không thấy mail? Kiểm tra cả mục Spam/Quảng cáo. Mã có hiệu lực 10 phút.
+        </p>
+
         {error ? <p className="text-xs text-rose-600 font-medium">{error}</p> : null}
 
         <div className="flex items-center justify-between pt-1">
