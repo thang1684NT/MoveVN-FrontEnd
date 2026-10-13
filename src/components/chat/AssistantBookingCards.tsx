@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -7,10 +7,10 @@ import { getApiErrorMessage } from "@/services/apiClient";
 
 const money = (v: number) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(v);
 const date = (s: string) => new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-const button = "mt-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white disabled:opacity-40";
+const button = "mt-2 rounded-lg bg-violet-700 px-3 py-2 text-sm text-white disabled:opacity-40";
 
 export function QuoteCard({ quote }: { quote: AssistantQuote }) {
-  return <div className="space-y-1 rounded-lg border border-neutral-200 bg-white p-3 text-xs">
+  return <div className="space-y-1 rounded-lg border border-neutral-200 bg-white p-3 text-xs dark:border-neutral-700 dark:bg-neutral-800">
     <p className="font-semibold">Báo giá chuyến đi</p><p>{date(quote.startAt)} → {date(quote.endAt)}</p>
     <p>Tiền thuê: {money(quote.rental)}</p>
     {quote.rentalDiscount > 0 && <p>Giảm theo thời gian thuê: −{money(quote.rentalDiscount)}</p>}
@@ -37,9 +37,9 @@ export function BookingPaymentCard({ conversationId, bookingId, initial }: { con
   }
   let safeCheckout: string | null = null;
   try { const url = new URL(payment?.checkoutUrl ?? ""); if (url.protocol === "https:") safeCheckout = url.href; } catch { /* invalid provider URL */ }
-  return <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs">
+  return <div className="mt-2 rounded-lg border border-violet-200 bg-violet-50 p-3 text-xs">
     <Link to={`/customer/bookings/${bookingId}`} className="font-semibold underline">Xem đơn #{bookingId}</Link>
-    {safeCheckout ? <><a href={safeCheckout} target="_blank" rel="noopener noreferrer" className="mt-2 block font-semibold text-emerald-800">Mở trang thanh toán</a>
+    {safeCheckout ? <><a href={safeCheckout} target="_blank" rel="noopener noreferrer" className="mt-2 block font-semibold text-violet-800">Mở trang thanh toán</a>
       {payment?.qrCode && <QRCodeSVG value={payment.qrCode} size={144} className="mx-auto my-3" aria-label="Mã QR thanh toán" />}</>
       : <button disabled={busy} onClick={() => void act(false)} className={button}>Lấy đường dẫn thanh toán</button>}
     <button disabled={busy} onClick={() => void act(true)} className="mt-2 block underline">Tôi đã thanh toán — kiểm tra</button>
@@ -85,15 +85,15 @@ export function ConfirmationCard({ conversationId, proposal, onChanged }: { conv
       {result.message && <p>{result.message}</p>}
       {result.status === "PaymentPending" && result.bookingId && <BookingPaymentCard conversationId={conversationId} bookingId={result.bookingId} initial={result.payment} />}</>
       : <><button disabled={busy || !current.confirmToken || Boolean(rose && !ack)} onClick={() => void confirm()} className={button}>{busy ? <Loader2 size={16} className="animate-spin" /> : cancel ? "Xác nhận hủy đơn" : "Xác nhận đặt xe"}</button>
-      {!cancel && <button disabled={busy} onClick={() => void requote()} className="ml-3 text-emerald-700 underline">Báo giá lại</button>}</>}
+      {!cancel && <button disabled={busy} onClick={() => void requote()} className="ml-3 text-violet-700 underline">Báo giá lại</button>}</>}
   </div>;
 }
 
-export function AgentBlocks({ blocks, conversationId, onChanged }: { blocks: AssistantBlock[]; conversationId: string; onChanged: () => void }) {
+export const AgentBlocks = memo(function AgentBlocks({ blocks, conversationId, onChanged }: { blocks: AssistantBlock[]; conversationId: string; onChanged: () => void }) {
   return <>{blocks.map((block, index) => {
     if (block.type === "confirmCard") return <ConfirmationCard key={index} conversationId={conversationId} proposal={block.data as unknown as BookingDraft | CancellationProposal} onChanged={onChanged} />;
     if (block.type === "quoteCard") return <div key={index} className="mt-3"><QuoteCard quote={block.data as unknown as AssistantQuote} /></div>;
     if (block.type === "draftCard") return <p key={index} className="mt-2 text-xs text-neutral-500">Thông tin đặt xe đã lưu. Bạn có thể tiếp tục trong chat hoặc mở Đặt xe nhanh.</p>;
     return null; // Vehicle/booking/policy blocks share the existing accessible resource card renderer.
   })}</>;
-}
+});

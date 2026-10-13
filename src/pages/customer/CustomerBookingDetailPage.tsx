@@ -17,6 +17,7 @@ import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import { InspectionReportCard } from "@/features/booking/components/InspectionSection";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 import { isPickupReached, isCheckInAvailable } from "@/features/booking/bookingStatus";
@@ -262,73 +263,28 @@ export default function CustomerBookingDetailPage() {
       )}
 
       {checkInReport && (
-        <Card className="space-y-4 rounded-md border-2 border-cyan-200 bg-cyan-50 p-5">
-          <div className="flex items-center gap-3">
-            <CheckCircle className="h-6 w-6 text-cyan-600" />
-            <div>
-              <h2 className="text-lg font-bold text-slate-950">Biên bản nhận xe (Check-in)</h2>
-              <p className="text-sm text-slate-600">Thông tin biên bản check-in do chủ xe lập.</p>
-            </div>
-          </div>
-          <div className="grid gap-3 rounded-md bg-white/70 p-3 text-sm sm:grid-cols-2">
-            <p><span className="font-semibold text-slate-700">Km:</span> {checkInReport.odometerKm ?? "-"}</p>
-            <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {checkInReport.fuelLevel || "-"}</p>
-            <p><span className="font-semibold text-slate-700">Tình trạng:</span> {checkInReport.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-            <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(checkInReport.createdAt)}</p>
-          </div>
-          {checkInReport.damageDescription && <p className="text-sm text-slate-700">{checkInReport.damageDescription}</p>}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {checkInReport.images.map((image) => (
-              <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-cyan-100 bg-white">
-                <img src={image.imageUrl} alt="Check-in" className="aspect-square w-full object-cover" />
-              </a>
-            ))}
-          </div>
+        <InspectionReportCard report={checkInReport} title="Biên bản nhận xe (Check-in)" photosLabel="Ảnh hiện trạng bàn giao">
           {(booking.status === "DepositPaid" || booking.status === "Confirmed") && checkInReady && (
             <>
-              <p className="text-sm text-slate-600">Vui lòng kiểm tra biên bản check-in và ảnh xe trước khi xác nhận.</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">Vui lòng kiểm tra biên bản check-in và ảnh xe trước khi xác nhận.</p>
               <Button variant="primary" className="bg-cyan-700 hover:bg-cyan-800" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn}>
                 <CheckCircle className="h-4 w-4" /> Xác nhận nhận xe
               </Button>
             </>
           )}
           {(booking.status === "DepositPaid" || booking.status === "Confirmed") && !checkInReady && (
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
               {booking.checkInUnavailableReason || "Có thể check-in sớm tối đa 2 giờ nếu xe trống. Tải lại đơn để kiểm tra."}
             </p>
           )}
-          {checkInReport.isCustomerConfirmed && (
-            <span className="inline-block rounded-full bg-cyan-100 px-3 py-1 text-xs font-medium text-cyan-700">Đã xác nhận</span>
-          )}
-        </Card>
+        </InspectionReportCard>
       )}
 
       {checkOutReport && (
-        <Card className="space-y-4 rounded-md border-2 border-emerald-200 bg-emerald-50 p-5">
-          <div className="flex items-center gap-3">
-            <CheckCircle className="h-6 w-6 text-emerald-600" />
-            <div>
-              <h2 className="text-lg font-bold text-slate-950">Biên bản trả xe (Check-out)</h2>
-              <p className="text-sm text-slate-600">Thông tin biên bản check-out do chủ xe lập.</p>
-            </div>
-          </div>
-          <div className="grid gap-3 rounded-md bg-white/70 p-3 text-sm sm:grid-cols-2">
-            <p><span className="font-semibold text-slate-700">Km:</span> {checkOutReport.odometerKm ?? "-"}</p>
-            <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {checkOutReport.fuelLevel || "-"}</p>
-            <p><span className="font-semibold text-slate-700">Tình trạng:</span> {checkOutReport.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-            <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(checkOutReport.createdAt)}</p>
-          </div>
-          {checkOutReport.damageDescription && <p className="text-sm text-slate-700">{checkOutReport.damageDescription}</p>}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {checkOutReport.images.map((image) => (
-              <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-emerald-100 bg-white">
-                <img src={image.imageUrl} alt="Check-out" className="aspect-square w-full object-cover" />
-              </a>
-            ))}
-          </div>
+        <InspectionReportCard report={checkOutReport} title="Biên bản trả xe (Check-out)" photosLabel="Ảnh hiện trạng hoàn trả">
           {booking.status === "InProgress" && pickupReached && (
             <>
-              <p className="text-sm text-slate-600">Nếu thông tin hoặc hình ảnh có sai sót, hãy mở tranh chấp trước khi xác nhận hoàn tất.</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">Nếu thông tin hoặc hình ảnh có sai sót, hãy mở tranh chấp trước khi xác nhận hoàn tất.</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="primary" className="bg-emerald-600 hover:bg-emerald-700" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut}>
                   <CheckCircle className="h-4 w-4" /> Xác nhận hoàn tất chuyến đi
@@ -342,75 +298,26 @@ export default function CustomerBookingDetailPage() {
             </>
           )}
           {booking.status === "InProgress" && !pickupReached && (
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-800">
               Chưa đến ngày nhận xe ({formatDate(booking.startDate)}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
             </p>
           )}
-          {checkOutReport.isCustomerConfirmed && (
-            <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">Đã xác nhận</span>
-          )}
-        </Card>
+        </InspectionReportCard>
       )}
 
       {(checkInReport || checkOutReport) && (
         <Card className="space-y-4 rounded-md p-5">
           <div className="flex items-center gap-3">
             <ClipboardCheck className="h-5 w-5 text-brand-700" />
-            <h2 className="text-lg font-bold text-slate-950">Biên bản nhận/trả xe</h2>
+            <h2 className="text-lg font-bold text-slate-950 dark:text-white">Biên bản nhận/trả xe</h2>
           </div>
 
           {checkInReport && (
-            <div className="space-y-3 rounded-md border border-cyan-200 bg-cyan-50/50 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-slate-900">Biên bản check-in / nhận xe</p>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-amber-50 text-amber-700 ring-amber-200"}`}>
-                  {checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
-                </span>
-              </div>
-              <div className="grid gap-2 text-sm sm:grid-cols-2">
-                <p><span className="font-semibold text-slate-700">Km:</span> {checkInReport.odometerKm ?? "-"}</p>
-                <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {checkInReport.fuelLevel || "-"}</p>
-                <p><span className="font-semibold text-slate-700">Tình trạng:</span> {checkInReport.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-                <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(checkInReport.createdAt)}</p>
-              </div>
-              {checkInReport.damageDescription && <p className="text-sm text-slate-700">{checkInReport.damageDescription}</p>}
-              {checkInReport.images.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {checkInReport.images.map((image) => (
-                    <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-cyan-100 bg-white">
-                      <img src={image.imageUrl} alt="Check-in" className="aspect-square w-full object-cover" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
+            <InspectionReportCard report={checkInReport} title="Biên bản check-in / nhận xe" photosLabel="Ảnh hiện trạng bàn giao" />
           )}
 
           {checkOutReport && (
-            <div className="space-y-3 rounded-md border border-emerald-200 bg-emerald-50/50 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold text-slate-900">Biên bản check-out / trả xe</p>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${checkOutReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-amber-50 text-amber-700 ring-amber-200"}`}>
-                  {checkOutReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
-                </span>
-              </div>
-              <div className="grid gap-2 text-sm sm:grid-cols-2">
-                <p><span className="font-semibold text-slate-700">Km:</span> {checkOutReport.odometerKm ?? "-"}</p>
-                <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {checkOutReport.fuelLevel || "-"}</p>
-                <p><span className="font-semibold text-slate-700">Tình trạng:</span> {checkOutReport.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-                <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(checkOutReport.createdAt)}</p>
-              </div>
-              {checkOutReport.damageDescription && <p className="text-sm text-slate-700">{checkOutReport.damageDescription}</p>}
-              {checkOutReport.images.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {checkOutReport.images.map((image) => (
-                    <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-emerald-100 bg-white">
-                      <img src={image.imageUrl} alt="Check-out" className="aspect-square w-full object-cover" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
+            <InspectionReportCard report={checkOutReport} title="Biên bản check-out / trả xe" photosLabel="Ảnh hiện trạng hoàn trả" />
           )}
         </Card>
       )}

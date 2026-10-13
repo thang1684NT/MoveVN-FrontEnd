@@ -36,18 +36,69 @@ function isHtmlContent(content: string): boolean {
   return trimmed.startsWith("<") || !trimmed.startsWith("[");
 }
 
+function splitParagraphs(text: string): string[] {
+  return String(text ?? "")
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : null;
+}
+
+function str(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  return String(value);
+}
+
+function normalizeSection(raw: unknown, ids: Set<string>): Section {
+  const record = asRecord(raw) ?? {};
+  const title = str(record.title ?? record.Title);
+  let id = str(record.id ?? record.Id);
+  if (!id || ids.has(id)) id = generateId(title);
+  ids.add(id);
+  const rawContent = record.content ?? record.Content ?? [];
+  return {
+    id,
+    title,
+    content: Array.isArray(rawContent)
+      ? (rawContent as unknown[]).map((c) => (typeof c === "string" ? c : str(c)))
+      : splitParagraphs(typeof rawContent === "string" ? rawContent : str(rawContent)),
+  };
+}
+
 function parseContent(content: string): Section[] {
   try {
-    const parsed = JSON.parse(content);
+    const parsed: unknown = JSON.parse(content);
+    const ids = new Set<string>();
     if (Array.isArray(parsed)) {
-      const ids = new Set<string>();
-      return parsed.map((s: any) => {
-        const title = s.title ?? s.Title ?? "";
-        let id = s.id ?? s.Id ?? "";
-        if (!id || ids.has(id)) id = generateId(title);
-        ids.add(id);
-        return { id, title, content: s.content ?? s.Content ?? [] };
-      });
+      return parsed.map((s: unknown) => normalizeSection(s, ids));
+    }
+    // Format mới {version,sections}: richtext giữ nguyên, mỗi accordion item
+    // thành một section để sửa được trong editor cũ mà không mất chữ.
+    // Lưu lại sẽ thành format mảng (web + mobile đều render được).
+    const record = asRecord(parsed);
+    const sections = record?.sections ?? record?.Sections;
+    if (record && Array.isArray(sections)) {
+      const flat: Section[] = [];
+      for (const s of sections as unknown[]) {
+        const item = asRecord(s);
+        if (!item) continue;
+        const type = str(item.type).toLowerCase();
+        const nested = item.items ?? item.Items;
+        if (type === "accordion" && Array.isArray(nested)) {
+          for (const it of nested as unknown[]) {
+            const child = asRecord(it);
+            if (!child) continue;
+            flat.push(normalizeSection({ ...child, content: child.content ?? child.Content ?? "" }, ids));
+          }
+        } else {
+          flat.push(normalizeSection(item, ids));
+        }
+      }
+      return flat;
     }
   } catch { /* not JSON */ }
   return [];

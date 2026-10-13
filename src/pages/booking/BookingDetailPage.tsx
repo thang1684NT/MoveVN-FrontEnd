@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   CalendarDays,
-  Camera,
   Check,
   ClipboardCheck,
   Clock,
@@ -38,6 +37,7 @@ import type { BookingResponse, InspectionReportResponse } from "@/features/booki
   import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, isCheckInAvailable } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
+import { InspectionReportCard, PhotoPicker } from "@/features/booking/components/InspectionSection";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import ContractSection from "@/features/contract/components/ContractSection";
@@ -570,67 +570,7 @@ export default function BookingDetailPage() {
               
               <div className="p-5 space-y-4">
                 {checkInReport ? (
-                  <div className="space-y-4 rounded-xl border border-slate-150 bg-slate-50/60 p-4">
-                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
-                      <div className="flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-sm font-bold text-slate-900">Biên bản check-in của xe</span>
-                      </div>
-                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                        {checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
-                      </span>
-                    </div>
-
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Odometer</p>
-                        <p className="text-base font-bold text-slate-800 mt-0.5">{checkInReport.odometerKm !== undefined ? `${checkInReport.odometerKm} km` : "-"}</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Nhiên liệu</p>
-                        <p className="text-base font-bold text-slate-800 mt-0.5">{checkInReport.fuelLevel || "-"}</p>
-                      </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
-                        <p className={`text-base font-bold mt-0.5 ${checkInReport.damageNoted ? "text-rose-600" : "text-emerald-600"}`}>
-                          {checkInReport.damageNoted ? "Có ghi nhận" : "Không hư hại"}
-                        </p>
-                      </div>
-                    </div>
-
-                    {checkInReport.damageDescription && (
-                      <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
-                        <p className="text-sm text-slate-700">{checkInReport.damageDescription}</p>
-                      </div>
-                    )}
-
-                    {checkInReport.images && checkInReport.images.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng bàn giao</p>
-                        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                          {checkInReport.images.map((image) => (
-                            <a
-                              key={image.id}
-                              href={image.imageUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="group block relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white"
-                            >
-                              <img
-                                src={image.imageUrl}
-                                alt="Check-in photo"
-                                className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
-                              />
-                              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                                <ExternalLink className="h-4 w-4 text-white" />
-                              </div>
-                            </a>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
+                  <InspectionReportCard report={checkInReport} title="Biên bản check-in của xe" photosLabel="Ảnh hiện trạng bàn giao">
                     {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && checkInReady && (
                       <Button variant="primary" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
                         <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã nhận xe
@@ -644,7 +584,7 @@ export default function BookingDetailPage() {
                         </p>
                       </div>
                     )}
-                  </div>
+                  </InspectionReportCard>
                 ) : booking.status === "DepositPaid" || booking.status === "Confirmed" ? (
                   <div className="space-y-4">
                     {isOwner && checkInReady && (
@@ -704,35 +644,13 @@ export default function BookingDetailPage() {
                       </div>
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-700">Ảnh hiện trạng bàn bàn giao (Bắt buộc)</label>
-                      <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-650 hover:bg-slate-50 transition">
-                        <Camera className="mb-2 h-7 w-7 text-brand-600" />
-                        <span className="font-semibold text-brand-600">Tải lên các hình ảnh xe</span>
-                        <span className="mt-1 text-xs text-slate-400">Được tải tối đa 12 hình ảnh (định dạng JPG, PNG, WebP)</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          multiple
-                          className="hidden"
-                          onChange={(e) => setCheckInImages(Array.from(e.target.files ?? []).slice(0, 12))}
-                        />
-                      </label>
-                      {checkInImages.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                          <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">
-                            Đã chọn {checkInImages.length} hình ảnh
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setCheckInImages([])}
-                            className="text-xs text-rose-600 hover:underline font-bold"
-                          >
-                            Xóa hết chọn lại
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                    <PhotoPicker
+                      files={checkInImages}
+                      onChange={setCheckInImages}
+                      label="Ảnh hiện trạng bàn giao"
+                      required
+                      disabled={isProcessing}
+                    />
 
                     <Button
                       variant="primary"
@@ -809,50 +727,7 @@ export default function BookingDetailPage() {
             </div>
             <div className="p-5 space-y-4">
               {checkOutReport ? (
-                <div className="space-y-4 rounded-xl border border-slate-150 bg-slate-50/60 p-4">
-                  <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-sm font-bold text-slate-900">Biên bản check-out của xe</span>
-                    </div>
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkOutReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                      {checkOutReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
-                    </span>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Odometer</p>
-                      <p className="text-base font-bold text-slate-800 mt-0.5">{checkOutReport.odometerKm !== undefined ? `${checkOutReport.odometerKm} km` : "-"}</p>
-                    </div>
-                    <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Nhiên liệu</p>
-                      <p className="text-base font-bold text-slate-800 mt-0.5">{checkOutReport.fuelLevel || "-"}</p>
-                    </div>
-                    <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
-                      <p className={`text-base font-bold mt-0.5 ${checkOutReport.damageNoted ? "text-rose-600" : "text-emerald-600"}`}>
-                        {checkOutReport.damageNoted ? "Có ghi nhận" : "Không hư hại"}
-                      </p>
-                    </div>
-                  </div>
-                  {checkOutReport.damageDescription && (
-                    <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
-                      <p className="text-sm text-slate-700">{checkOutReport.damageDescription}</p>
-                    </div>
-                  )}
-                  {checkOutReport.images && checkOutReport.images.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng trả xe</p>
-                      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                        {checkOutReport.images.map((image) => (
-                          <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="group block relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white">
-                            <img src={image.imageUrl} alt="Check-out photo" className="h-full w-full object-cover transition duration-300 group-hover:scale-110" />
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                <InspectionReportCard report={checkOutReport} title="Biên bản check-out của xe" photosLabel="Ảnh hiện trạng trả xe">
                   {isCustomer && !checkOutReport.isCustomerConfirmed && booking.status === "InProgress" && pickupReached && (
                     <Button variant="primary" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut} className="w-full font-bold shadow-md">
                       <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã trả xe & hoàn tất chuyến
@@ -866,7 +741,7 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   )}
-                </div>
+                </InspectionReportCard>
               ) : isOwner && booking.status === "InProgress" && pickupReached ? (
                 <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                   <div className="flex gap-2.5 items-start">
@@ -896,21 +771,13 @@ export default function BookingDetailPage() {
                       <textarea value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder="Mô tả vị trí hư hại để đối chiếu với check-in..." className="w-full rounded-lg border border-slate-305 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700">Ảnh hiện trạng trả xe (Bắt buộc)</label>
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-650 hover:bg-slate-50 transition">
-                      <Camera className="mb-2 h-7 w-7 text-brand-600" />
-                      <span className="font-semibold text-brand-600">Tải lên các hình ảnh xe</span>
-                      <span className="mt-1 text-xs text-slate-400">Được tải tối đa 12 hình ảnh (định dạng JPG, PNG, WebP)</span>
-                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => setCheckOutImages(Array.from(e.target.files ?? []).slice(0, 12))} />
-                    </label>
-                    {checkOutImages.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">Đã chọn {checkOutImages.length} hình ảnh</p>
-                        <button type="button" onClick={() => setCheckOutImages([])} className="text-xs text-rose-600 hover:underline font-bold">Xóa hết chọn lại</button>
-                      </div>
-                    )}
-                  </div>
+                  <PhotoPicker
+                    files={checkOutImages}
+                    onChange={setCheckOutImages}
+                    label="Ảnh hiện trạng trả xe"
+                    required
+                    disabled={isProcessing}
+                  />
                   <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0} className="w-full shadow-md font-bold">
                     Xác nhận tạo biên bản Check-out
                   </Button>

@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, Camera, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
@@ -14,6 +14,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
+import { InspectionReportCard, PhotoPicker } from "@/features/booking/components/InspectionSection";
 import { createOwnerReview, getBookingReviews, hasReviewed } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
@@ -335,39 +336,23 @@ export default function OwnerBookingDetailPage() {
 
       <Card className="space-y-4 rounded-md p-5">
         <div className="flex items-center gap-3">
-          <ClipboardCheck className="h-5 w-5 text-brand-700" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-sm">
+            <ClipboardCheck className="h-5 w-5" />
+          </span>
           <div>
-            <h2 className="text-lg font-bold text-slate-950">Biên bản nhận/trả xe</h2>
-            <p className="text-sm text-slate-600">Chủ xe lập biên bản và khách xác nhận trước khi đổi trạng thái booking.</p>
+            <h2 className="text-lg font-bold text-slate-950 dark:text-white">Biên bản nhận/trả xe</h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">Chủ xe lập biên bản kèm ảnh hiện trạng, khách xác nhận trước khi đổi trạng thái booking.</p>
           </div>
         </div>
 
         {(checkInReport || checkOutReport) && (
           <div className="space-y-3">
-            {[checkInReport, checkOutReport].filter(Boolean).map((report) => (
-              <div key={report!.id} className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-slate-900">{report!.type === "CheckIn" ? "Check-in / nhận xe" : "Check-out / trả xe"}</p>
-                  <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
-                    {report!.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
-                  </span>
-                </div>
-                <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <p><span className="font-semibold text-slate-700">Km:</span> {report!.odometerKm ?? "-"}</p>
-                  <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {report!.fuelLevel || "-"}</p>
-                  <p><span className="font-semibold text-slate-700">Tình trạng:</span> {report!.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-                  <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(report!.createdAt)}</p>
-                </div>
-                {report!.damageDescription && <p className="text-sm text-slate-700">{report!.damageDescription}</p>}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {report!.images.map((image) => (
-                    <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-slate-200 bg-white">
-                      <img src={image.imageUrl} alt={report!.type} className="aspect-square w-full object-cover" />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            ))}
+            {checkInReport && (
+              <InspectionReportCard report={checkInReport} title="Check-in / nhận xe" photosLabel="Ảnh hiện trạng bàn giao" />
+            )}
+            {checkOutReport && (
+              <InspectionReportCard report={checkOutReport} title="Check-out / trả xe" photosLabel="Ảnh hiện trạng hoàn trả" />
+            )}
           </div>
         )}
 
@@ -385,13 +370,13 @@ export default function OwnerBookingDetailPage() {
               Co ghi nhận hư hỏng/tình trạng cần lưu ý
             </label>
             <textarea value={damageDescription} onChange={(e) => setDamageDescription(e.target.value)} rows={3} placeholder="Mô tả tình trạng xe, vết xước, phụ kiện đi kèm..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm text-slate-600 hover:bg-slate-100">
-              <Camera className="mb-2 h-6 w-6 text-brand-700" />
-              <span className="font-semibold">{canCreateCheckIn ? "Chọn ảnh before" : "Chọn ảnh after"}</span>
-              <span className="mt-1 text-xs">JPG, PNG, WebP - tối đa 12 ảnh</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => setInspectionImages(Array.from(e.target.files ?? []).slice(0, 12))} />
-            </label>
-            {inspectionImages.length > 0 && <p className="text-xs font-medium text-slate-500">Đã chọn {inspectionImages.length} ảnh</p>}
+            <PhotoPicker
+              files={inspectionImages}
+              onChange={setInspectionImages}
+              label={canCreateCheckIn ? "Ảnh hiện trạng bàn giao" : "Ảnh hiện trạng hoàn trả"}
+              required
+              disabled={isProcessing}
+            />
             <Button variant="primary" onClick={() => handleCreateInspectionReport(canCreateCheckIn ? "CheckIn" : "CheckOut")} isLoading={isProcessing} disabled={inspectionImages.length === 0}>
               {canCreateCheckIn ? "Tạo biên bản check-in" : "Tạo biên bản check-out"}
             </Button>

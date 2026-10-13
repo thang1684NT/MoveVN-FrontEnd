@@ -1,6 +1,7 @@
 import { ArrowLeft, CalendarDays, Car, MapPin, TicketPercent, DollarSign, Tag, Loader2, X, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type { AssistantBookingState } from "@/features/assistant/assistantService";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -36,6 +37,11 @@ function getDiscountPercent(days: number) {
 export default function CustomerCreateBookingPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const bookingState = (location.state as AssistantBookingState | null);
+  const assistantBooking = bookingState?.assistantBooking;
+  const pickupFromChat = bookingState?.pickupCoords;
+  const returnFromChat = bookingState?.returnCoords;
   const vehicleId = Number(searchParams.get("vehicleId"));
 
   const [vehicle, setVehicle] = useState<{ pricePerDay: number; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number; latitude: number | null; longitude: number | null; address: string; deliveryFreeRadiusKm: number | null; deliveryFeePerKm: number | null; deliveryMaxRadiusKm: number | null } | null>(null);
@@ -70,7 +76,15 @@ export default function CustomerCreateBookingPage() {
     const qEnd = searchParams.get("endDate");
     if (qStart) setStartDate(qStart.includes("T") ? qStart : qStart + "T00:00");
     if (qEnd) setEndDate(qEnd.includes("T") ? qEnd : qEnd + "T00:00");
-  }, [searchParams]);
+    if (assistantBooking) {
+      setPromoCode(assistantBooking.promoCode ?? "");
+      setPickupAddress(assistantBooking.pickupAddress ?? "");
+      setReturnAddress(assistantBooking.returnAddress ?? "");
+      setCustomerNote(assistantBooking.customerNote ?? "");
+      if (pickupFromChat) setPickupCoords(pickupFromChat);
+      if (returnFromChat) setReturnCoords(returnFromChat);
+    }
+  }, [searchParams, assistantBooking, pickupFromChat, returnFromChat]);
 
   useEffect(() => {
     if (!vehicleId) { setLoadingVehicle(false); return; }
@@ -78,10 +92,14 @@ export default function CustomerCreateBookingPage() {
       .then((v) => {
         setVehicle({ pricePerDay: v.currentPricePerDay ?? v.pricePerDay, depositPercent: v.depositPercent, platformFeeType: v.platformFeeType, platformFeeValue: v.platformFeeValue, platformFeeMinFee: v.platformFeeMinFee, platformFeeMaxFee: v.platformFeeMaxFee, securityRequiresDeposit: v.securityRequiresDeposit, securityDepositAmount: v.securityDepositAmount, latitude: v.latitude ?? null, longitude: v.longitude ?? null, address: v.address ?? "", deliveryFreeRadiusKm: v.deliveryFreeRadiusKm ?? null, deliveryFeePerKm: v.deliveryFeePerKm ?? null, deliveryMaxRadiusKm: v.deliveryMaxRadiusKm ?? null });
         setVehicleName(`${v.brandName} ${v.modelName}`);
+        if (assistantBooking?.pickupMode === "self_pickup") {
+          setPickupAddress(v.address ?? "");
+          setPickupCoords(v.latitude != null && v.longitude != null ? { lat: v.latitude, lng: v.longitude } : null);
+        }
       })
       .catch(() => setError("Không thể tải thông tin xe."))
       .finally(() => setLoadingVehicle(false));
-  }, [vehicleId]);
+  }, [vehicleId, assistantBooking]);
 
   const totalDays = useMemo(() => {
     if (!startDate || !endDate) return 0;
@@ -326,6 +344,7 @@ export default function CustomerCreateBookingPage() {
               </label>
               <input
                 type="datetime-local"
+                aria-label="Nhận xe lúc"
                 value={startDate}
                 min={today + "T00:00"}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -339,6 +358,7 @@ export default function CustomerCreateBookingPage() {
               </label>
               <input
                 type="datetime-local"
+                aria-label="Trả xe lúc"
                 value={endDate}
                 min={startDate ? startDate.slice(0, 10) + "T00:00" : today + "T00:00"}
                 onChange={(e) => setEndDate(e.target.value)}

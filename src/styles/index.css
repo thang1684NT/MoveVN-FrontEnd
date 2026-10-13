@@ -1094,3 +1094,91 @@ body {
   transition-duration: 180ms;
   transition-timing-function: ease-out;
 }
+@keyframes assistant-panel-enter {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.001); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.assistant-panel-enter {
+  animation: assistant-panel-enter 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: bottom right;
+}
+
+/* Tin nhắn mới trượt nhẹ lên + hiện dần. Chỉ chạy khi node mount
+   (React giữ key ổn định nên refresh/poll không replay). */
+@keyframes assistant-msg-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.assistant-msg-in {
+  animation: assistant-msg-in 240ms ease-out backwards;
+}
+
+/* Dấu ba chấm "đang trả lời" nảy mềm thay cho spinner đứng yên. */
+@keyframes assistant-typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.assistant-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.assistant-typing > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: assistant-typing-bounce 1.2s ease-in-out infinite;
+}
+
+.assistant-typing > span:nth-child(2) { animation-delay: 150ms; }
+.assistant-typing > span:nth-child(3) { animation-delay: 300ms; }
+
+/* Nút đặt xe: bỏ pulse vô hạn gây rối, chỉ nudge nhẹ 2 nhịp mỗi lần mở panel. */
+@keyframes assistant-booking-nudge {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.025); }
+  50% { transform: scale(1); }
+}
+
+.assistant-booking {
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out;
+}
+
+.assistant-booking:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35);
+  filter: brightness(1.08);
+}
+
+.assistant-booking:active {
+  transform: translateY(0) scale(0.99);
+}
+
+.assistant-booking-nudge {
+  animation: assistant-booking-nudge 900ms ease-out 2;
+}
+
+/* Card kết quả: hover nâng nhẹ. */
+.assistant-card {
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, border-color 160ms ease-out;
+}
+
+.assistant-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-panel-enter,
+  .assistant-msg-in,
+  .assistant-booking-nudge,
+  .assistant-booking,
+  .assistant-card { animation: none; transition: none; }
+  .assistant-typing > span { animation: none; opacity: 0.7; }
+}

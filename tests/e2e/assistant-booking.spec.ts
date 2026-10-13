@@ -3,7 +3,7 @@ import type { BookingDraft, DraftSlots } from "../../src/features/assistant/assi
 
 test.use({ timezoneId: "Asia/Ho_Chi_Minh" });
 
-async function setupBooking(page: Page, scenario: "success" | "price-change" | "expired" | "payment-retry" = "success") {
+async function setupBooking(page: Page, scenario: "success" | "price-change" | "expired" | "payment-retry" = "success", longHistory = false) {
   await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "booking-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: 1, fullName: "Khách kiểm thử", email: "test@example.invalid", roles: ["Customer"], status: "Active", isEmailVerified: true },
@@ -18,6 +18,7 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
   let confirmations = 0;
   let links = 0;
   let prepared = 0;
+  let historyReads = 0;
   const requests: { path: string; body: unknown }[] = [];
   await page.route("**/api/**", async route => {
     const req = route.request();
@@ -25,13 +26,15 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
     let data: unknown = [];
     if (req.method() !== "GET") requests.push({ path, body: req.postDataJSON() });
     if (path === "/api/assistant/conversations") {
-      const conversation = { id, status: "BotActive", ticketId: null, createdAt: start.toISOString() };
+      const conversation = { id, status: longHistory ? "StaffActive" : "BotActive", ticketId: null, createdAt: start.toISOString() };
       data = req.method() === "GET" ? { items: [conversation], totalCount: 1, page: 1, pageSize: 50 } : conversation;
     } else if (path.endsWith("/messages")) {
+      historyReads++;
       const answer = { content: "Đây là xe phù hợp. Bạn có thể mở Đặt xe nhanh.", sources: [], actions: [], cards: [
         { name: "vehicles.search", data: { items: [{ id: 12, brandName: "Toyota", modelName: "Vios", areaName: "Đà Nẵng", pricePerDay: 500000 }], availabilityChecked: true } },
       ] };
-      data = { items: [{ id: "reply-1", role: "assistant", content: answer.content, createdAt: start.toISOString(), status: "Completed", answer }], totalCount: 1, page: 1, pageSize: 50 };
+      const earlier = longHistory ? Array.from({ length: 20 }, (_, index) => ({ id: `old-${index}`, role: "user", content: `Tin trước ${index}: ${"Nội dung chuyến đi. ".repeat(10)}`, createdAt: start.toISOString(), status: "Completed", answer: null })) : [];
+      data = { items: [...earlier, { id: "reply-1", role: "assistant", content: answer.content, createdAt: start.toISOString(), status: "Completed", answer }], totalCount: earlier.length + 1, page: 1, pageSize: 50 };
     } else if (path.endsWith("/state")) {
       data = { activeFilters: slots, focusVehicleId: null, shownVehicles: [{ idx: 1, id: 12, pricePerDay: 500000 }] };
     } else if (path.endsWith("/draft") && req.method() === "GET") data = draft;
@@ -71,6 +74,8 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
       data = { checkoutUrl: "https://pay.payos.vn/web/test-only", qrCode: "test-qr", orderCode: 71, paymentLinkId: "test-link" };
     } else if (path.endsWith("/payments/71/status")) {
       data = { bookingId: 71, status: { isConfirmed: true, message: "Paid" } };
+    } else if (path === "/api/public/vehicles/12") {
+      data = { id: 12, brandName: "Toyota", modelName: "Vios", pricePerDay: 500000, depositPercent: 20, address: "Địa chỉ chủ xe", latitude: 16.05, longitude: 108.2 };
     } else if (path.includes("notifications")) data = { unreadCount: 0, items: [], totalCount: 0 };
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: true, code: "200", data }) });
   });
@@ -80,7 +85,7 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
   await page.getByRole("button", { name: "Đặt xe nhanh", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Đặt xe nhanh", exact: true });
   await expect(dialog.getByLabel("Ngày nhận")).not.toHaveValue("");
-  return { dialog, requests, confirmations: () => confirmations, links: () => links, prepared: () => prepared };
+  return { dialog, requests, confirmations: () => confirmations, links: () => links, prepared: () => prepared, historyReads: () => historyReads };
 }
 
 async function prepareBooking(state: Awaited<ReturnType<typeof setupBooking>>) {
@@ -98,51 +103,56 @@ async function prepareBooking(state: Awaited<ReturnType<typeof setupBooking>>) {
   expect(state.requests.some(r => JSON.stringify(r.body).includes("MOVE10"))).toBe(true);
 }
 
-test("customer books from chatbot only after confirmation and can check payment", async ({ page }, testInfo) => {
+test("quick booking opens the booking page with selected dates and details, without creating an order", async ({ page }, testInfo) => {
   const state = await setupBooking(page);
+  const start = "2090-10-02T09:30";
+  const end = "2090-10-04T18:15";
+  await state.dialog.getByLabel("Ngày nhận").fill(start);
+  await state.dialog.getByLabel("Ngày trả").fill(end);
   await prepareBooking(state);
-  await state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true }).click();
-  await expect(state.dialog.getByRole("link", { name: "Xem đơn #71" })).toHaveAttribute("href", "/customer/bookings/71");
-  await expect(state.dialog.getByRole("link", { name: "Mở trang thanh toán" })).toHaveAttribute("href", "https://pay.payos.vn/web/test-only");
-  expect(state.confirmations()).toBe(1);
-  await state.dialog.getByRole("button", { name: "Tôi đã thanh toán — kiểm tra" }).click();
-  await expect(state.dialog.getByText("Đã ghi nhận thanh toán.", { exact: true })).toBeVisible();
+  const note = [...state.requests].reverse().find(r => r.path.endsWith("/draft"))?.body as { patch: DraftSlots };
+  expect(note.patch.pickupMode).toBe("self_pickup");
+  await state.dialog.getByRole("button", { name: "Đặt xe", exact: true }).click();
+  await expect(page).toHaveURL(/customer\/bookings\/new\?/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get("vehicleId")).toBe("12");
+  expect(url.searchParams.get("startDate")).toBe(start);
+  expect(url.searchParams.get("endDate")).toBe(end);
+  await expect(page.getByLabel("Nhận xe lúc", { exact: true })).toHaveValue(start);
+  await expect(page.getByLabel("Trả xe lúc", { exact: true })).toHaveValue(end);
+  await expect(page.getByPlaceholder("Nhập mã...")).toHaveValue("MOVE10");
+  expect(state.confirmations()).toBe(0);
+  expect(state.requests.some(r => r.path === "/api/bookings")).toBe(false);
+  await expect(page.getByRole("dialog", { name: "Đặt xe nhanh", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("quick-booking-prefill.png") });
+});
+
+test("quick booking date selection fits the viewport", async ({ page }, testInfo) => {
+  const state = await setupBooking(page);
+  await state.dialog.getByLabel("Ngày nhận").fill("2090-10-02T09:30");
+  await state.dialog.getByLabel("Ngày trả").fill("2090-10-04T18:15");
+  await expect(state.dialog.getByLabel("Ngày nhận")).toHaveValue("2090-10-02T09:30");
   const box = await state.dialog.boundingBox();
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await page.screenshot({ path: testInfo.outputPath("chatbot-booking-payment.png") });
+  await page.screenshot({ path: testInfo.outputPath("quick-booking-dates.png") });
 });
 
-test("a higher price requires a new explicit acceptance before booking", async ({ page }) => {
-  const state = await setupBooking(page, "price-change");
-  await prepareBooking(state);
-  await state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true }).click();
-  await expect(state.dialog.getByRole("alert")).toContainText("Giá thay đổi");
-  await expect(state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true })).toBeDisabled();
-  await expect(state.dialog.getByRole("link", { name: "Xem đơn #71" })).toHaveCount(0);
-  await state.dialog.getByRole("checkbox", { name: "Giá tăng so với báo giá trước. Tôi đồng ý giá mới." }).check();
-  await state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true }).click();
-  await expect(state.dialog.getByRole("link", { name: "Xem đơn #71" })).toBeVisible();
-  expect(state.confirmations()).toBe(2);
-});
-
-test("an expired confirmation does not claim a booking was created", async ({ page }) => {
-  const state = await setupBooking(page, "expired");
-  await prepareBooking(state);
-  await state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true }).click();
-  await expect(state.dialog.getByRole("alert")).toContainText("Xác nhận đã hết hạn");
-  await expect(state.dialog.getByRole("link", { name: "Xem đơn #71" })).toHaveCount(0);
-  await expect(state.dialog.getByRole("button", { name: "Báo giá lại" })).toBeVisible();
-});
-
-test("payment link recovery does not create another booking", async ({ page }) => {
-  const state = await setupBooking(page, "payment-retry");
-  await prepareBooking(state);
-  await state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true }).click();
-  await state.dialog.getByRole("button", { name: "Lấy đường dẫn thanh toán" }).click();
-  await expect(state.dialog.getByRole("link", { name: "Mở trang thanh toán" })).toBeVisible();
-  expect(state.confirmations()).toBe(1);
-  expect(state.links()).toBe(1);
+test("chat refresh preserves reading position and edited booking dates", async ({ page }) => {
+  const state = await setupBooking(page, "success", true);
+  const beforeEdit = state.historyReads();
+  await state.dialog.getByLabel("Ngày nhận").fill("2090-10-02T09:30");
+  await expect.poll(state.historyReads, { timeout: 10000 }).toBeGreaterThan(beforeEdit);
+  await expect(state.dialog.getByLabel("Ngày nhận")).toHaveValue("2090-10-02T09:30");
+  await state.dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  const chat = page.getByRole("dialog", { name: "Trợ lý MoveVN", exact: true });
+  const timeline = chat.locator('[aria-live="polite"]');
+  await timeline.evaluate(node => { node.scrollTop = 0; node.dispatchEvent(new Event("scroll")); });
+  const reads = state.historyReads();
+  await expect.poll(state.historyReads, { timeout: 10000 }).toBeGreaterThan(reads);
+  await expect.poll(() => timeline.evaluate(node => node.scrollTop)).toBe(0);
+  await chat.getByLabel("Tin nhắn cho trợ lý").fill("Đang đọc tin cũ");
+  await expect.poll(() => timeline.evaluate(node => node.scrollTop)).toBe(0);
 });
 
 test("invalid dates and missing car cannot proceed to confirmation", async ({ page }) => {
