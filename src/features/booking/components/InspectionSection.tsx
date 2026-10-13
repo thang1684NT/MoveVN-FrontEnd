@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Camera, Expand, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Camera, Expand, Loader2, X } from "lucide-react";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import type { InspectionReportResponse } from "@/features/booking/types";
+import { formatVietnamDateTime, getServerTimeISO } from "@/services/serverTime";
+import { stampInspectionPhoto } from "@/features/booking/utils/photoStamp";
 
 export const INSPECTION_MAX_IMAGES = 12;
 const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp";
@@ -17,44 +19,111 @@ function formatMoney(value: number) {
 }
 
 /* ------------------------------------------------------------------ */
-/* PhotoPicker: chọn ảnh và XEM TRƯỚC NGAY, không cần bấm gửi.         */
+/* PhotoPicker: chụp ảnh, đóng dấu giờ chụp, XEM TRƯỚC NGAY.           */
 /* ------------------------------------------------------------------ */
 
+export type StampedPhoto = {
+  file: File;
+  /** ISO 8601 (UTC): EXIF gốc nếu có, không thì giờ server lúc đóng dấu. */
+  capturedAt: string;
+  previewUrl: string;
+};
+
 type PhotoPickerProps = {
-  files: File[];
-  onChange: (files: File[]) => void;
+  photos: StampedPhoto[];
+  onChange: (photos: StampedPhoto[]) => void;
   label: string;
   hint?: string;
   required?: boolean;
   disabled?: boolean;
   max?: number;
+  /** true = mở thẳng camera (chặn chọn ảnh thư viện trên trình duyệt di động). */
+  captureOnly?: boolean;
+  /** Dòng tiêu đề in trên watermark, vd "CHECK-IN" / "CHECK-OUT". */
+  watermarkKind?: string;
+  /** Mã đơn in trên watermark để đối chiếu. */
+  bookingCode?: string;
 };
 
-export function PhotoPicker({ files, onChange, label, hint, required, disabled, max = INSPECTION_MAX_IMAGES }: PhotoPickerProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+/** Giờ chụp gốc trong EXIF (nếu file còn). Ảnh thư viện cũ giữ nguyên giờ cũ. */
+async function readExifCaptureTime(file: File): Promise<string | undefined> {
+  try {
+    const exifr = (await import("exifr")).default;
+    const tags = (await exifr.parse(file, ["DateTimeOriginal", "CreateDate", "DateTime"])) as
+      | { DateTimeOriginal?: Date; CreateDate?: Date; DateTime?: Date }
+      | undefined;
+    const date = tags?.DateTimeOriginal ?? tags?.CreateDate ?? tags?.DateTime;
+    if (date instanceof Date && !Number.isNaN(date.getTime())) return date.toISOString();
+  } catch {
+    // File không có EXIF: dùng giờ server bên dưới.
+  }
+  return undefined;
+}
 
-  const previews = useMemo(
-    () => files.map((file, index) => ({ file, index, url: URL.createObjectURL(file) })),
-    [files],
-  );
+export function PhotoPicker({ photos, onChange, label, hint, required, disabled, max = INSPECTION_MAX_IMAGES, captureOnly = true, watermarkKind = "BIÊN BẢN", bookingCode }: PhotoPickerProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  const [stamping, setStamping] = useState(false);
+  const [stampError, setStampError] = useState<string | null>(null);
 
   useEffect(() => {
+    const current = photosRef.current;
     return () => {
-      previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+      current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
     };
-  }, [previews]);
-
-  function handleSelect(list: FileList | null) {
-    if (!list || disabled) return;
-    const accepted = Array.from(list).filter((file) => file.type.startsWith("image/"));
-    if (accepted.length === 0) return;
-    onChange([...files, ...accepted].slice(0, max));
-    if (inputRef.current) inputRef.current.value = "";
-  }
+  }, []);
 
   function removeAt(index: number) {
-    if (disabled) return;
-    onChange(files.filter((_, position) => position !== index));
+    if (disabled || stamping) return;
+    const removed = photos[index];
+    if (removed) URL.revokeObjectURL(removed.previewUrl);
+    onChange(photos.filter((_, position) => position !== index));
+  }
+
+  function clearAll() {
+    if (disabled || stamping) return;
+    photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+    onChange([]);
+  }
+
+  async function handleSelect(list: FileList | null) {
+    if (!list || disabled || stamping) return;
+    const accepted = Array.from(list).filter((file) => file.type.startsWith("image/"));
+    if (accepted.length === 0) return;
+    // Giờ chụp: EXIF gốc nếu còn (ảnh thư viện cũ giữ giờ cũ -> server loại),
+    // không thì giờ hệ thống (server). Watermark in đúng giờ đó.
+    setStamping(true);
+    setStampError(null);
+    try {
+      const serverIso = await getServerTimeISO();
+      const titleLine = `MoveVN${bookingCode ? ` | ${bookingCode}` : ""} | ${watermarkKind}`;
+      const stamped: StampedPhoto[] = [];
+      let skipped = 0;
+      for (const file of accepted) {
+        try {
+          const capturedAt = (await readExifCaptureTime(file)) ?? serverIso;
+          const timeLine = `${formatVietnamDateTime(capturedAt)} (UTC+07:00)`;
+          const stampedFile = await stampInspectionPhoto(file, [titleLine, timeLine]);
+          stamped.push({ file: stampedFile, capturedAt, previewUrl: URL.createObjectURL(stampedFile) });
+        } catch {
+          skipped += 1;
+        }
+      }
+      if (stamped.length === 0) {
+        setStampError("Không đóng dấu được ảnh. Vui lòng chụp lại bằng camera.");
+        return;
+      }
+      const next = [...photos, ...stamped].slice(0, max);
+      stamped.filter((photo) => !next.includes(photo)).forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+      onChange(next);
+      if (skipped > 0) {
+        setStampError(`${skipped} ảnh lỗi đã được bỏ qua. Chỉ ảnh có watermark ngày giờ mới được giữ lại.`);
+      }
+    } finally {
+      setStamping(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
   }
 
   return (
@@ -63,51 +132,53 @@ export function PhotoPicker({ files, onChange, label, hint, required, disabled, 
         <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
           {label} {required && <span className="text-rose-500">(Bắt buộc)</span>}
         </label>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${files.length > 0 ? "bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-900/30 dark:text-brand-200 dark:ring-brand-800" : "bg-slate-100 text-slate-500 ring-slate-200 dark:bg-neutral-800 dark:text-slate-400 dark:ring-neutral-700"}`}>
-          Đã tải lên {files.length}/{max} ảnh
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${photos.length > 0 ? "bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-900/30 dark:text-brand-200 dark:ring-brand-800" : "bg-slate-100 text-slate-500 ring-slate-200 dark:bg-neutral-800 dark:text-slate-400 dark:ring-neutral-700"}`}>
+          Đã tải lên {photos.length}/{max} ảnh
         </span>
       </div>
 
-      <label className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center text-sm transition ${disabled ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 dark:border-neutral-700 dark:bg-neutral-800" : "border-slate-300 bg-white text-slate-600 hover:border-brand-400 hover:bg-brand-50/40 dark:border-neutral-600 dark:bg-neutral-800 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-950/30"}`}>
-        <Camera className="mb-2 h-7 w-7 text-brand-600 dark:text-brand-400" />
-        <span className="font-semibold text-brand-600 dark:text-brand-300">Bấm để chọn ảnh từ thiết bị</span>
-        <span className="mt-1 text-xs text-slate-400">{hint ?? `JPG, PNG, WebP - tối đa ${max} ảnh`}</span>
+      <label className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-4 py-6 text-center text-sm transition ${(disabled || stamping) ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400 dark:border-neutral-700 dark:bg-neutral-800" : "border-slate-300 bg-white text-slate-600 hover:border-brand-400 hover:bg-brand-50/40 dark:border-neutral-600 dark:bg-neutral-800 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:bg-brand-950/30"}`}>
+        {stamping ? <Loader2 className="mb-2 h-7 w-7 animate-spin text-brand-600 dark:text-brand-400" /> : <Camera className="mb-2 h-7 w-7 text-brand-600 dark:text-brand-400" />}
+        <span className="font-semibold text-brand-600 dark:text-brand-300">{stamping ? "Đang gắn ngày giờ lên ảnh…" : "Bấm để chụp ảnh bằng camera"}</span>
+        <span className="mt-1 text-xs text-slate-400">{hint ?? (captureOnly ? `Chụp trực tiếp, không dùng ảnh thư viện · JPG/PNG/WebP · tối đa ${max} ảnh · tự gắn ngày giờ hệ thống` : `JPG, PNG, WebP - tối đa ${max} ảnh`)}</span>
         <input
           ref={inputRef}
           type="file"
           accept={ACCEPTED_IMAGE_TYPES}
+          capture={captureOnly ? "environment" : undefined}
           multiple
-          disabled={disabled}
+          disabled={disabled || stamping}
           className="hidden"
-          onChange={(event) => handleSelect(event.target.files)}
+          onChange={(event) => void handleSelect(event.target.files)}
         />
       </label>
+      {stampError && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">{stampError}</p>}
 
-      {previews.length > 0 && (
+      {photos.length > 0 && (
         <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3 dark:border-neutral-700 dark:bg-neutral-800/60">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Ảnh sẽ gửi kèm biên bản</p>
             <button
               type="button"
-              disabled={disabled}
-              onClick={() => onChange([])}
+              disabled={disabled || stamping}
+              onClick={clearAll}
               className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-40"
             >
               Xóa hết chọn lại
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {previews.map((preview) => (
-              <div key={`${preview.file.name}-${preview.file.size}-${preview.index}`} className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-neutral-600">
-                <img src={preview.url} alt={`Ảnh ${preview.index + 1}`} className="h-full w-full object-cover" />
+            {photos.map((photo, index) => (
+              <div key={`${photo.file.name}-${photo.file.size}-${index}`} className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-neutral-600">
+                <img src={photo.previewUrl} alt={`Ảnh ${index + 1}`} className="h-full w-full object-cover" />
                 <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">
-                  {preview.index + 1}
+                  {index + 1}
                 </span>
                 <button
                   type="button"
-                  aria-label={`Xóa ảnh ${preview.index + 1}`}
-                  disabled={disabled}
-                  onClick={() => removeAt(preview.index)}
+                  aria-label={`Xóa ảnh ${index + 1}`}
+                  disabled={disabled || stamping}
+                  onClick={() => removeAt(index)}
                   className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-100 transition hover:bg-rose-600 disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <X className="h-3.5 w-3.5" />

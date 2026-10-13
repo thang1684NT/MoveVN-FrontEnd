@@ -40,7 +40,7 @@ import type { BookingResponse, InspectionReportResponse } from "@/features/booki
   import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, isCheckInAvailable } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
-import { InspectionReportCard, PhotoPicker } from "@/features/booking/components/InspectionSection";
+import { InspectionReportCard, PhotoPicker, type StampedPhoto } from "@/features/booking/components/InspectionSection";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
@@ -106,8 +106,8 @@ export default function BookingDetailPage() {
   const [fuelLevel, setFuelLevel] = useState("");
   const [damageNoted, setDamageNoted] = useState(false);
   const [damageDescription, setDamageDescription] = useState("");
-  const [checkInImages, setCheckInImages] = useState<File[]>([]);
-  const [checkOutImages, setCheckOutImages] = useState<File[]>([]);
+  const [checkInImages, setCheckInImages] = useState<StampedPhoto[]>([]);
+  const [checkOutImages, setCheckOutImages] = useState<StampedPhoto[]>([]);
   const [odometerOutKm, setOdometerOutKm] = useState("");
   const [fuelOutLevel, setFuelOutLevel] = useState("");
   const [damageOutNoted, setDamageOutNoted] = useState(false);
@@ -240,7 +240,10 @@ export default function BookingDetailPage() {
       if (fuelLevel) formData.append("fuelLevel", fuelLevel);
       formData.append("damageNoted", String(damageNoted));
       if (damageDescription) formData.append("damageDescription", damageDescription);
-      checkInImages.forEach((file) => formData.append("images", file));
+      checkInImages.forEach((photo) => {
+        formData.append("images", photo.file);
+        formData.append("capturedAts", photo.capturedAt);
+      });
 
       await createCheckInReport(booking.id, formData);
       const reports = await getInspectionReports(booking.id);
@@ -269,7 +272,10 @@ export default function BookingDetailPage() {
       if (fuelOutLevel) formData.append("fuelLevel", fuelOutLevel);
       formData.append("damageNoted", String(damageOutNoted));
       if (damageOutDescription) formData.append("damageDescription", damageOutDescription);
-      checkOutImages.forEach((file) => formData.append("images", file));
+      checkOutImages.forEach((photo) => {
+        formData.append("images", photo.file);
+        formData.append("capturedAts", photo.capturedAt);
+      });
 
       await createCheckOutReport(booking.id, formData);
       const reports = await getInspectionReports(booking.id);
@@ -706,11 +712,13 @@ export default function BookingDetailPage() {
                     </div>
 
                     <PhotoPicker
-                      files={checkInImages}
+                      photos={checkInImages}
                       onChange={setCheckInImages}
                       label="Ảnh hiện trạng bàn giao"
                       required
                       disabled={isProcessing}
+                      watermarkKind="CHECK-IN"
+                      bookingCode={booking.bookingCode}
                     />
 
                     <Button
@@ -889,11 +897,13 @@ export default function BookingDetailPage() {
                     </div>
                   </div>
                   <PhotoPicker
-                    files={checkOutImages}
+                    photos={checkOutImages}
                     onChange={setCheckOutImages}
                     label="Ảnh hiện trạng trả xe"
                     required
                     disabled={isProcessing}
+                    watermarkKind="CHECK-OUT"
+                    bookingCode={booking.bookingCode}
                   />
                   <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0} className="w-full shadow-md font-bold">
                     Xác nhận tạo biên bản Check-out

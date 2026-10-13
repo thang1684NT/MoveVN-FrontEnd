@@ -17,7 +17,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
-import { InspectionReportCard, PhotoPicker } from "@/features/booking/components/InspectionSection";
+import { InspectionReportCard, PhotoPicker, type StampedPhoto } from "@/features/booking/components/InspectionSection";
 import { createOwnerReview, getBookingReviews, hasReviewed } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
@@ -84,7 +84,7 @@ export default function OwnerBookingDetailPage() {
   const [fuelLevel, setFuelLevel] = useState("");
   const [damageNoted, setDamageNoted] = useState(false);
   const [damageDescription, setDamageDescription] = useState("");
-  const [inspectionImages, setInspectionImages] = useState<File[]>([]);
+  const [inspectionImages, setInspectionImages] = useState<StampedPhoto[]>([]);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
@@ -231,7 +231,10 @@ export default function OwnerBookingDetailPage() {
       if (fuelLevel) formData.append("fuelLevel", fuelLevel);
       formData.append("damageNoted", String(damageNoted));
       if (damageDescription) formData.append("damageDescription", damageDescription);
-      inspectionImages.forEach((file) => formData.append("images", file));
+      inspectionImages.forEach((photo) => {
+        formData.append("images", photo.file);
+        formData.append("capturedAts", photo.capturedAt);
+      });
 
       if (type === "CheckIn") {
         await createCheckInReport(booking.id, formData);
@@ -411,11 +414,13 @@ export default function OwnerBookingDetailPage() {
             </label>
             <textarea value={damageDescription} onChange={(e) => setDamageDescription(e.target.value)} rows={3} placeholder="Mô tả tình trạng xe, vết xước, phụ kiện đi kèm..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
             <PhotoPicker
-              files={inspectionImages}
+              photos={inspectionImages}
               onChange={setInspectionImages}
               label={canCreateCheckIn ? "Ảnh hiện trạng bàn giao" : "Ảnh hiện trạng hoàn trả"}
               required
               disabled={isProcessing}
+              watermarkKind={canCreateCheckIn ? "CHECK-IN" : "CHECK-OUT"}
+              bookingCode={booking.bookingCode}
             />
             <Button variant="primary" onClick={() => handleCreateInspectionReport(canCreateCheckIn ? "CheckIn" : "CheckOut")} isLoading={isProcessing} disabled={inspectionImages.length === 0 || (canCreateCheckOut && !actualReturnAt)}>
               {canCreateCheckIn ? "Tạo biên bản check-in" : "Tạo biên bản check-out"}

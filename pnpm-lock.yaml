@@ -44,6 +44,9 @@ importers:
       dompurify:
         specifier: ^3.4.16
         version: 3.4.16
+      exifr:
+        specifier: ^7.1.3
+        version: 7.1.3
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4
@@ -1290,6 +1293,9 @@ packages:
   eventsource@2.0.2:
     resolution: {integrity: sha512-IzUmBGPR3+oUG9dUeXynyNmf91/3zUSJg1lCktzKw47OXuhco54U3r9B7O4XX+Rb1Itm9OZ2b0RkTs10bICOxA==}
     engines: {node: '>=12.0.0'}
+
+  exifr@7.1.3:
+    resolution: {integrity: sha512-g/aje2noHivrRSLbAUtBPWFbxKdKhgj/xr1vATDdUXPOFYJlQ62Ft0oy+72V6XLIpDJfHs6gXLbBLAolqOXYRw==}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -3275,6 +3281,8 @@ snapshots:
   event-target-shim@5.0.1: {}
 
   eventsource@2.0.2: {}
+
+  exifr@7.1.3: {}
 
   fast-deep-equal@3.1.3: {}
 
