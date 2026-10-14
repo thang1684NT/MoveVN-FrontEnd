@@ -6,7 +6,14 @@ import { formatVietnamDateTime, getServerTimeISO } from "@/services/serverTime";
 import { stampInspectionPhoto } from "@/features/booking/utils/photoStamp";
 
 export const INSPECTION_MAX_IMAGES = 12;
-const ACCEPTED_IMAGE_TYPES = "image/jpeg,image/png,image/webp";
+const ACCEPTED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+
+/** Một số trình duyệt di động để trống file.type — đoán theo đuôi file. */
+function isAcceptedImage(file: File): boolean {
+  if (file.type.startsWith("image/")) return true;
+  const name = file.name.toLowerCase();
+  return ACCEPTED_EXTENSIONS.some((ext) => name.endsWith(ext));
+}
 
 function formatDateTime(dateStr: string) {
   const date = new Date(dateStr);
@@ -89,8 +96,14 @@ export function PhotoPicker({ photos, onChange, label, hint, required, disabled,
 
   async function handleSelect(list: FileList | null) {
     if (!list || disabled || stamping) return;
-    const accepted = Array.from(list).filter((file) => file.type.startsWith("image/"));
-    if (accepted.length === 0) return;
+    const picked = Array.from(list);
+    if (picked.length === 0) return;
+    const accepted = picked.filter(isAcceptedImage);
+    if (accepted.length === 0) {
+      setStampError("Không đọc được file nào. Hãy chụp trực tiếp bằng camera (JPG/PNG/WebP).");
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
     // Giờ chụp: EXIF gốc nếu còn (ảnh thư viện cũ giữ giờ cũ -> server loại),
     // không thì giờ hệ thống (server). Watermark in đúng giờ đó.
     setStamping(true);
@@ -144,7 +157,7 @@ export function PhotoPicker({ photos, onChange, label, hint, required, disabled,
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPTED_IMAGE_TYPES}
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
           capture={captureOnly ? "environment" : undefined}
           multiple
           disabled={disabled || stamping}
