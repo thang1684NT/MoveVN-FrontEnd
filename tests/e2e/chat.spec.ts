@@ -14,7 +14,7 @@ const message = (id: string, roomId: string, content: string, overrides: Partial
 });
 function gate() { let release!: () => void; const promise = new Promise<void>((resolve) => { release = resolve; }); return { promise, release }; }
 
-async function setup(page: Page, options: { customer?: boolean; dark?: boolean; history?: boolean; empty?: boolean; many?: boolean } = {}) {
+async function setup(page: Page, options: { customer?: boolean; dark?: boolean; history?: boolean; empty?: boolean; many?: boolean; images?: boolean } = {}) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(({ customer, dark }) => {
@@ -33,6 +33,10 @@ async function setup(page: Page, options: { customer?: boolean; dark?: boolean; 
     "room-b": [message("b-1", "room-b", "Tin cũ B", { senderId: 3, sentAt: "2026-07-27T08:00:00Z" })], "room-c": [],
   };
   const messageGates = new Map<string, ReturnType<typeof gate>>();
+  const photo = (messageId: string, roomId = "room-a") => ({ url: `/api/chats/rooms/${roomId}/messages/${messageId}/attachments/0`, name: "nhan-xe.png", contentType: "image/png", size: 70, width: 1, height: 1 });
+  if (options.images) history["room-a"].push(message("photo-1", "room-a", "Ảnh lúc nhận xe", { messageType: "image", attachments: [photo("photo-1")] }));
+  const receivedClientKeys: string[] = [];
+  const sendBodies: string[] = [];
   let sendGate: ReturnType<typeof gate> | null = null;
   let sendStarted = false;
   let failSend = false;
@@ -53,6 +57,10 @@ async function setup(page: Page, options: { customer?: boolean; dark?: boolean; 
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (/\/attachments\/\d+$/.test(url.pathname)) {
+      await route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1WQAAAAASUVORK5CYII=", "base64") });
+      return;
+    }
     let data: unknown = { items: [], unreadCount: 0, totalCount: 0 };
     let status = 200;
     if (url.pathname === "/api/chats/rooms") {
@@ -66,17 +74,41 @@ async function setup(page: Page, options: { customer?: boolean; dark?: boolean; 
       const r = rooms.find((item) => item.id === id)!;
       r.unreadCount = 0;
       data = { ...r, updatedAt: new Date().toISOString() }; // Legacy server's read-time mutation must not reorder rooms.
-    } else if (url.pathname.endsWith("/messages")) {
+    } else if (url.pathname.endsWith("/messages/search")) {
+      const id = url.pathname.split("/").at(-3)!;
+      const keyword = (url.searchParams.get("keyword") || "").toLowerCase();
+      const number = Number(url.searchParams.get("page") || 1);
+      const size = Number(url.searchParams.get("pageSize") || 20);
+      const found = history[id].filter(item => item.content.toLowerCase().includes(keyword)).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt));
+      data = { items: found.slice((number - 1) * size, number * size), totalCount: found.length, page: number, pageSize: size };
+    } else if (url.pathname.endsWith("/images") && request.method() === "GET") {
       const id = url.pathname.split("/").at(-2)!;
+      const found = history[id].filter(item => item.attachments?.length);
+      data = { items: found, totalCount: found.length, page: 1, pageSize: 12 };
+    } else if (/\/messages\/[^/]+$/.test(url.pathname) && !url.pathname.endsWith("/messages/images")) {
+      const id = url.pathname.split("/").at(-3)!;
+      data = history[id].find(item => item.id === url.pathname.split("/").at(-1));
+      if (!data) status = 404;
+    } else if (url.pathname.endsWith("/messages") || url.pathname.endsWith("/messages/images")) {
+      const imageSend = url.pathname.endsWith("/messages/images");
+      const id = url.pathname.split("/").at(imageSend ? -3 : -2)!;
       if (request.method() === "POST") {
+        sendBodies.push(request.postData() || "");
         sendStarted = true;
         if (sendGate) { await sendGate.promise; sendGate = null; }
         if (failSend) { failSend = false; status = 503; }
         else {
-          const sent = message(`sent-${Date.now()}`, id, request.postDataJSON().content, { senderId: options.customer ? 1 : 2, sentAt: new Date().toISOString() });
+          const multipart = (name: string) => request.postData()?.match(new RegExp(`name="${name}"\\r?\\n\\r?\\n([^\\r]*)`))?.[1];
+          const payload = imageSend ? { content: multipart("content") || "", replyToId: multipart("replyToId"), clientMessageId: multipart("clientMessageId") } : request.postDataJSON();
+          if (payload.clientMessageId) receivedClientKeys.push(payload.clientMessageId);
+          const parent = history[id].find(item => item.id === payload.replyToId);
+          const sent = message(`sent-${Date.now()}`, id, payload.content, { senderId: options.customer ? 1 : 2, sentAt: new Date().toISOString(),
+            ...(imageSend ? { messageType: "image", attachments: [photo(`sent-${Date.now()}`, id)] } : {}),
+            ...(parent ? { replyToId: parent.id, replyTo: { id: parent.id, content: parent.content, senderName: parent.senderName, messageType: parent.messageType, attachments: parent.attachments } } : {}),
+          });
           history[id].push(sent);
           const r = rooms.find((item) => item.id === id)!;
-          r.lastMessage = { text: sent.content, senderId: sent.senderId, sentAt: sent.sentAt };
+          r.lastMessage = { text: sent.content || (sent.attachments?.length ? `Đã gửi ${sent.attachments.length} ảnh` : "Tin nhắn"), senderId: sent.senderId, sentAt: sent.sentAt };
           data = sent;
         }
       } else {
@@ -91,7 +123,7 @@ async function setup(page: Page, options: { customer?: boolean; dark?: boolean; 
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ status: status < 400, code: String(status), data, message: status >= 400 ? "Gửi tin nhắn thất bại" : "OK" }) });
   });
   return {
-    errors, reads,
+    errors, reads, receivedClientKeys, sendBodies,
     delayMessages(id: string) { const pending = gate(); messageGates.set(id, pending); return pending.release; },
     delaySend() { sendStarted = false; sendGate = gate(); return sendGate.release; },
     sendStarted: () => sendStarted,
@@ -333,5 +365,118 @@ test("home chat uses the same identities and keeps delayed messages and drafts i
   finishLoad();
   await expect(panel).not.toContainText("Hẹn nhận xe nhé");
   await expect(input).toHaveValue("Nháp C");
+  expect(state.errors).toEqual([]);
+});
+
+const pngFile = { name: "nhan-xe.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1WQAAAAASUVORK5CYII=", "base64") };
+
+test("reply quotes remain in their room and appear in a successfully sent message", async ({ page }) => {
+  const state = await setup(page);
+  await openChat(page);
+  await page.locator('[data-message-id="a-1"]').getByRole("button", { name: "Trả lời tin nhắn", exact: false }).click();
+  await expect(page.getByText("Đang trả lời Nguyễn An")).toBeVisible();
+  await chooseRoom(page, "room-b");
+  await expect(page.getByText("Đang trả lời Nguyễn An")).toHaveCount(0);
+  await chooseRoom(page, "room-a");
+  await expect(page.getByText("Đang trả lời Nguyễn An")).toBeVisible();
+  await page.getByLabel("Nội dung tin nhắn").fill("Em xác nhận địa điểm nhé");
+  await page.getByLabel("Gửi tin nhắn", { exact: true }).click();
+  await expect(page.locator("[data-chat-feed]").getByText("Em xác nhận địa điểm nhé", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-chat-feed]").getByLabel("Xem tin nhắn được trả lời")).toContainText("Hẹn nhận xe nhé");
+  await expect(page.getByLabel("Hủy trả lời")).toHaveCount(0);
+  expect(state.errors).toEqual([]);
+});
+
+test("selecting, removing and sending an image works without a text caption", async ({ page }) => {
+  const state = await setup(page);
+  await openChat(page);
+  await page.getByLabel("Chọn ảnh chat").setInputFiles(pngFile);
+  await expect(page.getByAltText("Ảnh đính kèm nhan-xe.png")).toBeVisible();
+  await chooseRoom(page, "room-b");
+  await expect(page.getByAltText("Ảnh đính kèm nhan-xe.png")).toHaveCount(0);
+  await chooseRoom(page, "room-a");
+  await expect(page.getByAltText("Ảnh đính kèm nhan-xe.png")).toBeVisible();
+  await page.getByLabel("Xóa ảnh nhan-xe.png").click();
+  await expect(page.getByLabel("Gửi tin nhắn", { exact: true })).toBeDisabled();
+  await page.getByLabel("Chọn ảnh chat").setInputFiles(pngFile);
+  await page.getByLabel("Gửi tin nhắn", { exact: true }).click();
+  await expect(page.locator("[data-chat-feed]").getByRole("button", { name: "Xem ảnh nhan-xe.png" })).toBeVisible();
+  await expect(page.getByAltText("Ảnh đính kèm nhan-xe.png")).toHaveCount(0);
+  await expect(page.locator('[data-room-id="room-a"]')).toContainText("Đã gửi 1 ảnh");
+  expect(state.errors).toEqual([]);
+});
+
+test("invalid file types, empty files and oversize images are rejected before upload", async ({ page }) => {
+  const state = await setup(page); await openChat(page);
+  await page.getByLabel("Chọn ảnh chat").setInputFiles({ name: "bad.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg></svg>") });
+  await expect(page.getByRole("alert")).toContainText("Chỉ hỗ trợ ảnh JPG");
+  await page.getByLabel("Chọn ảnh chat").setInputFiles({ name: "empty.png", mimeType: "image/png", buffer: Buffer.alloc(0) });
+  await expect(page.getByRole("alert")).toContainText("5 MB");
+  await page.getByLabel("Chọn ảnh chat").setInputFiles({ name: "large.png", mimeType: "image/png", buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+  await expect(page.getByRole("alert")).toContainText("5 MB");
+  expect(state.sendBodies).toEqual([]);
+});
+
+test("a failed image send keeps the draft and retries with the same client identifier", async ({ page }) => {
+  const state = await setup(page); await openChat(page);
+  await page.getByLabel("Chọn ảnh chat").setInputFiles(pngFile);
+  state.failNextSend();
+  await page.getByLabel("Gửi tin nhắn", { exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByAltText("Ảnh đính kèm nhan-xe.png")).toBeVisible();
+  await page.getByLabel("Gửi tin nhắn", { exact: true }).click();
+  await expect(page.locator("[data-chat-feed]").getByRole("button", { name: "Xem ảnh nhan-xe.png" })).toBeVisible();
+  const keys = state.sendBodies.map(body => body.match(/name="clientMessageId"\r?\n\r?\n([^\r]*)/)?.[1]);
+  expect(keys).toHaveLength(2); expect(keys[0]).toBeTruthy(); expect(keys[0]).toBe(keys[1]);
+});
+
+test("search finds older unloaded messages and supports numbered pages and reply from a result", async ({ page }) => {
+  const state = await setup(page, { history: true }); await openChat(page);
+  await expect(page.locator('[data-message-id="a-0"]')).toHaveCount(0);
+  await page.getByLabel("Tìm tin nhắn", { exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Tìm tin nhắn trong booking" });
+  await dialog.getByLabel("Từ khóa tin nhắn").fill("Tin nhắn");
+  await dialog.getByLabel("Tìm trong lịch sử").click();
+  await expect(dialog.getByRole("navigation")).toBeVisible();
+  await dialog.getByRole("navigation").getByRole("button", { name: "4", exact: true }).click();
+  await expect(dialog.getByText("Tin nhắn 0", { exact: true })).toBeVisible();
+  await dialog.getByText("Tin nhắn 0", { exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Chi tiết tin nhắn" })).toContainText("Tin nhắn 0");
+  await page.getByRole("button", { name: "Trả lời tin nhắn", exact: true }).click();
+  await expect(page.getByLabel("Hủy trả lời")).toBeVisible();
+  await expect(page.getByLabel("Nội dung tin nhắn")).toBeFocused();
+  expect(state.errors).toEqual([]);
+});
+
+test("gallery shows shared photos, opens full-size images and closes with Escape", async ({ page }) => {
+  const state = await setup(page, { images: true }); await openChat(page);
+  const authorized: string[] = [];
+  page.on("request", request => { if (request.url().includes("/attachments/")) authorized.push(request.headers()["authorization"] || ""); });
+  await page.getByLabel("Thư viện ảnh booking", { exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Xem ảnh nhan-xe.png" }).click();
+  await expect(page.getByRole("dialog", { name: "Xem ảnh booking" }).getByAltText("nhan-xe.png")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tải ảnh" })).toHaveAttribute("download", "nhan-xe.png");
+  expect(authorized.every(value => value.startsWith("Bearer "))).toBe(true);
+  expect(authorized.length).toBeGreaterThan(0);
+  await page.keyboard.press("Escape"); await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(state.errors).toEqual([]);
+});
+
+test("rich chat layout is usable with image and reply drafts in both themes", async ({ page }, testInfo) => {
+  const state = await setup(page, { images: true, dark: true }); await openChat(page);
+  await page.locator('[data-message-id="a-1"]').getByRole("button", { name: "Trả lời tin nhắn", exact: false }).click();
+  await page.getByLabel("Chọn ảnh chat").setInputFiles(pngFile);
+  await page.getByLabel("Nội dung tin nhắn").fill("Ảnh tình trạng xe khi bàn giao");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 2)).toBe(true);
+  await page.screenshot({ path: `test-results/chat-enhanced-${testInfo.project.name}.png` });
+  expect(state.errors).toEqual([]);
+});
+
+test("homepage widget displays a link for image-only messages instead of an empty bubble", async ({ page }) => {
+  const state = await setup(page, { images: true }); await page.goto("/");
+  await page.getByRole("button", { name: "Mở tin nhắn", exact: true }).click();
+  await page.getByRole("button", { name: "Nguyễn An", exact: false }).click();
+  await expect(page.getByRole("link", { name: "Xem 1 ảnh trong chat booking" })).toHaveAttribute("href", "/chat/booking/101");
   expect(state.errors).toEqual([]);
 });

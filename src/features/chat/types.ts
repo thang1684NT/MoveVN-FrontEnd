@@ -48,6 +48,9 @@ export interface ChatMessage {
   senderRole: string;
   messageType: string;
   content: string;
+  attachments?: ChatAttachment[];
+  replyToId?: string | null;
+  replyTo?: ChatReply | null;
   isRead: boolean;
   sentAt: string;
 }
@@ -60,4 +63,23 @@ export interface ChatMessageCreatedPayload {
 
 export interface SendChatMessageRequest {
   content: string;
+  replyToId?: string;
+  clientMessageId?: string;
+}
+
+export interface ChatAttachment {
+  url: string;
+  name: string;
+  contentType: string;
+  size: number;
+  width: number;
+  height: number;
+}
+
+export interface ChatReply {
+  id: string;
+  senderName: string;
+  content: string;
+  messageType: string;
+  attachments?: ChatAttachment[];
 }

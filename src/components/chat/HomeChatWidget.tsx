@@ -10,6 +10,7 @@ import {
 } from "@/features/chat/chatService";
 import type { ChatMessage, ChatRoom } from "@/features/chat/types";
 import { getCounterpart, getInitials, mergeMessages, sortRooms } from "@/features/chat/chatState";
+import { chatMessagePreview } from "@/features/chat/chatMedia";
 import { usePresenceStore } from "@/features/presence/usePresence";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getFavoriteVehicles } from "@/features/vehicles/services/favoriteVehicleService";
@@ -305,6 +306,8 @@ function HomeChatPanel() {
                           : "rounded-bl-sm bg-white text-slate-800 dark:bg-neutral-800 dark:text-slate-100"
                       }`}>
                         <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                        {!!message.attachments?.length && <Link to={`/chat/booking/${selectedRoom?.bookingId}`} className="mt-2 block rounded-lg border border-current/20 px-2 py-1 text-xs underline">Xem {message.attachments.length} ảnh trong chat booking</Link>}
+                        {message.replyToId && <p className="mt-1 truncate border-l-2 border-current/30 pl-2 text-[10px] opacity-80">Trả lời {message.replyTo?.senderName || "tin nhắn"}: {message.replyTo ? chatMessagePreview(message.replyTo) : "Tin nhắn không còn khả dụng"}</p>}
                         <p className={`mt-1 text-right text-[10px] ${isMine ? "text-white/70" : "text-slate-400"}`}>
                           {formatTime(message.sentAt)}
                         </p>
