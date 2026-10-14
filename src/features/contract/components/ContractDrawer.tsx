@@ -28,6 +28,7 @@ const auditActionLabels: Record<string, string> = {
   "Contract.Cancel": "Đã hủy",
   "Contract.Complete": "Đã hoàn tất",
   "Contract.Terminate": "Đã chấm dứt",
+  "Contract.Updated": "Đã cập nhật",
 };
 
 const roleLabels: Record<string, string> = {

@@ -110,6 +110,7 @@ const staffCommItems = [
 const adminSystemItems = [
   { to: "/admin/system-config", label: "Cấu hình hệ thống", icon: Settings },
   { to: "/admin/audit-logs", label: "Nhật ký hoạt động", icon: ScrollText },
+  { to: "/admin/auth-activities", label: "Nhật ký đăng nhập", icon: KeyRound },
   { to: "/admin/ai-system", label: "Hệ thống AI", icon: Bot },
 ];
 

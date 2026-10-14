@@ -77,17 +77,23 @@ test("booking action opens booking 88 and contract opens its booking with the ex
   expect(writes).toEqual([]);
 });
 
-test("audit details show both states, wallet balances and request metadata", async ({ page }) => {
+test("audit details open in a modal with both states, wallet balances and request metadata", async ({ page }) => {
   await setup(page);
   const booking = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Duyệt đơn đặt xe", exact: true }) });
-  await expect(booking.getByText("Chờ duyệt", { exact: true })).toBeVisible();
-  await expect(booking.getByText("Trạng thái: Đã duyệt", { exact: true })).toBeVisible();
+  await booking.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Chờ duyệt", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Trạng thái", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Đã duyệt", { exact: true })).toBeVisible();
+  await expect(dialog).toContainText("100.000đ");
+  await page.getByRole("button", { name: "Đóng", exact: true }).click();
   const wallet = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Điều chỉnh số dư ví", exact: true }) });
-  await expect(wallet).toContainText("100.000đ"); await expect(wallet).toContainText("125.000đ");
-  await wallet.getByText("Xem chi tiết", { exact: true }).click();
-  await expect(wallet.getByText("trace-audit-test", { exact: true })).toBeVisible();
-  await expect(wallet.getByText("Nghiệp vụ hệ thống", { exact: true })).toBeVisible();
-  await expect(wallet.getByText("Đã ghi nhận thành công", { exact: true })).toBeVisible();
+  await wallet.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("100.000đ");
+  await expect(page.getByRole("dialog")).toContainText("125.000đ");
+  await expect(page.getByRole("dialog").getByText("trace-audit-test", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Nghiệp vụ hệ thống", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Ghi nhận thành công", { exact: true })).toBeVisible();
 });
 
 test("pending Mongo delivery is disclosed instead of presenting the feed as complete", async ({ page }) => {
@@ -99,18 +105,26 @@ test("pending Mongo delivery is disclosed instead of presenting the feed as comp
 test("legacy contract details translate structured notes and do not invent an outcome", async ({ page }) => {
   await setup(page);
   const sent = page.getByRole("row").filter({ has: page.getByText("Gửi hợp đồng để ký", { exact: true }) });
-  await sent.getByText("Xem chi tiết", { exact: true }).click();
-  await expect(sent).toContainText("Chưa có dữ liệu được ghi nhận");
-  await expect(sent).toContainText("Trạng thái: Chờ ký");
-  await expect(sent).toContainText("Số hợp đồng: HD-BK202610071815 · Phiên bản: 1.0");
-  await expect(sent.getByText("Lịch sử hợp đồng", { exact: true })).toBeVisible();
-  await expect(sent.getByText("Kết quả", { exact: true })).toHaveCount(0);
+  await sent.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Chưa có dữ liệu được ghi nhận");
+  await expect(dialog.getByText("Trạng thái", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Chờ ký", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Số hợp đồng", { exact: true })).toBeVisible();
+  await expect(dialog).toContainText("HD-BK202610071815");
+  await expect(dialog.getByText("Phiên bản", { exact: true })).toBeVisible();
+  await expect(dialog).toContainText("1.0");
+  await expect(dialog.getByText("Lịch sử hợp đồng", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Kết quả", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Log cũ chưa ghi kết quả riêng", { exact: true })).toHaveCount(0);
-  await expect(sent).not.toContainText("ContractNumber");
+  await expect(dialog).not.toContainText("ContractNumber");
+  await page.getByRole("button", { name: "Đóng", exact: true }).click();
   const signed = page.getByRole("row").filter({ has: page.getByText("Ký hợp đồng", { exact: true }) });
-  await signed.getByText("Xem chi tiết", { exact: true }).click();
-  await expect(signed).toContainText("Số hợp đồng: HD-19 · Phiên bản: 2.0");
-  await expect(signed.getByText("Đã ghi nhận thành công", { exact: true })).toBeVisible();
+  await signed.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("HD-19");
+  await expect(page.getByRole("dialog").getByText("Phiên bản", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("2.0");
+  await expect(page.getByRole("dialog").getByText("Ghi nhận thành công", { exact: true })).toBeVisible();
 });
 
 test("wallet link opens the actual owner wallet instead of treating wallet ID as user ID", async ({ page }) => {

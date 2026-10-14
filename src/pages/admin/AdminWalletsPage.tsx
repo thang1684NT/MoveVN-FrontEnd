@@ -17,6 +17,7 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { formatTransactionType } from "@/features/admin/auditLogLabels";
 import { 
   Search, 
   Wallet, 
@@ -47,7 +48,7 @@ function getTransactionLabel(type: string) {  const map: Record<string, string> 
     PlatformFeeRevenue: "Doanh thu phí nền tảng",
     BookingEarningReversal: "Thu hồi khoản giải ngân trùng",
   };
-  return map[type] || type;
+  return map[type] ?? formatTransactionType(type);
 }
 
 const INCOME_TX_TYPES = new Set([
