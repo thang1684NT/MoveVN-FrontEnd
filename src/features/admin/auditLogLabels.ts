@@ -62,6 +62,9 @@ export const auditActionLabels: Record<string, string> = {
   "SystemConfig.Update": "Cập nhật cấu hình hệ thống",
   UpdateInfo: "Cập nhật thông tin người dùng",
   CreateUser: "Tạo người dùng",
+  // Biến thể snake_case từ log legacy — giữ để hiển thị + tìm kiếm không bị sót.
+  update_user_info: "Cập nhật thông tin người dùng",
+  create_user: "Tạo người dùng",
   AssignRole: "Gán vai trò",
   RemoveRole: "Gỡ vai trò",
   SuspendUser: "Khóa tài khoản",
@@ -97,6 +100,9 @@ const statusLabels: Record<string, string> = {
   Held: "Đang giữ tiền", Released: "Đã giải ngân", Refunded: "Đã hoàn tiền",
   Paid: "Đã thanh toán", Failed: "Thất bại", NeedsManualReview: "Cần kiểm tra thủ công",
   PendingConfirmation: "Chờ xác nhận", Unpaid: "Chưa thanh toán", Charged: "Đã thu tiền",
+  Open: "Mới mở", Investigating: "Đang điều tra", NeedMoreEvidence: "Chờ bổ sung",
+  Escalated: "Chuyển Admin", DecisionIssued: "Chờ xác nhận kết quả",
+  AwaitingExternalSettlement: "Chờ xác nhận quyết toán",
 };
 
 const fieldLabels: Record<string, string> = {
@@ -136,6 +142,12 @@ const fieldLabels: Record<string, string> = {
   processedby: "Người xử lý", processedat: "Thời điểm xử lý", processnote: "Ghi chú xử lý", externalreference: "Mã giao dịch bên ngoài",
   revision: "Phiên bản dữ liệu", contractversion: "Phiên bản hợp đồng", depositamount: "Cọc booking", startdate: "Ngày bắt đầu", enddate: "Ngày kết thúc",
   odometerkm: "Số km", fuellevel: "Nhiên liệu", damagenoted: "Có hư hại", damagedescription: "Mô tả hư hại", feetype: "Loại phụ phí",
+  resolution: "Kết quả xử lý", compensationdirection: "Hướng bồi thường", compensationamount: "Số tiền bồi thường",
+  finalcompensationamount: "Số tiền bồi thường", settlementmethod: "Phương thức quyết toán",
+  platformsettledamount: "Số tiền quyết toán qua ví", externalsettlementamount: "Số tiền quyết toán trực tiếp",
+  paymentadjustmentnote: "Ghi chú điều chỉnh thanh toán", reporttype: "Loại khiếu nại",
+  escalatedat: "Thời điểm chuyển quản trị", adminmanaged: "Do quản trị xử lý",
+  resolvedat: "Thời điểm xử lý", resolvedby: "Người xử lý", closedat: "Thời điểm đóng hồ sơ", closedby: "Người đóng hồ sơ",
 };
 
 const transactionLabels: Record<string, string> = {
@@ -145,6 +157,22 @@ const transactionLabels: Record<string, string> = {
   Refund: "Hoàn tiền", PayoutReversal: "Hoàn lại tiền chuyển khoản", AdminAdjust: "Điều chỉnh số dư",
   Withdrawal: "Rút tiền", Penalty: "Phạt", PlatformFee: "Phí nền tảng",
   BookingEarningReversal: "Thu hồi thu nhập đặt xe", AutoPayout: "Tự động chuyển tiền",
+};
+
+const compensationLabels: Record<string, string> = {
+  CustomerPaysOwner: "Khách bồi thường cho chủ xe",
+  OwnerRefundsCustomer: "Chủ xe hoàn/giảm tiền cho khách",
+  NoCompensation: "Không phát sinh bồi thường",
+};
+
+const settlementLabels: Record<string, string> = {
+  ExternalOnly: "Thanh toán trực tiếp giữa hai bên",
+  DepositThenExternal: "Thanh toán từ ví, phần thiếu thanh toán trực tiếp",
+};
+
+const disputeProblemLabels: Record<string, string> = {
+  Damage: "Hư hại xe", Payment: "Thanh toán", LateReturn: "Trả xe muộn",
+  Accident: "Tai nạn", TrafficFine: "Phạt nguội", Other: "Khác",
 };
 
 export function formatAuditRole(value?: string | null) {
@@ -157,6 +185,18 @@ export function formatAuditEntity(value: string) {
 
 export function formatAuditAction(value: string) {
   return auditActionLabels[value] ?? value;
+}
+
+/** Dịch trạng thái rút tiền/duyệt (Pending, Approved, NeedsManualReview...) sang tiếng Việt. */
+export function formatAuditStatus(value?: string | null) {
+  if (!value) return "—";
+  return statusLabels[value] ?? value;
+}
+
+/** Dịch loại giao dịch ví sang tiếng Việt; giữ nguyên mã lạ để dễ tra cứu. */
+export function formatTransactionType(value?: string | null) {
+  if (!value) return "—";
+  return transactionLabels[value] ?? value;
 }
 
 export function formatAuditDateTime(value: string) {
@@ -190,6 +230,9 @@ function formatValue(value: unknown, entityType: string, key = ""): string {
       if (structured) return formatValue(structured, entityType);
     }
     if (key === "paymentmode") return value === "ReimburseOwner" ? "Hoàn trả khoản chủ xe đã ứng" : value === "CustomerPaysAuthority" ? "Khách tự nộp phạt" : value;
+    if (key === "compensationdirection") return compensationLabels[value] ?? value;
+    if (key === "settlementmethod") return settlementLabels[value] ?? value;
+    if (key === "reporttype") return disputeProblemLabels[value] ?? value;
     if (!key || key.includes("status")) return formatStatus(value, entityType);
     if (key === "role" || key === "roles") return formatAuditRole(value);
     if (["transactiontype", "type", "feetype"].includes(key)) return transactionLabels[value] ?? value;
@@ -224,6 +267,52 @@ export function formatAuditDetail(value: string | null | undefined, entityType: 
     return formatAuditRole(parsed);
   }
   return formatValue(parsed, entityType);
+}
+
+export interface AuditDetailEntry {
+  /** Nhãn trường (rỗng với giá trị vô danh như chuỗi trạng thái đơn lẻ). */
+  label: string;
+  value: string;
+}
+
+function toDetailEntries(obj: Record<string, unknown>, entityType: string): AuditDetailEntry[] {
+  const entries: AuditDetailEntry[] = [];
+  for (const [field, item] of Object.entries(obj)) {
+    const key = field.toLowerCase();
+    // Ghi chú cũ có thể chứa object lồng dạng "{ ContractNumber = ..., Version = ... }".
+    // Tách thành từng hàng riêng để dễ đọc thay vì 1 đoạn văn dài.
+    if (key === "note" && typeof item === "string") {
+      const structured = parseStructuredNote(item);
+      if (structured) {
+        for (const [subField, subItem] of Object.entries(structured)) {
+          entries.push({
+            label: fieldLabels[subField.toLowerCase()] ?? subField,
+            value: formatValue(subItem, entityType, subField.toLowerCase()),
+          });
+        }
+        continue;
+      }
+    }
+    entries.push({ label: fieldLabels[key] ?? field, value: formatValue(item, entityType, key) });
+  }
+  return entries;
+}
+
+/** Tách chi tiết nhật ký thành từng hàng label/value để render dạng danh sách thay vì đoạn văn. */
+export function parseAuditDetailEntries(value: string | null | undefined, entityType: string): AuditDetailEntry[] {
+  if (!value) return [];
+  let parsed: unknown = value;
+  try { parsed = JSON.parse(value); } catch { /* Một số nhật ký lưu trạng thái dạng văn bản. */ }
+  if (typeof parsed === "string") {
+    if (entityType === "User" && roleLabels[parsed]) {
+      return [{ label: fieldLabels.role, value: formatAuditRole(parsed) }];
+    }
+    return [{ label: "", value: formatValue(parsed, entityType) }];
+  }
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    return toDetailEntries(parsed as Record<string, unknown>, entityType);
+  }
+  return [{ label: "", value: formatValue(parsed, entityType) }];
 }
 
 function normalizeKeyword(value: string) {

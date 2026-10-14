@@ -49,6 +49,7 @@ const AdminWithdrawalsPage = lazy(() => import("@/pages/admin/AdminWithdrawalsPa
 const AdminWalletsPage = lazy(() => import("@/pages/admin/AdminWalletsPage"));
 const AdminFinancePage = lazy(() => import("@/pages/admin/AdminFinancePage"));
 const AdminAuditLogPage = lazy(() => import("@/pages/admin/AdminAuditLogPage"));
+const AdminAuthActivityPage = lazy(() => import("@/pages/admin/AdminAuthActivityPage"));
 const AdminPostDashboardPage = lazy(() => import("@/pages/admin/AdminPostDashboardPage"));
 const AdminOwnerVehiclesPage = lazy(() => import("@/pages/admin/AdminOwnerVehiclesPage"));
 const AdminOwnerVehicleListPage = lazy(() => import("@/pages/admin/AdminOwnerVehicleListPage"));
@@ -290,6 +291,7 @@ export default function AppRoutes() {
             <Route path="/admin/banners" element={<AdminBannersPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogPage />} />
+            <Route path="/admin/auth-activities" element={<AdminAuthActivityPage />} />
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />

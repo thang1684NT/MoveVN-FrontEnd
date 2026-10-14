@@ -9,6 +9,7 @@ import FormField from "@/components/common/FormField";
 import UserStatusToggle from "@/components/common/UserStatusToggle";
 import { getAdminUserById, getAdminUserAuditLogs, getAdminUserSessions, revokeAdminUserSession, updateAdminUser, updateUserRole, updateUserStatus } from "@/features/admin/services/adminUserService";
 import type { AdminLoginSession, AdminUserDetail, UserManagementAuditLogItem } from "@/features/admin/types";
+import { formatAuditAction } from "@/features/admin/auditLogLabels";
 import type { UserRole } from "@/features/auth/types";
 
 const roleLabels: Record<string, string> = {
@@ -700,7 +701,7 @@ export default function AdminUserDetailPage() {
                       <span className="text-sm font-medium text-slate-900">{log.action === "AssignRole" ? `Phân vai trò: ${log.newValue ?? ""}` :
                         log.action === "RemoveRole" ? `Gỡ vai trò: ${log.newValue ?? ""}` :
                         log.action === "update_user_info" ? "Cập nhật thông tin" :
-                        log.action === "CreateUser" ? `Tạo tài khoản (${log.newValue ?? ""})` : log.action}</span>
+                        log.action === "CreateUser" ? `Tạo tài khoản (${log.newValue ?? ""})` : formatAuditAction(log.action)}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
                       Thực hiện bởi <span className="font-medium text-slate-700">{log.actorName}</span>

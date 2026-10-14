@@ -16,6 +16,7 @@ import Pagination from "@/components/common/Pagination";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
+import { formatAuditRole, formatAuditStatus } from "@/features/admin/auditLogLabels";
 import {
   Clock,
   CheckCircle,
@@ -329,11 +330,11 @@ export default function AdminWithdrawalsPage() {
                                 <div key={`${item.timestamp}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                                   <span className="font-bold text-slate-900 dark:text-white">{item.actorName}</span>
                                   <span className="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
-                                    {item.actorRole}
+                                    {formatAuditRole(item.actorRole)}
                                   </span>
                                   <span className="text-slate-600 dark:text-slate-300">
                                     {item.action === "Approve" ? "đã duyệt" : item.action === "Complete" ? "đã hoàn tất" : item.action === "Reject" ? "đã từ chối" : item.action}
-                                    {item.oldStatus && item.newStatus ? ` (${item.oldStatus} → ${item.newStatus})` : ""}
+                                    {item.oldStatus && item.newStatus ? ` (${formatAuditStatus(item.oldStatus)} → ${formatAuditStatus(item.newStatus)})` : ""}
                                   </span>
                                   {item.note && <span className="italic text-slate-500">“{item.note}”</span>}
                                   <span className="ml-auto text-slate-400">{new Date(item.timestamp).toLocaleString("vi-VN")}</span>
