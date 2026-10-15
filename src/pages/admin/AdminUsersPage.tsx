@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import UserAvatar from "@/components/common/UserAvatar";
 import useClickOutside from "@/hooks/useClickOutside";
 import { getAdminUsers } from "@/features/admin/services/adminUserService";
 import type { AdminUserListItem, AdminUserListParams } from "@/features/admin/types";
@@ -319,6 +320,7 @@ export default function AdminUsersPage() {
                 <th className="px-4 py-3">Người dùng</th>
                 <th className="px-4 py-3">Vai trò</th>
                 <th className="px-4 py-3">Tài khoản</th>
+                <th className="px-4 py-3">Đăng nhập</th>
                 <th className="px-4 py-3">Hoạt động</th>
                 <th className="px-4 py-3">Ngày tạo</th>
               </tr>
@@ -327,11 +329,16 @@ export default function AdminUsersPage() {
               {visibleUsers.map((user) => (
                 <tr key={user.userId} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
-                    <Link className="font-medium text-slate-900 hover:text-brand-700 hover:underline" to={`/admin/users/${user.userId}`}>
-                      {user.fullName}
-                    </Link>
-                    <div className="text-xs text-slate-500">{user.email}</div>
-                    {user.phone && <div className="text-xs text-slate-400">{user.phone}</div>}
+                    <div className="flex items-center gap-3">
+                      <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} />
+                      <div className="min-w-0">
+                        <Link className="font-medium text-slate-900 hover:text-brand-700 hover:underline" to={`/admin/users/${user.userId}`}>
+                          {user.fullName}
+                        </Link>
+                        <div className="truncate text-xs text-slate-500">{user.email}</div>
+                        {user.phone && <div className="text-xs text-slate-400">{user.phone}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1.5">
@@ -354,6 +361,18 @@ export default function AdminUsersPage() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
+                    {user.authProvider === "Google" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold shadow-sm">G</span>
+                        Google
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
+                        Email
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 rounded-full ${user.isOnline ? "bg-emerald-500" : "bg-slate-300"}`} />
                       <div>
@@ -374,7 +393,7 @@ export default function AdminUsersPage() {
 
               {!isLoading && visibleUsers.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
                     Không có người dùng phù hợp.
                   </td>
                 </tr>

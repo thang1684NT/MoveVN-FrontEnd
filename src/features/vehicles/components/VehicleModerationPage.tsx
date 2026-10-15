@@ -1043,6 +1043,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                   </th>
                 )}
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Xe</th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Loại xe</th>
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Biển số</th>
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Giai đoạn</th>
                 <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Bài đăng</th>
@@ -1071,12 +1072,19 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                     </td>
                   )}
                   <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                        <Car className="h-4 w-4 text-slate-500" />
-                      </div>
+                    <div className="flex items-center gap-2.5">
+                      {item.primaryImageUrl ? (
+                        <img src={item.primaryImageUrl} alt={`${item.brandName} ${item.modelName}`} className="h-10 w-14 shrink-0 rounded-lg border border-slate-200 object-cover" loading="lazy" />
+                      ) : (
+                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                          <Car className="h-4 w-4 text-slate-500" />
+                        </div>
+                      )}
                       <span className="font-medium text-slate-800">{item.brandName} {item.modelName}</span>
                     </div>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <span className="text-sm text-slate-600">{item.vehicleType === "Car" ? "Ô tô" : item.vehicleType === "Motorbike" ? "Xe máy" : item.vehicleType || "-"}</span>
                   </td>
                   <td className="px-4 py-3.5">
                     <span className="font-mono text-sm font-medium text-slate-600">{item.licensePlate}</span>
@@ -1116,43 +1124,43 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                           type="button"
                           onClick={() => handleReindexOne(item.id)}
                           disabled={reindexBusy}
-                          title="embedding"
-                          className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          title="Cập nhật embedding"
+                          aria-label="Cập nhật embedding"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <RefreshCw className={`h-3.5 w-3.5 ${reindexingId === item.id ? "animate-spin" : ""}`} />
-                          embedding
                         </button>
                       )}
                       {showListingActions && item.status === "Pending" && canApproveListing && (
                         <>
-                          <button type="button" onClick={() => handleApprove(item.id)} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow">
-                            <Check className="h-3.5 w-3.5" /> Duyệt
+                          <button type="button" onClick={() => handleApprove(item.id)} title="Duyệt" aria-label="Duyệt" className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow">
+                            <Check className="h-3.5 w-3.5" />
                           </button>
-                          <button type="button" onClick={() => { setRejectModal({ id: item.id, name: `${item.brandName} ${item.modelName}` }); setRejectReason(""); }} className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm transition-all hover:bg-red-700 hover:shadow">
-                            <X className="h-3.5 w-3.5" /> Từ chối
+                          <button type="button" onClick={() => { setRejectModal({ id: item.id, name: `${item.brandName} ${item.modelName}` }); setRejectReason(""); }} title="Từ chối" aria-label="Từ chối" className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-white shadow-sm transition-all hover:bg-red-700 hover:shadow">
+                            <X className="h-3.5 w-3.5" />
                           </button>
                         </>
                       )}
                       {showListingActions && item.status === "Pending" && !canApproveListing && (
                         <>
-                          <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-400">
-                            <AlertCircle className="h-3.5 w-3.5" /> Chưa đủ điều kiện
+                          <button type="button" disabled title="Chưa đủ điều kiện" aria-label="Chưa đủ điều kiện" className="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                            <AlertCircle className="h-3.5 w-3.5" />
                           </button>
                           {role === "admin" && (
-                            <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100">
-                              <ShieldAlert className="h-3.5 w-3.5" /> Can thiệp
+                            <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} title="Can thiệp" aria-label="Can thiệp" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100">
+                              <ShieldAlert className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </>
                       )}
                       {showListingActions && role === "admin" && item.status === "Approved" && (
-                        <button type="button" onClick={() => { setRejectModal({ id: item.id, name: `${item.brandName} ${item.modelName}` }); setRejectReason(""); }} className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100">
-                          <X className="h-3.5 w-3.5" /> Thu hồi
+                        <button type="button" onClick={() => { setRejectModal({ id: item.id, name: `${item.brandName} ${item.modelName}` }); setRejectReason(""); }} title="Thu hồi" aria-label="Thu hồi" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100">
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       )}
                       {showListingActions && role === "admin" && item.status === "Rejected" && canApproveListing && (
-                        <button type="button" onClick={() => handleApprove(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100">
-                          <Check className="h-3.5 w-3.5" /> Duyệt lại
+                        <button type="button" onClick={() => handleApprove(item.id)} title="Duyệt lại" aria-label="Duyệt lại" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100">
+                          <Check className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
@@ -1160,7 +1168,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                 </tr>
               );
               })}
-              {items.length === 0 && <tr><td colSpan={canManageEmbedding ? 7 : 6} className="px-4 py-12 text-center text-slate-400">Không có xe nào.</td></tr>}
+              {items.length === 0 && <tr><td colSpan={canManageEmbedding ? 8 : 7} className="px-4 py-12 text-center text-slate-400">Không có xe nào.</td></tr>}
             </tbody>
           </table>
           {canManageEmbedding && totalPages > 1 && (

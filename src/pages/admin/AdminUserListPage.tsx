@@ -8,6 +8,7 @@ import Modal from "@/components/common/Modal";
 import FormField from "@/components/common/FormField";
 import PasswordField from "@/components/common/PasswordField";
 import UserStatusToggle from "@/components/common/UserStatusToggle";
+import UserAvatar from "@/components/common/UserAvatar";
 import useClickOutside from "@/hooks/useClickOutside";
 import { getAdminUsers, updateUserStatus, createStaff } from "@/features/admin/services/adminUserService";
 import type { AdminUserListItem, AdminUserListParams } from "@/features/admin/types";
@@ -403,6 +404,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                 <th className="px-4 py-3">Người dùng</th>
                 {showRoleColumn && <th className="px-4 py-3">Vai trò</th>}
                 <th className="px-4 py-3">Tài khoản</th>
+                <th className="px-4 py-3">Đăng nhập</th>
                 <th className="px-4 py-3">Hoạt động</th>
                 <th className="px-4 py-3">Ngày tạo</th>
                 <th className="w-32 px-4 py-3 text-center">Thao tác</th>
@@ -413,13 +415,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                 <tr key={user.userId} className="hover:bg-slate-50">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      {user.avatarUrl ? (
-                        <img src={user.avatarUrl} alt="" className="h-9 w-9 rounded-full object-cover" />
-                      ) : (
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-                          {user.fullName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
+                      <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} />
                       <div>
                         <div className="font-medium text-slate-900">{user.fullName}</div>
                         <div className="text-xs text-slate-500">{user.email}</div>
@@ -454,6 +450,18 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                         />
                       )}
                     </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    {user.authProvider === "Google" ? (
+                      <span className="inline-flex items-center gap-1.5 rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold shadow-sm">G</span>
+                        Google
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
+                        Email
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -513,7 +521,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
 
               {!isLoading && visibleUsers.length === 0 && (
                 <tr>
-                  <td colSpan={showRoleColumn ? 6 : 5} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={showRoleColumn ? 7 : 6} className="px-4 py-10 text-center text-sm text-slate-500">
                     Không có người dùng phù hợp.
                   </td>
                 </tr>
