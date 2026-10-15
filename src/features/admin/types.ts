@@ -7,6 +7,7 @@ export type AdminUserListItem = {
   email: string;
   phone?: string | null;
   avatarUrl?: string | null;
+  authProvider?: string | null;
   status: string;
   isOnline: boolean;
   lastSeenAt: string | null;

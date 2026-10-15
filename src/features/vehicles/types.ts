@@ -345,6 +345,7 @@ export type VehicleModerationListItem = {
   status: string;
   documentStatus: string | null;
   documentVerified: boolean;
+  primaryImageUrl?: string | null;
   createdAt: string;
 };
 
