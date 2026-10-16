@@ -49,6 +49,7 @@ export interface WithdrawalRequestDto {
   externalTransactionRef?: string;
   processedAt?: string;
   createdAt: string;
+  isPayoutAutomated?: boolean;
 }
 
 export interface WithdrawalListRequest {

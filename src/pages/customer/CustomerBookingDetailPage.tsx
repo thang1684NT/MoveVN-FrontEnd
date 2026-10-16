@@ -1,6 +1,6 @@
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
-import { ArrowLeft, CalendarDays, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck, Clock, Wallet } from "lucide-react";
+import { ArrowLeft, CalendarDays, Car, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck, Clock, User, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Button from "@/components/common/Button";
@@ -229,6 +229,7 @@ export default function CustomerBookingDetailPage() {
 
   if (isLoading) return <LoadingSpinner />;
   if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
+  const userProfilePath = (userId: number) => `/users/${userId}`;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const damageDisputeUrl = `/customer/disputes?bookingId=${booking.id}&reportType=Damage&description=${encodeURIComponent("Tôi không đồng ý với biên bản check-out và yêu cầu kiểm tra lại.")}`;
@@ -254,6 +255,46 @@ export default function CustomerBookingDetailPage() {
           </Link>
         </div>
       </section>
+
+      <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
+        <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Car className="h-5 w-5 text-brand-600" />
+          <h2 className="text-base font-bold text-slate-900">Thông tin phương tiện</h2>
+        </div>
+        <div className="p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
+          {booking.vehicleImage ? (
+            <div className="relative group overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shrink-0">
+              <img
+                src={booking.vehicleImage}
+                alt={booking.vehicleName ?? "Phương tiện"}
+                className="h-24 w-36 object-cover transition duration-300 group-hover:scale-105"
+              />
+            </div>
+          ) : (
+            <div className="h-24 w-36 rounded-lg bg-gradient-to-br from-brand-50 to-violet-50 border border-brand-100 flex flex-col items-center justify-center shrink-0 text-brand-400">
+              <Car className="h-8 w-8 mb-1" />
+              <span className="text-[10px] font-medium uppercase tracking-wider text-brand-600">MoveVN</span>
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-bold text-slate-900 leading-tight">
+              <Link to={`/vehicle/${booking.vehicleId}`} className="hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+                {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
+              </Link>
+            </h3>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
+              <div className="flex items-center gap-1.5">
+                <User className="h-4 w-4 text-slate-400" />
+                <span>Chủ xe: <Link to={userProfilePath(booking.ownerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.ownerName?.trim() || `Chủ xe #${booking.ownerId}`}</Link></span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-355" />
+                <span>Người nhận xe: <span className="font-semibold text-slate-700">{booking.customerName?.trim() || `Khách hàng #${booking.customerId}`}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </Card>
 
       {pendingTopUp && pendingTopUp.amount > 0 && (
         <Card className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
