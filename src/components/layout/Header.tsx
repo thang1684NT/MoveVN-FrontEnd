@@ -67,7 +67,7 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 shadow-sm shadow-slate-950/5 backdrop-blur transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:shadow-sm">
       <div className="flex h-16 items-center">
-        <div className="flex w-60 shrink-0 items-center px-4">
+        <div className="flex min-w-0 shrink-0 items-center px-4 sm:w-60">
           <Link to="/" className="flex items-center">
             <img
               alt={APP_NAME}

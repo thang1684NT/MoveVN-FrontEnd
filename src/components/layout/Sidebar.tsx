@@ -13,6 +13,7 @@ import {
   ClipboardList,
   FileBadge,
   FileText,
+  Flag,
   FolderTree,
   Home,
   Heart,
@@ -80,6 +81,7 @@ const vehiclePricingItems = [
 ];
 
 const adminModerationItems = [
+  { to: "/admin/violations", label: "Báo cáo vi phạm", icon: Flag },
   { to: "/admin/vehicle-documents", label: "Giấy tờ xe", icon: FileBadge },
   { to: "/admin/driver-license-verifications", label: "Xác minh GPLX", icon: FileBadge },
   { to: "/admin/national-id-verifications", label: "Xác minh CCCD", icon: IdCard },
@@ -115,6 +117,7 @@ const adminSystemItems = [
 ];
 
 const staffModerationItems = [
+  { to: "/staff/violations", label: "Báo cáo vi phạm", icon: Flag },
   { to: "/staff/vehicle-documents", label: "Duyệt hồ sơ xe", icon: FileBadge },
   { to: "/staff/vehicle-listings", label: "Duyệt bài đăng xe", icon: ClipboardList },
   { to: "/staff/driver-license-verifications", label: "Duyệt GPLX", icon: FileBadge },
@@ -301,6 +304,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   }
 
   if (primaryRole === "Customer") {
+    mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
     mainItems.push({ to: "/customer/bookings", label: "Lịch sử thuê xe", icon: CalendarCheck });
     mainItems.push({ to: "/customer/voucher-hunt", label: "Săn mã", icon: TicketPercent });
     mainItems.push({ to: "/customer/voucher-wallet", label: "Ví voucher", icon: Wallet });
@@ -321,6 +325,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   }
 
   if (primaryRole === "Owner") {
+    mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
     mainItems.push({ to: "/owner/bookings", label: "Yêu cầu thuê", icon: CalendarCheck });
     mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
     mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });

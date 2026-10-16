@@ -321,7 +321,7 @@ export default function OwnerVehicleDetailPage() {
           <p className="text-xs text-slate-500">{vehicle.licensePlate}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {(vehicle.status === "Approved" || vehicle.status === "Hidden") && (
+          {!vehicle.isModerationHeld && (vehicle.status === "Approved" || vehicle.status === "Hidden") && (
             <ActiveToggle isActive={vehicle.status === "Approved"} itemName={vehicle.licensePlate} onToggle={handleToggleStatus} />
           )}
           <button type="button" onClick={() => navigate(`/owner/vehicles/${vehicle.id}/edit`)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm transition-all hover:bg-brand-800 hover:shadow-md" title="Sửa xe">
@@ -341,7 +341,7 @@ export default function OwnerVehicleDetailPage() {
             <XCircle className="h-4 w-4 text-red-500" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-red-800">Xe đã bị từ chối</p>
+            <p className="text-sm font-semibold text-red-800">{vehicle.isModerationHeld ? "Xe đang bị hạn chế đăng do vi phạm" : "Thông báo kiểm duyệt"}</p>
             <p className="mt-1 text-sm text-red-600">{vehicle.rejectionReason}</p>
           </div>
         </div>

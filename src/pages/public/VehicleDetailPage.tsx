@@ -11,6 +11,7 @@ import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import type { ImagePreviewItem } from "@/components/common/ImagePreviewModal";
 import Button from "@/components/common/Button";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import { getVehicleReviews } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
@@ -516,6 +517,7 @@ export default function VehicleDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-bold text-slate-900 dark:text-white">{vehicle.brandName} {vehicle.modelName}</h1>
+            <ReportViolationButton targetType="Vehicle" targetId={vehicle.id} ownerId={vehicle.ownerId} targetLabel={`${vehicle.brandName} ${vehicle.modelName} · ${vehicle.licensePlate}`} />
             <span className="inline-flex items-center gap-1 rounded-full bg-green-50 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
               <CheckCircle className="h-3 w-3" /> Đã xác minh
             </span>
