@@ -15,6 +15,7 @@ export type VehicleListItemResponse = {
   securityDepositAmount: number;
   areaName: string | null;
   pricingMode: "Fixed" | "Auto" | null;
+  isModerationHeld?: boolean;
   status: string;
   featuredImage: string | null;
   averageRating: number;
@@ -172,6 +173,7 @@ export type VehicleResponse = {
   suggestedMaxPrice: number | null;
   status: string;
   rejectionReason: string | null;
+  isModerationHeld?: boolean;
   platformFeeType?: string;
   platformFeeValue?: number;
   platformFeeMinFee?: number;

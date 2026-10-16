@@ -42,6 +42,7 @@ import type { BookingResponse, InspectionReportResponse } from "@/features/booki
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
@@ -438,6 +439,7 @@ export default function BookingDetailPage() {
               Booking <span className="font-mono text-brand-600 select-all">{booking.bookingCode}</span>
             </h1>
             <p className="mt-1.5 text-xs text-slate-400">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
+            <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>

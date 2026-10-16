@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Bike, Calendar, Car, MessageSquare, Shield, Star, UserX, CheckCircle } from "lucide-react";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -75,6 +76,7 @@ export default function PublicProfilePage() {
             <ArrowLeft className="h-4 w-4" />
           </button>
           <span className="text-sm font-medium text-slate-700">Hồ sơ người dùng</span>
+          <ReportViolationButton targetType="User" targetId={Number(id)} targetLabel={profile.fullName} />
         </div>
 
         {/* Header */}

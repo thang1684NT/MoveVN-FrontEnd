@@ -10,6 +10,8 @@ import RoleRoute from "@/routes/RoleRoute";
 
 const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
 const ReportCenterPage = lazy(() => import("@/pages/reports/ReportCenterPage"));
+const ViolationListPage = lazy(() => import("@/features/violations/ViolationListPage"));
+const ViolationDetailPage = lazy(() => import("@/features/violations/ViolationDetailPage"));
 const SupportQualityPage = lazy(() => import("@/pages/support/SupportQualityPage"));
 const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
 const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
@@ -167,6 +169,8 @@ export default function AppRoutes() {
         <Route element={<MainLayout />}>
           {/* Account - all roles */}
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/my-violations" element={<ViolationListPage />} />
+          <Route path="/my-violations/:id" element={<ViolationDetailPage />} />
           <Route path="/account/profile" element={<ProfilePage />} />
           <Route path="/account/bank" element={<BankInfoPage />} />
           <Route path="/account/verification" element={<VerificationOverviewPage />} />
@@ -181,6 +185,7 @@ export default function AppRoutes() {
           <Route path="/khong-co-quyen" element={<ForbiddenPage />} />
 
           <Route element={<RoleRoute roles={["Staff", "Admin"]} />}>
+            <Route path="/moderation/violations/:id" element={<ViolationDetailPage staff />} />
             <Route path="/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
           </Route>
 
@@ -223,6 +228,8 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
+            <Route path="/staff/violations" element={<ViolationListPage staff />} />
+            <Route path="/staff/violations/:id" element={<ViolationDetailPage staff />} />
             {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
@@ -255,6 +262,8 @@ export default function AppRoutes() {
             <Route path="/admin/support-tickets/quality" element={<SupportQualityPage />} />
             <Route path="/admin/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
             <Route path="/admin/moderation" element={<AdminModerationDashboardPage />} />
+            <Route path="/admin/violations" element={<ViolationListPage staff />} />
+            <Route path="/admin/violations/:id" element={<ViolationDetailPage staff />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/users/customers" element={<AdminCustomerListPage />} />
             <Route path="/admin/users/owners" element={<AdminOwnerListPage />} />

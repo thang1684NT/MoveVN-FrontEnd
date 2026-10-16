@@ -1,4 +1,5 @@
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import { ArrowLeft, CalendarDays, Car, DollarSign, MapPin, TicketPercent, ExternalLink, CheckCircle, Star, ShieldAlert, MessageSquare, Tag, ClipboardCheck, Clock, User, Wallet } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -247,6 +248,7 @@ export default function CustomerBookingDetailPage() {
         <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-700">Customer</p>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="mt-2 text-3xl font-bold text-slate-950">Booking {booking.bookingCode}</h1>
+          <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
           <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-medium ${statusColors[booking.status] ?? "bg-slate-100 text-slate-700"}`}>
             {statusLabels[booking.status] ?? booking.status}
           </span>
