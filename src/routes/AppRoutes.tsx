@@ -71,7 +71,6 @@ const OwnerPendingPage = lazy(() => import("@/pages/customer/OwnerPendingPage"))
 const BookingDetailPage = lazy(() => import("@/pages/booking/BookingDetailPage"));
 const ChatPage = lazy(() => import("@/pages/chat/ChatPage"));
 const CustomerHomePage = lazy(() => import("@/pages/customer/CustomerHomePage"));
-const CustomerBookingDetailPage = lazy(() => import("@/pages/customer/CustomerBookingDetailPage"));
 const CustomerBookingListPage = lazy(() => import("@/pages/customer/CustomerBookingListPage"));
 const CustomerCreateBookingPage = lazy(() => import("@/pages/customer/CustomerCreateBookingPage"));
 const CustomerPromotionsPage = lazy(() => import("@/pages/customer/CustomerPromotionsPage"));
@@ -84,7 +83,6 @@ const DisputePage = lazy(() => import("@/pages/disputes/DisputePage"));
 const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const OwnerHomePage = lazy(() => import("@/pages/owner/OwnerHomePage"));
-const OwnerBookingDetailPage = lazy(() => import("@/pages/owner/OwnerBookingDetailPage"));
 const OwnerBookingListPage = lazy(() => import("@/pages/owner/OwnerBookingListPage"));
 const OwnerVehicleListPage = lazy(() => import("@/pages/owner/OwnerVehicleListPage"));
 const OwnerVehicleDetailPage = lazy(() => import("@/pages/owner/OwnerVehicleDetailPage"));
@@ -198,8 +196,7 @@ export default function AppRoutes() {
             <Route path="/customer" element={<CustomerHomePage />} />
             <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
-            <Route path="/customer/bookings/:id" element={<CustomerBookingDetailPage />} />
-            <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
+            <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />            <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
             <Route path="/customer/disputes" element={<DisputePage />} />
             <Route path="/customer/support-tickets" element={<CustomerSupportTicketListPage />} />
             <Route path="/customer/support-tickets/:id" element={<CustomerSupportTicketDetailPage />} />
@@ -215,8 +212,7 @@ export default function AppRoutes() {
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
-            <Route path="/owner/bookings/:id" element={<OwnerBookingDetailPage />} />
-            <Route path="/owner/disputes" element={<DisputePage />} />
+            <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />            <Route path="/owner/disputes" element={<DisputePage />} />
             <Route path="/owner/vehicles" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/car" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/motorbike" element={<OwnerVehicleListPage />} />

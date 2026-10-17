@@ -21,16 +21,15 @@ import {
   CheckCircle2,
   Lock,
   Tag,
-  Wallet,
-  Ban,
+  Star,
+  Wallet,  Ban,
   Timer
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
-import LoadingSpinner from "@/components/common/LoadingSpinner";
-import Modal from "@/components/common/Modal";
+import { Skeleton } from "@/components/common/Skeleton";import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
 import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
@@ -46,13 +45,49 @@ import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
-import { getBookingReviews } from "@/features/review/reviewService";
+import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
-import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
+import StarRatingInput from "@/features/review/components/StarRatingInput";import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
-const statusLabels: Record<string, string> = {
-  Pending: "Chờ duyệt",
+function BookingDetailSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-6 w-32 rounded-full" />
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-48" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 space-y-6">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-6">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const statusLabels: Record<string, string> = {  Pending: "Chờ duyệt",
   Approved: "Đã duyệt",
   Rejected: "Đã từ chối",
   Cancelled: "Đã hủy",
@@ -76,11 +111,6 @@ const statusColors: Record<string, string> = {
   Returned: "border-cyan-200 bg-cyan-50 text-cyan-755",
   Completed: "border-emerald-200 bg-emerald-50 text-emerald-850",
 };
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()}`;
-}
 
 function formatDateTime(dateStr: string) {
   const d = new Date(dateStr);
@@ -133,8 +163,15 @@ export default function BookingDetailPage() {
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
   const [contractRefresh, setContractRefresh] = useState(0);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewCleanliness, setReviewCleanliness] = useState(0);
+  const [reviewAccuracy, setReviewAccuracy] = useState(0);
+  const [reviewSupport, setReviewSupport] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const bumpContracts = () => setContractRefresh((v) => v + 1);
-
   const load = useCallback(async () => {
     if (!id) return;
     setIsLoading(true);
@@ -142,8 +179,12 @@ export default function BookingDetailPage() {
       const bookingId = Number(id);
       const result = await getBookingById(bookingId);
       setBooking(result);
-      setReviews(await getBookingReviews(bookingId).catch(() => []));
-      if (user) {
+      const [reviewList, reviewed] = await Promise.all([
+        getBookingReviews(bookingId).catch(() => []),
+        hasReviewed(bookingId).catch(() => false),
+      ]);
+      setReviews(reviewList);
+      setAlreadyReviewed(reviewed);      if (user) {
         const reports = await getInspectionReports(bookingId).catch(() => []);
         setInspectionReports(reports);
       }
@@ -410,8 +451,52 @@ export default function BookingDetailPage() {
     }
   }
 
-  if (isLoading) return <LoadingSpinner />;
-  if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
+  async function handleSubmitOwnerReview() {
+    if (!booking || reviewRating === 0 || isSubmittingReview) return;
+    setIsSubmittingReview(true);
+    try {
+      await createOwnerReview({
+        bookingId: booking.id,
+        rating: reviewRating,
+        comment: reviewComment || undefined,
+      });
+      showToast({ type: "success", title: "Thành công", message: "Đã gửi đánh giá khách hàng." });
+      setShowReviewForm(false);
+      setAlreadyReviewed(true);
+      const updated = await getBookingReviews(booking.id);
+      setReviews(updated);
+    } catch {
+      showToast({ type: "error", title: "Lỗi", message: "Không thể gửi đánh giá." });
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  }
+
+  async function handleSubmitCustomerReview() {
+    if (!booking || reviewRating === 0 || isSubmittingReview) return;
+    setIsSubmittingReview(true);
+    try {
+      await createCustomerReview({
+        bookingId: booking.id,
+        rating: reviewRating,
+        cleanlinessScore: reviewCleanliness || undefined,
+        accuracyScore: reviewAccuracy || undefined,
+        supportScore: reviewSupport || undefined,
+        comment: reviewComment || undefined,
+      });
+      showToast({ type: "success", title: "Thành công", message: "Đã gửi đánh giá." });
+      setShowReviewForm(false);
+      setAlreadyReviewed(true);
+      const updated = await getBookingReviews(booking.id);
+      setReviews(updated);
+    } catch {
+      showToast({ type: "error", title: "Lỗi", message: "Không thể gửi đánh giá." });
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  }
+
+  if (isLoading) return <BookingDetailSkeleton />;  if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const isOwner = primaryRole === "Owner";
@@ -1098,9 +1183,81 @@ export default function BookingDetailPage() {
           {/* Hợp đồng thuê xe */}
           <ContractSection booking={booking} refreshToken={contractRefresh} />
 
+          {booking.status === "Completed" && isOwner && (
+            <Card className="space-y-4 rounded-xl p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-950">Đánh giá khách hàng</h2>
+                {!alreadyReviewed && !showReviewForm && (
+                  <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
+                    <Star className="h-4 w-4" /> Đánh giá khách
+                  </Button>
+                )}
+              </div>
+
+              {showReviewForm && !alreadyReviewed && (
+                <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="font-semibold text-slate-800">Đánh giá khách hàng</h3>
+                  <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá" />
+                  <div>
+                    <p className="mb-1 text-xs font-medium text-slate-500">Nhận xét</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Nhận xét về khách hàng..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="primary" onClick={handleSubmitOwnerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
+                      Gửi đánh giá
+                    </Button>
+                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>Hủy</Button>
+                  </div>
+                </div>
+              )}
+
+              {alreadyReviewed && reviews.filter((r) => r.reviewType === "Owner").length === 0 && (
+                <p className="text-sm text-slate-500">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+              )}
+            </Card>
+          )}
+
+          {booking.status === "Completed" && isCustomer && (
+            <Card className="space-y-4 rounded-xl p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-950">Đánh giá chuyến đi</h2>
+                {!alreadyReviewed && !showReviewForm && (
+                  <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
+                    <Star className="h-4 w-4" /> Viết đánh giá
+                  </Button>
+                )}
+              </div>
+
+              {showReviewForm && !alreadyReviewed && (
+                <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="font-semibold text-slate-800">Đánh giá xe và chủ xe</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá tổng quan" />
+                    <StarRatingInput value={reviewCleanliness} onChange={setReviewCleanliness} label="Vệ sinh" />
+                    <StarRatingInput value={reviewAccuracy} onChange={setReviewAccuracy} label="Chính xác mô tả" />
+                    <StarRatingInput value={reviewSupport} onChange={setReviewSupport} label="Hỗ trợ" />
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-medium text-slate-500">Nhận xét</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Chia sẻ trải nghiệm của bạn..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="primary" onClick={handleSubmitCustomerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
+                      Gửi đánh giá
+                    </Button>
+                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>Hủy</Button>
+                  </div>
+                </div>
+              )}
+
+              {alreadyReviewed && reviews.filter((r) => r.reviewType === "Customer").length === 0 && (
+                <p className="text-sm text-slate-500">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+              )}
+            </Card>
+          )}
+
           {reviews.length > 0 && (
-            <Card className="border border-slate-200 shadow-sm rounded-xl">
-              <h2 className="mb-4 text-lg font-bold text-slate-900">Đánh giá booking</h2>
+            <Card className="border border-slate-200 shadow-sm rounded-xl">              <h2 className="mb-4 text-lg font-bold text-slate-900">Đánh giá booking</h2>
               <div className="space-y-5">
                 {(["Customer", "Owner"] as const).map((type) => {
                   const group = reviews.filter((review) => review.reviewType === type);
@@ -1417,13 +1574,13 @@ export default function BookingDetailPage() {
                     <span className="font-bold text-emerald-650">-{formatCurrency(booking.discountAmount)}</span>
                   </div>
                 )}
-                {(booking as any).promotionDiscount > 0 && (
+                {booking.promotionDiscount > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="flex items-center gap-1 text-green-600">
                       <Tag className="h-4 w-4" />
-                      Mã {(booking as any).promotionCode}
+                      Mã {booking.promotionCode}
                     </span>
-                    <span className="font-bold text-green-600">-{formatCurrency((booking as any).promotionDiscount)}</span>
+                    <span className="font-bold text-green-600">-{formatCurrency(booking.promotionDiscount)}</span>
                   </div>
                 )}
                 {booking.deliveryFee > 0 && (
