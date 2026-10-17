@@ -31,6 +31,8 @@ export function rentalAvailabilityError(start: string, end: string, periods: Bus
   const from = rentalTimestamp(start), until = rentalTimestamp(end);
   if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from)
     return "Thời gian trả xe phải sau thời gian nhận xe.";
+  if (from <= Date.now())
+    return "Giờ nhận xe phải ở tương lai.";
   return unavailableIntervals(periods).some(([s, e]) => from < e && until > s) ? TURNAROUND_MESSAGE : "";
 }
 
