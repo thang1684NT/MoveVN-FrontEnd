@@ -46,6 +46,9 @@ import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
+import { getBookingReviews } from "@/features/review/reviewService";
+import type { ReviewResponse } from "@/features/review/reviewService";
+import ReviewCard from "@/features/review/components/ReviewCard";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
 const statusLabels: Record<string, string> = {
@@ -129,6 +132,7 @@ export default function BookingDetailPage() {
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
   const [contractRefresh, setContractRefresh] = useState(0);
+  const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const bumpContracts = () => setContractRefresh((v) => v + 1);
 
   const load = useCallback(async () => {
@@ -138,6 +142,7 @@ export default function BookingDetailPage() {
       const bookingId = Number(id);
       const result = await getBookingById(bookingId);
       setBooking(result);
+      setReviews(await getBookingReviews(bookingId).catch(() => []));
       if (user) {
         const reports = await getInspectionReports(bookingId).catch(() => []);
         setInspectionReports(reports);
@@ -146,6 +151,7 @@ export default function BookingDetailPage() {
     } catch {
       setBooking(null);
       setInspectionReports([]);
+      setReviews([]);
     } finally {
       setIsLoading(false);
     }
@@ -1091,6 +1097,28 @@ export default function BookingDetailPage() {
 
           {/* Hợp đồng thuê xe */}
           <ContractSection booking={booking} refreshToken={contractRefresh} />
+
+          {reviews.length > 0 && (
+            <Card className="border border-slate-200 shadow-sm rounded-xl">
+              <h2 className="mb-4 text-lg font-bold text-slate-900">Đánh giá booking</h2>
+              <div className="space-y-5">
+                {(["Customer", "Owner"] as const).map((type) => {
+                  const group = reviews.filter((review) => review.reviewType === type);
+                  if (group.length === 0) return null;
+                  return (
+                    <section key={type}>
+                      <h3 className="mb-3 text-sm font-semibold text-slate-600">
+                        {type === "Customer" ? "Đánh giá của khách thuê" : "Đánh giá của chủ xe"}
+                      </h3>
+                      <div className="space-y-3">
+                        {group.map((review) => <ReviewCard key={review.id} review={review} />)}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
 
           {/* Status Transitions Timeline */}
           <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">

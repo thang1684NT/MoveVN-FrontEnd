@@ -2,7 +2,7 @@ import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEd
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
-import { ArrowLeft, CalendarDays, Camera, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban } from "lucide-react";
+import { ArrowLeft, CalendarDays, Camera, Car, Check, ClipboardCheck, DollarSign, MapPin, TicketPercent, X, Star, MessageSquare, Tag, Timer, Ban, User } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
@@ -269,31 +269,57 @@ export default function OwnerBookingDetailPage() {
   const pickupReached = isPickupReached(booking.startDate);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
         <Link to="/owner/bookings">
           <Button variant="ghost" size="sm"><ArrowLeft className="h-4 w-4" /> Quay lại</Button>
         </Link>
       </div>
 
-      <section>
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-700">Owner</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="mt-2 text-3xl font-bold text-slate-950">Booking {booking.bookingCode}</h1>
-          <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
-          <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-medium ${statusColors[booking.status] ?? "bg-slate-100 text-slate-700"}`}>
-            {statusLabels[booking.status] ?? booking.status}
-          </span>
-          <span className="mt-2">
+      <section className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-950/5">
+        <div className="pointer-events-none absolute right-0 top-0 -mr-4 -mt-4 h-24 w-24 rounded-full bg-brand-50/50 blur-xl" />
+        <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">Chi tiết yêu cầu thuê xe</p>
+            <h1 className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">
+              Booking <span className="select-all font-mono text-brand-600">{booking.bookingCode}</span>
+            </h1>
+            <p className="mt-1.5 text-xs text-slate-400">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
+              <Link to={`/chat/booking/${booking.id}`}>
+                <Button variant="secondary" size="sm"><MessageSquare className="h-4 w-4" /> Tin nhắn</Button>
+              </Link>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
+              <span className="mr-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
+              {statusLabels[booking.status] ?? booking.status}
+            </span>
             <RiskScoreBadge score={booking.riskScore} />
-          </span>
-          <Link to={`/chat/booking/${booking.id}`} className="mt-2">
-            <Button variant="secondary" size="sm"><MessageSquare className="h-4 w-4" /> Tin nhắn</Button>
-          </Link>
+          </div>
         </div>
       </section>
 
-      <Card className="rounded-md p-5">
+      <Card className="overflow-hidden rounded-xl border border-slate-200 p-0 shadow-sm">
+        <div className="flex items-center gap-2 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4">
+          <Car className="h-5 w-5 text-brand-600" />
+          <h2 className="text-base font-bold text-slate-900">Thông tin phương tiện</h2>
+        </div>
+        <div className="flex flex-col items-start gap-5 p-5 sm:flex-row sm:items-center">
+          {booking.vehicleImage ? <img src={booking.vehicleImage} alt={booking.vehicleName || "Phương tiện"} className="h-24 w-36 shrink-0 rounded-lg border border-slate-200 bg-slate-50 object-cover" /> : <div className="flex h-24 w-36 shrink-0 flex-col items-center justify-center rounded-lg border border-brand-100 bg-gradient-to-br from-brand-50 to-violet-50 text-brand-600"><Car className="mb-1 h-8 w-8" /><span className="text-[10px] font-medium uppercase tracking-wider">MoveVN</span></div>}
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-bold leading-tight text-slate-900">{booking.vehicleName || `Phương tiện #${booking.vehicleId}`}</h3>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
+              <span className="inline-flex items-center gap-1.5"><User className="h-4 w-4 text-slate-400" />Khách thuê: <strong className="text-slate-700">{booking.customerName?.trim() || `#${booking.customerId}`}</strong></span>
+              <span>Ngày yêu cầu: {formatDateTime(booking.createdAt)}</span>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="rounded-xl p-5 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-950">Đánh giá rủi ro</h2>
@@ -325,7 +351,7 @@ export default function OwnerBookingDetailPage() {
       </Card>
 
       {pendingTopUp && pendingTopUp.amount > 0 && (
-        <Card className="rounded-md border border-amber-300 bg-amber-50 p-4 text-amber-900">
+        <Card className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm">
           <p className="text-sm font-bold">
             <Timer className="mr-1.5 inline h-4 w-4 text-amber-700" />
             Khách cần thanh toán cọc bổ sung để hoàn tất việc gia hạn hợp đồng
@@ -345,7 +371,7 @@ export default function OwnerBookingDetailPage() {
       )}
 
       {booking.status === "Pending" && (
-        <Card className="space-y-4 rounded-md p-5">
+        <Card className="space-y-4 rounded-xl p-5 shadow-sm">
           <h2 className="text-lg font-bold text-slate-950">Xử lý yêu cầu</h2>
           <p className="text-sm text-amber-700">Vui lòng phản hồi trước <strong>{formatDateTime(new Date(new Date(booking.createdAt).getTime() + pendingAutoCancelHours * 60 * 60 * 1000).toISOString())}</strong>. Quá {pendingAutoCancelHours} giờ hệ thống sẽ tự động từ chối.</p>
           <div className="flex flex-wrap gap-3">
@@ -368,7 +394,7 @@ export default function OwnerBookingDetailPage() {
         </Card>
       )}
 
-      <Card className="space-y-4 rounded-md p-5">
+      <Card className="space-y-4 rounded-xl p-5 shadow-sm">
         <div className="flex items-center gap-3">
           <ClipboardCheck className="h-5 w-5 text-brand-700" />
           <div>
@@ -448,21 +474,21 @@ export default function OwnerBookingDetailPage() {
       <ContractSection booking={booking} refreshToken={contractRefresh} />
 
       {booking.status === "Returning" && !checkOutReport && (
-        <Card className="space-y-2 rounded-md p-5 border-indigo-200 bg-indigo-50/60">
+        <Card className="space-y-2 rounded-xl p-5 border-indigo-200 bg-indigo-50/60 shadow-sm">
           <h2 className="text-lg font-bold text-indigo-900">Khách hàng đang trả xe</h2>
           <p className="text-sm text-indigo-800">Khách đã báo trả xe. Lập biên bản check-out bên trên để tiếp tục.</p>
         </Card>
       )}
 
       {booking.status === "Returning" && checkOutReport && (
-        <Card className="space-y-2 rounded-md p-5 border-amber-200 bg-amber-50/60">
+        <Card className="space-y-2 rounded-xl p-5 border-amber-200 bg-amber-50/60 shadow-sm">
           <h2 className="text-lg font-bold text-amber-900">Chờ khách xác nhận</h2>
           <p className="text-sm text-amber-800">Đã lập biên bản check-out. Khách sẽ xác nhận đã trả xe, sau đó bạn xác nhận đã nhận để hoàn tất.</p>
         </Card>
       )}
 
       {booking.status === "Returned" && (
-        <Card className="space-y-4 rounded-md p-5 border-cyan-200 bg-cyan-50/60">
+        <Card className="space-y-4 rounded-xl p-5 border-cyan-200 bg-cyan-50/60 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-950">Xác nhận đã nhận xe</h2>
@@ -478,7 +504,7 @@ export default function OwnerBookingDetailPage() {
       )}
 
       {escrowSettling && (
-        <Card className="space-y-4 rounded-md p-5 border-emerald-200 bg-emerald-50">
+        <Card className="space-y-4 rounded-xl p-5 border-emerald-200 bg-emerald-50 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-emerald-800">Giải ngân tiền cọc</h2>
@@ -512,7 +538,7 @@ export default function OwnerBookingDetailPage() {
       )}
 
       {canCancelByOwner && (
-        <Card className="flex flex-col gap-4 rounded-md p-5 sm:flex-row sm:items-center sm:justify-between border-red-200 bg-red-50/60">
+        <Card className="flex flex-col gap-4 rounded-xl p-5 sm:flex-row sm:items-center sm:justify-between border-red-200 bg-red-50/60 shadow-sm">
           <div className="flex items-start gap-3">
             <Ban className="mt-0.5 h-5 w-5 text-red-600" />
             <div>
@@ -532,7 +558,7 @@ export default function OwnerBookingDetailPage() {
         <Alert variant="warning" title="Lý do từ chối / hủy">{booking.cancelReason}</Alert>
       )}
 
-      <Card className="space-y-4 rounded-md p-5">
+      <Card className="space-y-4 rounded-xl p-5 shadow-sm">
         <h2 className="text-lg font-bold text-slate-950">Thông tin thuê xe</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex items-center gap-3">
@@ -574,7 +600,7 @@ export default function OwnerBookingDetailPage() {
         )}
       </Card>
 
-      <Card className="space-y-4 rounded-md p-5">
+      <Card className="space-y-4 rounded-xl p-5 shadow-sm">
         <h2 className="text-lg font-bold text-slate-950">Chi tiết chi phí</h2>
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
@@ -662,7 +688,7 @@ export default function OwnerBookingDetailPage() {
       </Card>
 
       {booking.status === "Completed" && (
-        <Card className="space-y-4 rounded-md p-5">
+        <Card className="space-y-4 rounded-xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-950">Đánh giá khách hàng</h2>
             {!alreadyReviewed && !showReviewForm && (
@@ -699,7 +725,7 @@ export default function OwnerBookingDetailPage() {
         </Card>
       )}
 
-      <Card className="rounded-md p-5">
+      <Card className="rounded-xl p-5 shadow-sm">
         <h2 className="mb-3 text-lg font-bold text-slate-950">Lịch sử trạng thái</h2>
         <div className="space-y-3">
           {booking.statusHistory.map((h, i) => (
