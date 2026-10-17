@@ -50,6 +50,39 @@ function formatDateTime(dateStr?: string) {
 }
 
 const liveStatuses = ["Draft", "PendingSigning", "Overdue", "Active"];
+const SIGN_OTP_TTL_MS = 10 * 60 * 1000;
+
+function signOtpCacheKey(contractId: number, userId?: number) {
+  return `movevn:contract-sign-otp:${userId ?? "anonymous"}:${contractId}`;
+}
+
+function hasUnexpiredSignOtp(contractId: number, userId?: number) {
+  try {
+    const key = signOtpCacheKey(contractId, userId);
+    const sentAt = Number(sessionStorage.getItem(key));
+    if (Number.isFinite(sentAt) && sentAt > 0 && Date.now() - sentAt < SIGN_OTP_TTL_MS) return true;
+    sessionStorage.removeItem(key);
+  } catch {
+    // Storage may be unavailable; OTP requests still work without the client-side cache.
+  }
+  return false;
+}
+
+function rememberSignOtp(contractId: number, userId?: number) {
+  try {
+    sessionStorage.setItem(signOtpCacheKey(contractId, userId), String(Date.now()));
+  } catch {
+    // Storage may be unavailable; OTP requests still work without the client-side cache.
+  }
+}
+
+function forgetSignOtp(contractId: number, userId?: number) {
+  try {
+    sessionStorage.removeItem(signOtpCacheKey(contractId, userId));
+  } catch {
+    // Ignore storage failures.
+  }
+}
 
 export default function ContractSection({ booking, refreshToken = 0 }: { booking: BookingResponse; refreshToken?: number }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -118,7 +151,12 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         await sendForSigning(contract.id);
         await loadContracts();
       }
-      await requestSignOtp(contract.id);
+      // Reopening the modal must reuse the still-valid code. Only request a new one
+      // after the previous 10-minute OTP has expired (or via the explicit resend button).
+      if (!hasUnexpiredSignOtp(contract.id, user?.userId)) {
+        await requestSignOtp(contract.id);
+        rememberSignOtp(contract.id, user?.userId);
+      }
       setSignTarget(contract);
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi mã OTP lúc này. Vui lòng thử lại.") });
@@ -487,9 +525,13 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         description={`Mã OTP xác nhận ký hợp đồng${signTarget ? ` ${signTarget.contractNumber} (v${signTarget.version})` : ""} đã được gửi đến email của bạn. Ký qua OTP có giá trị pháp lý như chữ ký trực tiếp.`}
         actionLabel="Xác nhận ký"
         onClose={() => setSignTarget(null)}
-        onResend={async () => requestSignOtp(signTarget!.id)}
+        onResend={async () => {
+          await requestSignOtp(signTarget!.id);
+          rememberSignOtp(signTarget!.id, user?.userId);
+        }}
         onVerify={async (otp) => {
           await verifySignOtp(signTarget!.id, otp);
+          forgetSignOtp(signTarget!.id, user?.userId);
           showToast({ type: "success", title: "Thành công", message: "Bạn đã ký hợp đồng thành công." });
           setSignTarget(null);
           // Ký từ trong drawer xem thì đóng drawer để lộ bảng trạng thái mới.
