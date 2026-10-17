@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-async function setup(page: Page, role: "Owner" | "Customer", completed = false) {
+async function setup(page: Page, role: "Owner" | "Customer", completed = false, options: { booking?: Record<string, unknown>; reports?: unknown[] } = {}) {
   await page.addInitScript(({ role }) => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "checkout-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: role === "Owner" ? 2 : 1, fullName: "Người kiểm thử", email: "test@example.invalid", roles: [role], status: "Active", isEmailVerified: true },
@@ -10,7 +10,7 @@ async function setup(page: Page, role: "Owner" | "Customer", completed = false) 
     startDate: new Date(now - 86400000).toISOString(), endDate: new Date(now - 3600000).toISOString(),
     status: completed ? "Completed" : "Returning", totalDays: 1, totalAmount: 500000, basePrice: 500000, platformFee: 50000,
     depositAmount: 100000, escrowAmount: 100000, escrowStatus: "Held", outstandingSurchargeAmount: completed ? 100000 : 0,
-    pickupAddress: "TP HCM", returnAddress: "TP HCM", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] };
+    pickupAddress: "TP HCM", returnAddress: "TP HCM", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [], ...options.booking };
   let report = { id: 60, bookingId: 51, type: "CheckOut", version: 1, createdByUserId: 2, odometerKm: 1200,
     fuelLevel: "Đầy", damageNoted: false, actualReturnAt: new Date(now - 1800000).toISOString(),
     lateReturnFee: 20000, isCustomerConfirmed: completed, createdAt: new Date(now).toISOString(), images: [], revisions: [] as unknown[] };
@@ -24,7 +24,7 @@ async function setup(page: Page, role: "Owner" | "Customer", completed = false) 
         revisions: [{ version: 1, changedBy: 2, reason: "Bản gốc", snapshotJson: JSON.stringify({ LateReturnFee: 20000 }), createdAt: new Date(now).toISOString() },
           { version: 2, changedBy: 2, reason: body.reason, snapshotJson: JSON.stringify({ LateReturnFee: 10000, OdometerKm: body.odometerKm }), createdAt: new Date(now).toISOString() }] };
       data = report;
-    } else if (path.endsWith("/inspection-reports")) data = [report];
+    } else if (path.endsWith("/inspection-reports")) data = options.reports ?? [report];
     else if (path.endsWith("/bookings/51")) data = booking;
     else if (path.includes("notifications")) data = { items: [], totalCount: 0, unreadCount: 0 };
     else if (path.includes("config")) data = { items: [] };
@@ -47,9 +47,433 @@ test("owner edits with expected version and can inspect the new revision history
   await expect(page.getByText("Đối chiếu lại giờ bàn giao", { exact: true })).toBeVisible();
 });
 
+test("owner can start an available early check-in and sees the backend reason when blocked", async ({ page }) => {
+  const startDate = new Date(Date.now() + 3600000).toISOString();
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: true }, reports: [] });
+  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toBeVisible();
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: false, checkInUnavailableReason: "Xe chưa trống" }, reports: [] });
+  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Xe chưa trống", { exact: false })).toBeVisible();
+});
+
+test("customer can confirm early pickup only with an available unconfirmed check-in", async ({ page }) => {
+  await setup(page, "Customer", false, {
+    booking: { status: "DepositPaid", startDate: new Date(Date.now() + 3600000).toISOString(), canCheckInNow: true },
+    reports: [{ id: 12, type: "CheckIn", createdAt: new Date().toISOString(), damageNoted: false, isCustomerConfirmed: false, images: [] }],
+  });
+  await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toBeVisible();
+});
+
+test("expired deposit does not expose payment actions", async ({ page }) => {
+  await setup(page, "Customer", false, { booking: { status: "Approved", startDate: new Date(Date.now() + 3600000).toISOString(), paymentDueAt: new Date(Date.now() - 1000).toISOString() }, reports: [] });
+  await expect(page.getByText("Booking không còn hiệu lực để nhận cọc", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Thanh toán qua PayOS|Thanh toán bằng ví/ })).toHaveCount(0);
+});
+
+test("customer confirmation sends the displayed checkout version", async ({ page }) => {
+  const now = new Date().toISOString();
+  await setup(page, "Customer", false, { reports: [{ id: 60, type: "CheckOut", version: 2, actualReturnAt: now, lateReturnFee: 10000, createdAt: now, isCustomerConfirmed: false, images: [] }] });
+  let body: unknown;
+  await page.route("**/api/bookings/51/check-out/confirm", async route => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: { success: true, data: { id: 51, status: "Returned", statusHistory: [] } } });
+  });
+  await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true })).toBeDisabled();
+  await expect(page.getByRole("radio", { name: "Qua ví MoveVN trên web/app", exact: true })).not.toBeChecked();
+  await expect(page.getByRole("radio", { name: /Trả trực tiếp cho chủ xe/ })).not.toBeChecked();
+  expect(body).toBeUndefined();
+  await page.getByRole("radio", { name: "Qua ví MoveVN trên web/app", exact: true }).check();
+  await page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true }).click();
+  await expect.poll(() => body).toEqual({ expectedVersion: 2, paymentMethod: "Wallet" });
+});
+
+test("owner can confirm receipt when the returned trip has no other sidebar actions", async ({ page }) => {
+  await setup(page, "Owner", false, { booking: { status: "Returned", escrowStatus: "Held" } });
+  let calls = 0;
+  await page.route("**/api/bookings/51/check-out/confirm-receipt", async route => {
+    expect(route.request().method()).toBe("POST"); calls++;
+    await route.fulfill({ json: { success: true, data: { id: 51, ownerId: 2, customerId: 1, status: "Completed", escrowStatus: "Held", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
+  });
+  await expect(page.getByText("Hành động khả dụng", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true }).click();
+  await expect.poll(() => calls).toBe(1);
+  await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toHaveCount(0);
+});
+
+test("customer cannot confirm the owner's receipt of a returned vehicle", async ({ page }) => {
+  await setup(page, "Customer", false, { booking: { status: "Returned" } });
+  await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toHaveCount(0);
+});
+
 test("completed trip explicitly displays outstanding fees", async ({ page }) => {
   await setup(page, "Customer", true);
-  await expect(page.getByText("Chuyến đi hoàn tất — còn phụ phí chưa thanh toán", { exact: true })).toBeVisible();
-  await expect(page.getByText("Số tiền còn nợ: 100.000đ.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Còn phụ thu chưa thanh toán: 100.000đ", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Thanh toán qua ví MoveVN", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí" })).toHaveCount(0);
 });
+
+
+test("owner sees mileage fee update while editing and both parties can download reports", async ({ page }) => {
+  const reports = [
+    { id: 59, bookingId: 51, type: "CheckIn", version: 1, odometerKm: 1000, createdAt: new Date().toISOString(), images: [] },
+    { id: 60, bookingId: 51, type: "CheckOut", version: 1, odometerKm: 1250, actualReturnAt: new Date(Date.now() - 60000).toISOString(),
+      createdAt: new Date().toISOString(), excessMileageFee: 250000, pendingSurchargeAmount: 250000, travelledKm: 250, includedKm: 200, excessKm: 50, images: [] },
+  ];
+  const booking = { surchargeTerms: [{ id: 1, feeType: "ExcessMileage", calculationMethod: "PerKm", includedKm: 200, allowanceScope: "PerBooking", unitPrice: 5000 }] };
+  await setup(page, "Owner", false, { booking, reports });
+  await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Phí vượt km dự tính: 250.000đ", { exact: false })).toBeVisible();
+  await dialog.getByLabel("Kilomet trả xe sửa").fill("1300");
+  await expect(dialog.getByText("Phí vượt km dự tính: 500.000đ", { exact: false })).toBeVisible();
+  await dialog.getByLabel("Kilomet trả xe sửa").fill("1200");
+  await expect(dialog.getByText("Phí vượt km dự tính: 0đ", { exact: false })).toBeVisible();
+  await setup(page, "Customer", false, { booking, reports });
+  await expect(page.getByRole("button", { name: "Tải PDF check-in", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tải PDF check-out", exact: true })).toBeVisible();
+  await expect(page.getByText("650.000đ", { exact: true })).toBeVisible();
+  await page.route("**/api/bookings/51/inspection-reports/60/pdf", route => {
+    expect(new URL(route.request().url()).pathname).toBe("/api/bookings/51/inspection-reports/60/pdf");
+    return route.fulfill({ contentType: "application/pdf", body: "%PDF-1.7\n%%EOF" });
+  });
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Tải PDF check-out", exact: true }).click();
+  expect((await downloadEvent).suggestedFilename()).toBe("MoveVN-51-CheckOut-v1.pdf");
+});
+
+
+test("inspection photos fit their frames and open a full-size view", async ({ page }) => {
+  await page.route("https://res.cloudinary.com/test-cloud/image/upload/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#365d70"/><rect x="25" y="470" width="350" height="100" fill="#12202a"/><text x="40" y="510" fill="white" font-size="18">MoveVN CHECK-OUT</text></svg>' }));
+  const report = { id: 60, type: "CheckOut", version: 1, createdAt: new Date().toISOString(), damageNoted: false,
+    images: [{ id: 52, imageUrl: "https://res.cloudinary.com/test-cloud/image/upload/v1/portrait.png" }] };
+  await setup(page, "Customer", false, { reports: [report] });
+  const gallery = page.getByLabel("Ảnh biên bản", { exact: true }).first();
+  const img = gallery.getByRole("img").first();
+  await expect(img).toHaveAttribute("src", /e_trim:10:white/);
+  await expect(img).toHaveCSS("object-fit", "contain");
+  const box = await img.boundingBox(); expect(box!.width).toBeGreaterThan(200); expect(box!.height).toBeGreaterThan(150);
+  await gallery.screenshot({ path: test.info().outputPath("inspection-photo-gallery.png") });
+  await gallery.getByRole("button", { name: "Xem ảnh biên bản 1", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Ảnh biên bản 1/1", exact: true });
+  await expect(dialog.getByRole("img", { name: "Ảnh biên bản phóng to" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Mở ảnh gốc", exact: true })).toHaveAttribute("href", report.images[0].imageUrl);
+  await dialog.screenshot({ path: test.info().outputPath("inspection-photo-large.png") });
+});
+
+test("legacy late checkout requires an explicit policy proposal in a new report version", async ({ page }) => {
+  const report = { id: 60, type: "CheckOut", version: 1, odometerKm: 1200, actualReturnAt: new Date(Date.now() - 60000).toISOString(), createdAt: new Date().toISOString(), damageNoted: false,
+    lateReturnFee: 0, lateReturnFeeStatus: "MissingPolicy", lateReturnFeeNote: "Trả trễ nhưng đơn chưa lưu điều khoản phí trả trễ. Số 0đ hiện tại chưa phải kết quả đối soát.", proposedLateReturnFee: 80000, images: [] };
+  const edits = await setup(page, "Owner", false, { reports: [report] });
+  await expect(page.getByRole("alert").filter({ hasText: "chưa lưu điều khoản" })).toBeVisible();
+  await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Bổ sung chính sách phí trả trễ hiện tại")).not.toBeChecked();
+  await dialog.getByLabel("Bổ sung chính sách phí trả trễ hiện tại").check();
+  await dialog.getByLabel("Lý do sửa biên bản").fill("Đề xuất phụ phí trả trễ cho khách kiểm tra");
+  await dialog.getByRole("button", { name: "Lưu phiên bản mới", exact: true }).click();
+  await expect.poll(() => edits.length).toBe(1);
+  expect(edits[0]).toMatchObject({ expectedVersion: 1, applyCurrentLateReturnPolicy: true });
+});
+
+
+test("owner can checkout immediately after an early confirmed pickup", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Owner", false, { booking: {
+    status: "InProgress", startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString(),
+    statusHistory: [{ toStatus: "InProgress", createdAt: new Date(now - 1000).toISOString() }],
+  }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now - 2000).toISOString(), isCustomerConfirmed: true, images: [] }] });
+  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true })).toBeVisible();
+  await expect(page.locator('input[type="datetime-local"]')).toBeVisible();
+});
+
+test("customer can confirm checkout before scheduled pickup after early handover", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Customer", false, { booking: {
+    status: "Returning", startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString(),
+    statusHistory: [{ toStatus: "InProgress", createdAt: new Date(now - 1000).toISOString() }],
+  }});
+  await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true })).toBeVisible();
+});
+
+
+const manualTerms = [
+  { id: 201, feeType: "Cleaning", name: "Vệ sinh xe", calculationMethod: "Fixed", unitPrice: 100000 },
+  { id: 202, feeType: "Custom", name: "Phụ thu riêng", calculationMethod: "PerHour", unitPrice: 40000, maxAmount: 90000 },
+  { id: 203, feeType: "ExcessMileage", name: "Vượt km", calculationMethod: "PerKm", unitPrice: 5000, includedKm: 100, allowanceScope: "PerBooking" },
+];
+
+test("owner selects checkout fees with reasons and capped amounts in a new report version", async ({ page }) => {
+  const edits = await setup(page, "Owner", false, { booking: { surchargeTerms: manualTerms } });
+  await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sửa biên bản trước khi khách xác nhận" });
+  await dialog.getByRole("checkbox", { name: /Vệ sinh xe/ }).check();
+  await dialog.getByLabel("Lý do Vệ sinh xe", { exact: true }).fill("Bùn đất trong xe");
+  await dialog.getByRole("checkbox", { name: /Phụ thu riêng/ }).check();
+  await dialog.getByLabel("Số lượng Phụ thu riêng", { exact: true }).fill("3");
+  await dialog.getByLabel("Lý do Phụ thu riêng", { exact: true }).fill("Phát sinh 3 giờ");
+  await expect(dialog.getByText("Tạm tính Phụ thu riêng: 90.000đ", { exact: true })).toBeVisible();
+  await dialog.getByLabel("Lý do sửa biên bản").fill("Đối chiếu các phụ thu");
+  await page.screenshot({ path: "test-results/checkout-selected-surcharges.png", fullPage: true });
+  await dialog.getByRole("button", { name: "Lưu phiên bản mới" }).click();
+  await expect.poll(() => edits.length).toBe(1);
+  expect(edits[0].additionalSurcharges).toEqual([{ termId: 201, quantity: 1, note: "Bùn đất trong xe" }, { termId: 202, quantity: 3, note: "Phát sinh 3 giờ" }]);
+});
+
+test("customer sees selected fees, reasons and odometer comparison before consent", async ({ page }) => {
+  await setup(page, "Customer", false, { reports: [{ id: 60, type: "CheckOut", version: 1, createdAt: new Date().toISOString(),
+    initialOdometerKm: 1000, odometerKm: 1250, travelledKm: 250, includedKm: 100, excessKm: 150, excessMileageFee: 750000,
+    pendingSurchargeAmount: 850000, additionalSurcharges: [{ termId: 201, name: "Vệ sinh xe", quantity: 1, unitPrice: 100000, amount: 100000, note: "Bùn đất trong xe" }], images: [], isCustomerConfirmed: false,
+  }] });
+  await expect(page.getByText(/Đối chiếu công-tơ-mét: nhận 1.000 km/)).toBeVisible();
+  await expect(page.getByText(/Vệ sinh xe .*Bùn đất trong xe/)).toBeVisible();
+  await expect(page.getByText("850.000đ", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true })).toBeVisible();
+});
+
+
+test("owner submits selected fees alongside checkout odometer readings", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Owner", false, { booking: { status: "InProgress", surchargeTerms: manualTerms }, reports: [
+    { id: 12, type: "CheckIn", createdAt: new Date(now - 86400000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] },
+  ] });
+  let upload = "";
+  await page.route("**/api/bookings/51/check-out", async route => {
+    upload = route.request().postDataBuffer()?.toString() ?? "";
+    await route.fulfill({ json: { success: true, data: { id: 60, type: "CheckOut" } } });
+  });
+  await page.locator('input[type="datetime-local"]').fill(new Date(now - 60000).toISOString().slice(0, 16));
+  await page.getByPlaceholder("Ví dụ: 15800", { exact: true }).fill("1250");
+  await expect(page.getByText("Đồng hồ nhận xe: 1.000 km · Đồng hồ trả xe: 1.250 km", { exact: true })).toBeVisible();
+  await expect(page.getByText("Phí vượt km dự tính: 750.000đ (5.000đ/km)", { exact: true })).toBeVisible();
+  await page.getByRole("checkbox", { name: /Vệ sinh xe/ }).check();
+  await page.locator('input[type="file"]').setInputFiles({ name: "return.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") });
+  await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
+  await expect(page.getByText("Phụ thu cần số lượng hợp lệ và lý do phát sinh (tối đa 1000 ký tự).", { exact: true })).toBeVisible();
+  expect(upload).toBe("");
+  await page.getByLabel("Lý do Vệ sinh xe", { exact: true }).fill("Bùn đất trong xe");
+  await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
+  await expect.poll(() => upload.length).toBeGreaterThan(0);
+  expect(upload).toContain('name="additionalSurcharges[0].termId"');
+  expect(upload).toContain('name="additionalSurcharges[0].quantity"');
+  expect(upload).toContain("Bùn đất trong xe");
+  expect(upload).toContain('name="odometerKm"');
+  expect(upload).toContain("1250");
+});
+
+
+test("shared booking page allows the customer to confirm pickup inside the early window", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Customer", false, { booking: { status: "DepositPaid", canCheckInNow: true,
+    startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString(),
+    checkInOpensAt: new Date(now - 3600000).toISOString(),
+  }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now).toISOString(), odometerKm: 15000, fuelLevel: "50%", isCustomerConfirmed: false, images: [] }] });
+  await page.goto("/booking/51");
+  await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toBeVisible();
+  await expect(page.getByText(/Nút xác nhận sẽ mở sau thời điểm nhận xe/)).toHaveCount(0);
+  let confirmed = false;
+  await page.route("**/api/bookings/51/check-in/confirm", async route => {
+    confirmed = true;
+    await route.fulfill({ json: { success: true, data: { id: 51, status: "InProgress", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [], startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString() } } });
+  });
+  await page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true }).click();
+  await expect.poll(() => confirmed).toBe(true);
+});
+
+test("shared booking page lets the owner create an early check-in and respects server rejection", async ({ page }) => {
+  const startDate = new Date(Date.now() + 3600000).toISOString();
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: true }, reports: [] });
+  await page.goto("/booking/51");
+  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toBeVisible();
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: false, checkInUnavailableReason: "Xe chưa trống" }, reports: [] });
+  await page.goto("/booking/51");
+  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Xe chưa trống", { exact: false })).toBeVisible();
+});
+
+
+test("shared checkout defaults to device time and supports multiple helmets", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Owner", false, { booking: { status: "InProgress", surchargeTerms: [
+    { id: 401, feeType: "Custom", name: "Mất mũ bảo hiểm", calculationMethod: "Fixed", unitPrice: 100000 },
+  ] }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now - 86400000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
+  await page.goto("/booking/51");
+  const time = page.locator('input[type="datetime-local"]');
+  const defaultTime = await time.inputValue();
+  expect(defaultTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+  const difference = await time.evaluate(input => Math.abs(Date.now() - new Date((input as HTMLInputElement).value).getTime()));
+  expect(difference).toBeLessThan(120000);
+  await time.fill("2020-01-01T10:00");
+  await page.getByRole("button", { name: "Lấy giờ hiện tại", exact: true }).click();
+  expect(await time.inputValue()).not.toBe("2020-01-01T10:00");
+  await page.getByRole("checkbox", { name: /Mất mũ bảo hiểm/ }).check();
+  await page.getByLabel("Số lượng Mất mũ bảo hiểm", { exact: true }).fill("3");
+  await page.getByLabel("Lý do Mất mũ bảo hiểm", { exact: true }).fill("Thiếu 3 mũ");
+  await expect(page.getByText("Tạm tính Mất mũ bảo hiểm: 300.000đ", { exact: true })).toBeVisible();
+});
+
+
+test("customer can choose external checkout payment on the shared booking page", async ({ page }) => {
+  await setup(page, "Customer"); await page.goto("/booking/51");
+  await page.getByRole("radio", { name: /Trả trực tiếp cho chủ xe/ }).check();
+  await expect(page.getByText(/Không trừ ví MoveVN/)).toBeVisible();
+  let body: unknown;
+  await page.route("**/api/bookings/51/check-out/confirm", async route => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: { success: true, data: { id: 51, status: "Returned", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
+  });
+  await page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true }).click();
+  await expect.poll(() => body).toEqual({ expectedVersion: 1, paymentMethod: "External" });
+});
+
+test("owner confirms outside payment only after recording receipt", async ({ page }) => {
+  await setup(page, "Owner", true, { booking: { outstandingSurchargeAmount: 150000, externalPendingSurchargeAmount: 150000 } });
+  const confirm = page.getByRole("button", { name: "Xác nhận đã nhận đủ tiền phụ thu trực tiếp", exact: true });
+  await expect(confirm).toBeDisabled();
+  await page.getByLabel("Ghi chú nhận tiền trực tiếp", { exact: true }).fill("Đã nhận đủ 150.000đ chuyển khoản");
+  let body: unknown;
+  await page.route("**/api/bookings/51/surcharges/payment", async route => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: { success: true, data: { id: 51, outstandingSurchargeAmount: 0 } } });
+  });
+  await confirm.click();
+  await expect.poll(() => body).toEqual({ action: "ConfirmExternal", expectedVersion: 1, note: "Đã nhận đủ 150.000đ chuyển khoản" });
+});
+
+for (const status of ["Returned", "Completed"]) {
+  test(`owner sees external payment confirmation beside checkout when trip is ${status}`, async ({ page }) => {
+    await setup(page, "Owner", status === "Completed", { booking: {
+      status, outstandingSurchargeAmount: undefined, externalPendingSurchargeAmount: undefined,
+    }, reports: [{ id: 60, type: "CheckOut", version: 2, isCustomerConfirmed: true,
+      createdAt: new Date().toISOString(), images: [], damageNoted: false,
+      externalPendingSurchargeAmount: 250000, outstandingSurchargeAmount: 250000 }] });
+    const payment = page.getByRole("region", { name: "Thanh toán phụ thu trả xe", exact: true });
+    await expect(payment.getByRole("heading", { name: "Xác nhận nhận tiền phụ thu trực tiếp", exact: true })).toBeVisible();
+    await expect(payment.getByText("Còn phụ thu chưa thanh toán: 250.000đ", { exact: true })).toBeVisible();
+    const confirm = payment.getByRole("button", { name: "Xác nhận đã nhận đủ tiền phụ thu trực tiếp", exact: true });
+    await expect(confirm).toBeDisabled();
+    await payment.getByLabel("Ghi chú nhận tiền trực tiếp", { exact: true }).fill("Đã nhận đủ 250.000đ tiền mặt");
+    let body: unknown;
+    await page.route("**/api/bookings/51/surcharges/payment", async route => {
+      body = route.request().postDataJSON();
+      await route.fulfill({ json: { success: true, data: { id: 51, outstandingSurchargeAmount: 0 } } });
+    });
+    await confirm.click();
+    await expect.poll(() => body).toEqual({ action: "ConfirmExternal", expectedVersion: 2, note: "Đã nhận đủ 250.000đ tiền mặt" });
+  });
+}
+
+test("customer can switch unpaid outside payment back to the wallet", async ({ page }) => {
+  await setup(page, "Customer", true, { booking: { outstandingSurchargeAmount: 150000, externalPendingSurchargeAmount: 150000 } });
+  await expect(page.getByText(/đang chờ chủ xe xác nhận nhận tiền/)).toBeVisible();
+  let body: unknown;
+  await page.route("**/api/bookings/51/surcharges/payment", async route => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: { success: true, data: { id: 51, outstandingSurchargeAmount: 0 } } });
+  });
+  await page.getByRole("button", { name: "Thanh toán qua ví MoveVN", exact: true }).click();
+  await expect.poll(() => body).toEqual({ action: "Wallet", expectedVersion: 1 });
+});
+
+
+test("multi-role owner sees approval controls even when Customer is the first and active role", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Owner", false, { booking: { status: "Pending", createdAt: new Date(now).toISOString() }, reports: [] });
+  await page.addInitScript(() => {
+    const session = JSON.parse(localStorage.getItem("movevn_auth_session")!);
+    session.user.roles = ["Customer", "Owner"];
+    localStorage.setItem("movevn_auth_session", JSON.stringify(session));
+    localStorage.setItem("movevn_active_role", "Customer");
+  });
+  await page.goto("/owner/bookings/51");
+  await expect(page.getByRole("button", { name: "Duyệt booking này", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Xác nhận từ chối", exact: true })).toBeVisible();
+  await page.goto("/booking/51");
+  await expect(page.getByRole("button", { name: "Duyệt booking này", exact: true })).toBeVisible();
+  let approved = false;
+  await page.route("**/api/bookings/51/approve", async route => {
+    approved = route.request().method() === "PUT";
+    await route.fulfill({ json: { success: true, data: { id: 51, ownerId: 2, customerId: 1, status: "Approved", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
+  });
+  await page.getByRole("button", { name: "Duyệt booking này", exact: true }).click();
+  await expect.poll(() => approved).toBe(true);
+});
+
+test("multi-role customer sees deposit payment instead of owner controls", async ({ page }) => {
+  const now = Date.now();
+  await setup(page, "Customer", false, { booking: { status: "Approved", createdAt: new Date(now).toISOString(), startDate: new Date(now + 7200000).toISOString(), paymentDueAt: new Date(now + 3600000).toISOString() }, reports: [] });
+  await page.addInitScript(() => {
+    const session = JSON.parse(localStorage.getItem("movevn_auth_session")!);
+    session.user.roles = ["Owner", "Customer"];
+    localStorage.setItem("movevn_auth_session", JSON.stringify(session));
+    localStorage.setItem("movevn_active_role", "Owner");
+  });
+  await page.goto("/customer/bookings/51");
+  await expect(page.getByRole("button", { name: "Đặt cọc bằng ví", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Duyệt booking này", exact: true })).toHaveCount(0);
+  await page.goto("/booking/51");
+  await expect(page.getByRole("button", { name: "Đặt cọc bằng ví", exact: true })).toBeVisible();
+});
+
+
+test("uploaded inspection photo contains a baked-in watermark", async ({ page }) => {
+  await setup(page, "Owner");
+  const result = await page.evaluate(async () => {
+    const path = "/src/features/booking/inspectionPhotoStamp.ts";
+    const { stampInspectionPhoto } = await import(path);
+    const source = document.createElement("canvas"); source.width = 1000; source.height = 750;
+    const ctx = source.getContext("2d")!; ctx.fillStyle = "#2574b8"; ctx.fillRect(0, 0, 1000, 750);
+    const blob = await new Promise<Blob>(resolve => source.toBlob(blob => resolve(blob!), "image/png"));
+    const { file } = await stampInspectionPhoto(new File([blob], "car.png", { type: "image/png" }), "BK-WATERMARK", "CheckOut");
+    const url = URL.createObjectURL(file);
+    const img = new Image(); img.src = url; await img.decode();
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 600, 1000, 150).data;
+    let textPixels = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (pixels[i]! > 220 && pixels[i+1]! > 220 && pixels[i+2]! > 220) textPixels++;
+    const data = source.toDataURL("image/jpeg");
+    URL.revokeObjectURL(url);
+    return { type: file.type, name: file.name, textPixels, data };
+  });
+  expect(result.type).toBe("image/jpeg"); expect(result.name).toBe("car-watermark.jpg"); expect(result.textPixels).toBeGreaterThan(100);
+  await page.setContent(`<img alt="Ảnh có watermark" src="${result.data}" style="width:1000px;height:750px" />`);
+  await page.getByRole("img").screenshot({ path: "test-results/inspection-upload-watermark.png" });
+});
+
+
+for (const type of ["CheckIn", "CheckOut"] as const) {
+  test(`${type} shows selected photos with watermark before submitting`, async ({ page }) => {
+    const now = Date.now();
+    await setup(page, "Owner", false, { booking: {
+      status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true,
+      startDate: new Date(now - 3600000).toISOString(), endDate: new Date(now + 86400000).toISOString(),
+    }, reports: type === "CheckIn" ? [] : [{ id: 12, type: "CheckIn", createdAt: new Date(now - 3600000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
+    const bytes = await page.evaluate(() => {
+      const canvas = document.createElement("canvas"); canvas.width = 800; canvas.height = 600;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#7092b4"; ctx.fillRect(0, 0, 800, 600);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    });
+    const fileInput = page.locator('input[type="file"]');
+    await fileInput.setInputFiles({ name: "car-preview.png", mimeType: "image/png", buffer: Buffer.from(bytes, "base64") });
+    const previews = page.getByLabel("Ảnh đã chọn", { exact: true });
+    await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
+    const image = previews.getByRole("img", { name: "Ảnh đã chọn 1", exact: true });
+    await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(800);
+    await previews.screenshot({ path: `test-results/${type}-selected-preview.png` });
+    const upload = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(bytes, "base64") });
+    await fileInput.setInputFiles([upload("second.png"), upload("third.png")]);
+    await expect(previews.getByRole("img")).toHaveCount(3);
+    await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toHaveCount(3);
+    await expect(image).toBeVisible();
+    await previews.getByRole("button", { name: "Xóa ảnh đã chọn 1", exact: true }).click();
+    await expect(previews.getByRole("img")).toHaveCount(2);
+    await fileInput.setInputFiles(Array.from({ length: 12 }, (_, i) => upload(`extra-${i}.png`)));
+    await expect(previews.getByRole("img")).toHaveCount(12);
+    await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toHaveCount(12);
+    for (let remaining = 12; remaining > 0; remaining--) {
+      await previews.getByRole("button", { name: "Xóa ảnh đã chọn 1", exact: true }).click();
+    }
+    await expect(previews).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Xác nhận tạo biên bản ${type === "CheckIn" ? "Check-in" : "Check-out"}`, exact: true })).toBeDisabled();
+  });
+}

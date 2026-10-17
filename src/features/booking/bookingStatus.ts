@@ -1,4 +1,4 @@
-import type { InspectionReportResponse } from "./types";
+import type { BookingResponse, InspectionReportResponse } from "./types";
 
 export const BOOKING_STATUS_LABELS: Record<string, string> = {
   Pending: "Chờ duyệt",
@@ -65,7 +65,7 @@ export function canOwnerSettle(status: string, escrowStatus: string): boolean {
 }
 
 export function canCreateCheckIn(status: string, hasReport: boolean): boolean {
-  return (status === "DepositPaid" || status === "Confirmed") && !hasReport;
+  return status === "DepositPaid" && !hasReport;
 }
 
 export function canCreateCheckOut(status: string, hasReport: boolean): boolean {
@@ -78,4 +78,12 @@ export function canOwnerCancelBooking(status: string, startDate: string, now = D
 
 export function isPickupReached(startDate: string, now = Date.now()): boolean {
   return new Date(startDate).getTime() <= now;
+}
+// A successful early check-in makes checkout available immediately.
+export function checkoutStartDate(booking: Pick<BookingResponse, "startDate" | "statusHistory">): string {
+  const timestamp = (value: string) => new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`).getTime();
+  const values = [booking.startDate, ...(booking.statusHistory ?? [])
+    .filter(h => h.toStatus === "InProgress").map(h => h.createdAt)];
+  const first = values.reduce((first, value) => timestamp(value) < timestamp(first) ? value : first);
+  return new Date(Math.floor(timestamp(first) / 60000) * 60000).toISOString();
 }

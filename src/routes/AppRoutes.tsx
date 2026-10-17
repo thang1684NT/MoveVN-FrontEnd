@@ -196,7 +196,8 @@ export default function AppRoutes() {
             <Route path="/customer" element={<CustomerHomePage />} />
             <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
-            <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />            <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
+            <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
             <Route path="/customer/disputes" element={<DisputePage />} />
             <Route path="/customer/support-tickets" element={<CustomerSupportTicketListPage />} />
             <Route path="/customer/support-tickets/:id" element={<CustomerSupportTicketDetailPage />} />
@@ -212,7 +213,8 @@ export default function AppRoutes() {
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
-            <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />            <Route path="/owner/disputes" element={<DisputePage />} />
+            <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/owner/disputes" element={<DisputePage />} />
             <Route path="/owner/vehicles" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/car" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/motorbike" element={<OwnerVehicleListPage />} />

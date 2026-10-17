@@ -1,3 +1,4 @@
+import { calcPricePreview } from "@/features/booking/bookingPricing";
 import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
 import { rentalAvailabilityError } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, CalendarDays, Car, MapPin, TicketPercent, DollarSign, Tag, Loader2, X, Wallet } from "lucide-react";
@@ -19,20 +20,6 @@ import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } fro
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n) + "đ";
-}
-
-const discountTiers: { min: number; max: number; pct: number }[] = [
-  { min: 3, max: 3, pct: 5 },
-  { min: 5, max: 6, pct: 10 },
-  { min: 7, max: 29, pct: 15 },
-  { min: 30, max: Infinity, pct: 25 },
-];
-
-function getDiscountPercent(days: number) {
-  for (const t of discountTiers) {
-    if (days >= t.min && days <= t.max) return t.pct;
-  }
-  return 0;
 }
 
 export default function CustomerCreateBookingPage() {
@@ -138,19 +125,7 @@ export default function CustomerCreateBookingPage() {
 
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
-    const base = pricingQuote?.totalDynamicPrice ?? vehicle.pricePerDay * totalDays;
-    const discPct = getDiscountPercent(totalDays);
-    const discAmt = Math.round(base * discPct / 100);
-    const afterDisc = base - discAmt;
-    const promoAmt = promoResult?.discountAmount ?? 0;
-    const deliveryFee = deliveryPreview && !deliveryPreview.overMax ? deliveryPreview.fee : 0;
-    const total = Math.max(afterDisc - promoAmt, 0) + deliveryFee;
-    const feeValue = vehicle.platformFeeValue ?? 10;
-    const fee = vehicle.platformFeeType === "Fixed" ? Math.min(Math.max(feeValue, vehicle.platformFeeMinFee ?? 0), vehicle.platformFeeMaxFee ?? Infinity) : Math.round(Math.min(Math.max(total * feeValue / 100, vehicle.platformFeeMinFee ?? 0), vehicle.platformFeeMaxFee ?? total));
-    const depositPercent = Math.max(20, vehicle.depositPercent || 0);
-    const deposit = Math.round(total * depositPercent / 100);
-    const remaining = Math.max(total - deposit, 0);
-    return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, deliveryFee };
+    return calcPricePreview(vehicle, totalDays, pricingQuote, promoResult?.discountAmount ?? 0, deliveryPreview && !deliveryPreview.overMax ? deliveryPreview.fee : 0);
   }, [vehicle, totalDays, promoResult, pricingQuote, deliveryPreview]);
 
   const handleValidatePromo = useCallback(async () => {

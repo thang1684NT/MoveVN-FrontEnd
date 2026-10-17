@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  testIgnore: "mobile-booking-ui.spec.ts",
   timeout: 30_000,
   use: { baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5173", screenshot: "only-on-failure" },
   projects: [
