@@ -45,6 +45,7 @@ import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
+import SponsorStatementPanel from "@/features/promotions/components/SponsorStatementPanel";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
 const statusLabels: Record<string, string> = {
@@ -684,7 +685,7 @@ export default function BookingDetailPage() {
                             >
                               <img
                                 src={image.imageUrl}
-                                alt="Check-in photo"
+                                alt="Ảnh hiện trạng bàn giao (check-in)"
                                 className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
                               />
                               <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
@@ -915,7 +916,7 @@ export default function BookingDetailPage() {
                       <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                         {checkOutReport.images.map((image) => (
                           <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="group block relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white">
-                            <img src={image.imageUrl} alt="Check-out photo" className="h-full w-full object-cover transition duration-300 group-hover:scale-110" />
+                            <img src={image.imageUrl} alt="Ảnh hiện trạng trả xe (check-out)" className="h-full w-full object-cover transition duration-300 group-hover:scale-110" />
                           </a>
                         ))}
                       </div>
@@ -1429,6 +1430,10 @@ export default function BookingDetailPage() {
               )}
             </div>
           </Card>
+
+          {user?.roles.includes("Admin") && (
+            <SponsorStatementPanel bookingId={booking.id} />
+          )}
 
         </div>
 

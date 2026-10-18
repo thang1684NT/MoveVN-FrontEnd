@@ -42,8 +42,9 @@ function formatDiscount(p: Promotion) {
 function formatWhoBears(p: Promotion) {
   if (p.whoBears === "Owner") return "Chủ xe";
   if (p.whoBears === "Shared" && p.ownerBearsPercent != null) {
-    const sys = 100 - p.ownerBearsPercent;
-    return `Chia sẻ (${sys}/${p.ownerBearsPercent})`;
+    const owner = p.ownerBearsPercent;
+    const sys = 100 - owner;
+    return `Chia sẻ · Chủ xe ${owner}% · MoveVN ${sys}%`;
   }
   return "Chia sẻ";
 }

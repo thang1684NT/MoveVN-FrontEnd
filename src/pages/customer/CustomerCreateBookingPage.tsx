@@ -205,7 +205,8 @@ export default function CustomerCreateBookingPage() {
           setPromoResult(null);
           try {
             const { apiClient } = await import("@/services/apiClient");
-            const res = await apiClient.post("/api/promotions/validate", { code: v.code, vehicleId, totalAmount: 0 });
+            const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
+            const res = await apiClient.post("/api/promotions/validate", { code: v.code, vehicleId, totalAmount: base });
             const payload = res.data;
             if (payload?.data?.success) {
               setPromoResult({ discountAmount: payload.data.discountAmount, code: payload.data.code });

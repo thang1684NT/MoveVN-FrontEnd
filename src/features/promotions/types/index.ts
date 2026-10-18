@@ -45,3 +45,88 @@ export interface PromotionUsage {
   ownerPaidAmount: number;
   createdAt: string;
 }
+
+export interface SponsorObligationLine {
+  id: number;
+  promotionId: number;
+  promotionCode: string | null;
+  sponsorType: "Owner" | "System" | "Shared" | string;
+  discountAmount: number;
+  ownerShare: number;
+  obligatedAmount: number;
+  eligibleAmount: number;
+  paidAmount: number;
+  cancelledAmount: number;
+  status: string;
+}
+
+export interface BookingSponsorStatement {
+  bookingId: number;
+  attributedDiscount: number;
+  attributedOwnerShare: number;
+  attributedSystemShare: number;
+  verifiedCollected: number;
+  sponsorPaid: number | null;
+  sponsorPaidStatus: "NotTracked" | "Tracked" | string;
+  obligations: SponsorObligationLine[];
+  // D1-A / D2-A / D3-A reconciliation
+  voucherApplied: number;
+  ownerShareOfVoucher: number;
+  platformShareOfVoucher: number;
+  voucherCancelled: boolean;
+  sponsorObligationAmount: number;
+  sponsorPaidAmount: number;
+  sponsorRemainingToPay: number;
+  platformFeeDue: number;
+  platformFeeCollected: number;
+  feeReceivableDue: number;
+  feeReceivableCollected: number;
+  feeReceivableWaived: number;
+  feeReceivableOutstanding: number;
+  feeReceivableStatus: string | null;
+  escrowStatus: string | null;
+  escrowAmount: number;
+  escrowSettledAt: string | null;
+  payoutStatus: string;
+}
+
+export interface SponsorBudgetSnapshot {
+  featureEnabled: boolean;
+  recordObligationEnabled: boolean;
+  budgetTotal: number;
+  budgetCommitted: number;
+  budgetSpent: number;
+  budgetRemaining: number;
+  budgetPeriodDays: number;
+  periodStart: string;
+  maxPerVoucher: number;
+}
+
+export interface FeeReceivablePayment {
+  id: number;
+  amount: number;
+  method: string;
+  referenceId: number | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface FeeReceivable {
+  id: number;
+  bookingId: number;
+  ownerId: number;
+  amountDue: number;
+  amountCollected: number;
+  amountOutstanding: number;
+  status: string;
+  payments: FeeReceivablePayment[];
+}
+
+export interface SponsorAttributionSummary {
+  promotionId: number;
+  usageCount: number;
+  bookingCount: number;
+  totalDiscountAmount: number;
+  totalSystemShare: number;
+  totalOwnerShare: number;
+}

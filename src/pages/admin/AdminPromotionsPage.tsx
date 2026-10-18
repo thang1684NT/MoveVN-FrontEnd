@@ -7,7 +7,9 @@ import FormDropdown from "@/components/common/FormDropdown";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
 import { createPromotion, deletePromotion, getPromotions, togglePromotion, updatePromotion, adminApprovePromotion, adminRejectPromotion } from "@/features/promotions/services/promotionService";
+import SponsorBudgetCard from "@/features/promotions/components/SponsorBudgetCard";
 import type { Promotion } from "@/features/promotions/types";
+import { getApiErrorMessage } from "@/services/apiClient";
 
 const PAGE_SIZE = 10;
 
@@ -40,8 +42,9 @@ function formatWhoBears(item: Promotion) {
   if (item.whoBears === "System") return "Hệ thống";
   if (item.whoBears === "Owner") return "Chủ xe";
   if (item.whoBears === "Shared" && item.ownerBearsPercent != null) {
-    const sys = 100 - item.ownerBearsPercent;
-    return `Chia sẻ (${sys}/${item.ownerBearsPercent})`;
+    const owner = item.ownerBearsPercent;
+    const sys = 100 - owner;
+    return `Chia sẻ · Chủ xe ${owner}% · MoveVN ${sys}%`;
   }
   return "Chia sẻ";
 }
@@ -274,8 +277,8 @@ export default function AdminPromotionsPage() {
       }
       setModalOpen(false);
       void load(page);
-    } catch {
-      setFormError(editItem ? "Cập nhật khuyến mãi thất bại." : "Tạo khuyến mãi thất bại.");
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, editItem ? "Cập nhật khuyến mãi thất bại." : "Tạo khuyến mãi thất bại."));
     } finally {
       setSaving(false);
     }
@@ -285,8 +288,8 @@ export default function AdminPromotionsPage() {
     try {
       await togglePromotion(item.id);
       void load(page);
-    } catch {
-      setError("Cập nhật trạng thái khuyến mãi thất bại.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Cập nhật trạng thái khuyến mãi thất bại."));
     }
   }
 
@@ -294,8 +297,8 @@ export default function AdminPromotionsPage() {
     try {
       await adminApprovePromotion(item.id);
       void load(page);
-    } catch {
-      setError("Duyệt thất bại.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Duyệt thất bại."));
     }
   }
 
@@ -303,8 +306,8 @@ export default function AdminPromotionsPage() {
     try {
       await adminRejectPromotion(item.id);
       void load(page);
-    } catch {
-      setError("Từ chối thất bại.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Từ chối thất bại."));
     }
   }
 
@@ -321,8 +324,8 @@ export default function AdminPromotionsPage() {
       await deletePromotion(deleteTarget.id);
       setDeleteTarget(null);
       void load(page);
-    } catch {
-      setDeleteError("Xóa khuyến mãi thất bại.");
+    } catch (err) {
+      setDeleteError(getApiErrorMessage(err, "Xóa khuyến mãi thất bại."));
     } finally {
       setDeleting(false);
     }
@@ -344,6 +347,8 @@ export default function AdminPromotionsPage() {
       </div>
 
       {error && <Alert variant="error">{error}</Alert>}
+
+      <SponsorBudgetCard />
 
       <section className="rounded-md border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
