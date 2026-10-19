@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { BadgeDollarSign, Mail, RefreshCw, Save, ShieldAlert, SlidersHorizontal, Timer, ToggleLeft } from "lucide-react";
+import { BadgeDollarSign, Mail, RefreshCw, Save, ShieldAlert, SlidersHorizontal, TicketPercent, Timer, ToggleLeft } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
@@ -18,6 +18,7 @@ const categoryIcons = {
   Reminder: ToggleLeft,
   Risk: ShieldAlert,
   Finance: BadgeDollarSign,
+  Voucher: TicketPercent,
 } as const;
 
 function formatDate(value: string) {
@@ -162,9 +163,9 @@ export default function AdminSystemConfigPage() {
         </div>
         <div className="rounded-md border border-emerald-200 bg-white p-5 shadow-sm shadow-slate-950/5 sm:col-span-2">
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">Phạm vi</p>
-          <p className="mt-3 text-lg font-semibold text-slate-950">Auto-cancel, reminder, email và risk threshold</p>
+          <p className="mt-3 text-lg font-semibold text-slate-950">Auto-cancel, reminder, email, risk và voucher</p>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Đây là nhóm cấu hình phục vụ checklist System Jobs, Notification và Dashboard/Config của phần Thành.
+            Bao gồm cờ ghi nhận nghĩa vụ tài trợ voucher (<span className="font-mono text-xs">sponsor_obligation_recording_enabled</span>, mặc định tắt).
           </p>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/apiClient";
-import type { Promotion, ApplyPromotionResponse } from "../types";
+import type { ApiResponse } from "@/features/auth/types";
+import type { Promotion, ApplyPromotionResponse, BookingSponsorStatement, SponsorAttributionSummary, SponsorBudgetSnapshot, FeeReceivable } from "../types";
 
 const BASE = "/api/promotions";
 
@@ -83,4 +84,37 @@ export async function adminRejectPromotion(id: number) {
 export async function getActivePromotions() {
   const res = await apiClient.get<any>(`${BASE}/active`);
   return res.data.data as Promotion[];
+}
+
+export async function getSponsorStatement(bookingId: number) {
+  const res = await apiClient.get<ApiResponse<BookingSponsorStatement>>(`${BASE}/bookings/${bookingId}/sponsor-statement`);
+  return res.data.data as BookingSponsorStatement;
+}
+
+export async function getSponsorAttribution(promotionId: number) {
+  const res = await apiClient.get<ApiResponse<SponsorAttributionSummary>>(`${BASE}/${promotionId}/sponsor-attribution`);
+  return res.data.data as SponsorAttributionSummary;
+}
+
+export async function getSponsorBudget() {
+  const res = await apiClient.get<ApiResponse<SponsorBudgetSnapshot>>(`${BASE}/sponsor-budget`);
+  return res.data.data as SponsorBudgetSnapshot;
+}
+
+export async function getFeeReceivable(bookingId: number) {
+  const res = await apiClient.get<ApiResponse<FeeReceivable | null>>(`${BASE}/bookings/${bookingId}/fee-receivable`);
+  return (res.data.data as FeeReceivable | null) ?? null;
+}
+
+export async function collectFeeReceivable(
+  bookingId: number,
+  payload: { amount: number; method?: string; referenceId?: number; idempotencyKey: string; note?: string },
+) {
+  const res = await apiClient.post(`${BASE}/bookings/${bookingId}/fee-receivable/collect`, payload);
+  return res.data.data as { applied: boolean; reason: string | null; outstanding: number; status: string };
+}
+
+export async function waiveFeeReceivable(bookingId: number, payload: { amount?: number; reason: string }) {
+  const res = await apiClient.post(`${BASE}/bookings/${bookingId}/fee-receivable/waive`, payload);
+  return res.data.data as { applied: boolean; reason: string | null; outstanding: number; status: string };
 }

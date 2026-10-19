@@ -63,6 +63,7 @@ import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
+import SponsorStatementPanel from "@/features/promotions/components/SponsorStatementPanel";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
 function BookingDetailSkeleton() {
@@ -834,7 +835,7 @@ export default function BookingDetailPage() {
                     {checkInReport.images && checkInReport.images.length > 0 && (
                       <div className="space-y-2">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng bàn giao</p>
-                        <InspectionImageGallery images={checkInReport.images} />
+<InspectionImageGallery images={checkInReport.images} />
                       </div>
                     )}
 
@@ -1057,7 +1058,7 @@ export default function BookingDetailPage() {
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng trả xe</p>
-                      <InspectionImageGallery images={checkOutReport.images} />
+<InspectionImageGallery images={checkOutReport.images} />
                     </div>
                   )}
                   {isOwner && booking.status === "Returning" && (
@@ -1667,6 +1668,10 @@ export default function BookingDetailPage() {
               )}
             </div>
           </Card>
+
+          {user?.roles.includes("Admin") && (
+            <SponsorStatementPanel bookingId={booking.id} />
+          )}
 
         </div>
 
