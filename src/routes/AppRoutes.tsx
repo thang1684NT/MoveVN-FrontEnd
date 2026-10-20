@@ -25,6 +25,8 @@ const AdminCustomerListPage = lazy(() => import("@/pages/admin/AdminCustomerList
 const AdminOwnerListPage = lazy(() => import("@/pages/admin/AdminOwnerListPage"));
 const AdminStaffListPage = lazy(() => import("@/pages/admin/AdminStaffListPage"));
 const AdminUserDetailPage = lazy(() => import("@/pages/admin/AdminUserDetailPage"));
+const AdminUserRatingsPage = lazy(() => import("@/pages/admin/AdminUserRatingsPage"));
+const AdminUserBookingsPage = lazy(() => import("@/pages/admin/AdminUserBookingsPage"));
 const AdminModerationDashboardPage = lazy(() => import("@/pages/admin/AdminModerationDashboardPage"));
 const AdminVehicleCatalogPage = lazy(() => import("@/pages/admin/AdminVehicleCatalogPage"));
 const AdminVehicleBrandsPage = lazy(() => import("@/pages/admin/AdminVehicleBrandsPage"));
@@ -267,6 +269,8 @@ export default function AppRoutes() {
             <Route path="/admin/users/owners" element={<AdminOwnerListPage />} />
             <Route path="/admin/users/staffs" element={<AdminStaffListPage />} />
             <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+            <Route path="/admin/users/:id/ratings" element={<AdminUserRatingsPage />} />
+            <Route path="/admin/users/:id/bookings" element={<AdminUserBookingsPage />} />
             <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />
             <Route path="/admin/vehicles/:id" element={<AdminVehiclesPage />} />
             <Route path="/admin/vehicle-documents" element={<AdminVehiclesPage />} />

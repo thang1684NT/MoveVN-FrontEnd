@@ -17,6 +17,9 @@ import type {
   PagedResult,
   AdminLoginSession,
   UserManagementAuditLogItem,
+  AdminUserRatings,
+  AdminUserBookings,
+  AdminUserBookingsParams,
 } from "@/features/admin/types";
 
 export async function getAdminUsers(params: AdminUserListParams) {
@@ -94,4 +97,14 @@ export async function previewOwnerOcr(fullName: string, nationalIdFrontImage?: F
 export async function getAdminUserAuditLogs(id: number) {
   const res = await apiClient.get<ApiResponse<UserManagementAuditLogItem[]>>(endpoints.admin.userLogs(id));
   return res.data.data ?? [];
+}
+
+export async function getAdminUserRatings(id: number) {
+  const res = await apiClient.get<ApiResponse<AdminUserRatings>>(endpoints.admin.userRatings(id));
+  return res.data.data ?? null;
+}
+
+export async function getAdminUserBookings(id: number, params: AdminUserBookingsParams) {
+  const res = await apiClient.get<ApiResponse<AdminUserBookings>>(endpoints.admin.userBookings(id), { params });
+  return res.data.data ?? null;
 }
