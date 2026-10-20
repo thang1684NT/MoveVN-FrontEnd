@@ -21,6 +21,8 @@ export const endpoints = {
     userRoles: (id: number) => `/api/admin/users/${id}/roles`,
     userStatus: (id: number) => `/api/admin/users/${id}/status`,
     userSessions: (id: number) => `/api/admin/users/${id}/sessions`,
+    userRatings: (id: number) => `/api/admin/users/${id}/ratings`,
+    userBookings: (id: number) => `/api/admin/users/${id}/bookings`,
     vehicles: "/api/admin/vehicles",
     vehicleModerationOverview: "/api/admin/vehicles/moderation-overview",
     vehicleBrands: "/api/admin/vehicle-brands",

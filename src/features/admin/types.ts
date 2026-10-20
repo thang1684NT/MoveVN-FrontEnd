@@ -1,4 +1,5 @@
 import type { UserRole } from "@/features/auth/types";
+import type { BookingResponse } from "@/features/booking/types";
 import type { VehicleSurchargePolicy } from "@/features/vehicles/types";
 
 export type AdminUserListItem = {
@@ -28,6 +29,12 @@ export type AdminUserDetail = {
   createdAt: string;
   updatedAt: string;
   roles: UserRole[];
+  totalBookingCount: number;
+  bookingCountAsCustomer: number;
+  bookingCountAsOwner: number;
+  ratingCountReceived: number;
+  ratingCountWritten: number;
+  averageRatingReceived?: number | null;
   customerProfile?: {
     dateOfBirth?: string | null;
     address?: string | null;
@@ -325,4 +332,71 @@ export type UpdateAdminVehicleRequest = {
   documentFileUrl?: string | null;
   useOcr: boolean;
   surchargePolicies?: VehicleSurchargePolicy[];
+};
+
+export type AdminUserRatingItem = {
+  id: number;
+  bookingId: number;
+  bookingCode: string;
+  reviewerId: number;
+  reviewerName: string;
+  reviewerAvatar?: string | null;
+  revieweeId: number;
+  revieweeName?: string | null;
+  vehicleId?: number | null;
+  vehicleName?: string | null;
+  rating: number;
+  cleanlinessScore?: number | null;
+  accuracyScore?: number | null;
+  supportScore?: number | null;
+  comment?: string | null;
+  isPublic: boolean;
+  reviewerRole: string;
+  revieweeRole: string;
+  createdAt: string;
+};
+
+export type AdminUserRatings = {
+  userId: number;
+  userFullName: string;
+  userEmail: string;
+  totalReceived: number;
+  totalWritten: number;
+  averageReceivedRating?: number | null;
+  averageWrittenRating?: number | null;
+  receivedAsOwner: AdminUserRatingItem[];
+  receivedAsCustomer: AdminUserRatingItem[];
+  writtenAsOwner: AdminUserRatingItem[];
+  writtenAsCustomer: AdminUserRatingItem[];
+};
+
+export type AdminUserBookingSummary = {
+  total: number;
+  asCustomer: number;
+  asOwner: number;
+  completed: number;
+  cancelled: number;
+  totalAmount: number;
+};
+
+export type AdminUserBookings = {
+  userId: number;
+  userFullName: string;
+  userEmail: string;
+  summary: AdminUserBookingSummary;
+  items: BookingResponse[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+export type AdminUserBookingsParams = {
+  role?: "all" | "customer" | "owner";
+  status?: string;
+  keyword?: string;
+  fromDate?: string;
+  toDate?: string;
+  page?: number;
+  pageSize?: number;
 };

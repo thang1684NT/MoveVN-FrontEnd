@@ -1,37 +1,156 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { BadgeDollarSign, Mail, RefreshCw, Save, ShieldAlert, SlidersHorizontal, TicketPercent, Timer, ToggleLeft } from "lucide-react";
+import {
+  BadgeDollarSign,
+  BellRing,
+  Calendar,
+  Mail,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldAlert,
+  SlidersHorizontal,
+  TicketPercent,
+  Timer,
+  Truck,
+  X,
+} from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import SectionPanel from "@/components/dashboard/SectionPanel";
-import {
-  getSystemConfigs,
-  updateSystemConfigs,
-  type SystemConfigItem,
-} from "@/features/admin/services/systemConfigService";
+import { getSystemConfigs, updateSystemConfigs, type SystemConfigItem } from "@/features/admin/services/systemConfigService";
 
-const categoryIcons = {
-  "Background jobs": Timer,
-  Notification: Mail,
-  Reminder: ToggleLeft,
-  Risk: ShieldAlert,
-  Finance: BadgeDollarSign,
-  Voucher: TicketPercent,
-} as const;
+const categoryMeta: Record<string, { label: string; icon: typeof Timer }> = {
+  "Background jobs": { label: "Công việc nền", icon: Timer },
+  Booking: { label: "Đặt xe", icon: Calendar },
+  Notification: { label: "Thông báo", icon: Mail },
+  Reminder: { label: "Nhắc nhở", icon: BellRing },
+  Risk: { label: "Rủi ro", icon: ShieldAlert },
+  Finance: { label: "Tài chính", icon: BadgeDollarSign },
+  Delivery: { label: "Giao xe", icon: Truck },
+  Voucher: { label: "Voucher", icon: TicketPercent },
+};
+
+function getCategoryMeta(category: string) {
+  return categoryMeta[category] ?? { label: category, icon: SlidersHorizontal };
+}
 
 function formatDate(value: string) {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+}
+
+function getUnit(displayName: string) {
+  const match = /\(([^)]+)\)\s*$/.exec(displayName);
+  return match ? match[1] : null;
 }
 
 function getInputType(item: SystemConfigItem) {
   if (item.dataType === "int" || item.dataType === "decimal") return "number";
   return "text";
+}
+
+function ConfigRow({
+  item,
+  value,
+  showCategory,
+  onChange,
+}: {
+  item: SystemConfigItem;
+  value: string;
+  showCategory: boolean;
+  onChange: (next: string) => void;
+}) {
+  const isChanged = value !== item.configValue;
+  const unit = getUnit(item.displayName);
+  const meta = getCategoryMeta(item.category);
+  const CategoryIcon = meta.icon;
+
+  return (
+    <div
+      id={`config-${item.id}`}
+      className={`grid scroll-mt-24 gap-4 rounded-lg border p-4 transition-colors md:grid-cols-[minmax(0,1fr)_220px] md:items-center ${
+        isChanged
+          ? "border-amber-300 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20"
+          : "border-transparent bg-transparent hover:border-slate-200 hover:bg-slate-50/60 dark:hover:border-ui-border dark:hover:bg-white/[0.03]"
+      } target:bg-brand-50`}
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-sm font-semibold text-slate-950 dark:text-white">{item.displayName}</h3>
+          {isChanged ? (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+              Đã chỉnh
+            </span>
+          ) : null}
+          {showCategory ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-white/10 dark:text-gray-300">
+              <CategoryIcon className="h-3 w-3" />
+              {meta.label}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1 flex items-start gap-1.5 text-xs text-slate-600 dark:text-gray-300">
+          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+          {item.description}
+        </p>
+        <p className="mt-2 font-mono text-[11px] text-slate-400 dark:text-gray-500">
+          {item.configKey} · Cập nhật {formatDate(item.updatedAt)}
+        </p>
+      </div>
+
+      {item.dataType === "bool" ? (
+        <div className="md:justify-self-end">
+          <button
+            type="button"
+            aria-checked={value === "true"}
+            onClick={() => onChange(value === "true" ? "false" : "true")}
+            className={`group inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-[13px] font-semibold transition ${
+              value === "true"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                : "border-slate-200 bg-slate-50 text-slate-500 dark:border-ui-border dark:bg-white/5 dark:text-gray-400"
+            }`}
+          >
+            <span
+              className={`relative h-5 w-9 rounded-full transition ${
+                value === "true" ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
+              }`}
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                  value === "true" ? "translate-x-4" : "translate-x-0"
+                }`}
+              />
+            </span>
+            {value === "true" ? "Đang bật" : "Đang tắt"}
+          </button>
+        </div>
+      ) : (
+        <div className="md:justify-self-end md:w-[220px]">
+          <div className="relative">
+            <input
+              type={getInputType(item)}
+              min={0}
+              step={item.dataType === "decimal" ? "0.01" : "1"}
+              value={value}
+              onChange={(event) => onChange(event.target.value)}
+              className={`h-9 w-full rounded-md border bg-white px-2.5 text-[13px] font-semibold text-slate-950 shadow-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:bg-surface-card dark:text-gray-100 dark:focus:ring-brand-900/40 ${
+                isChanged
+                  ? "border-amber-300 dark:border-amber-700"
+                  : "border-slate-200 shadow-slate-950/5 dark:border-ui-border"
+              } ${unit ? "pr-12" : ""}`}
+            />
+            {unit ? (
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400 dark:text-gray-500">
+                {unit}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function AdminSystemConfigPage() {
@@ -41,6 +160,8 @@ export default function AdminSystemConfigPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<string>("all");
+  const [query, setQuery] = useState("");
 
   async function loadConfigs(silent = false) {
     if (silent) setRefreshing(true);
@@ -66,21 +187,33 @@ export default function AdminSystemConfigPage() {
     void loadConfigs();
   }, []);
 
-  const groupedConfigs = useMemo(() => {
-    return configs.reduce<Record<string, SystemConfigItem[]>>((acc, item) => {
-      acc[item.category] = [...(acc[item.category] ?? []), item];
-      return acc;
-    }, {});
-  }, [configs]);
-
-  useEffect(() => {
-    if (/^#config-\d+$/.test(hash) && configs.length > 0) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
-  }, [hash, configs]);
+  const categories = useMemo(() => Array.from(new Set(configs.map((item) => item.category))), [configs]);
 
   const changedItems = useMemo(
     () => configs.filter((item) => draft[item.configKey] !== item.configValue),
     [configs, draft],
   );
+
+  const visibleItems = useMemo(() => {
+    const base = activeTab === "all" ? configs : configs.filter((item) => item.category === activeTab);
+    const q = query.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (item) =>
+        item.displayName.toLowerCase().includes(q) ||
+        (item.description ?? "").toLowerCase().includes(q) ||
+        item.configKey.toLowerCase().includes(q),
+    );
+  }, [configs, activeTab, query]);
+
+  useEffect(() => {
+    if (/^#config-\d+$/.test(hash) && configs.length > 0) {
+      const id = Number(hash.slice("#config-".length));
+      const item = configs.find((c) => c.id === id);
+      if (item) setActiveTab(item.category);
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
+    }
+  }, [hash, configs]);
 
   async function handleSave() {
     if (changedItems.length === 0) {
@@ -110,6 +243,10 @@ export default function AdminSystemConfigPage() {
     }
   }
 
+  function handleReset() {
+    setDraft(Object.fromEntries(configs.map((item) => [item.configKey, item.configValue])));
+  }
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -118,9 +255,13 @@ export default function AdminSystemConfigPage() {
     );
   }
 
+  const activeMeta = activeTab === "all" ? null : getCategoryMeta(activeTab);
+  const ActiveIcon = activeMeta?.icon ?? SlidersHorizontal;
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-24">
       <DashboardHeader
+        compact
         eyebrow="System workflow"
         title="Cấu hình hệ thống"
         description="Điều chỉnh job tự động, reminder check-in/out, email notification và ngưỡng rủi ro mà không cần sửa file môi trường."
@@ -150,113 +291,147 @@ export default function AdminSystemConfigPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-md border border-brand-200 bg-white p-5 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-700">Đã nạp</p>
-          <p className="mt-3 text-2xl font-semibold text-slate-950">{configs.length} cấu hình</p>
-          <p className="mt-2 text-sm text-slate-600">Các mục hệ thống đang được quản lý.</p>
-        </div>
-        <div className="rounded-md border border-amber-200 bg-white p-5 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Chưa lưu</p>
-          <p className="mt-3 text-2xl font-semibold text-slate-950">{changedItems.length} thay đổi</p>
-          <p className="mt-2 text-sm text-slate-600">Những thay đổi chỉ có hiệu lực sau khi lưu.</p>
-        </div>
-        <div className="rounded-md border border-emerald-200 bg-white p-5 shadow-sm shadow-slate-950/5 sm:col-span-2">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-emerald-700">Phạm vi</p>
-          <p className="mt-3 text-lg font-semibold text-slate-950">Auto-cancel, reminder, email, risk và voucher</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Bao gồm cờ ghi nhận nghĩa vụ tài trợ voucher (<span className="font-mono text-xs">sponsor_obligation_recording_enabled</span>, mặc định tắt).
-          </p>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-gray-300">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          {configs.length} cấu hình
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+            changedItems.length > 0
+              ? "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+              : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+          }`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${changedItems.length > 0 ? "bg-amber-500" : "bg-emerald-500"}`} />
+          {changedItems.length > 0 ? `${changedItems.length} thay đổi chưa lưu` : "Mọi thứ đã được lưu"}
+        </span>
+        <div className="relative ml-auto w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Tìm cấu hình..."
+            className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-9 text-[13px] text-slate-900 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:border-ui-border dark:bg-surface-card dark:text-gray-100 dark:focus:ring-brand-900/40"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-gray-200"
+              aria-label="Xóa tìm kiếm"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {Object.entries(groupedConfigs).map(([category, items]) => {
-          const Icon = categoryIcons[category as keyof typeof categoryIcons] ?? SlidersHorizontal;
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab("all")}
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold transition-colors ${
+            activeTab === "all"
+              ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15"
+          }`}
+        >
+          Tất cả
+          <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${activeTab === "all" ? "bg-white/20" : "bg-slate-200 dark:bg-white/10"}`}>
+            {configs.length}
+          </span>
+        </button>
+        {categories.map((category) => {
+          const meta = getCategoryMeta(category);
+          const Icon = meta.icon;
+          const count = configs.filter((item) => item.category === category).length;
+          const isActive = activeTab === category;
+          const hasChanges = changedItems.some((item) => item.category === category);
           return (
-            <SectionPanel
+            <button
               key={category}
-              title={category}
-              description={`${items.length} cấu hình vận hành`}
-              action={
-                <span className="rounded-md bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100">
-                  <Icon className="h-4 w-4" />
-                </span>
-              }
+              type="button"
+              onClick={() => setActiveTab(category)}
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold transition-colors ${
+                isActive
+                  ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15"
+              }`}
             >
-              <div className="divide-y divide-slate-100">
-                {items.map((item) => {
-                  const currentValue = draft[item.configKey] ?? item.configValue;
-                  const isChanged = currentValue !== item.configValue;
-
-                  return (
-                    <div id={`config-${item.id}`} key={item.configKey} className="grid scroll-mt-24 gap-4 py-4 first:pt-0 last:pb-0 md:grid-cols-[minmax(0,1fr)_180px] md:items-center target:bg-brand-50">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-slate-950">{item.displayName}</h3>
-                          {isChanged ? (
-                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
-                              Đã chỉnh
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-1 text-sm leading-5 text-slate-600">{item.description}</p>
-                        <p className="mt-2 text-xs font-medium text-slate-400">
-                          {item.configKey} · Cập nhật {formatDate(item.updatedAt)}
-                        </p>
-                      </div>
-
-                      {item.dataType === "bool" ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              [item.configKey]: currentValue === "true" ? "false" : "true",
-                            }))
-                          }
-                          className={`flex h-11 items-center justify-between rounded-md border px-3 text-sm font-semibold transition ${
-                            currentValue === "true"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-slate-200 bg-slate-50 text-slate-600"
-                          }`}
-                        >
-                          <span>{currentValue === "true" ? "Đang bật" : "Đang tắt"}</span>
-                          <span
-                            className={`relative h-6 w-11 rounded-full transition ${
-                              currentValue === "true" ? "bg-emerald-500" : "bg-slate-300"
-                            }`}
-                          >
-                            <span
-                              className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition ${
-                                currentValue === "true" ? "left-6" : "left-1"
-                              }`}
-                            />
-                          </span>
-                        </button>
-                      ) : (
-                        <input
-                          type={getInputType(item)}
-                          min={0}
-                          step={item.dataType === "decimal" ? "0.01" : "1"}
-                          value={currentValue}
-                          onChange={(event) =>
-                            setDraft((prev) => ({
-                              ...prev,
-                              [item.configKey]: event.target.value,
-                            }))
-                          }
-                          className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-950 shadow-sm shadow-slate-950/5 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </SectionPanel>
+              <Icon className="h-4 w-4" />
+              {meta.label}
+              <span
+                className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
+                  isActive ? "bg-white/20" : "bg-slate-200 dark:bg-white/10"
+                }`}
+              >
+                {count}
+              </span>
+              {hasChanges ? <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" /> : null}
+            </button>
           );
         })}
       </div>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-ui-border">
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-md bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100 dark:bg-brand-950/40 dark:text-brand-300 dark:ring-brand-900">
+              <ActiveIcon className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold tracking-tight text-slate-950 dark:text-white">
+                {activeMeta?.label ?? "Tất cả cấu hình"}
+              </h2>
+              <p className="text-[11px] text-slate-500 dark:text-gray-400">{visibleItems.length} cấu hình</p>
+            </div>
+          </div>
+          {changedItems.length > 0 ? (
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+              {changedItems.length} thay đổi chưa lưu
+            </span>
+          ) : null}
+        </div>
+        <div className="space-y-1 p-3">
+          {visibleItems.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-500 dark:text-gray-400">Không có cấu hình phù hợp.</p>
+          ) : (
+            visibleItems.map((item) => (
+              <ConfigRow
+                key={item.configKey}
+                item={item}
+                showCategory={activeTab === "all"}
+                value={draft[item.configKey] ?? item.configValue}
+                onChange={(next) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    [item.configKey]: next,
+                  }))
+                }
+              />
+            ))
+          )}
+        </div>
+      </section>
+
+      {changedItems.length > 0 ? (
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white/95 p-4 shadow-lg shadow-slate-950/10 backdrop-blur dark:border-amber-900/40 dark:bg-surface-card/95">
+          <p className="text-[13px] font-semibold text-slate-800 dark:text-gray-100">
+            Có <span className="font-bold text-amber-600 dark:text-amber-400">{changedItems.length}</span> thay đổi chưa lưu
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" onClick={handleReset}>
+              Hoàn tác
+            </Button>
+            <Button type="button" isLoading={saving} onClick={() => void handleSave()} className="inline-flex items-center gap-2">
+              <Save className="h-4 w-4" />
+              Lưu ngay
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
