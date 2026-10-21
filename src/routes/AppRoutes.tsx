@@ -58,6 +58,7 @@ const AdminPostDashboardPage = lazy(() => import("@/pages/admin/AdminPostDashboa
 const AdminOwnerVehiclesPage = lazy(() => import("@/pages/admin/AdminOwnerVehiclesPage"));
 const AdminOwnerVehicleListPage = lazy(() => import("@/pages/admin/AdminOwnerVehicleListPage"));
 const AdminBroadcastNotificationPage = lazy(() => import("@/pages/admin/AdminBroadcastNotificationPage"));
+const AdminNotificationLogPage = lazy(() => import("@/pages/admin/AdminNotificationLogPage"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
 const OwnerRegisterPage = lazy(() => import("@/pages/auth/OwnerRegisterPage"));
@@ -310,6 +311,7 @@ export default function AppRoutes() {
             <Route path="/admin/bookings" element={<StaffBookingListPage />} />
             <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
+            <Route path="/admin/notification-logs" element={<AdminNotificationLogPage />} />
           </Route>
         </Route>
 

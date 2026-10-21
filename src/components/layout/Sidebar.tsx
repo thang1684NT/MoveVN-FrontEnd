@@ -24,6 +24,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Mail,
   Map,
   Megaphone,
   MessageSquare,
@@ -102,6 +103,7 @@ const adminMarketingItems = [
 const adminCommItems = [
   { to: "/admin/support-tickets", label: "Hỗ trợ", icon: MessageSquare },
   { to: "/admin/broadcast", label: "Gửi thông báo", icon: Megaphone },
+  { to: "/admin/notification-logs", label: "Nhật ký thông báo", icon: Mail },
 ];
 
 const staffCommItems = [
