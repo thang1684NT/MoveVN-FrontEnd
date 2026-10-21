@@ -154,6 +154,9 @@ export default function DisputePage() {
   const [actionForm, setActionForm] = useState({
     adjustCheckout: false,
     finalLateReturnFee: "",
+    finalExcessMileageFee: "",
+    additionalAmounts: {} as Record<string, string>,
+    refundExternalPaymentsToWallet: false,
     correctedReturnAt: "",
     resolution: "",
     compensationDirection: "NoCompensation" as CompensationDirection,
@@ -263,6 +266,9 @@ export default function DisputePage() {
       setActionForm({
         adjustCheckout: detail.reportType === "LateReturn",
         finalLateReturnFee: String(detail.inspectionReports.find(r => r.type === "CheckOut")?.lateReturnFee ?? 0),
+        finalExcessMileageFee: String(detail.inspectionReports.find(r => r.type === "CheckOut")?.excessMileageFee ?? 0),
+        additionalAmounts: Object.fromEntries((detail.inspectionReports.find(r => r.type === "CheckOut")?.additionalSurcharges ?? []).map(f => [String(f.termId), String(f.amount)])),
+        refundExternalPaymentsToWallet: false,
         correctedReturnAt: "",
         resolution: detail.resolution ?? "",
         compensationDirection: detail.compensationDirection ?? "NoCompensation",
@@ -385,18 +391,26 @@ export default function DisputePage() {
       showToast({ type: "error", title: "Phụ phí chưa hợp lệ", message: "Nhập số nguyên VND không âm; nhập 0 để miễn phạt." });
       return;
     }
+    if ((action === "resolve" || action === "override") && actionForm.adjustCheckout
+      && [actionForm.finalExcessMileageFee, ...Object.values(actionForm.additionalAmounts)].some(value => !value.trim() || !Number.isSafeInteger(Number(value)) || Number(value) < 0)) {
+      showToast({ type: "error", title: "Phụ phí chưa hợp lệ", message: "Nhập số nguyên VND không âm cho từng khoản phụ thu." });
+      return;
+    }
     setIsSubmitting(true);
     try {
       const payload = {
         checkoutAdjustment: actionForm.adjustCheckout && action !== "escalate" ? {
           expectedVersion: selected.inspectionReports.find(r => r.type === "CheckOut")?.version ?? 1,
           finalLateReturnFee: Number(actionForm.finalLateReturnFee),
+          finalExcessMileageFee: Number(actionForm.finalExcessMileageFee),
+          additionalSurchargeAdjustments: Object.entries(actionForm.additionalAmounts).map(([termId, amount]) => ({ termId: Number(termId), finalAmount: Number(amount) })),
+          refundExternalPaymentsToWallet: actionForm.refundExternalPaymentsToWallet,
           actualReturnAt: actionForm.correctedReturnAt ? new Date(actionForm.correctedReturnAt).toISOString() : undefined,
         } : undefined,
         resolution: action === "escalate" && canCreate ? escalationReason : actionForm.resolution,
         paymentAdjustmentNote: selected.reportType === "Payment" ? paymentNote : null,
         compensationDirection: actionForm.adjustCheckout || ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) ? "NoCompensation" as const : actionForm.compensationDirection,
-        settlementMethod: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection !== "CustomerPaysOwner" ? "ExternalOnly" : actionForm.settlementMethod,
+        settlementMethod: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? "ExternalOnly" : actionForm.settlementMethod,
         compensationAmount: actionForm.adjustCheckout || ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
         updatedAt: selected.updatedAt,
       };
@@ -411,6 +425,7 @@ export default function DisputePage() {
       await load(page, statusFilter, keyword);
     } catch (error) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể cập nhật tranh chấp.") });
+      await openDetail(selected.id);
     } finally {
       setIsSubmitting(false);
     }
@@ -755,6 +770,12 @@ export default function DisputePage() {
                           <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(report.createdAt)}</p>
                           {report.actualReturnAt && <p><span className="font-semibold text-slate-700">Giờ bàn giao thực tế:</span> {formatDateTime(report.actualReturnAt)}</p>}
                         </div>
+                        {report.type === "CheckOut" && <div className="mt-3 space-y-1 text-sm">
+                          <p>Trả trễ: {formatCurrency(report.lateReturnFee ?? 0)} · Vượt km: {formatCurrency(report.excessMileageFee ?? 0)}</p>
+                          {(report.additionalSurcharges ?? []).map(fee => <p key={fee.termId}>{fee.name}: {formatCurrency(fee.amount)} · {fee.note}</p>)}
+                          <p>Chờ đồng ý: {formatCurrency(report.pendingSurchargeAmount ?? 0)} · Đã trả: {formatCurrency(report.paidSurchargeAmount ?? 0)} · Còn thiếu: {formatCurrency(report.outstandingSurchargeAmount ?? 0)}</p>
+                          <p>{report.isCustomerConfirmed ? "Khách đã xác nhận biên bản" : "Khách chưa xác nhận biên bản"}</p>
+                        </div>}
                         {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{report.damageDescription}</p>}
                         {report.images.length > 0 && (
                           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -793,13 +814,14 @@ export default function DisputePage() {
                     ) : (
                       <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
                       <p className="font-semibold">Số tiền bồi thường tham khảo: {formatCurrency(selected.finalCompensationAmount)}</p>
-                      <p>Hai bên tự quyết toán trực tiếp ngoài nền tảng.</p></>
+                      <p>{settlementMethodLabels[selected.settlementMethod]}</p><p>{selected.platformSettlementCompletedAt ? "Đã thanh toán qua ví" : "Dự kiến thanh toán qua ví"}: {formatCurrency(selected.platformSettledAmount)}</p><p>Quyết toán trực tiếp: {formatCurrency(selected.externalSettlementAmount)}</p></>
                     )}
                   </div>
                 )}
               </div>
             )}
 
+            {selected.followUpDueAt && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-slate-600"}>Hạn phản hồi/theo dõi: {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? " · Quá hạn, cần Admin theo dõi. Không tự chấp nhận hoặc ghi đã thanh toán." : ""}</p>}
             {/* --- Phản hồi bằng chứng --- */}
             {selected.evidenceSubmissions.length > 0 && (
               <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
@@ -849,11 +871,14 @@ export default function DisputePage() {
                     <label className="flex items-center gap-2"><input type="checkbox" checked={actionForm.adjustCheckout} disabled={selected.reportType === "LateReturn"} onChange={e => setActionForm(prev => ({ ...prev, adjustCheckout: e.target.checked, compensationDirection: "NoCompensation", compensationAmount: "" }))} /> Điều chỉnh phụ phí checkout theo quyết định</label>
                     {actionForm.adjustCheckout && <>
                       <label className="block">Phụ phí trả trễ cuối cùng (0đ để miễn phạt)<input aria-label="Phụ phí trả trễ cuối cùng" type="number" min="0" step="1" value={actionForm.finalLateReturnFee} onChange={e => setActionForm(prev => ({ ...prev, finalLateReturnFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      <label className="block">Phụ phí vượt km cuối cùng<input aria-label="Phụ phí vượt km cuối cùng" type="number" min="0" step="1" value={actionForm.finalExcessMileageFee} onChange={e => setActionForm(prev => ({ ...prev, finalExcessMileageFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      {(selected.inspectionReports.find(r => r.type === "CheckOut")?.additionalSurcharges ?? []).map(fee => <label key={fee.termId} className="block">{fee.name} · Số tiền cuối cùng<input aria-label={fee.name + " · Số tiền cuối cùng"} type="number" min="0" step="1" value={actionForm.additionalAmounts[String(fee.termId)] ?? String(fee.amount)} onChange={e => setActionForm(prev => ({ ...prev, additionalAmounts: { ...prev.additionalAmounts, [String(fee.termId)]: e.target.value } }))} className="mt-1 w-full rounded border p-2" /></label>)}
+                      <label className="flex items-start gap-2"><input type="checkbox" checked={actionForm.refundExternalPaymentsToWallet} onChange={e => setActionForm(prev => ({ ...prev, refundExternalPaymentsToWallet: e.target.checked }))} />Nếu khoản phí đã được chủ xe xác nhận nhận trực tiếp, hoàn chênh lệch từ ví chủ xe vào ví khách. Chỉ ghi nhận hoàn khi ví đủ tiền.</label>
                       <label className="block">Sửa giờ bàn giao nếu biên bản sai (không bắt buộc)<input type="datetime-local" value={actionForm.correctedReturnAt} onChange={e => setActionForm(prev => ({ ...prev, correctedReturnAt: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
                       <p className="text-xs">Chỉ áp dụng khi quyết định có hiệu lực. Phí mới thay phí cũ; phần đã thu vượt mức mới được hoàn vào ví khách. Không nhập lại khoản chênh lệch này thành bồi thường.</p>
                     </>}
                   </div>}
-                  {actionForm.compensationDirection === "CustomerPaysOwner" && (
+                  {actionForm.compensationDirection !== "NoCompensation" && (
                     <p className="text-sm text-slate-600">
                       {actionForm.settlementMethod === "DepositThenExternal"
                         ? "Phần bồi thường được chuyển từ ví bên phải trả; phần thiếu tiếp tục xử lý bên ngoài."
@@ -869,7 +894,7 @@ export default function DisputePage() {
                         aria-label="Hướng bồi thường"
                         disabled={restrictedCompensation || actionForm.adjustCheckout}
                         value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
-                        onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "CustomerPaysOwner" ? prev.settlementMethod : "ExternalOnly", compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
+                        onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "NoCompensation" ? "ExternalOnly" : prev.settlementMethod, compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
                         className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(compensationDirectionLabels).map(([value, label]) => (
@@ -881,7 +906,7 @@ export default function DisputePage() {
                       Phương thức thanh toán
                       <select
                         aria-label="Phương thức thanh toán"
-                        disabled={restrictedCompensation || actionForm.compensationDirection !== "CustomerPaysOwner"}
+                        disabled={restrictedCompensation || actionForm.adjustCheckout || actionForm.compensationDirection === "NoCompensation"}
                         value={actionForm.settlementMethod}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, settlementMethod: event.target.value as DisputeSettlementMethod }))}
                         className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
