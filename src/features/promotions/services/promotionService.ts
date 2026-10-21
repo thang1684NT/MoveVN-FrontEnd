@@ -1,6 +1,7 @@
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
 import type { Promotion, ApplyPromotionResponse, BookingSponsorStatement, SponsorAttributionSummary, SponsorBudgetSnapshot, FeeReceivable } from "../types";
+import type { CreatePromotionPayload, UpdatePromotionPayload } from "../promotionPayload";
 
 const BASE = "/api/promotions";
 
@@ -14,25 +15,12 @@ export async function getPromotion(id: number) {
   return res.data.data as Promotion;
 }
 
-export async function createPromotion(payload: {
-  code: string; name: string; description?: string;
-  discountType: string; discountValue: number;
-  maxDiscountAmount?: number; minOrderAmount?: number;
-  vehicleType: string; whoBears: string;
-  ownerBearsPercent?: number; ownerId?: number;
-  startAt: string; endAt?: string; maxUsageCount: number;
-}) {
+export async function createPromotion(payload: CreatePromotionPayload) {
   const res = await apiClient.post<any>(BASE, payload);
   return res.data.data as Promotion;
 }
 
-export async function updatePromotion(id: number, payload: Partial<{
-  name: string; description: string; discountValue: number;
-  maxDiscountAmount: number; minOrderAmount: number;
-  vehicleType: string; whoBears: string;
-  ownerBearsPercent: number; startAt: string; endAt: string;
-  maxUsageCount: number; isActive: boolean;
-}>) {
+export async function updatePromotion(id: number, payload: UpdatePromotionPayload) {
   const res = await apiClient.put<any>(`${BASE}/${id}`, payload);
   return res.data.data as Promotion;
 }

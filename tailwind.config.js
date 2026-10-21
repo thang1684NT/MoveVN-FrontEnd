@@ -85,11 +85,16 @@ export default {
       },
       animation: {
         shimmer: "shimmer 1.5s ease-in-out infinite",
+        fadeIn: "fadeIn 0.25s ease-out both",
       },
       keyframes: {
         shimmer: {
           "0%": { transform: "translateX(-100%)" },
           "100%": { transform: "translateX(100%)" },
+        },
+        fadeIn: {
+          "0%": { opacity: "0", transform: "translateY(6px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
         },
       },
       fontFamily: {
