@@ -155,6 +155,8 @@ export default function AppRoutes() {
         <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
         <Route path="/booking/:id" element={<BookingDetailPage />} />
+            <Route path="/booking/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/booking/:id/check-out" element={<BookingDetailPage />} />
       </Route>
 
       <Route element={<GuestRoute />}>
@@ -200,6 +202,8 @@ export default function AppRoutes() {
             <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
             <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/customer/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/customer/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
             <Route path="/customer/disputes" element={<DisputePage />} />
             <Route path="/customer/support-tickets" element={<CustomerSupportTicketListPage />} />
@@ -217,6 +221,8 @@ export default function AppRoutes() {
             <Route path="/owner" element={<OwnerHomePage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
             <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/owner/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/owner/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/owner/disputes" element={<DisputePage />} />
             <Route path="/owner/vehicles" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/car" element={<OwnerVehicleListPage />} />
@@ -237,6 +243,8 @@ export default function AppRoutes() {
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
             <Route path="/staff/bookings" element={<StaffBookingListPage />} />
             <Route path="/staff/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/staff/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/staff/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/staff/moderation" element={<StaffModerationDashboardPage />} />
             <Route path="/staff/vehicles" element={<StaffVehiclesPage />} />
             <Route path="/staff/vehicles/:id" element={<StaffVehiclesPage />} />
@@ -310,6 +318,8 @@ export default function AppRoutes() {
             <Route path="/admin/finance" element={<AdminFinancePage />} />
             <Route path="/admin/bookings" element={<StaffBookingListPage />} />
             <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/admin/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/admin/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
             <Route path="/admin/notification-logs" element={<AdminNotificationLogPage />} />
           </Route>

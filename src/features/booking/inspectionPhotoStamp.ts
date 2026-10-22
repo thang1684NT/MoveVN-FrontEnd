@@ -21,7 +21,7 @@ export async function stampInspectionPhoto(file: File, bookingCode: string, type
       timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit",
       hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
     }).format(new Date(capturedAt));
-    const lines = [`MoveVN | ${bookingCode} | ${type === "CheckIn" ? "CHECK-IN" : "CHECK-OUT"}`, `THÊM ẢNH: ${time} (UTC+07:00)`];
+    const lines = [`MoveVN | ${bookingCode} | ${type === "CheckIn" ? "CHECK-IN" : "CHECK-OUT"}`, `CHỤP ẢNH: ${time} (UTC+07:00)`];
     let font = Math.max(8, Math.round(canvas.width * 0.024));
     const margin = Math.round(canvas.width * 0.02);
     const available = canvas.width - margin * 2;
