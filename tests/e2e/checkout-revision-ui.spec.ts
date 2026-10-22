@@ -34,6 +34,40 @@ async function setup(page: Page, role: "Owner" | "Customer", completed = false, 
   return edits;
 }
 
+test("customer requests a check-in revision with a reason and cannot confirm the rejected report", async ({ page }) => {
+  const report = { id: 59, bookingId: 51, type: "CheckIn", version: 3, odometerKm: 1000, isCustomerConfirmed: false, requiresRevision: false, createdAt: new Date().toISOString(), images: [] };
+  await setup(page, "Customer", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [report] });
+  const requests: unknown[] = [];
+  await page.route("**/bookings/51/check-in/revision-request", async route => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ json: { success: true, data: { ...report, version: 4, requiresRevision: true, revisionReason: "Sai số km, cần chụp lại đồng hồ" } } });
+  });
+  await page.getByRole("button", { name: "Không đồng ý biên bản / Yêu cầu lập lại" }).click();
+  const dialog = page.getByRole("dialog", { name: "Không đồng ý biên bản nhận xe" });
+  await expect(dialog.getByRole("button", { name: "Gửi yêu cầu lập lại" })).toBeDisabled();
+  await dialog.getByLabel("Lý do không đồng ý").fill("Sai số km, cần chụp lại đồng hồ");
+  await dialog.getByRole("button", { name: "Gửi yêu cầu lập lại" }).click();
+  await expect(dialog).not.toBeVisible();
+  expect(requests).toEqual([{ expectedVersion: 3, reason: "Sai số km, cần chụp lại đồng hồ" }]);
+  await expect(page.getByText("Khách yêu cầu lập lại", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Đồng ý biên bản và nhận xe" })).toHaveCount(0);
+});
+
+test("owner can create a replacement for a rejected check-in report", async ({ page }) => {
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [{ id: 59, bookingId: 51, type: "CheckIn", version: 4, requiresRevision: true, revisionReason: "Sai số km", createdAt: new Date().toISOString(), images: [] }] });
+  await expect(page.getByText("Khách yêu cầu lập lại", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi lại biên bản đã sửa" })).toBeVisible();
+  await expect(page.getByRole("spinbutton").first()).toBeVisible();
+});
+
+test("customer confirms the displayed check-in version after the owner corrects it", async ({ page }) => {
+  await setup(page, "Customer", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [{ id: 59, bookingId: 51, type: "CheckIn", version: 5, requiresRevision: false, isCustomerConfirmed: false, createdAt: new Date().toISOString(), images: [] }] });
+  const request = page.waitForRequest("**/bookings/51/check-in/confirm-version");
+  await page.route("**/bookings/51/check-in/confirm-version", route => route.fulfill({ json: { success: true, data: { id: 51, status: "InProgress", statusHistory: [], pricingDetails: [], riskFactors: [] } } }));
+  await page.getByRole("button", { name: "Đồng ý biên bản và nhận xe" }).click();
+  expect((await request).postDataJSON()).toEqual({ expectedVersion: 5 });
+});
+
 test("owner edits with expected version and can inspect the new revision history", async ({ page }) => {
   const edits = await setup(page, "Owner");
   await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí" }).click();
@@ -61,7 +95,7 @@ test("customer can confirm early pickup only with an available unconfirmed check
     booking: { status: "DepositPaid", startDate: new Date(Date.now() + 3600000).toISOString(), canCheckInNow: true },
     reports: [{ id: 12, type: "CheckIn", createdAt: new Date().toISOString(), damageNoted: false, isCustomerConfirmed: false, images: [] }],
   });
-  await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Đồng ý biên bản và nhận xe", exact: true })).toBeVisible();
 });
 
 test("expired deposit does not expose payment actions", async ({ page }) => {

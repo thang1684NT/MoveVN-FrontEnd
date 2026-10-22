@@ -44,7 +44,7 @@ import Button from "@/components/common/Button";
 import { Skeleton } from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
-import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
+import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
 import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
@@ -177,6 +177,10 @@ export default function BookingDetailPage() {
   const [fuelOutLevel, setFuelOutLevel] = useState("");
   const [damageOutNoted, setDamageOutNoted] = useState(false);
   const [damageOutDescription, setDamageOutDescription] = useState("");
+  const [revisionReport, setRevisionReport] = useState<InspectionReportResponse | null>(null);
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionError, setRevisionError] = useState("");
+  const [isRequestingRevision, setIsRequestingRevision] = useState(false);
   const [isConfirmingCheckIn, setIsConfirmingCheckIn] = useState(false);
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
   const [isReportingReturn, setIsReportingReturn] = useState(false);
@@ -336,6 +340,7 @@ export default function BookingDetailPage() {
     setIsProcessing(true);
     try {
       const formData = new FormData();
+      formData.append("expectedVersion", String(inspectionReports.find(r => r.type === "CheckIn")?.version ?? 1));
       if (odometerKm) formData.append("odometerKm", odometerKm);
       if (fuelLevel) formData.append("fuelLevel", fuelLevel);
       formData.append("damageNoted", String(damageNoted));
@@ -399,10 +404,12 @@ export default function BookingDetailPage() {
   }
 
   async function handleConfirmCheckIn() {
-    if (!booking || isConfirmingCheckIn) return;
+    if (!booking || isConfirmingCheckIn || isRequestingRevision) return;
+    const report = inspectionReports.find(r => r.type === "CheckIn");
+    if (!report || report.requiresRevision) return;
     setIsConfirmingCheckIn(true);
     try {
-      const updated = await confirmCheckIn(booking.id);
+      const updated = await confirmCheckIn(booking.id, report.version ?? 1);
       setBooking(updated);
       setInspectionReports(await getInspectionReports(booking.id));
       showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận nhận xe." });
@@ -410,6 +417,22 @@ export default function BookingDetailPage() {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể xác nhận nhận xe.") });
     } finally {
       setIsConfirmingCheckIn(false);
+    }
+  }
+
+  async function handleRequestCheckInRevision() {
+    if (!booking || !revisionReport || !revisionReason.trim() || isRequestingRevision || isConfirmingCheckIn) return;
+    setIsRequestingRevision(true);
+    setRevisionError("");
+    try {
+      const report = await requestCheckInRevision(booking.id, revisionReport.version ?? 1, revisionReason.trim());
+      setInspectionReports(items => items.map(item => item.id === report.id ? report : item));
+      setRevisionReport(null);
+      showToast({ type: "success", title: "Đã gửi yêu cầu", message: "Chờ chủ xe sửa và gửi lại biên bản nhận xe." });
+    } catch (err) {
+      setRevisionError(getApiErrorMessage(err, "Không thể gửi yêu cầu. Vui lòng tải lại biên bản nếu nội dung đã thay đổi."));
+    } finally {
+      setIsRequestingRevision(false);
     }
   }
 
@@ -802,7 +825,7 @@ export default function BookingDetailPage() {
                         <span className="text-sm font-bold text-slate-900">Biên bản check-in của xe</span>
                       </div>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                        {checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
+                        {checkInReport.requiresRevision ? "Khách yêu cầu lập lại" : checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
                       </span>
                     </div>
 
@@ -839,9 +862,17 @@ export default function BookingDetailPage() {
                       </div>
                     )}
 
-                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && canCheckInNow && (
-                      <Button variant="primary" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
-                        <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã nhận xe
+                    {isCustomer && !checkInReport.requiresRevision && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && canCheckInNow && (
+                      <Button variant="primary" onClick={handleConfirmCheckIn} disabled={isRequestingRevision || revisionReport !== null} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
+                        <Check className="h-4 w-4 mr-1.5" /> Đồng ý biên bản và nhận xe
+                      </Button>
+                    )}
+                    {checkInReport.requiresRevision && (
+                      <Alert variant="warning">Đã yêu cầu lập lại: {checkInReport.revisionReason}. Chuyến chưa bắt đầu. Chờ chủ xe gửi biên bản mới để khách kiểm tra lại.</Alert>
+                    )}
+                    {isCustomer && booking.status === "DepositPaid" && !checkInReport.isCustomerConfirmed && !checkInReport.requiresRevision && (
+                      <Button variant="outline" className="w-full" disabled={isConfirmingCheckIn || isRequestingRevision} onClick={() => { setRevisionReport(checkInReport); setRevisionReason(""); setRevisionError(""); }}>
+                        Không đồng ý biên bản / Yêu cầu lập lại
                       </Button>
                     )}
                     {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !canCheckInNow && (
@@ -853,7 +884,8 @@ export default function BookingDetailPage() {
                       </div>
                     )}
                   </div>
-                ) : booking.status === "DepositPaid" || booking.status === "Confirmed" ? (
+                ) : null}
+                {(!checkInReport || checkInReport.requiresRevision) && (booking.status === "DepositPaid" || booking.status === "Confirmed") ? (
                   <div className="space-y-4">
                     {isOwner && canCheckInNow && (
                     <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
@@ -950,7 +982,7 @@ export default function BookingDetailPage() {
                       disabled={checkInImages.length === 0 || checkInUpload.preparing}
                       className="w-full shadow-md font-bold"
                     >
-                      Xác nhận tạo biên bản Check-in
+                      {checkInReport?.requiresRevision ? "Gửi lại biên bản đã sửa" : "Xác nhận tạo biên bản Check-in"}
                     </Button>
                   </div>
                     )}
@@ -962,7 +994,7 @@ export default function BookingDetailPage() {
                     </p>
                   </div>
                     )}
-                    {isCustomer && (
+                    {isCustomer && !checkInReport && (
                   <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                     <Clock className="h-5 w-5 text-brand-600 shrink-0" />
                     <p className="text-sm text-slate-600">
@@ -1677,6 +1709,15 @@ export default function BookingDetailPage() {
 
       </div>
 
+      <Modal isOpen={revisionReport !== null} title="Không đồng ý biên bản nhận xe" onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">Ghi rõ số km, nhiên liệu, ảnh hoặc tình trạng xe cần sửa. Chuyến chỉ bắt đầu khi bạn đồng ý biên bản mới.</p>
+          <label className="block text-sm font-semibold" htmlFor="checkin-revision-reason">Lý do không đồng ý</label>
+          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-slate-300 p-3 text-sm" placeholder="Nội dung cần điều chỉnh..." />
+          {revisionError && <Alert variant="error">{revisionError}</Alert>}
+          <Button className="w-full" onClick={handleRequestCheckInRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>Gửi yêu cầu lập lại</Button>
+        </div>
+      </Modal>
       <Modal
         isOpen={showOwnerCancelModal}
         onClose={() => !isProcessing && setShowOwnerCancelModal(false)}
