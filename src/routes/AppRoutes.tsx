@@ -215,6 +215,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
+            <Route path="/owner/statistics" element={<OwnerHomePage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
             <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/owner/disputes" element={<DisputePage />} />
