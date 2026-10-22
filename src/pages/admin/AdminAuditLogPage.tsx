@@ -1,19 +1,30 @@
 import { useCallback, useEffect, useState } from "react";
-import { History, Search } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, CalendarDays, Eye, FileText, History, Scale, Search, UserRound, Wallet } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import Card from "@/components/ui/Card";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { getAuditLogs, type AuditLogItem } from "@/features/admin/services/auditLogService";
+import { auditActionLabels, formatAuditAction, formatAuditEntity, formatAuditRole, getAuditActionFilter } from "@/features/admin/auditLogLabels";
+import { getAuditTargetUrl } from "@/features/admin/auditLogNavigation";
+import TableTimestamp from "@/components/common/TableTimestamp";
+import Pagination from "@/components/common/Pagination";
+import AuditLogDetailModal from "@/features/admin/AuditLogDetailModal";
 
 const entityTabs = [
   { value: "", label: "Tất cả" },
   { value: "User", label: "Người dùng" },
   { value: "Contract", label: "Hợp đồng" },
-  { value: "Booking", label: "Booking" },
+  { value: "Booking", label: "Đơn đặt xe" },
   { value: "Wallet", label: "Ví" },
   { value: "WithdrawalRequest", label: "Rút tiền" },
+  { value: "Payment", label: "Thanh toán" },
+  { value: "Dispute", label: "Khiếu nại / phạt nguội" },
+  { value: "OwnerProfile", label: "Hồ sơ chủ xe" },
+  { value: "CustomerProfile", label: "Hồ sơ khách hàng" },
+  { value: "SystemConfig", label: "Cấu hình" },
 ];
 
 const roleTones: Record<string, string> = {
@@ -24,29 +35,50 @@ const roleTones: Record<string, string> = {
   System: "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-gray-300",
 };
 
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("vi-VN");
-}
+const skeletonBar = "animate-pulse rounded bg-slate-200 dark:bg-white/10";
 
-function formatDetail(value?: string | null) {
-  if (!value) return "-";
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      const text = Object.entries(parsed as Record<string, unknown>)
-        .map(([key, val]) => `${key}: ${typeof val === "object" ? JSON.stringify(val) : String(val)}`)
-        .join(" · ");
-      return text.length > 120 ? `${text.slice(0, 120)}…` : text;
-    }
-  } catch {
-    // Không phải JSON thì hiện nguyên văn.
-  }
-  return value.length > 120 ? `${value.slice(0, 120)}…` : value;
+function AuditLogSkeleton() {
+  return (
+    <div className="max-h-[560px] overflow-hidden" role="status" aria-label="Đang tải nhật ký hoạt động">
+      <span className="sr-only">Đang tải nhật ký hoạt động…</span>
+      <table className="w-full min-w-[840px] table-fixed text-left text-sm">
+        <caption className="sr-only">Nhật ký hoạt động của hệ thống</caption>
+        <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
+        <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:border-ui-border dark:bg-surface-elevated dark:text-gray-300">
+          <tr>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">Thời gian</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">Người thực hiện</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">Hành động</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">Đối tượng</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3 text-center">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <tr key={i}>
+              <td className="px-3 py-3 align-top">
+                <div className={`${skeletonBar} h-4 w-20`} />
+                <div className={`${skeletonBar} mt-1.5 h-3 w-16`} />
+              </td>
+              <td className="px-3 py-3 align-top">
+                <div className={`${skeletonBar} h-4 w-28`} />
+                <div className={`${skeletonBar} mt-1.5 h-5 w-16 rounded-full`} />
+              </td>
+              <td className="px-3 py-3 align-top"><div className={`${skeletonBar} h-4 w-36`} /></td>
+              <td className="px-3 py-3 align-top"><div className={`${skeletonBar} h-7 w-28 rounded-lg`} /></td>
+              <td className="px-3 py-3 align-middle"><div className={`${skeletonBar} mx-auto h-8 w-8 rounded-md`} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export default function AdminAuditLogPage() {
   const [items, setItems] = useState<AuditLogItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [pendingAuditCount, setPendingAuditCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,6 +87,7 @@ export default function AdminAuditLogPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
+  const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
   const pageSize = 20;
 
   const load = useCallback(async () => {
@@ -63,7 +96,7 @@ export default function AdminAuditLogPage() {
     try {
       const res = await getAuditLogs({
         entityType: entityType || undefined,
-        action: actionKeyword.trim() || undefined,
+        action: getAuditActionFilter(actionKeyword),
         from: fromDate || undefined,
         to: toDate || undefined,
         page,
@@ -71,10 +104,9 @@ export default function AdminAuditLogPage() {
       });
       setItems(res.items);
       setTotalCount(res.totalCount);
+      setPendingAuditCount(res.pendingAuditCount ?? 0);
     } catch {
       setError("Không tải được nhật ký hoạt động.");
-      setItems([]);
-      setTotalCount(0);
     } finally {
       setIsLoading(false);
     }
@@ -83,6 +115,8 @@ export default function AdminAuditLogPage() {
   useEffect(() => { void load(); }, [load]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+  // Lần đầu chưa có dữ liệu thì hiện skeleton; chuyển trang/lọc lại thì giữ bảng cũ + làm mờ.
+  const isFirstLoad = isLoading && items.length === 0;
 
   function applyFilters(e: React.FormEvent) {
     e.preventDefault();
@@ -91,11 +125,12 @@ export default function AdminAuditLogPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-4">
       <DashboardHeader
-        eyebrow="System audit"
+        compact
+        eyebrow="Nhật ký hệ thống"
         title="Nhật ký hoạt động"
-        description="Theo dõi ai đã làm gì trên hệ thống: hợp đồng, booking, ví, rút tiền và hồ sơ người dùng."
+        description="Theo dõi ai đã làm gì trên hệ thống: hợp đồng, đơn đặt xe, ví, rút tiền và hồ sơ người dùng."
       />
 
       <Card className="p-4">
@@ -117,17 +152,25 @@ export default function AdminAuditLogPage() {
         </div>
         <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
-            <label className="block text-xs font-semibold text-slate-500">Hành động</label>
+            <label htmlFor="audit-action" className="block text-xs font-semibold text-slate-500">Hành động</label>
             <input
+              id="audit-action"
+              list="audit-action-options"
               value={actionKeyword}
               onChange={(e) => setActionKeyword(e.target.value)}
-              placeholder="VD: Contract.Sign"
+              placeholder="Ví dụ: Ký hợp đồng"
               className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
             />
+            <datalist id="audit-action-options">
+              {Object.entries(auditActionLabels).map(([action, label]) => (
+                <option key={action} value={label} />
+              ))}
+            </datalist>
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-semibold text-slate-500">Từ ngày</label>
+            <label htmlFor="audit-from" className="block text-xs font-semibold text-slate-500">Từ ngày</label>
             <input
+              id="audit-from"
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
@@ -135,15 +178,16 @@ export default function AdminAuditLogPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-semibold text-slate-500">Đến ngày</label>
+            <label htmlFor="audit-to" className="block text-xs font-semibold text-slate-500">Đến ngày</label>
             <input
+              id="audit-to"
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
               className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
             />
           </div>
-          <Button type="submit" variant="primary" size="sm" className="h-10">
+          <Button type="submit" variant="primary" size="sm" className="h-10" isLoading={isLoading}>
             <Search className="h-4 w-4" />
             Lọc
           </Button>
@@ -151,70 +195,99 @@ export default function AdminAuditLogPage() {
       </Card>
 
       {error && <Alert variant="error" title="Lỗi">{error}</Alert>}
+      {!isLoading && !error && pendingAuditCount > 0 && <Alert variant="warning" title="Nhật ký đang đồng bộ">
+        Có {pendingAuditCount.toLocaleString("vi-VN")} sự kiện trên toàn hệ thống đang chờ đồng bộ sang nhật ký. Nhấn Lọc để tải lại; danh sách hiện tại chưa bao gồm các sự kiện này.
+      </Alert>}
 
       <Card className="overflow-hidden !p-0">
-        {isLoading ? (
-          <div className="flex min-h-[280px] items-center justify-center">
-            <LoadingSpinner />
-          </div>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-ui-border">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-gray-100"><History aria-hidden="true" className="h-4 w-4 text-slate-400" />Lịch sử thao tác</div>
+          {isLoading && items.length > 0
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 dark:bg-white/5 dark:text-gray-300"><LoadingSpinner className="h-3 w-3" />Đang tải…</span>
+            : <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium tabular-nums text-slate-500 dark:bg-white/5 dark:text-gray-300">{totalCount.toLocaleString("vi-VN")} bản ghi</span>}
+        </div>
+        {isFirstLoad ? (
+          <AuditLogSkeleton />
         ) : items.length === 0 ? (
           <p className="py-10 text-center text-sm text-slate-500 dark:text-gray-400">Chưa có bản ghi nào phù hợp bộ lọc.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm dark:text-gray-200">
-              <thead className="bg-slate-50 text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:bg-surface-elevated dark:text-gray-300">
+          <div className="max-h-[560px] overflow-auto" tabIndex={0} role="region" aria-label="Bảng nhật ký hoạt động" aria-busy={isLoading}>
+            <table className={`w-full min-w-[840px] table-fixed text-left text-sm dark:text-gray-200 ${isLoading ? "opacity-60" : ""}`}>
+              <caption className="sr-only">Nhật ký hoạt động của hệ thống</caption>
+              <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
+              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:border-ui-border dark:bg-surface-elevated dark:text-gray-300">
                 <tr>
-                  <th className="px-5 py-4">Thời gian</th>
-                  <th className="px-5 py-4">Người thực hiện</th>
-                  <th className="px-5 py-4">Hành động</th>
-                  <th className="px-5 py-4">Đối tượng</th>
-                  <th className="px-5 py-4">Chi tiết</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">Thời gian</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">Người thực hiện</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">Hành động</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">Đối tượng</th>
+                  <th scope="col" className="sticky right-0 whitespace-nowrap bg-slate-50 px-3 py-3 text-center dark:bg-surface-elevated">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
-                {items.map((item) => (
-                  <tr key={item.id} className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.04]">
-                    <td className="whitespace-nowrap px-5 py-4 text-slate-600 dark:text-gray-300">{formatDateTime(item.createdAt)}</td>
-                    <td className="px-5 py-4">
-                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${roleTones[item.actorRole ?? ""] ?? roleTones.System}`}>
-                        {item.actorRole ?? "Hệ thống"}
-                      </span>
-                      {item.actorId != null && (
-                        <span className="ml-2 text-xs text-slate-500">#{item.actorId}</span>
-                      )}
+                {items.map((item) => {
+                  const targetUrl = getAuditTargetUrl(item);
+                  const entityLabel = `${formatAuditEntity(item.entityType)}${item.entityId != null ? ` #${item.entityId}` : ""}`;
+                  const linkClass = "rounded-sm text-slate-800 hover:text-brand-700 hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-200 dark:hover:text-brand-300";
+                  const EntityIcon = item.entityType === "Booking" ? CalendarDays : item.entityType === "User" ? UserRound : item.entityType === "Wallet" ? Wallet : item.entityType === "Dispute" ? Scale : FileText;
+                  const hasActor = item.actorId != null && item.actorId > 0;
+                  const actorName = item.actorName?.trim() || (hasActor ? `Người dùng #${item.actorId}`
+                    : item.actorRole && item.actorRole !== "System" ? "Không rõ người thực hiện" : "Hệ thống");
+                  return (
+                  <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-white/[0.04]">
+                    <td className="px-3 py-3 align-top"><TableTimestamp value={item.createdAt} /></td>
+                    <td className="px-3 py-3 align-top">
+                      <div className="flex flex-col items-start gap-1.5">
+                        {hasActor ? <Link to={`/admin/users/${item.actorId}`} className={`${linkClass} break-words font-semibold leading-5`} title={`Mở hồ sơ ${actorName}`}>{actorName}</Link>
+                          : <span className="font-semibold leading-5 text-slate-700 dark:text-gray-200">{actorName}</span>}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${roleTones[item.actorRole ?? ""] ?? roleTones.System}`}>
+                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatAuditRole(item.actorRole)}
+                          </span>
+                          {hasActor && <span className="text-xs tabular-nums text-slate-400 dark:text-gray-400">#{item.actorId}</span>}
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-5 py-4 font-semibold text-slate-900 dark:text-gray-100">{item.action}</td>
-                    <td className="px-5 py-4 text-slate-600 dark:text-gray-300">
-                      {item.entityType}{item.entityId != null ? ` #${item.entityId}` : ""}
+                    <td className="break-words px-3 py-3 align-top font-semibold leading-5 text-slate-900 dark:text-gray-100">
+                      {targetUrl ? <Link to={targetUrl} className={linkClass} title={`Mở ${entityLabel}`}>{formatAuditAction(item.action)}</Link> : formatAuditAction(item.action)}
                     </td>
-                    <td className="max-w-xs px-5 py-4 text-xs text-slate-500 dark:text-gray-400">
-                      <p className="truncate" title={item.newValue ?? item.oldValue ?? undefined}>{formatDetail(item.newValue ?? item.oldValue)}</p>
+                    <td className="px-3 py-3 align-top text-slate-600 dark:text-gray-300">
+                      {targetUrl ? <Link to={targetUrl} className={`${linkClass} inline-flex max-w-full items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium hover:border-brand-200 dark:border-ui-border dark:bg-white/[0.03]`} title={`Mở ${entityLabel}`}>
+                        <EntityIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400" /><span className="truncate">{entityLabel}</span><ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0 text-slate-400" />
+                      </Link> : <span className="text-xs leading-5">{entityLabel}</span>}
+                    </td>
+                    <td className="sticky right-0 bg-inherit px-3 py-3 text-center align-middle">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLog(item)}
+                        title={`Xem chi tiết nhật ký #${item.id}`}
+                        aria-label={`Xem chi tiết nhật ký #${item.id}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-ui-border dark:bg-white/[0.03] dark:text-gray-300 dark:hover:border-brand-700 dark:hover:text-brand-300"
+                      >
+                        <Eye aria-hidden="true" className="h-4 w-4" />
+                      </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
-        {!isLoading && totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm dark:border-[#30283d]">
-            <span className="text-slate-500">Trang {page}/{totalPages} · {totalCount} bản ghi</span>
-            <div className="flex gap-2">
-              <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-                Trước
-              </Button>
-              <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-                Sau
-              </Button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={(p) => { if (!isLoading) setPage(p); }}
+          label={`Trang ${page}/${totalPages} · ${totalCount.toLocaleString("vi-VN")} bản ghi`}
+        />
       </Card>
 
       <p className="flex items-center gap-1.5 text-xs text-slate-400">
         <History className="h-3.5 w-3.5" />
-        Nhật ký chi tiết từng hợp đồng / yêu cầu rút tiền xem trực tiếp tại trang chi tiết của chúng.
+        Nhấn biểu tượng mắt để xem chi tiết thay đổi; nhấn vào hành động hoặc đối tượng để mở chi tiết liên quan.
       </p>
+
+      <AuditLogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />
     </div>
   );
 }

@@ -7,7 +7,20 @@ import FormDropdown from "@/components/common/FormDropdown";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
 import { createPromotion, deletePromotion, getPromotions, togglePromotion, updatePromotion, adminApprovePromotion, adminRejectPromotion } from "@/features/promotions/services/promotionService";
+import SponsorBudgetCard from "@/features/promotions/components/SponsorBudgetCard";
 import type { Promotion } from "@/features/promotions/types";
+import {
+  buildCreatePromotionPayload,
+  buildUpdatePromotionPayload,
+  MAX_PROMOTION_AMOUNT,
+  MAX_PROMOTION_CODE_LENGTH,
+  MAX_PROMOTION_DESCRIPTION_LENGTH,
+  MAX_PROMOTION_NAME_LENGTH,
+  parseOptionalAmount,
+  toDatetimeLocal,
+  type PromotionFormState,
+} from "@/features/promotions/promotionPayload";
+import { getApiErrorMessage } from "@/services/apiClient";
 
 const PAGE_SIZE = 10;
 
@@ -40,8 +53,9 @@ function formatWhoBears(item: Promotion) {
   if (item.whoBears === "System") return "Hệ thống";
   if (item.whoBears === "Owner") return "Chủ xe";
   if (item.whoBears === "Shared" && item.ownerBearsPercent != null) {
-    const sys = 100 - item.ownerBearsPercent;
-    return `Chia sẻ (${sys}/${item.ownerBearsPercent})`;
+    const owner = item.ownerBearsPercent;
+    const sys = 100 - owner;
+    return `Chia sẻ · Chủ xe ${owner}% · MoveVN ${sys}%`;
   }
   return "Chia sẻ";
 }
@@ -50,22 +64,6 @@ function formatVehicleType(v: string) {
   if (v === "Motorbike") return "Xe máy";
   if (v === "Car") return "Ô tô";
   return "Tất cả";
-}
-
-function toDatetimeLocal(iso?: string) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return iso.slice(0, 16);
-  const offset = -d.getTimezoneOffset();
-  const local = new Date(d.getTime() + offset * 60000);
-  return local.toISOString().slice(0, 16);
-}
-
-function toUtcIso(datetimeLocal?: string) {
-  if (!datetimeLocal) return undefined;
-  const d = new Date(datetimeLocal);
-  if (isNaN(d.getTime())) return datetimeLocal;
-  return d.toISOString();
 }
 
 export default function AdminPromotionsPage() {
@@ -209,12 +207,28 @@ export default function AdminPromotionsPage() {
       setFormError("Vui lòng nhập mã và tên khuyến mãi.");
       return;
     }
+    if (code.trim().length > MAX_PROMOTION_CODE_LENGTH) {
+      setFormError(`Mã khuyến mãi không được vượt quá ${MAX_PROMOTION_CODE_LENGTH} ký tự.`);
+      return;
+    }
+    if (name.trim().length > MAX_PROMOTION_NAME_LENGTH) {
+      setFormError(`Tên khuyến mãi không được vượt quá ${MAX_PROMOTION_NAME_LENGTH} ký tự.`);
+      return;
+    }
+    if (description.trim().length > MAX_PROMOTION_DESCRIPTION_LENGTH) {
+      setFormError(`Mô tả không được vượt quá ${MAX_PROMOTION_DESCRIPTION_LENGTH} ký tự.`);
+      return;
+    }
     if (isNaN(dv) || dv <= 0) {
       setFormError("Giá trị giảm giá phải lớn hơn 0.");
       return;
     }
     if (discountType === "Percentage" && dv > 100) {
       setFormError("Phần trăm giảm giá không được vượt quá 100%.");
+      return;
+    }
+    if (discountType === "Fixed" && dv > MAX_PROMOTION_AMOUNT) {
+      setFormError(`Giá trị giảm không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`);
       return;
     }
     if (isNaN(muc) || muc < 1) {
@@ -236,46 +250,61 @@ export default function AdminPromotionsPage() {
       setFormError("Vui lòng nhập ID chủ xe hoặc chọn 'Gửi tất cả chủ xe'.");
       return;
     }
+    const parsedMaxDiscount = parseOptionalAmount(maxDiscountAmount);
+    if (parsedMaxDiscount !== null) {
+      const unchangedLegacyZero =
+        editItem?.maxDiscountAmount === 0 && parsedMaxDiscount === 0;
+      if (parsedMaxDiscount <= 0 && !unchangedLegacyZero) {
+        setFormError("Giảm tối đa phải lớn hơn 0.");
+        return;
+      }
+      if (parsedMaxDiscount > MAX_PROMOTION_AMOUNT) {
+        setFormError(`Giảm tối đa không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`);
+        return;
+      }
+    }
+    const parsedMinOrder = parseOptionalAmount(minOrderAmount);
+    if (parsedMinOrder !== null) {
+      if (parsedMinOrder < 0) {
+        setFormError("Đơn hàng tối thiểu không được là số âm.");
+        return;
+      }
+      if (parsedMinOrder > MAX_PROMOTION_AMOUNT) {
+        setFormError(`Đơn hàng tối thiểu không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`);
+        return;
+      }
+    }
+
+    const form: PromotionFormState = {
+      code,
+      name,
+      description,
+      discountType,
+      discountValue,
+      maxDiscountAmount,
+      minOrderAmount,
+      vehicleType,
+      whoBears,
+      ownerBearsPercent,
+      ownerId,
+      sendToAllOwners,
+      startAt,
+      endAt,
+      maxUsageCount,
+    };
 
     setSaving(true);
     setFormError("");
     try {
       if (editItem) {
-        await updatePromotion(editItem.id, {
-          name: name.trim(),
-          description: description.trim(),
-          discountValue: dv,
-          maxDiscountAmount: maxDiscountAmount ? Number(maxDiscountAmount) : 0,
-          minOrderAmount: minOrderAmount ? Number(minOrderAmount) : 0,
-          vehicleType,
-          whoBears,
-          ownerBearsPercent: whoBears === "Shared" ? Number(ownerBearsPercent) : 0,
-          startAt: toUtcIso(startAt) || startAt,
-          endAt: toUtcIso(endAt) || "",
-          maxUsageCount: muc,
-        });
+        await updatePromotion(editItem.id, buildUpdatePromotionPayload(form));
       } else {
-        await createPromotion({
-          code: code.trim().toUpperCase(),
-          name: name.trim(),
-          description: description.trim() || undefined,
-          discountType,
-          discountValue: dv,
-          maxDiscountAmount: maxDiscountAmount ? Number(maxDiscountAmount) : undefined,
-          minOrderAmount: minOrderAmount ? Number(minOrderAmount) : undefined,
-          vehicleType,
-          whoBears,
-          ownerBearsPercent: whoBears === "Shared" ? Number(ownerBearsPercent) : undefined,
-          ownerId: whoBears !== "System" && !sendToAllOwners && ownerId ? Number(ownerId) : undefined,
-          startAt: toUtcIso(startAt) || startAt,
-          endAt: toUtcIso(endAt) || undefined,
-          maxUsageCount: muc,
-        });
+        await createPromotion(buildCreatePromotionPayload(form));
       }
       setModalOpen(false);
       void load(page);
-    } catch {
-      setFormError(editItem ? "Cập nhật khuyến mãi thất bại." : "Tạo khuyến mãi thất bại.");
+    } catch (err) {
+      setFormError(getApiErrorMessage(err, editItem ? "Cập nhật khuyến mãi thất bại." : "Tạo khuyến mãi thất bại."));
     } finally {
       setSaving(false);
     }
@@ -285,8 +314,8 @@ export default function AdminPromotionsPage() {
     try {
       await togglePromotion(item.id);
       void load(page);
-    } catch {
-      setError("Cập nhật trạng thái khuyến mãi thất bại.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Cập nhật trạng thái khuyến mãi thất bại."));
     }
   }
 
@@ -294,8 +323,8 @@ export default function AdminPromotionsPage() {
     try {
       await adminApprovePromotion(item.id);
       void load(page);
-    } catch {
-      setError("Duyệt thất bại.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Duyệt thất bại."));
     }
   }
 
@@ -303,8 +332,8 @@ export default function AdminPromotionsPage() {
     try {
       await adminRejectPromotion(item.id);
       void load(page);
-    } catch {
-      setError("Từ chối thất bại.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Từ chối thất bại."));
     }
   }
 
@@ -321,14 +350,16 @@ export default function AdminPromotionsPage() {
       await deletePromotion(deleteTarget.id);
       setDeleteTarget(null);
       void load(page);
-    } catch {
-      setDeleteError("Xóa khuyến mãi thất bại.");
+    } catch (err) {
+      setDeleteError(getApiErrorMessage(err, "Xóa khuyến mãi thất bại."));
     } finally {
       setDeleting(false);
     }
   }
 
-  const showMaxDiscount = discountType === "Percentage";
+  // The maximum discount cap is meaningful for both Fixed and Percentage
+  // vouchers (it can limit an over-large fixed discount), so always show it.
+  const showMaxDiscount = true;
   const showOwnerPercent = whoBears === "Shared";
 
   return (
@@ -344,6 +375,8 @@ export default function AdminPromotionsPage() {
       </div>
 
       {error && <Alert variant="error">{error}</Alert>}
+
+      <SponsorBudgetCard />
 
       <section className="rounded-md border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
@@ -526,6 +559,7 @@ export default function AdminPromotionsPage() {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               disabled={!!editItem}
+              maxLength={MAX_PROMOTION_CODE_LENGTH}
               placeholder="VD: SUMMER2024"
               className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50 disabled:text-slate-500"
             />
@@ -539,6 +573,7 @@ export default function AdminPromotionsPage() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={MAX_PROMOTION_NAME_LENGTH}
               placeholder="VD: Giảm giá mùa hè"
               className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
@@ -549,6 +584,7 @@ export default function AdminPromotionsPage() {
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              maxLength={MAX_PROMOTION_DESCRIPTION_LENGTH}
               rows={3}
               placeholder="Mô tả chi tiết về chương trình khuyến mãi..."
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -570,6 +606,8 @@ export default function AdminPromotionsPage() {
               <input
                 type="number"
                 step="any"
+                min={0}
+                max={discountType === "Percentage" ? 100 : MAX_PROMOTION_AMOUNT}
                 value={discountValue}
                 onChange={(e) => setDiscountValue(e.target.value)}
                 placeholder={discountType === "Percentage" ? "VD: 10" : "VD: 50000"}
@@ -583,6 +621,8 @@ export default function AdminPromotionsPage() {
               <label className="block text-sm font-medium text-slate-700">Giảm tối đa (VNĐ)</label>
               <input
                 type="number"
+                min={0}
+                max={MAX_PROMOTION_AMOUNT}
                 value={maxDiscountAmount}
                 onChange={(e) => setMaxDiscountAmount(e.target.value)}
                 placeholder="Không bắt buộc"
@@ -595,6 +635,8 @@ export default function AdminPromotionsPage() {
             <label className="block text-sm font-medium text-slate-700">Đơn tối thiểu (VNĐ)</label>
             <input
               type="number"
+              min={0}
+              max={MAX_PROMOTION_AMOUNT}
               value={minOrderAmount}
               onChange={(e) => setMinOrderAmount(e.target.value)}
               placeholder="Không bắt buộc"

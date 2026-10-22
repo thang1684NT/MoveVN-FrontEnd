@@ -5,6 +5,7 @@ export type DisputeSettlementMethod = "ExternalOnly" | "DepositThenExternal";
 export type EvidenceRequestedFrom = "Customer" | "Owner" | "Both";
 
 export type DisputeListRequest = {
+  reportType?: string; trafficFineStatus?: string;
   status?: string;
   keyword?: string;
   page?: number;
@@ -12,6 +13,7 @@ export type DisputeListRequest = {
 };
 
 export type CreateDisputeRequest = {
+  trafficFine?: CreateTrafficFineRequest;
   evidenceUploadTokens?: string[];
   paymentScope?: string | null;
   bookingId: number;
@@ -21,6 +23,7 @@ export type CreateDisputeRequest = {
 };
 
 export type ResolveDisputeRequest = {
+  checkoutAdjustment?: { expectedVersion: number; finalLateReturnFee: number; finalExcessMileageFee?: number; additionalSurchargeAdjustments?: { termId: number; finalAmount: number }[]; refundExternalPaymentsToWallet?: boolean; actualReturnAt?: string };
   paymentAdjustmentNote?: string | null;
   resolution: string;
   compensationDirection: CompensationDirection;
@@ -53,6 +56,7 @@ export type DisputeEvidenceSubmissionItem = {
 };
 
 export type DisputeListItem = {
+  trafficFineStatus?: string | null; trafficFineAmount?: number | null; trafficFineDueAt?: string | null;
   paymentScope?: string | null;
   paymentAdjustmentNote?: string | null;
   adminManaged: boolean;
@@ -114,7 +118,33 @@ export type DisputeAuditLogItem = {
 };
 
 export type DisputeDetailResponse = DisputeListItem & {
+  followUpDueAt?: string | null;
+  followUpStage?: string | null;
+  followUpOverdue?: boolean;
+  trafficFine?: TrafficFineResponse | null;
+  checkoutAdjustmentJson?: string | null;
+  checkoutAdjustmentAppliedAt?: string | null;
   auditLogs: DisputeAuditLogItem[];
   inspectionReports: InspectionReportResponse[];
   evidenceSubmissions: DisputeEvidenceSubmissionItem[];
+};
+
+export type CreateTrafficFineRequest = {
+  noticeNumber: string; issuingAuthority: string; licensePlate: string;
+  violationAt: string; dueAt: string; amount: number;
+  paymentMode: "CustomerPaysAuthority" | "ReimburseOwner";
+  ownerPaidAt?: string; ownerPaymentEvidenceUrls?: string; ownerPaymentEvidenceTokens?: string[];
+};
+export type TrafficFinePaymentProof = {
+  id: number; amount: number; paidAt: string; transactionReference: string; evidenceUrls: string;
+  note?: string; status: "Pending" | "Approved" | "Rejected";
+  ownerReceiptConfirmedAt?: string | null; reviewedAt?: string | null; reviewNote?: string | null;
+};
+export type TrafficFineResponse = Omit<CreateTrafficFineRequest, "ownerPaidAt" | "ownerPaymentEvidenceUrls"> & {
+  ownerPaidAt?: string | null; ownerPaymentEvidenceUrls?: string | null;
+  id: number; version: number; status: string; isOverdue: boolean;
+  rentalStartAt: string; rentalEndAt: string; hasConfirmedRentalTimes: boolean; matchesRentalPeriod: boolean;
+  verifiedAt?: string | null; verificationNote?: string | null; customerResponse?: string | null;
+  customerRespondedAt?: string | null; rejectionReason?: string | null; resolvedAt?: string | null;
+  paymentProofs: TrafficFinePaymentProof[];
 };

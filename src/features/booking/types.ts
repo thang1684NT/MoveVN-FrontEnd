@@ -1,11 +1,21 @@
+export type CheckoutPaymentMethod = "Wallet" | "External";
+
 export interface BookingResponse {
+  externalPendingSurchargeAmount?: number;
+  externalPaidSurchargeAmount?: number;
+  canCheckInNow?: boolean;
+  checkInOpensAt?: string;
+  checkInUnavailableReason?: string;
+  outstandingSurchargeAmount?: number;
   id: number;
   bookingCode: string;
   customerId: number;
+  customerName?: string | null;
   vehicleId: number;
   vehicleName?: string;
   vehicleImage?: string;
   ownerId: number;
+  ownerName?: string | null;
   startDate: string;
   endDate: string;
   totalDays: number;
@@ -146,8 +156,27 @@ export interface CheckInOutImageResponse {
 }
 
 export interface InspectionReportResponse {
+  requiresRevision?: boolean;
+  revisionReason?: string;
+  externalPendingSurchargeAmount?: number;
+  externalPaidSurchargeAmount?: number;
+  initialOdometerKm?: number;
+  additionalSurcharges?: CheckoutSurchargeItem[];
+  version: number;
+  revisions?: Array<{ version: number; changedBy: number; reason: string; snapshotJson: string; createdAt: string }>;
   actualReturnAt?: string;
   lateReturnFee?: number;
+  lateReturnHours?: number;
+  lateReturnFeeStatus?: string;
+  lateReturnFeeNote?: string;
+  proposedLateReturnFee?: number;
+  excessMileageFee?: number;
+  travelledKm?: number;
+  includedKm?: number;
+  excessKm?: number;
+  pendingSurchargeAmount?: number;
+  paidSurchargeAmount?: number;
+  outstandingSurchargeAmount?: number;
   id: number;
   bookingId: number;
   type: string;
@@ -162,3 +191,6 @@ export interface InspectionReportResponse {
   createdAt: string;
   images: CheckInOutImageResponse[];
 }
+
+export interface CheckoutSurchargeSelection { termId: number; quantity: number; note: string }
+export interface CheckoutSurchargeItem extends CheckoutSurchargeSelection { name: string; unitPrice: number; amount: number }

@@ -38,14 +38,15 @@ export async function verifyViewPin(contractId: number, pinCode: string): Promis
 }
 
 export interface ContractAuditLogItem {
-  id: number;
+  contractId: number;
   actorId?: number | null;
   actorName?: string | null;
   actorRole?: string | null;
   action: string;
-  oldValue?: string | null;
-  newValue?: string | null;
-  createdAt: string;
+  oldStatus?: string | null;
+  newStatus?: string | null;
+  note?: string | null;
+  timestamp: string;
 }
 
 export async function getContractAudit(contractId: number): Promise<ContractAuditLogItem[]> {

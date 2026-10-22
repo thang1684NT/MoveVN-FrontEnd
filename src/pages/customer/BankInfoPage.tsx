@@ -181,7 +181,7 @@ export default function BankInfoPage() {
       </button>
 
       <DashboardHeader
-        eyebrow="Payout account"
+        eyebrow="Tài khoản nhận tiền"
         title="Thông tin ngân hàng"
         description="Cập nhật tài khoản thụ hưởng để nhận thanh toán, hoàn tiền hoặc đối soát ví trong hệ thống MoveVN."
       />

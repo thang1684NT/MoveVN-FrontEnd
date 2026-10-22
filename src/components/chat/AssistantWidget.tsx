@@ -17,7 +17,7 @@ export default function AssistantWidget() {
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const location = useLocation();
-  if (!user || !token?.accessToken || /^\/(admin|staff)(\/|$)/.test(location.pathname)) return null;
+  if (!user || !token?.accessToken || /^\/(admin|staff|chat)(\/|$)/.test(location.pathname)) return null;
   return <AssistantPanel key={user?.userId ?? "guest"} />;
 }
 

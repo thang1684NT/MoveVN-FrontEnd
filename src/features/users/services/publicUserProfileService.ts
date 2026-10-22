@@ -1,6 +1,7 @@
 import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
+import axios from "axios";
 
 export type PublicProfileVehicle = {
   id: number;
@@ -34,11 +35,11 @@ export type PublicUserProfile = {
 
   isOwner: boolean;
   isVerified: boolean;
-  tier: string | null;
-  totalTrips: number;
   averageRating: number | null;
 
-  totalReviews: number;
+  completedTripsAsOwner: number;
+  completedTripsAsCustomer: number;
+  totalReviewsReceived: number;
   totalVehicles: number;
 
   vehicles: PublicProfileVehicle[];
@@ -48,4 +49,8 @@ export type PublicUserProfile = {
 export async function getPublicUserProfile(userId: number): Promise<PublicUserProfile> {
   const res = await apiClient.get<ApiResponse<PublicUserProfile>>(endpoints.users.profile(userId));
   return res.data.data;
+}
+
+export function isPublicProfileNotFound(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 404;
 }

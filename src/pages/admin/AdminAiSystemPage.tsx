@@ -20,6 +20,9 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { isAxiosError } from "axios";
+import Button from "@/components/common/Button";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import {
   getAiSystemConfig,
   saveAiModel,
@@ -76,8 +79,8 @@ const defaultConfigForm: Partial<AiTaskConfig> = {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid min-w-0 gap-1 text-xs font-semibold text-slate-500">
-      {label}
+    <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-slate-600 dark:text-gray-300">
+      <span>{label}</span>
       {children}
     </label>
   );
@@ -86,8 +89,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function StatusBadge({ on, onText = "Bật", offText = "Tắt" }: { on: boolean; onText?: string; offText?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold ${
-        on ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+        on
+          ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/20"
+          : "bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-600/10 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10"
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : "bg-slate-400"}`} />
@@ -98,20 +103,22 @@ function StatusBadge({ on, onText = "Bật", offText = "Tắt" }: { on: boolean;
 
 function KeyBadge({ hasKey }: { hasKey: boolean }) {
   return hasKey ? (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/20">
       <CheckCircle2 className="h-3 w-3" /> Có key
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700 ring-1 ring-amber-200">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-400/20">
       <XCircle className="h-3 w-3" /> Chưa có
     </span>
   );
 }
 
 const inputClass =
-  "h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500";
+  "h-10 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-gray-500";
 const textareaClass =
-  "min-h-[88px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-500";
+  "min-h-[88px] w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-gray-500";
+const checkRowClass =
+  "flex items-center gap-2.5 rounded-md border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-sm font-medium text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-gray-200";
 
 export default function AdminAiSystemPage() {
   const [data, setData] = useState<AiSystemConfig>(emptyConfig);
@@ -236,116 +243,132 @@ export default function AdminAiSystemPage() {
   const testOk = testResult.startsWith("OK");
 
   return (
-    <div className="min-w-0 space-y-5">
-      <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600">
-            <Bot className="h-3.5 w-3.5" /> Admin
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Hệ thống AI</h1>
-          <p className="mt-1 text-sm text-slate-500">Cấu hình provider, model, task, prompt và tham số chạy AI.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={loading}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-60"
-        >
-          <RefreshCw className="h-4 w-4" /> {loading ? "Đang tải..." : "Tải lại"}
-        </button>
-      </div>
+    <div className="mx-auto w-full max-w-7xl min-w-0 space-y-6 pb-10">
+      <DashboardHeader
+        compact
+        eyebrow="Quản trị AI"
+        title="Hệ thống AI"
+        description="Cấu hình provider, model, task, prompt và tham số chạy AI."
+        actions={
+          <Button type="button" variant="secondary" size="sm" disabled={loading} onClick={() => void load()}>
+            <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />
+            {loading ? "Đang tải..." : "Tải lại"}
+          </Button>
+        }
+      />
 
-      <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { label: "Providers", value: counts.providers },
-          { label: "API keys", value: counts.keys },
-          { label: "Models", value: counts.models },
-          { label: "Task configs", value: counts.configs },
-        ].map((stat) => (
-          <div key={stat.label} className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
-            <p className="truncate text-xs font-semibold text-slate-500">{stat.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {message ? (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm font-semibold ${
-            messageType === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-red-200 bg-red-50 text-red-700"
-          }`}
-        >
-          {message}
-        </div>
-      ) : null}
-
-      <div className="flex min-w-0 gap-2 overflow-x-auto pb-1">
-        {sections.map((item) => {
-          const Icon = item.icon;
-          const isActive = active === item.key;
+          { label: "Providers", value: counts.providers, icon: Server },
+          { label: "API keys", value: counts.keys, icon: KeyRound },
+          { label: "Models", value: counts.models, icon: Boxes },
+          { label: "Task configs", value: counts.configs, icon: SlidersHorizontal },
+        ].map((stat) => {
+          const StatIcon = stat.icon;
           return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setActive(item.key)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${
-                isActive
-                  ? "bg-brand-600 text-white"
-                  : "border border-slate-200 bg-white text-slate-600"
-              }`}
+            <div
+              key={stat.label}
+              className="flex min-w-0 items-center gap-3 rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none"
             >
-              <Icon className="h-4 w-4" />
-              {item.label}
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
-                  isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {counts[item.key]}
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-gray-300">
+                <StatIcon className="h-4 w-4" />
               </span>
-            </button>
+              <span className="min-w-0">
+                <span className="block text-xl font-bold tracking-tight text-slate-950 dark:text-white">{stat.value}</span>
+                <span className="block truncate text-xs font-medium text-slate-500 dark:text-gray-400">{stat.label}</span>
+              </span>
+            </div>
           );
         })}
       </div>
 
-      {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm font-semibold text-slate-500">
-          Đang tải cấu hình...
+      {message ? (
+        <div
+          role="alert"
+          className={`flex items-start gap-2.5 rounded-md border px-4 py-3 text-sm font-medium ${
+            messageType === "success"
+              ? "border-emerald-600/20 bg-emerald-50 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-300"
+              : "border-rose-600/20 bg-rose-50 text-rose-800 dark:border-rose-400/20 dark:bg-rose-500/10 dark:text-rose-300"
+          }`}
+        >
+          {messageType === "success" ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0" />}
+          {message}
         </div>
-      ) : (
-        <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
-          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="border-b border-slate-100 bg-slate-50 px-4 py-3">
-              <div className="flex min-w-0 items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                    <ActiveIcon className="h-4 w-4" />
-                  </span>
-                  <span className="truncate">{editingId ? `Sửa ${activeMeta.label}` : `Thêm ${activeMeta.label}`}</span>
-                </div>
-                {editingId ? (
-                  <button
-                    type="button"
-                    onClick={() => resetForm(active)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-slate-500"
-                  >
-                    <X className="h-3.5 w-3.5" /> Tạo mới
-                  </button>
-                ) : null}
-              </div>
-              <p className="mt-1 text-xs text-slate-500">{activeMeta.description}</p>
-            </div>
+      ) : null}
 
-            <div className="min-w-0 p-4">
+      <div className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none">
+        <div className="flex min-w-0 gap-1 overflow-x-auto border-b border-slate-200 px-3 dark:border-ui-border">
+          {sections.map((item) => {
+            const Icon = item.icon;
+            const isActive = active === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActive(item.key)}
+                aria-current={isActive ? "page" : undefined}
+                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition ${
+                  isActive
+                    ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300"
+                    : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-gray-400 dark:hover:border-white/20 dark:hover:text-white"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${
+                    isActive
+                      ? "bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
+                      : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-gray-400"
+                  }`}
+                >
+                  {counts[item.key]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {loading ? (
+          <div className="flex items-center justify-center gap-2 p-12 text-sm font-medium text-slate-500 dark:text-gray-400">
+            <LoadingSpinner className="h-5 w-5" /> Đang tải cấu hình...
+          </div>
+        ) : (
+          <div className="grid min-w-0 items-start gap-6 p-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+            <div className="min-w-0 rounded-md border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]">
+              <div className="border-b border-slate-100 px-4 py-3.5 dark:border-white/10">
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-gray-300">
+                      <ActiveIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                        {editingId ? `Sửa ${activeMeta.label}` : `Thêm ${activeMeta.label}`}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-gray-400">{activeMeta.description}</p>
+                    </div>
+                  </div>
+                  {editingId ? (
+                    <button
+                      type="button"
+                      onClick={() => resetForm(active)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+                    >
+                      <X className="h-3.5 w-3.5" /> Mới
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="min-w-0 p-4">
               {active === "providers" ? (
                 <div className="grid min-w-0 gap-3">
                   <Field label="Code"><input className={inputClass} value={providerForm.code ?? ""} onChange={(e) => setProviderForm({ ...providerForm, code: e.target.value })} placeholder="vd: openrouter" /></Field>
                   <Field label="Tên"><input className={inputClass} value={providerForm.name ?? ""} onChange={(e) => setProviderForm({ ...providerForm, name: e.target.value })} placeholder="vd: OpenRouter" /></Field>
                   <Field label="Base URL"><input className={inputClass} value={providerForm.baseUrl ?? ""} onChange={(e) => setProviderForm({ ...providerForm, baseUrl: e.target.value })} placeholder="https://..." /></Field>
-                  <label className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-600">
-                    <input type="checkbox" checked={providerForm.isEnabled ?? true} onChange={(e) => setProviderForm({ ...providerForm, isEnabled: e.target.checked })} className="h-4 w-4 accent-brand-600" /> Bật provider
+                  <label className={checkRowClass}>
+                    <input type="checkbox" checked={providerForm.isEnabled ?? true} onChange={(e) => setProviderForm({ ...providerForm, isEnabled: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật provider
                   </label>
                 </div>
               ) : active === "keys" ? (
@@ -354,7 +377,7 @@ export default function AdminAiSystemPage() {
                   <Field label="Tên key"><input className={inputClass} value={keyForm.name ?? ""} onChange={(e) => setKeyForm({ ...keyForm, name: e.target.value })} placeholder="vd: openrouter-chinh" /></Field>
                   <Field label="API key"><input className={inputClass} type="password" value={keyForm.apiKey ?? ""} onChange={(e) => setKeyForm({ ...keyForm, apiKey: e.target.value })} placeholder="Để trống nếu không đổi key" /></Field>
                   <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={keyForm.priority ?? 100} onChange={(e) => setKeyForm({ ...keyForm, priority: Number(e.target.value) })} /></Field>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keyForm.isActive ?? true} onChange={(e) => setKeyForm({ ...keyForm, isActive: e.target.checked })} /> Bật API key</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={keyForm.isActive ?? true} onChange={(e) => setKeyForm({ ...keyForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật API key</label>
                 </div>
               ) : active === "models" ? (
                 <div className="grid min-w-0 gap-3">
@@ -363,11 +386,11 @@ export default function AdminAiSystemPage() {
                   <Field label="Tên hiển thị"><input className={inputClass} value={modelForm.displayName ?? ""} onChange={(e) => setModelForm({ ...modelForm, displayName: e.target.value })} /></Field>
                   <Field label="Type"><input className={inputClass} value={modelForm.modelType ?? "chat"} onChange={(e) => setModelForm({ ...modelForm, modelType: e.target.value })} placeholder="chat / embedding" /></Field>
                   <Field label="Max output tokens"><input className={inputClass} type="number" value={modelForm.maxOutputTokens ?? ""} onChange={(e) => setModelForm({ ...modelForm, maxOutputTokens: e.target.value ? Number(e.target.value) : null })} /></Field>
-                  <label className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-600">
-                    <input type="checkbox" checked={modelForm.supportsJson ?? false} onChange={(e) => setModelForm({ ...modelForm, supportsJson: e.target.checked })} className="h-4 w-4 accent-brand-600" /> Hỗ trợ JSON mode
+                  <label className={checkRowClass}>
+                    <input type="checkbox" checked={modelForm.supportsJson ?? false} onChange={(e) => setModelForm({ ...modelForm, supportsJson: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Hỗ trợ JSON mode
                   </label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={modelForm.supportsTools ?? false} onChange={e => setModelForm({ ...modelForm, supportsTools: e.target.checked })} /> Hỗ trợ tool calling (bắt buộc cho agent)</label>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={modelForm.isEnabled ?? true} onChange={(e) => setModelForm({ ...modelForm, isEnabled: e.target.checked })} /> Bật model</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={modelForm.supportsTools ?? false} onChange={e => setModelForm({ ...modelForm, supportsTools: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Hỗ trợ tool calling (bắt buộc cho agent)</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={modelForm.isEnabled ?? true} onChange={(e) => setModelForm({ ...modelForm, isEnabled: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật model</label>
                 </div>
               ) : active === "tasks" ? (
                 <div className="grid min-w-0 gap-3">
@@ -398,30 +421,31 @@ export default function AdminAiSystemPage() {
                     <Field label="Max tokens"><input className={inputClass} type="number" value={configForm.maxTokens ?? ""} onChange={(e) => setConfigForm({ ...configForm, maxTokens: e.target.value ? Number(e.target.value) : null })} /></Field>
                     <Field label="Timeout (s)"><input className={inputClass} type="number" value={configForm.timeoutSeconds ?? 30} onChange={(e) => setConfigForm({ ...configForm, timeoutSeconds: Number(e.target.value) })} /></Field>
                     <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={configForm.priority ?? 100} onChange={(e) => setConfigForm({ ...configForm, priority: Number(e.target.value) })} /></Field>
-                    <p className="text-xs text-slate-500 min-[480px]:col-span-2">Priority nhỏ hơn chạy trước. Nếu trùng: FallbackOrder, rồi ID. Auto thử key đang bật theo priority; chọn key cụ thể sẽ thử key đó trước.</p>
+                    <p className="text-xs leading-5 text-slate-500 dark:text-gray-400 min-[480px]:col-span-2">Priority nhỏ hơn chạy trước. Nếu trùng: FallbackOrder, rồi ID. Auto thử key đang bật theo priority; chọn key cụ thể sẽ thử key đó trước.</p>
                   </div>
-                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={configForm.isActive ?? true} onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })} /> Bật cấu hình</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={configForm.isActive ?? true} onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật cấu hình</label>
                 </div>
               )}
 
-              <button
+              <Button
                 type="button"
                 disabled={saving}
+                isLoading={saving}
                 onClick={() => save(active)}
-                className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-bold text-white disabled:opacity-60"
+                className="mt-4 w-full"
               >
                 {editingId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {saving ? "Đang lưu..." : editingId ? "Cập nhật" : "Thêm mới"}
-              </button>
+                {editingId ? "Cập nhật" : "Thêm mới"}
+              </Button>
             </div>
           </div>
 
-          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            <div className="flex min-w-0 items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3">
-              <div className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-900">
-                <Bot className="h-4 w-4 shrink-0 text-brand-600" />
+          <div className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]">
+            <div className="flex min-w-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 dark:border-white/10">
+              <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                <Bot className="h-4 w-4 shrink-0 text-slate-400 dark:text-gray-500" />
                 <span className="truncate">Danh sách {activeMeta.label}</span>
-                <span className="shrink-0 rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-bold text-slate-600">{counts[active]}</span>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-gray-300">{counts[active]}</span>
               </div>
             </div>
             <div className="min-w-0">
@@ -431,7 +455,7 @@ export default function AdminAiSystemPage() {
                   rows={data.providers.map((x) => [
                     x.code,
                     x.name,
-                    <span key="u" className="break-all text-slate-500">{x.baseUrl ?? "-"}</span>,
+                    <span key="u" className="break-all text-slate-500 dark:text-gray-400">{x.baseUrl ?? "-"}</span>,
                     <StatusBadge key="s" on={x.isEnabled} />,
                     <EditButton key="e" onClick={() => setProviderForm(x)} />,
                   ])}
@@ -454,8 +478,8 @@ export default function AdminAiSystemPage() {
                   headers={["Provider", "Model", "Type", "Max tokens", ""]}
                   rows={data.models.map((x) => [
                     providerById.get(x.providerId)?.code ?? String(x.providerId),
-                    <span key="m">{x.modelCode}<span className="ml-1.5 text-xs font-normal text-slate-400">{x.displayName}</span></span>,
-                    <span key="t" className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">{x.modelType}</span>,
+                    <span key="m">{x.modelCode}<span className="ml-1.5 text-xs text-slate-400 dark:text-gray-500">{x.displayName}</span></span>,
+                    <span key="t" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">{x.modelType}</span>,
                     x.maxOutputTokens ?? "-",
                     <EditButton key="e" onClick={() => setModelForm(x)} />,
                   ])}
@@ -467,7 +491,7 @@ export default function AdminAiSystemPage() {
                   rows={data.tasks.map((x) => [
                     x.code,
                     x.name,
-                    <span key="t" className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">{x.taskType}</span>,
+                    <span key="t" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">{x.taskType}</span>,
                     <StatusBadge key="s" on={x.isEnabled} />,
                     <EditButton key="e" onClick={() => setTaskForm(x)} />,
                   ])}
@@ -479,7 +503,7 @@ export default function AdminAiSystemPage() {
                   rows={data.promptTemplates.map((x) => [
                     taskById.get(x.taskId)?.code ?? String(x.taskId),
                     x.name,
-                    <span key="v" className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600">v{x.version}</span>,
+                    <span key="v" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">v{x.version}</span>,
                     <StatusBadge key="s" on={x.isActive} />,
                     <EditButton key="e" onClick={() => setPromptForm(x)} />,
                   ])}
@@ -487,8 +511,8 @@ export default function AdminAiSystemPage() {
               )}
               {active === "configs" && (
                 <div className="min-w-0">
-                  <div className="grid min-w-0 gap-2 border-b border-slate-100 bg-slate-50/40 p-4">
-                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
+                  <div className="grid min-w-0 gap-2.5 border-b border-slate-100 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">
                       <FlaskConical className="h-3.5 w-3.5" /> Test nhanh config
                     </div>
                     <input
@@ -499,8 +523,10 @@ export default function AdminAiSystemPage() {
                     />
                     {testResult ? (
                       <div
-                        className={`break-words rounded-lg px-3 py-2 text-xs font-semibold ${
-                          testOk ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-slate-100 text-slate-600 ring-1 ring-slate-200"
+                        className={`break-words rounded-md px-3 py-2 text-xs font-medium ${
+                          testOk
+                            ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20"
+                            : "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-600/10 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
                         }`}
                       >
                         {testResult}
@@ -514,11 +540,11 @@ export default function AdminAiSystemPage() {
                       x.priority,
                       <span key="pm">
                         {providerById.get(x.providerId)?.code ?? x.providerId}
-                        <span className="text-slate-400"> / </span>
-                        <span className="font-semibold">{modelById.get(x.modelId)?.modelCode ?? x.modelId}</span>
+                        <span className="text-slate-400 dark:text-gray-500"> / </span>
+                        <span className="font-medium">{modelById.get(x.modelId)?.modelCode ?? x.modelId}</span>
                       </span>,
                       x.providerKeyId ? (providerKeyById.get(x.providerKeyId)?.name ?? String(x.providerKeyId)) : (
-                        <span key="a" className="whitespace-nowrap rounded-md bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">Auto priority</span>
+                        <span key="a" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">Auto priority</span>
                       ),
                       <StatusBadge key="status" on={x.isActive} />,
                       `${x.temperature} / ${x.maxTokens ?? "-"}`,
@@ -527,7 +553,7 @@ export default function AdminAiSystemPage() {
                         <button
                           type="button"
                           onClick={() => testConfig(x.id)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-600"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
                         >
                           <FlaskConical className="h-3.5 w-3.5" /> Test
                         </button>
@@ -536,7 +562,7 @@ export default function AdminAiSystemPage() {
                             .sort((a, b) => a.priority - b.priority || a.fallbackOrder - b.fallbackOrder || a.id - b.id)[0]?.id === x.id &&
                           data.taskConfigs.some(c => c.taskId === x.taskId && c.isActive && c.id !== x.id) && (
                           <button type="button" onClick={() => testConfig(x.id, true)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-600">
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5">
                             <FlaskConical className="h-3.5 w-3.5" /> Test fallback
                           </button>
                         )}
@@ -548,7 +574,8 @@ export default function AdminAiSystemPage() {
             </div>
           </div>
         </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -558,7 +585,7 @@ function EditButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold text-slate-600"
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
     >
       <Pencil className="h-3.5 w-3.5" /> Sửa
     </button>
@@ -568,9 +595,9 @@ function EditButton({ onClick }: { onClick: () => void }) {
 function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 p-10 text-slate-400">
-        <Inbox className="h-8 w-8" />
-        <p className="text-sm font-semibold">Chưa có dữ liệu.</p>
+      <div className="flex flex-col items-center gap-2 p-10 text-slate-400 dark:text-gray-500">
+        <Inbox className="h-8 w-8" strokeWidth={1.5} />
+        <p className="text-sm font-medium">Chưa có dữ liệu.</p>
       </div>
     );
   }
@@ -578,11 +605,11 @@ function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }
     <div className="overflow-x-auto">
     <table className="w-full text-sm">
       <thead>
-        <tr className="border-b border-slate-100 bg-slate-50">
+        <tr className="border-b border-slate-100 bg-slate-50/60 dark:border-white/10 dark:bg-white/[0.02]">
           {headers.map((h, i) => (
             <th
               key={h || i}
-              className={`px-4 py-2.5 text-left align-top text-[11px] font-bold uppercase tracking-wide text-slate-400 ${
+              className={`whitespace-nowrap px-4 py-2.5 text-left align-middle text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400 ${
                 i === headers.length - 1 ? "text-right" : ""
               }`}
             >
@@ -591,15 +618,15 @@ function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100">
+      <tbody className="divide-y divide-slate-100 dark:divide-white/10">
         {rows.map((row, index) => (
-          <tr key={index}>
+          <tr key={index} className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]">
             {row.map((cell, cellIndex) => (
               <td
                 key={cellIndex}
-                className={`px-4 py-3 align-top text-slate-700 ${
+                className={`px-4 py-3 align-middle text-slate-600 dark:text-gray-300 ${
                   cellIndex === row.length - 1 ? "text-right" : ""
-                } ${cellIndex === 0 ? "font-bold text-slate-900" : ""}`}
+                } ${cellIndex === 0 ? "font-medium text-slate-900 dark:text-white" : ""}`}
               >
                 {cell}
               </td>

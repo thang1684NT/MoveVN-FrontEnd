@@ -1,3 +1,17 @@
+import { useInspectionPhotoUploads } from "@/features/booking/useInspectionPhotoUploads";
+import InspectionUploadPreview from "@/features/booking/components/InspectionUploadPreview";
+import InspectionImageGallery from "@/features/booking/components/InspectionImageGallery";
+import InspectionPdfButton from "@/features/booking/components/InspectionPdfButton";
+import InspectionFinancialSummary from "@/features/booking/components/InspectionFinancialSummary";
+import CheckoutPaymentChoice from "@/features/booking/components/CheckoutPaymentChoice";
+import CheckoutSurchargePicker from "@/features/booking/components/CheckoutSurchargePicker";
+import MileageFeePreview from "@/features/booking/components/MileageFeePreview";
+import { appendSurcharges, validateSurchargeSelection } from "@/features/booking/checkoutSurcharges";
+import type { CheckoutSurchargeSelection } from "@/features/booking/types";
+import { deviceHandoverTime } from "@/features/booking/handoverTime";
+import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
+import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import {
   ArrowLeft,
   CalendarDays,
@@ -18,34 +32,78 @@ import {
   CheckCircle2,
   Lock,
   Tag,
+  Star,
   Wallet,
   Ban,
   Timer
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
-import LoadingSpinner from "@/components/common/LoadingSpinner";
+import { Skeleton } from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
-import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
+import { getBookingById, approveBooking, rejectBooking, ownerCompleteBooking, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
 import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached } from "@/features/booking/bookingStatus";
+  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
+import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
+import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed } from "@/features/review/reviewService";
+import type { ReviewResponse } from "@/features/review/reviewService";
+import ReviewCard from "@/features/review/components/ReviewCard";
+import StarRatingInput from "@/features/review/components/StarRatingInput";
+import SponsorStatementPanel from "@/features/promotions/components/SponsorStatementPanel";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 
-const statusLabels: Record<string, string> = {
-  Pending: "Chờ duyệt",
+function BookingDetailSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-6 w-32 rounded-full" />
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-48" />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 space-y-6">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-6">
+          {Array.from({ length: 2 }).map((_, i) => (
+            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const statusLabels: Record<string, string> = {  Pending: "Chờ duyệt",
   Approved: "Đã duyệt",
   Rejected: "Đã từ chối",
   Cancelled: "Đã hủy",
@@ -70,11 +128,6 @@ const statusColors: Record<string, string> = {
   Completed: "border-emerald-200 bg-emerald-50 text-emerald-850",
 };
 
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()}`;
-}
-
 function formatDateTime(dateStr: string) {
   const d = new Date(dateStr);
   return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
@@ -92,25 +145,42 @@ function formatCurrency(n: number) {
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
-  const primaryRole = user?.roles[0] ?? "Customer";
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const userProfilePath = (userId: number) =>
+    user?.roles.includes("Admin") ? `/admin/users/${userId}`
+      : user?.roles.includes("Staff") ? `/staff/users/${userId}` : `/users/${userId}`;
   const pendingAutoCancelHours = usePendingAutoCancelHours();
+  const [paymentMethod, setPaymentMethod] = useState<"Wallet" | "External" | null>(null);
   const [booking, setBooking] = useState<BookingResponse | null>(null);
+  // Dashboard routes select their own role. Public booking links instead use
+  // the user's relationship to this booking, independent of role array order.
+  const participantRole = booking && user?.userId === booking.ownerId && user.roles.includes("Owner") ? "Owner"
+    : booking && user?.userId === booking.customerId && user.roles.includes("Customer") ? "Customer" : null;
+  const primaryRole = getRoleFromPath(location.pathname) ?? participantRole ?? activeRole ?? user?.roles[0] ?? "Customer";
   const [isLoading, setIsLoading] = useState(true);
   const [rejectReason, setRejectReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [inspectionReports, setInspectionReports] = useState<InspectionReportResponse[]>([]);
-  const [actualReturnAt, setActualReturnAt] = useState("");
+  const [additionalSurcharges, setAdditionalSurcharges] = useState<CheckoutSurchargeSelection[]>([]);
+  const [actualReturnAt, setActualReturnAt] = useState(deviceHandoverTime);
   const [odometerKm, setOdometerKm] = useState("");
   const [fuelLevel, setFuelLevel] = useState("");
   const [damageNoted, setDamageNoted] = useState(false);
   const [damageDescription, setDamageDescription] = useState("");
-  const [checkInImages, setCheckInImages] = useState<File[]>([]);
-  const [checkOutImages, setCheckOutImages] = useState<File[]>([]);
+  const checkInUpload = useInspectionPhotoUploads(booking?.bookingCode ?? "", "CheckIn");
+  const checkOutUpload = useInspectionPhotoUploads(booking?.bookingCode ?? "", "CheckOut");
+  const checkInImages = checkInUpload.files;
+  const checkOutImages = checkOutUpload.files;
   const [odometerOutKm, setOdometerOutKm] = useState("");
   const [fuelOutLevel, setFuelOutLevel] = useState("");
   const [damageOutNoted, setDamageOutNoted] = useState(false);
   const [damageOutDescription, setDamageOutDescription] = useState("");
+  const [revisionReport, setRevisionReport] = useState<InspectionReportResponse | null>(null);
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionError, setRevisionError] = useState("");
+  const [isRequestingRevision, setIsRequestingRevision] = useState(false);
   const [isConfirmingCheckIn, setIsConfirmingCheckIn] = useState(false);
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
   const [isReportingReturn, setIsReportingReturn] = useState(false);
@@ -122,8 +192,16 @@ export default function BookingDetailPage() {
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
   const [contractRefresh, setContractRefresh] = useState(0);
+  const [reviews, setReviews] = useState<ReviewResponse[]>([]);
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewCleanliness, setReviewCleanliness] = useState(0);
+  const [reviewAccuracy, setReviewAccuracy] = useState(0);
+  const [reviewSupport, setReviewSupport] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const bumpContracts = () => setContractRefresh((v) => v + 1);
-
   const load = useCallback(async () => {
     if (!id) return;
     setIsLoading(true);
@@ -131,6 +209,12 @@ export default function BookingDetailPage() {
       const bookingId = Number(id);
       const result = await getBookingById(bookingId);
       setBooking(result);
+      const [reviewList, reviewed] = await Promise.all([
+        getBookingReviews(bookingId).catch(() => []),
+        hasReviewed(bookingId).catch(() => false),
+      ]);
+      setReviews(reviewList);
+      setAlreadyReviewed(reviewed);
       if (user) {
         const reports = await getInspectionReports(bookingId).catch(() => []);
         setInspectionReports(reports);
@@ -139,12 +223,33 @@ export default function BookingDetailPage() {
     } catch {
       setBooking(null);
       setInspectionReports([]);
+      setReviews([]);
     } finally {
       setIsLoading(false);
     }
   }, [id, user]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const checkoutIdentity = inspectionReports.find(report => report.type === "CheckOut");
+  useEffect(() => { setPaymentMethod(null); }, [id, checkoutIdentity?.id, checkoutIdentity?.version]);
+
+  // Refresh server availability when the two-hour window opens while this page
+  // is already on screen, without hiding the handover form during polling.
+  useEffect(() => {
+    if (!id || booking?.status !== "DepositPaid") return;
+    let cancelled = false;
+    const refreshAvailability = async () => {
+      try {
+        const latest = await getBookingById(Number(id));
+        if (!cancelled) setBooking(latest);
+      } catch { /* Keep the current booking when connectivity is interrupted. */ }
+    };
+    const timer = window.setInterval(() => { void refreshAvailability(); }, 30000);
+    const focus = () => { void refreshAvailability(); };
+    window.addEventListener("focus", focus);
+    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener("focus", focus); };
+  }, [id, booking?.status]);
 
   usePaymentStatusPolling({
     refresh: load,
@@ -231,15 +336,17 @@ export default function BookingDetailPage() {
   }
 
   async function handleCreateCheckInReport() {
-    if (!booking || isProcessing || checkInImages.length === 0) return;
+    if (!booking || isProcessing || checkInImages.length === 0 || checkInUpload.preparing) return;
     setIsProcessing(true);
     try {
       const formData = new FormData();
+      formData.append("expectedVersion", String(inspectionReports.find(r => r.type === "CheckIn")?.version ?? 1));
       if (odometerKm) formData.append("odometerKm", odometerKm);
       if (fuelLevel) formData.append("fuelLevel", fuelLevel);
       formData.append("damageNoted", String(damageNoted));
       if (damageDescription) formData.append("damageDescription", damageDescription);
-      checkInImages.forEach((file) => formData.append("images", file));
+      const stamped = checkInUpload.prepared;
+      stamped.forEach(photo => { formData.append("images", photo.file); formData.append("capturedAts", photo.capturedAt); });
 
       await createCheckInReport(booking.id, formData);
       const reports = await getInspectionReports(booking.id);
@@ -248,27 +355,36 @@ export default function BookingDetailPage() {
       setFuelLevel("");
       setDamageNoted(false);
       setDamageDescription("");
-      setCheckInImages([]);
+      checkInUpload.clear();
       showToast({ type: "success", title: "Đã tạo biên bản", message: "Biên bản check-in đang chờ khách xác nhận." });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo biên bản check-in.") });
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, err instanceof Error ? err.message : "Không thể tạo biên bản check-in.") });
     } finally {
       setIsProcessing(false);
     }
   }
 
   async function handleCreateCheckOutReport() {
-    if (!booking || isProcessing || checkOutImages.length === 0) return;
+    if (!booking || isProcessing || checkOutImages.length === 0 || checkOutUpload.preparing) return;
     setIsProcessing(true);
     try {
       if (!actualReturnAt) throw new Error("Vui lòng nhập giờ bàn giao thực tế.");
+      const at = new Date(actualReturnAt).getTime();
+      if (!Number.isFinite(at) || at < new Date(checkoutStartDate(booking)).getTime() || at > Date.now()) throw new Error("Giờ bàn giao phải từ lúc nhận xe đến hiện tại.");
+      const initial = inspectionReports.find(r => r.type === "CheckIn")?.odometerKm;
+      if (odometerOutKm.trim() && (!/^\d+$/.test(odometerOutKm.trim()) || Number(odometerOutKm) > 2147483647)) throw new Error("Số km phải là số nguyên không âm hợp lệ.");
+      if (initial != null && (!odometerOutKm.trim() || Number(odometerOutKm) < initial)) throw new Error("Kilomet trả xe không được thấp hơn kilomet nhận xe.");
+      if (damageOutNoted && !damageOutDescription.trim()) throw new Error("Vui lòng mô tả hư hại.");
       const formData = new FormData();
+      validateSurchargeSelection(booking, additionalSurcharges);
+      appendSurcharges(formData, additionalSurcharges);
       formData.append("actualReturnAt", new Date(actualReturnAt).toISOString());
       if (odometerOutKm) formData.append("odometerKm", odometerOutKm);
       if (fuelOutLevel) formData.append("fuelLevel", fuelOutLevel);
       formData.append("damageNoted", String(damageOutNoted));
       if (damageOutDescription) formData.append("damageDescription", damageOutDescription);
-      checkOutImages.forEach((file) => formData.append("images", file));
+      const stamped = checkOutUpload.prepared;
+      stamped.forEach(photo => { formData.append("images", photo.file); formData.append("capturedAts", photo.capturedAt); });
 
       await createCheckOutReport(booking.id, formData);
       const reports = await getInspectionReports(booking.id);
@@ -277,20 +393,23 @@ export default function BookingDetailPage() {
       setFuelOutLevel("");
       setDamageOutNoted(false);
       setDamageOutDescription("");
-      setCheckOutImages([]);
+      checkOutUpload.clear();
+      setAdditionalSurcharges([]);
       showToast({ type: "success", title: "Đã tạo biên bản", message: "Biên bản check-out đang chờ khách xác nhận." });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo biên bản check-out.") });
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, err instanceof Error ? err.message : "Không thể tạo biên bản check-out.") });
     } finally {
       setIsProcessing(false);
     }
   }
 
   async function handleConfirmCheckIn() {
-    if (!booking || isConfirmingCheckIn) return;
+    if (!booking || isConfirmingCheckIn || isRequestingRevision) return;
+    const report = inspectionReports.find(r => r.type === "CheckIn");
+    if (!report || report.requiresRevision) return;
     setIsConfirmingCheckIn(true);
     try {
-      const updated = await confirmCheckIn(booking.id);
+      const updated = await confirmCheckIn(booking.id, report.version ?? 1);
       setBooking(updated);
       setInspectionReports(await getInspectionReports(booking.id));
       showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận nhận xe." });
@@ -301,16 +420,33 @@ export default function BookingDetailPage() {
     }
   }
 
+  async function handleRequestCheckInRevision() {
+    if (!booking || !revisionReport || !revisionReason.trim() || isRequestingRevision || isConfirmingCheckIn) return;
+    setIsRequestingRevision(true);
+    setRevisionError("");
+    try {
+      const report = await requestCheckInRevision(booking.id, revisionReport.version ?? 1, revisionReason.trim());
+      setInspectionReports(items => items.map(item => item.id === report.id ? report : item));
+      setRevisionReport(null);
+      showToast({ type: "success", title: "Đã gửi yêu cầu", message: "Chờ chủ xe sửa và gửi lại biên bản nhận xe." });
+    } catch (err) {
+      setRevisionError(getApiErrorMessage(err, "Không thể gửi yêu cầu. Vui lòng tải lại biên bản nếu nội dung đã thay đổi."));
+    } finally {
+      setIsRequestingRevision(false);
+    }
+  }
+
   async function handleConfirmCheckOut() {
-    if (!booking || isConfirmingCheckOut) return;
+    if (!booking || isConfirmingCheckOut || !paymentMethod) return;
     setIsConfirmingCheckOut(true);
     try {
-      const updated = await confirmCheckOut(booking.id);
+      const updated = await confirmCheckOut(booking.id, inspectionReports.find(r => r.type === "CheckOut")?.version ?? 1, paymentMethod);
       setBooking(updated);
       setInspectionReports(await getInspectionReports(booking.id));
       showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận hoàn tất trả xe." });
     } catch (err) {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn tất chuyến đi.") });
+      await load();
     } finally {
       setIsConfirmingCheckOut(false);
     }
@@ -396,16 +532,69 @@ export default function BookingDetailPage() {
     }
   }
 
-  if (isLoading) return <LoadingSpinner />;
+  async function handleSubmitOwnerReview() {
+    if (!booking || reviewRating === 0 || isSubmittingReview) return;
+    setIsSubmittingReview(true);
+    try {
+      await createOwnerReview({
+        bookingId: booking.id,
+        rating: reviewRating,
+        comment: reviewComment || undefined,
+      });
+      showToast({ type: "success", title: "Thành công", message: "Đã gửi đánh giá khách hàng." });
+      setShowReviewForm(false);
+      setAlreadyReviewed(true);
+      const updated = await getBookingReviews(booking.id);
+      setReviews(updated);
+    } catch {
+      showToast({ type: "error", title: "Lỗi", message: "Không thể gửi đánh giá." });
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  }
+
+  async function handleSubmitCustomerReview() {
+    if (!booking || reviewRating === 0 || isSubmittingReview) return;
+    setIsSubmittingReview(true);
+    try {
+      await createCustomerReview({
+        bookingId: booking.id,
+        rating: reviewRating,
+        cleanlinessScore: reviewCleanliness || undefined,
+        accuracyScore: reviewAccuracy || undefined,
+        supportScore: reviewSupport || undefined,
+        comment: reviewComment || undefined,
+      });
+      showToast({ type: "success", title: "Thành công", message: "Đã gửi đánh giá." });
+      setShowReviewForm(false);
+      setAlreadyReviewed(true);
+      const updated = await getBookingReviews(booking.id);
+      setReviews(updated);
+    } catch {
+      showToast({ type: "error", title: "Lỗi", message: "Không thể gửi đánh giá." });
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  }
+
+  useEffect(() => {
+    if (booking?.status === "InProgress" || booking?.status === "Returning") {
+      setActualReturnAt(deviceHandoverTime());
+    }
+  }, [booking?.id, booking?.status]);
+
+  if (isLoading) return <BookingDetailSkeleton />;
   if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
-  const isOwner = primaryRole === "Owner";
-  const isCustomer = primaryRole === "Customer";
+  const isOwner = primaryRole === "Owner" && user?.userId === booking.ownerId;
+  const isCustomer = primaryRole === "Customer" && user?.userId === booking.customerId;
   const escrowSettling = canOwnerSettle(booking.status, booking.escrowStatus);
   const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport, booking.completedAt);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
-  const pickupReached = isPickupReached(booking.startDate);
+  const pickupReached = isPickupReached(checkoutStartDate(booking));
+  const canCheckInNow = booking.status === "DepositPaid" && booking.canCheckInNow === true;
+  const checkInBlockedMessage = booking.checkInUnavailableReason || "Chỉ có thể nhận sớm tối đa 2 tiếng nếu xe trống. Tải lại booking để kiểm tra.";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
@@ -431,6 +620,7 @@ export default function BookingDetailPage() {
               Booking <span className="font-mono text-brand-600 select-all">{booking.bookingCode}</span>
             </h1>
             <p className="mt-1.5 text-xs text-slate-400">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
+            <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
@@ -511,16 +701,18 @@ export default function BookingDetailPage() {
               )}
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold text-slate-900 leading-tight">
-                  {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
+                  <Link to={`/vehicle/${booking.vehicleId}`} className="hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+                    {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
+                  </Link>
                 </h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
                   <div className="flex items-center gap-1.5">
                     <User className="h-4 w-4 text-slate-400" />
-                    <span>Mã chủ xe: <span className="font-semibold text-slate-700">{booking.ownerId}</span></span>
+                    <span>Chủ xe: <Link to={userProfilePath(booking.ownerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.ownerName?.trim() || `Chủ xe #${booking.ownerId}`}</Link></span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-355" />
-                    <span>Mã khách: <span className="font-semibold text-slate-700">{booking.customerId}</span></span>
+                    <span>Khách thuê: <Link to={userProfilePath(booking.customerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.customerName?.trim() || `Khách hàng #${booking.customerId}`}</Link></span>
                   </div>
                 </div>
               </div>
@@ -633,7 +825,7 @@ export default function BookingDetailPage() {
                         <span className="text-sm font-bold text-slate-900">Biên bản check-in của xe</span>
                       </div>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                        {checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
+                        {checkInReport.requiresRevision ? "Khách yêu cầu lập lại" : checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
                       </span>
                     </div>
 
@@ -654,6 +846,8 @@ export default function BookingDetailPage() {
                       </div>
                     </div>
 
+                    <InspectionPdfButton booking={booking} report={checkInReport} />
+                    <InspectionFinancialSummary booking={booking} report={checkInReport} />
                     {checkInReport.damageDescription && (
                       <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
@@ -664,46 +858,36 @@ export default function BookingDetailPage() {
                     {checkInReport.images && checkInReport.images.length > 0 && (
                       <div className="space-y-2">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng bàn giao</p>
-                        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                          {checkInReport.images.map((image) => (
-                            <a
-                              key={image.id}
-                              href={image.imageUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="group block relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white"
-                            >
-                              <img
-                                src={image.imageUrl}
-                                alt="Check-in photo"
-                                className="h-full w-full object-cover transition duration-300 group-hover:scale-110"
-                              />
-                              <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                                <ExternalLink className="h-4 w-4 text-white" />
-                              </div>
-                            </a>
-                          ))}
-                        </div>
+<InspectionImageGallery images={checkInReport.images} />
                       </div>
                     )}
 
-                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && pickupReached && (
-                      <Button variant="primary" onClick={handleConfirmCheckIn} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
-                        <Check className="h-4 w-4 mr-1.5" /> Xác nhận đã nhận xe
+                    {isCustomer && !checkInReport.requiresRevision && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && canCheckInNow && (
+                      <Button variant="primary" onClick={handleConfirmCheckIn} disabled={isRequestingRevision || revisionReport !== null} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
+                        <Check className="h-4 w-4 mr-1.5" /> Đồng ý biên bản và nhận xe
                       </Button>
                     )}
-                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !pickupReached && (
+                    {checkInReport.requiresRevision && (
+                      <Alert variant="warning">Đã yêu cầu lập lại: {checkInReport.revisionReason}. Chuyến chưa bắt đầu. Chờ chủ xe gửi biên bản mới để khách kiểm tra lại.</Alert>
+                    )}
+                    {isCustomer && booking.status === "DepositPaid" && !checkInReport.isCustomerConfirmed && !checkInReport.requiresRevision && (
+                      <Button variant="outline" className="w-full" disabled={isConfirmingCheckIn || isRequestingRevision} onClick={() => { setRevisionReport(checkInReport); setRevisionReason(""); setRevisionError(""); }}>
+                        Không đồng ý biên bản / Yêu cầu lập lại
+                      </Button>
+                    )}
+                    {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !canCheckInNow && (
                       <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                         <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                         <p className="text-sm text-amber-800">
-                          Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+                          {checkInBlockedMessage} {booking.checkInOpensAt ? `Mở nhận sớm từ ${formatDateTime(booking.checkInOpensAt)}.` : ""}
                         </p>
                       </div>
                     )}
                   </div>
-                ) : booking.status === "DepositPaid" || booking.status === "Confirmed" ? (
+                ) : null}
+                {(!checkInReport || checkInReport.requiresRevision) && (booking.status === "DepositPaid" || booking.status === "Confirmed") ? (
                   <div className="space-y-4">
-                    {isOwner && pickupReached && (
+                    {isOwner && canCheckInNow && (
                     <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                     <div className="flex gap-2.5 items-start">
                       <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
@@ -765,23 +949,24 @@ export default function BookingDetailPage() {
                       <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-650 hover:bg-slate-50 transition">
                         <Camera className="mb-2 h-7 w-7 text-brand-600" />
                         <span className="font-semibold text-brand-600">Tải lên các hình ảnh xe</span>
-                        <span className="mt-1 text-xs text-slate-400">Được tải tối đa 12 hình ảnh (định dạng JPG, PNG, WebP)</span>
+                        <span className="mt-1 text-xs text-slate-400">Chọn ảnh có sẵn hoặc ảnh mới chụp · hiện ảnh và watermark ngay sau khi chọn · tối đa 12 ảnh JPG, PNG, WebP</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           multiple
                           className="hidden"
-                          onChange={(e) => setCheckInImages(Array.from(e.target.files ?? []).slice(0, 12))}
+                          disabled={isProcessing} onChange={(e) => { const files = Array.from(e.target.files ?? []).slice(0, 12); e.target.value = ""; void checkInUpload.select(files); }}
                         />
                       </label>
-                      {checkInImages.length > 0 && (
+                      <InspectionUploadPreview photos={checkInUpload.photos} onRemove={checkInUpload.remove} disabled={isProcessing} />
+                    {checkInImages.length > 0 && (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">
                             Đã chọn {checkInImages.length} hình ảnh
                           </p>
                           <button
                             type="button"
-                            onClick={() => setCheckInImages([])}
+                            onClick={() => checkInUpload.clear()}
                             className="text-xs text-rose-600 hover:underline font-bold"
                           >
                             Xóa hết chọn lại
@@ -794,22 +979,22 @@ export default function BookingDetailPage() {
                       variant="primary"
                       onClick={handleCreateCheckInReport}
                       isLoading={isProcessing}
-                      disabled={checkInImages.length === 0}
+                      disabled={checkInImages.length === 0 || checkInUpload.preparing}
                       className="w-full shadow-md font-bold"
                     >
-                      Xác nhận tạo biên bản Check-in
+                      {checkInReport?.requiresRevision ? "Gửi lại biên bản đã sửa" : "Xác nhận tạo biên bản Check-in"}
                     </Button>
                   </div>
                     )}
-                    {isOwner && !pickupReached && (
+                    {isOwner && !canCheckInNow && (
                   <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                     <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                     <p className="text-sm text-amber-800">
-                      Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Chỉ có thể lập biên bản sau thời điểm nhận xe.
+                      {checkInBlockedMessage} {booking.checkInOpensAt ? `Mở nhận sớm từ ${formatDateTime(booking.checkInOpensAt)}.` : ""}
                     </p>
                   </div>
                     )}
-                    {isCustomer && (
+                    {isCustomer && !checkInReport && (
                   <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                     <Clock className="h-5 w-5 text-brand-600 shrink-0" />
                     <p className="text-sm text-slate-600">
@@ -827,12 +1012,12 @@ export default function BookingDetailPage() {
                           <p className="text-xs text-slate-600 mt-0.5">Nhân viên có thể xác nhận check-in thay khách (bắt buộc nhập lý do), dùng khi không có hợp đồng hiệu lực để bàn giao xe.</p>
                         </div>
                       </div>
-                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!pickupReached} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
+                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!canCheckInNow} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
                         Xác nhận check-in thay khách
                       </Button>
-                      {!pickupReached && (
+                      {!canCheckInNow && (
                         <p className="text-xs font-medium text-amber-700">
-                          Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nhân viên chỉ xác nhận được sau thời điểm nhận xe.
+                          {checkInBlockedMessage}
                         </p>
                       )}
                     </div>
@@ -891,7 +1076,11 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm">Giờ bàn giao: {checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString("vi-VN") : "Biên bản cũ chưa ghi riêng"}. Phụ phí trả trễ: {(checkOutReport.lateReturnFee ?? 0).toLocaleString("vi-VN")}đ.</p>
+                  <p className="text-sm">Giờ bàn giao: {checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString("vi-VN") : "Biên bản cũ chưa ghi riêng"}.</p>
+                  <InspectionPdfButton booking={booking} report={checkOutReport} />
+                  <InspectionFinancialSummary booking={booking} report={checkOutReport} />
+                  <CheckoutReportHistory report={checkOutReport} />
+                  {isOwner && <CheckoutReportEditor booking={booking} report={checkOutReport} initialKm={checkInReport?.odometerKm} onSaved={load} />}
                   {checkOutReport.damageDescription && (
                     <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
@@ -901,13 +1090,7 @@ export default function BookingDetailPage() {
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng trả xe</p>
-                      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-                        {checkOutReport.images.map((image) => (
-                          <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="group block relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white">
-                            <img src={image.imageUrl} alt="Check-out photo" className="h-full w-full object-cover transition duration-300 group-hover:scale-110" />
-                          </a>
-                        ))}
-                      </div>
+<InspectionImageGallery images={checkOutReport.images} />
                     </div>
                   )}
                   {isOwner && booking.status === "Returning" && (
@@ -920,9 +1103,9 @@ export default function BookingDetailPage() {
                   )}
                   {isCustomer && booking.status === "Returning" && <Link className="block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}>Không đồng ý giờ bàn giao / biên bản / phụ phí — mở tranh chấp</Link>}
                   {isCustomer && !checkOutReport.isCustomerConfirmed && (booking.status === "Returning" || booking.status === "InProgress") && pickupReached && (
-                    <Button variant="primary" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut} className="w-full font-bold shadow-md">
-                      <Check className="h-4 w-4 mr-1.5" /> Đồng ý biên bản và thanh toán phụ phí trả trễ
-                    </Button>
+                    <div className="space-y-3"><CheckoutPaymentChoice value={paymentMethod} onChange={setPaymentMethod} disabled={isConfirmingCheckOut} /><Button variant="primary" onClick={handleConfirmCheckOut} isLoading={isConfirmingCheckOut} disabled={!paymentMethod} className="w-full font-bold shadow-md">
+                      <Check className="h-4 w-4 mr-1.5" /> Đồng ý biên bản và phụ phí
+                    </Button></div>
                   )}
                   {isCustomer && !checkOutReport.isCustomerConfirmed && (booking.status === "Returning" || booking.status === "InProgress") && !pickupReached && (
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
@@ -939,7 +1122,9 @@ export default function BookingDetailPage() {
                     <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">Tạo biên bản check-out xe</h4>
-                      <label className="block text-sm">Giờ thực tế nhận lại xe<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /></label>
+                      <label className="block text-sm">Giờ thực tế nhận lại xe<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /><button type="button" onClick={() => setActualReturnAt(deviceHandoverTime())} className="mt-2 text-sm font-medium text-brand-700 underline">Lấy giờ hiện tại</button></label>
+                      <MileageFeePreview booking={booking} initialKm={checkInReport?.odometerKm} finalKm={odometerOutKm} />
+                      <CheckoutSurchargePicker booking={booking} value={additionalSurcharges} onChange={setAdditionalSurcharges} disabled={isProcessing} />
                       <p className="text-xs text-slate-500 mt-0.5">Ghi nhận tình trạng xe tại thời điểm nhận lại từ khách hàng.</p>
                     </div>
                   </div>
@@ -968,17 +1153,18 @@ export default function BookingDetailPage() {
                     <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-650 hover:bg-slate-50 transition">
                       <Camera className="mb-2 h-7 w-7 text-brand-600" />
                       <span className="font-semibold text-brand-600">Tải lên các hình ảnh xe</span>
-                      <span className="mt-1 text-xs text-slate-400">Được tải tối đa 12 hình ảnh (định dạng JPG, PNG, WebP)</span>
-                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => setCheckOutImages(Array.from(e.target.files ?? []).slice(0, 12))} />
+                      <span className="mt-1 text-xs text-slate-400">Chọn ảnh có sẵn hoặc ảnh mới chụp · hiện ảnh và watermark ngay sau khi chọn · tối đa 12 ảnh JPG, PNG, WebP</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" disabled={isProcessing} onChange={(e) => { const files = Array.from(e.target.files ?? []).slice(0, 12); e.target.value = ""; void checkOutUpload.select(files); }} />
                     </label>
+                    <InspectionUploadPreview photos={checkOutUpload.photos} onRemove={checkOutUpload.remove} disabled={isProcessing} />
                     {checkOutImages.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">Đã chọn {checkOutImages.length} hình ảnh</p>
-                        <button type="button" onClick={() => setCheckOutImages([])} className="text-xs text-rose-600 hover:underline font-bold">Xóa hết chọn lại</button>
+                        <button type="button" onClick={() => checkOutUpload.clear()} className="text-xs text-rose-600 hover:underline font-bold">Xóa hết chọn lại</button>
                       </div>
                     )}
                   </div>
-                  <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0} className="w-full shadow-md font-bold">
+                  <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0 || checkOutUpload.preparing} className="w-full shadow-md font-bold">
                     Xác nhận tạo biên bản Check-out
                   </Button>
                 </div>
@@ -1016,6 +1202,8 @@ export default function BookingDetailPage() {
               )}
             </div>
           </Card>
+
+          <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={load} />
 
           {/* Surcharge Terms (snapshot tại thời điểm đặt xe) */}
           <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
@@ -1079,6 +1267,100 @@ export default function BookingDetailPage() {
           {/* Hợp đồng thuê xe */}
           <ContractSection booking={booking} refreshToken={contractRefresh} />
 
+          {booking.status === "Completed" && isOwner && (
+            <Card className="space-y-4 rounded-xl p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-950">Đánh giá khách hàng</h2>
+                {!alreadyReviewed && !showReviewForm && (
+                  <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
+                    <Star className="h-4 w-4" /> Đánh giá khách
+                  </Button>
+                )}
+              </div>
+
+              {showReviewForm && !alreadyReviewed && (
+                <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="font-semibold text-slate-800">Đánh giá khách hàng</h3>
+                  <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá" />
+                  <div>
+                    <p className="mb-1 text-xs font-medium text-slate-500">Nhận xét</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Nhận xét về khách hàng..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="primary" onClick={handleSubmitOwnerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
+                      Gửi đánh giá
+                    </Button>
+                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>Hủy</Button>
+                  </div>
+                </div>
+              )}
+
+              {alreadyReviewed && reviews.filter((r) => r.reviewType === "Owner").length === 0 && (
+                <p className="text-sm text-slate-500">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+              )}
+            </Card>
+          )}
+
+          {booking.status === "Completed" && isCustomer && (
+            <Card className="space-y-4 rounded-xl p-5 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-slate-950">Đánh giá chuyến đi</h2>
+                {!alreadyReviewed && !showReviewForm && (
+                  <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
+                    <Star className="h-4 w-4" /> Viết đánh giá
+                  </Button>
+                )}
+              </div>
+
+              {showReviewForm && !alreadyReviewed && (
+                <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                  <h3 className="font-semibold text-slate-800">Đánh giá xe và chủ xe</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá tổng quan" />
+                    <StarRatingInput value={reviewCleanliness} onChange={setReviewCleanliness} label="Vệ sinh" />
+                    <StarRatingInput value={reviewAccuracy} onChange={setReviewAccuracy} label="Chính xác mô tả" />
+                    <StarRatingInput value={reviewSupport} onChange={setReviewSupport} label="Hỗ trợ" />
+                  </div>
+                  <div>
+                    <p className="mb-1 text-xs font-medium text-slate-500">Nhận xét</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Chia sẻ trải nghiệm của bạn..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="primary" onClick={handleSubmitCustomerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
+                      Gửi đánh giá
+                    </Button>
+                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>Hủy</Button>
+                  </div>
+                </div>
+              )}
+
+              {alreadyReviewed && reviews.filter((r) => r.reviewType === "Customer").length === 0 && (
+                <p className="text-sm text-slate-500">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+              )}
+            </Card>
+          )}
+
+          {reviews.length > 0 && (
+            <Card className="border border-slate-200 shadow-sm rounded-xl">              <h2 className="mb-4 text-lg font-bold text-slate-900">Đánh giá booking</h2>
+              <div className="space-y-5">
+                {(["Customer", "Owner"] as const).map((type) => {
+                  const group = reviews.filter((review) => review.reviewType === type);
+                  if (group.length === 0) return null;
+                  return (
+                    <section key={type}>
+                      <h3 className="mb-3 text-sm font-semibold text-slate-600">
+                        {type === "Customer" ? "Đánh giá của khách thuê" : "Đánh giá của chủ xe"}
+                      </h3>
+                      <div className="space-y-3">
+                        {group.map((review) => <ReviewCard key={review.id} review={review} />)}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           {/* Status Transitions Timeline */}
           <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
@@ -1128,6 +1410,7 @@ export default function BookingDetailPage() {
           
           {/* Context Actions Sidebar Panel */}
           {((isOwner && booking.status === "Pending") || 
+            (isOwner && booking.status === "Returned") ||
             (isCustomer && booking.status === "Approved") ||
             escrowSettling ||
             canCancelByOwner ||
@@ -1375,13 +1658,13 @@ export default function BookingDetailPage() {
                     <span className="font-bold text-emerald-650">-{formatCurrency(booking.discountAmount)}</span>
                   </div>
                 )}
-                {(booking as any).promotionDiscount > 0 && (
+                {booking.promotionDiscount > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="flex items-center gap-1 text-green-600">
                       <Tag className="h-4 w-4" />
-                      Mã {(booking as any).promotionCode}
+                      Mã {booking.promotionCode}
                     </span>
-                    <span className="font-bold text-green-600">-{formatCurrency((booking as any).promotionDiscount)}</span>
+                    <span className="font-bold text-green-600">-{formatCurrency(booking.promotionDiscount)}</span>
                   </div>
                 )}
                 {booking.deliveryFee > 0 && (
@@ -1418,10 +1701,23 @@ export default function BookingDetailPage() {
             </div>
           </Card>
 
+          {user?.roles.includes("Admin") && (
+            <SponsorStatementPanel bookingId={booking.id} />
+          )}
+
         </div>
 
       </div>
 
+      <Modal isOpen={revisionReport !== null} title="Không đồng ý biên bản nhận xe" onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">Ghi rõ số km, nhiên liệu, ảnh hoặc tình trạng xe cần sửa. Chuyến chỉ bắt đầu khi bạn đồng ý biên bản mới.</p>
+          <label className="block text-sm font-semibold" htmlFor="checkin-revision-reason">Lý do không đồng ý</label>
+          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-slate-300 p-3 text-sm" placeholder="Nội dung cần điều chỉnh..." />
+          {revisionError && <Alert variant="error">{revisionError}</Alert>}
+          <Button className="w-full" onClick={handleRequestCheckInRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>Gửi yêu cầu lập lại</Button>
+        </div>
+      </Modal>
       <Modal
         isOpen={showOwnerCancelModal}
         onClose={() => !isProcessing && setShowOwnerCancelModal(false)}

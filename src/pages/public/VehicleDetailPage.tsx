@@ -1,3 +1,4 @@
+import { isWholeDayUnavailable, isPickupUnavailable, rentalAvailabilityError, rentalTimestamp, TURNAROUND_MESSAGE } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, Car, Bike, AlertCircle, MapPin, Gauge, BadgeInfo, Image as ImageIcon, CheckCircle, Phone, CalendarCheck, Star, CalendarDays, ChevronLeft, ChevronRight, User, Clock, ExternalLink, TicketPercent, Tag, X, Wallet, PenLine, CreditCard, DollarSign, Settings, Info } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
@@ -10,6 +11,7 @@ import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import type { ImagePreviewItem } from "@/components/common/ImagePreviewModal";
 import Button from "@/components/common/Button";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import { getVehicleReviews } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
@@ -90,17 +92,8 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
   const today = new Date();
   const todayNorm = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
-  const busySet = useMemo(() => {
-    const set = new Set<string>();
-    for (const bp of busyPeriods) {
-      const s = new Date(bp.startDate);
-      const e = new Date(bp.endDate);
-      for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
-        set.add(formatDate(d));
-      }
-    }
-    return set;
-  }, [busyPeriods]);
+  const busySet = useMemo(() => new Set(Array.from({ length: daysInMonth }, (_, i) => formatDate(new Date(year, month, i + 1)))
+    .filter(day => isWholeDayUnavailable(day, busyPeriods))), [busyPeriods, month, year, daysInMonth]);
 
   const days: React.ReactNode[] = [];
   for (let i = 0; i < firstDay; i++) days.push(<div key={`e-${i}`} />);
@@ -235,6 +228,7 @@ export default function VehicleDetailPage() {
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[]>([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date().getMonth());
   const [calendarYear, setCalendarYear] = useState(() => new Date().getFullYear());
   const [selection, setSelection] = useState<SelectionState>({ start: null, end: null });
@@ -274,7 +268,8 @@ export default function VehicleDetailPage() {
     setReviewsLoading(true);
     getVehicleReviews(Number(id)).then(setReviews).catch(() => {}).finally(() => setReviewsLoading(false));
     setAvailabilityLoading(true);
-    getVehicleAvailability(Number(id)).then((d) => d && setBusyPeriods(d.busyPeriods)).catch(() => {}).finally(() => setAvailabilityLoading(false));
+    setAvailabilityError(false);
+    getVehicleAvailability(Number(id)).then((d) => { if (!d) throw new Error("Missing availability"); setBusyPeriods(d.busyPeriods); }).catch(() => setAvailabilityError(true)).finally(() => setAvailabilityLoading(false));
   }, [id]);
 
   useEffect(() => {
@@ -299,60 +294,23 @@ export default function VehicleDetailPage() {
     }
   }, [searchParams]);
 
-  const busySet = useMemo(() => {
-    const set = new Set<string>();
-    for (const bp of busyPeriods) {
-      const s = new Date(bp.startDate);
-      const e = new Date(bp.endDate);
-      for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
-        set.add(formatDate(d));
-      }
-    }
-    return set;
-  }, [busyPeriods]);
-
   const handleSelectDate = useCallback((date: Date) => {
-    const dateStr = formatDate(date);
-    if (busySet.has(dateStr)) {
-      showToast({ type: "error", title: "Ngày không khả dụng", message: "Ngày này đã có người đặt hoặc bị chặn." });
+    const day = formatDate(date);
+    const hours = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0") + ":00");
+    if (!selection.start || selection.end || date < selection.start) {
+      const available = [pickupHour, ...hours].find(hour => rentalTimestamp(day + "T" + hour) > Date.now()
+        && !isPickupUnavailable(day + "T" + hour, busyPeriods));
+      if (!available) { showToast({ type: "error", title: "Không còn giờ nhận phù hợp", message: TURNAROUND_MESSAGE }); return; }
+      setPickupHour(available);
+      setSelection({ start: date, end: null });
       return;
     }
-
-    setSelection((prev) => {
-      if (prev.start && prev.end) {
-        return { start: date, end: null };
-      }
-      if (prev.start && !prev.end) {
-        if (formatDate(date) === formatDate(prev.start)) {
-          return { start: null, end: null };
-        }
-        if (date < prev.start) {
-          return { start: date, end: null };
-        }
-        const temp = new Date(prev.start);
-        temp.setDate(temp.getDate() + 1);
-        let conflictDate: string | null = null;
-        while (temp <= date) {
-          if (busySet.has(formatDate(temp))) {
-            conflictDate = formatDate(temp);
-            break;
-          }
-          temp.setDate(temp.getDate() + 1);
-        }
-        if (conflictDate) {
-          const d = new Date(conflictDate);
-          showToast({
-            type: "error",
-            title: "Khoảng thời gian không khả dụng",
-            message: `Ngày ${d.toLocaleDateString("vi-VN", { day: "numeric", month: "numeric" })} đã được đặt.`,
-          });
-          return prev;
-        }
-        return { start: prev.start, end: date };
-      }
-      return { start: date, end: null };
-    });
-  }, [busySet]);
+    const start = formatDate(selection.start) + "T" + pickupHour;
+    const available = [returnHour, ...hours].find(hour => !rentalAvailabilityError(start, day + "T" + hour, busyPeriods));
+    if (!available) { showToast({ type: "error", title: "Không có giờ trả phù hợp", message: TURNAROUND_MESSAGE }); return; }
+    setReturnHour(available);
+    setSelection({ start: selection.start, end: date });
+  }, [busyPeriods, selection, pickupHour, returnHour]);
 
   const startDateISO = useMemo(() => selection.start ? formatDate(selection.start) + "T" + pickupHour : "", [selection.start, pickupHour]);
   const endDateISO = useMemo(() => selection.end ? formatDate(selection.end) + "T" + returnHour : "", [selection.end, returnHour]);
@@ -362,7 +320,7 @@ export default function VehicleDetailPage() {
     return calculateRentalDays(startDateISO, endDateISO);
   }, [startDateISO, endDateISO]);
 
-  const dateError = startDateISO && endDateISO && new Date(endDateISO) <= new Date(startDateISO) ? "Ngày trả phải sau ngày nhận." : null;
+  const dateError = availabilityError ? "Không tải được lịch xe. Vui lòng tải lại trang trước khi đặt." : rentalAvailabilityError(startDateISO, endDateISO, busyPeriods);
 
   useEffect(() => {
     if (!id || !startDateISO || !endDateISO || dateError) {
@@ -461,6 +419,10 @@ export default function VehicleDetailPage() {
 
   const handleSubmitBooking = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
+    if (availabilityLoading || dateError) {
+      setBookingError(dateError || "Đang tải lịch xe, vui lòng chờ.");
+      return;
+    }
     if (!id || !startDateISO || !endDateISO || !pickupAddress.trim()) {
       setBookingError("Vui lòng chọn ngày và nhập địa chỉ nhận xe.");
       return;
@@ -506,7 +468,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
+  }, [availabilityLoading, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -555,6 +517,7 @@ export default function VehicleDetailPage() {
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-bold text-slate-900 dark:text-white">{vehicle.brandName} {vehicle.modelName}</h1>
+            <ReportViolationButton targetType="Vehicle" targetId={vehicle.id} ownerId={vehicle.ownerId} targetLabel={`${vehicle.brandName} ${vehicle.modelName} · ${vehicle.licensePlate}`} />
             <span className="inline-flex items-center gap-1 rounded-full bg-green-50 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
               <CheckCircle className="h-3 w-3" /> Đã xác minh
             </span>
@@ -769,6 +732,8 @@ export default function VehicleDetailPage() {
               )}
             </div>
 
+            <p className="mt-3 text-xs text-slate-500">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến. Khoảng này không tính vào tiền thuê.</p>
+            {dateError && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{dateError}</p>}
             <hr className="my-4 border-slate-100 dark:border-white/5" />
 
             {(selection.start || selection.end) && (
@@ -912,7 +877,7 @@ export default function VehicleDetailPage() {
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     >
                       {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                        <option key={h} value={`${String(h).padStart(2, "0")}:00`}>{`${String(h).padStart(2, "0")}:00`}</option>
+                        <option key={h} disabled={!selection.start || rentalTimestamp(formatDate(selection.start) + "T" + String(h).padStart(2, "0") + ":00") <= Date.now() || isPickupUnavailable(formatDate(selection.start) + "T" + String(h).padStart(2, "0") + ":00", busyPeriods)} value={`${String(h).padStart(2, "0")}:00`}>{`${String(h).padStart(2, "0")}:00`}</option>
                       ))}
                     </select>
                   </div>
@@ -924,7 +889,7 @@ export default function VehicleDetailPage() {
                       className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     >
                       {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                        <option key={h} value={`${String(h).padStart(2, "0")}:00`}>{`${String(h).padStart(2, "0")}:00`}</option>
+                        <option key={h} disabled={!selection.end || Boolean(rentalAvailabilityError(startDateISO, formatDate(selection.end) + "T" + String(h).padStart(2, "0") + ":00", busyPeriods))} value={`${String(h).padStart(2, "0")}:00`}>{`${String(h).padStart(2, "0")}:00`}</option>
                       ))}
                     </select>
                   </div>
@@ -1095,7 +1060,7 @@ export default function VehicleDetailPage() {
 
                 <Button
                   type="submit"
-                  disabled={!!dateError || !pickupAddress.trim() || !pickupCoords || deliveryPreview?.overMax === true}
+                  disabled={availabilityLoading || !!dateError || !pickupAddress.trim() || !pickupCoords || deliveryPreview?.overMax === true}
                   isLoading={isSubmitting}
                   variant="primary"
                   className="w-full h-11 rounded-xl text-sm"

@@ -33,6 +33,7 @@ import type {
   WithdrawalRequestDto 
 } from "@/features/wallets/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { formatTransactionType } from "@/features/admin/auditLogLabels";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -73,7 +74,7 @@ function getTransactionLabel(type: string) {
     PlatformFee: "Phí nền tảng",
     BookingEarningReversal: "Thu hồi khoản giải ngân trùng",
   };
-  return map[type] || type;
+  return map[type] ?? formatTransactionType(type);
 }
 
 function getStatusBadgeClass(status: string) {

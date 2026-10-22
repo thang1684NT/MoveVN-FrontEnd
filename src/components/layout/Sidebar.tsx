@@ -13,6 +13,7 @@ import {
   ClipboardList,
   FileBadge,
   FileText,
+  Flag,
   FolderTree,
   Home,
   Heart,
@@ -23,6 +24,7 @@ import {
   LayoutDashboard,
   ListChecks,
   LogOut,
+  Mail,
   Map,
   Megaphone,
   MessageSquare,
@@ -45,6 +47,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import type { UserRole } from "@/features/auth/types";
+import { reportSections } from "@/features/reporting/reportNavigation";
 
 const roleLabels: Record<UserRole, string> = {
   Admin: "Quản trị",
@@ -79,6 +82,7 @@ const vehiclePricingItems = [
 ];
 
 const adminModerationItems = [
+  { to: "/admin/violations", label: "Báo cáo vi phạm", icon: Flag },
   { to: "/admin/vehicle-documents", label: "Giấy tờ xe", icon: FileBadge },
   { to: "/admin/driver-license-verifications", label: "Xác minh GPLX", icon: FileBadge },
   { to: "/admin/national-id-verifications", label: "Xác minh CCCD", icon: IdCard },
@@ -96,7 +100,26 @@ const adminMarketingItems = [
   { to: "/admin/cms-pages", label: "Trang CMS", icon: FileText },
 ];
 
+const adminCommItems = [
+  { to: "/admin/support-tickets", label: "Hỗ trợ", icon: MessageSquare },
+  { to: "/admin/broadcast", label: "Gửi thông báo", icon: Megaphone },
+  { to: "/admin/notification-logs", label: "Nhật ký thông báo", icon: Mail },
+];
+
+const staffCommItems = [
+  { to: "/staff/support-tickets", label: "Hỗ trợ", icon: MessageSquare },
+  { to: "/staff/broadcast", label: "Gửi thông báo", icon: Megaphone },
+];
+
+const adminSystemItems = [
+  { to: "/admin/system-config", label: "Cấu hình hệ thống", icon: Settings },
+  { to: "/admin/audit-logs", label: "Nhật ký hoạt động", icon: ScrollText },
+  { to: "/admin/auth-activities", label: "Nhật ký đăng nhập", icon: KeyRound },
+  { to: "/admin/ai-system", label: "Hệ thống AI", icon: Bot },
+];
+
 const staffModerationItems = [
+  { to: "/staff/violations", label: "Báo cáo vi phạm", icon: Flag },
   { to: "/staff/vehicle-documents", label: "Duyệt hồ sơ xe", icon: FileBadge },
   { to: "/staff/vehicle-listings", label: "Duyệt bài đăng xe", icon: ClipboardList },
   { to: "/staff/driver-license-verifications", label: "Duyệt GPLX", icon: FileBadge },
@@ -132,9 +155,9 @@ const staffUserManagementItems = [
   { to: "/staff/users/owners", label: "Chủ xe", icon: Car },
 ];
 
-const navBaseClass = "flex h-10 items-center rounded-md text-sm font-medium transition-all duration-150";
+const navBaseClass = "flex h-9 items-center rounded-md text-[13px] font-medium leading-5 tracking-[-0.01em] transition-all duration-150";
 const navActiveClass =
-  "bg-gradient-to-r from-brand-100/90 via-white to-fuchsia-50 font-semibold text-brand-800 shadow-sm ring-1 ring-inset ring-brand-200 dark:bg-brand-950/50 dark:bg-none dark:text-brand-200 dark:ring-brand-800";
+  "bg-gradient-to-r from-brand-100/90 via-white to-fuchsia-50 text-brand-800 shadow-sm ring-1 ring-inset ring-brand-200 dark:bg-brand-950/50 dark:bg-none dark:text-brand-200 dark:ring-brand-800";
 const navInactiveClass =
   "text-slate-700 hover:bg-slate-50 hover:text-slate-950 dark:text-gray-300 dark:hover:bg-white/[0.07] dark:hover:text-white";
 const nestedNavClass = "ml-4 space-y-1 border-l border-brand-100 pl-2 dark:border-ui-border";
@@ -204,10 +227,10 @@ function NavItem({ to, label, icon: Icon, collapsed, end }: { to: string; label:
           (queryIsActive ?? isActive) ? navActiveClass : navInactiveClass,
         ].join(" ")
       }
-      title={collapsed ? label : undefined}
+      title={label}
     >
       <Icon className={`h-4 w-4 shrink-0 ${navIconToneByPath[to] ?? ""}`} />
-      {!collapsed && label}
+      {!collapsed && <span className="min-w-0 flex-1 truncate text-left leading-5">{label}</span>}
     </NavLink>
   );
 }
@@ -221,6 +244,14 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   // tài khoản có nhiều role không bị nhầm sidebar; chỉ dùng activeRole khi ở
   // trang không thuộc khu vực role cụ thể (vd /chat, /account).
   const primaryRole = getRoleFromPath(location.pathname) ?? activeRole ?? user?.roles[0] ?? "Customer";
+  const reportsPath = primaryRole === "Staff" ? "/staff/reports" : "/admin/reports";
+  const isReportsPath = location.pathname === reportsPath || location.pathname.startsWith(`${reportsPath}/`);
+  const [reportsOpen, setReportsOpen] = useState(isReportsPath);
+  const reportsSearch = isReportsPath ? location.search : "";
+
+  useEffect(() => {
+    if (isReportsPath) setReportsOpen(true);
+  }, [isReportsPath, location.pathname]);
   const RoleIcon = roleIcons[primaryRole] ?? Home;
   const isAccountSection = location.pathname.startsWith("/account") || location.pathname === "/change-password";
   const isVehicleCatalogPath = location.pathname === "/admin/vehicle-catalog" || vehicleCatalogItems.some((item) => location.pathname.startsWith(item.to));
@@ -244,6 +275,11 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   const [postMgmtOpen, setPostMgmtOpen] = useState(isPostMgmtPath);
   const isMarketingPath = adminMarketingItems.some((item) => location.pathname.startsWith(item.to));
   const [marketingOpen, setMarketingOpen] = useState(isMarketingPath);
+  const commItems = primaryRole === "Admin" ? adminCommItems : staffCommItems;
+  const isCommPath = commItems.some((item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
+  const [commOpen, setCommOpen] = useState(isCommPath);
+  const isSystemPath = adminSystemItems.some((item) => location.pathname.startsWith(item.to));
+  const [systemOpen, setSystemOpen] = useState(isSystemPath);
 
   useEffect(() => {
     if (isVehicleCatalogPath) setVehicleCatalogOpen(true);
@@ -256,7 +292,9 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
     if (isWalletPath) setWalletOpen(true);
     if (isPostMgmtPath) setPostMgmtOpen(true);
     if (isMarketingPath) setMarketingOpen(true);
-  }, [isVehicleCatalogPath, isVehiclePricingPath, isAdminModerationPath, isStaffModerationPath, isOwnerVehiclePath, isAdminUserMgmtPath, isStaffUserMgmtPath, isWalletPath, isPostMgmtPath, isMarketingPath]);
+    if (isCommPath) setCommOpen(true);
+    if (isSystemPath) setSystemOpen(true);
+  }, [isVehicleCatalogPath, isVehiclePricingPath, isAdminModerationPath, isStaffModerationPath, isOwnerVehiclePath, isAdminUserMgmtPath, isStaffUserMgmtPath, isWalletPath, isPostMgmtPath, isMarketingPath, isCommPath, isSystemPath]);
 
   const mainItems = [
     { to: getDashboardPath([primaryRole]), label: roleLabels[primaryRole] ?? "Khu vực của tôi", icon: RoleIcon },
@@ -265,13 +303,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   if (primaryRole === "Admin") {
     mainItems.push({ to: "/admin/bookings", label: "Quản lý booking", icon: CalendarCheck });
     mainItems.push({ to: "/admin/reports", label: "Báo cáo thống kê", icon: BarChart3 });
-    mainItems.push({ to: "/admin/system-config", label: "Cấu hình hệ thống", icon: Settings });
-    mainItems.push({ to: "/admin/audit-logs", label: "Nhật ký hoạt động", icon: ScrollText });
-    mainItems.push({ to: "/admin/ai-system", label: "Hệ thống AI", icon: Bot });
-    mainItems.push({ to: "/admin/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
   }
 
   if (primaryRole === "Customer") {
+    mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
     mainItems.push({ to: "/customer/bookings", label: "Lịch sử thuê xe", icon: CalendarCheck });
     mainItems.push({ to: "/customer/voucher-hunt", label: "Săn mã", icon: TicketPercent });
     mainItems.push({ to: "/customer/voucher-wallet", label: "Ví voucher", icon: Wallet });
@@ -289,11 +324,10 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
   if (primaryRole === "Staff") {
     mainItems.push({ to: "/staff/bookings", label: "Quản lý booking", icon: CalendarCheck });
     mainItems.push({ to: "/staff/reports", label: "Báo cáo thống kê", icon: BarChart3 });
-    mainItems.push({ to: "/staff/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
-    mainItems.push({ to: "/staff/broadcast", label: "Gửi thông báo", icon: Megaphone });
   }
 
   if (primaryRole === "Owner") {
+    mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
     mainItems.push({ to: "/owner/bookings", label: "Yêu cầu thuê", icon: CalendarCheck });
     mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
     mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });
@@ -417,9 +451,9 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                         <GroupIcon className={`h-4 w-4 shrink-0 ${groupIsActive ? "" : toneClass.text}`} />
                         {!collapsed && (
                           <>
-                            <span className="min-w-0 flex-1 truncate text-left">{group.heading}</span>
+                            <span className="min-w-0 flex-1 truncate text-left leading-5">{group.heading}</span>
                             <span className={expandButtonClass} aria-hidden="true">
-                              <ChevronDown className={`h-4 w-4 transition-transform ${groupIsOpen ? "rotate-180" : ""}`} />
+                              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${groupIsOpen ? "rotate-180" : ""}`} />
                             </span>
                           </>
                         )}
@@ -439,9 +473,95 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
             </>
           )}
 
-          {!isOwnerVerificationSection && items.map((item) => (
+          {!isOwnerVerificationSection && items.map((item) => item.to === reportsPath ? (
+            <div key={item.to} className="space-y-1">
+              <button
+                type="button"
+                onClick={() => { setReportsOpen(true); navigate(reportsPath + reportsSearch); }}
+                className={[navBaseClass, "w-full", collapsed ? "justify-center" : "gap-3 px-3", isReportsPath ? navActiveClass : navInactiveClass].join(" ")}
+                title="Báo cáo thống kê"
+              >
+                <BarChart3 className="h-4 w-4 shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Báo cáo thống kê</span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => { event.stopPropagation(); setReportsOpen((value) => !value); }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setReportsOpen((value) => !value);
+                        }
+                      }}
+                      className={expandButtonClass}
+                      aria-label={reportsOpen ? "Thu gọn báo cáo thống kê" : "Mở mục báo cáo thống kê"}
+                      aria-expanded={reportsOpen}
+                      aria-controls="report-sidebar-sections"
+                    >
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${reportsOpen ? "rotate-180" : ""}`} />
+                    </span>
+                  </>
+                )}
+              </button>
+              {!collapsed && <div id="report-sidebar-sections" hidden={!reportsOpen} className={nestedNavClass}>
+                {reportSections.map(section => <NavItem key={section.id} end collapsed={false} to={reportsPath + section.path + reportsSearch} label={section.label} icon={section.icon} />)}
+              </div>}
+            </div>
+          ) : (
             <NavItem key={item.to} end={item.to === dashboardPath} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
           ))}
+
+          {(primaryRole === "Admin" || primaryRole === "Staff") && !isOwnerVerificationSection && (
+            <>
+              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
+              <button
+                type="button"
+                onClick={() => {
+                  setCommOpen(true);
+                  navigate(commItems[0].to);
+                }}
+                className={[
+                  navBaseClass,
+                  "w-full",
+                  collapsed ? "justify-center" : "gap-3 px-3",
+                  isCommPath ? navActiveClass : navInactiveClass,
+                ].join(" ")}
+                title="Thông báo & Hỗ trợ"
+              >
+                <MessageSquare className="h-4 w-4 shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Thông báo & Hỗ trợ</span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => { event.stopPropagation(); setCommOpen((prev) => !prev); }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setCommOpen((prev) => !prev);
+                        }
+                      }}
+                      className={expandButtonClass}
+                      aria-label="Mở mục thông báo và hỗ trợ"
+                      aria-expanded={commOpen}
+                    >
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${commOpen ? "rotate-180" : ""}`} />
+                    </span>
+                  </>
+                )}
+              </button>
+              {!collapsed && commOpen && (
+                <div className={nestedNavClass}>
+                  {commItems.map((item) => <NavItem key={item.to} collapsed={collapsed} {...item} />)}
+                </div>
+              )}
+            </>
+          )}
 
           {(primaryRole === "Admin" || primaryRole === "Staff") && !isOwnerVerificationSection && (
             <>
@@ -463,7 +583,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <Landmark className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Quản lý tài chính</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Quản lý tài chính</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -478,7 +598,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                       className={expandButtonClass}
                       aria-label="Mở mục quản lý tài chính"
                     >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${walletOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${walletOpen ? "rotate-180" : ""}`} />
                     </span>
                   </>
                 )}
@@ -511,7 +631,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <UserCog className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Người dùng</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Người dùng</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -529,7 +649,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                       className={expandButtonClass}
                       aria-label="Mở quản lý người dùng"
                     >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${adminUserMgmtOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${adminUserMgmtOpen ? "rotate-180" : ""}`} />
                     </span>
                   </>
                 )}
@@ -537,66 +657,6 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
               {!collapsed && adminUserMgmtOpen && (
                 <div className={nestedNavClass}>
                   {adminUserManagementItems.map((item) => (
-                    <NavItem key={item.to} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-
-          {primaryRole === "Admin" && !isOwnerVerificationSection && (
-            <>
-              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
-              <NavItem collapsed={collapsed} to="/admin/broadcast" label="Gửi thông báo" icon={Megaphone} />
-            </>
-          )}
-
-          {primaryRole === "Admin" && !isOwnerVerificationSection && (
-            <>
-              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
-              <button
-                type="button"
-                onClick={() => {
-                  setMarketingOpen(true);
-                  navigate("/admin/banners");
-                }}
-                className={[
-                  navBaseClass,
-                  "w-full",
-                  collapsed ? "justify-center" : "gap-3 px-3",
-                  isMarketingPath ? navActiveClass : navInactiveClass,
-                ].join(" ")}
-                title="Marketing"
-              >
-                <Megaphone className="h-4 w-4 shrink-0" />
-                {!collapsed && (
-                  <>
-                    <span className="flex-1 text-left">Marketing</span>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setMarketingOpen((prev) => !prev);
-                      }}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          setMarketingOpen((prev) => !prev);
-                        }
-                      }}
-                      className={expandButtonClass}
-                      aria-label="Mở marketing"
-                    >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${marketingOpen ? "rotate-180" : ""}`} />
-                    </span>
-                  </>
-                )}
-              </button>
-              {!collapsed && marketingOpen && (
-                <div className={nestedNavClass}>
-                  {adminMarketingItems.map((item) => (
                     <NavItem key={item.to} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
                   ))}
                 </div>
@@ -624,7 +684,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Giám sát kiểm duyệt</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Giám sát kiểm duyệt</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -677,7 +737,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <ClipboardList className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Quản lý tin</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Quản lý tin</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -695,7 +755,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                       className={expandButtonClass}
                       aria-label="Mở quản lý tin"
                     >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${postMgmtOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${postMgmtOpen ? "rotate-180" : ""}`} />
                     </span>
                   </>
                 )}
@@ -730,7 +790,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Kiểm duyệt</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Kiểm duyệt</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -748,7 +808,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                       className={expandButtonClass}
                       aria-label="Mở kiểm duyệt"
                     >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${staffModerationOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${staffModerationOpen ? "rotate-180" : ""}`} />
                     </span>
                   </>
                 )}
@@ -783,7 +843,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <UserCog className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Người dùng</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Người dùng</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -801,7 +861,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                       className={expandButtonClass}
                       aria-label="Mở quản lý người dùng"
                     >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${staffUserMgmtOpen ? "rotate-180" : ""}`} />
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${staffUserMgmtOpen ? "rotate-180" : ""}`} />
                     </span>
                   </>
                 )}
@@ -836,7 +896,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <FolderTree className={`h-4 w-4 shrink-0 ${isOwnerVehiclePath ? "" : "text-violet-600 dark:text-violet-400"}`} />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Quản lý xe</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Quản lý xe</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -889,7 +949,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <FolderTree className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Phương tiện</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Phương tiện</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -938,7 +998,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 <BadgeDollarSign className="h-4 w-4 shrink-0" />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">Giá xe</span>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Giá xe</span>
                     <span
                       role="button"
                       tabIndex={0}
@@ -969,6 +1029,105 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
                 </div>
               )}
 
+              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
+              <button
+                type="button"
+                onClick={() => {
+                  setMarketingOpen(true);
+                  navigate("/admin/banners");
+                }}
+                className={[
+                  navBaseClass,
+                  "w-full",
+                  collapsed ? "justify-center" : "gap-3 px-3",
+                  isMarketingPath ? navActiveClass : navInactiveClass,
+                ].join(" ")}
+                title="Marketing"
+              >
+                <Megaphone className="h-4 w-4 shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Marketing</span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setMarketingOpen((prev) => !prev);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setMarketingOpen((prev) => !prev);
+                        }
+                      }}
+                      className={expandButtonClass}
+                      aria-label="Mở marketing"
+                    >
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${marketingOpen ? "rotate-180" : ""}`} />
+                    </span>
+                  </>
+                )}
+              </button>
+              {!collapsed && marketingOpen && (
+                <div className={nestedNavClass}>
+                  {adminMarketingItems.map((item) => (
+                    <NavItem key={item.to} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
+                  ))}
+                </div>
+              )}
+
+              {!collapsed && <span className="my-1 block border-t border-slate-100" />}
+              <button
+                type="button"
+                onClick={() => {
+                  setSystemOpen(true);
+                  navigate("/admin/system-config");
+                }}
+                className={[
+                  navBaseClass,
+                  "w-full",
+                  collapsed ? "justify-center" : "gap-3 px-3",
+                  isSystemPath ? navActiveClass : navInactiveClass,
+                ].join(" ")}
+                title="Hệ thống"
+              >
+                <Settings className="h-4 w-4 shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="min-w-0 flex-1 truncate text-left leading-5">Hệ thống</span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSystemOpen((prev) => !prev);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setSystemOpen((prev) => !prev);
+                        }
+                      }}
+                      className={expandButtonClass}
+                      aria-label="Mở mục hệ thống"
+                      aria-expanded={systemOpen}
+                    >
+                      <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${systemOpen ? "rotate-180" : ""}`} />
+                    </span>
+                  </>
+                )}
+              </button>
+              {!collapsed && systemOpen && (
+                <div className={nestedNavClass}>
+                  {adminSystemItems.map((item) => (
+                    <NavItem key={item.to} collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
+                  ))}
+                </div>
+              )}
+
             </>
           )}
         </div>
@@ -977,7 +1136,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
           <button
             type="button"
             onClick={onToggle}
-            className="flex h-9 w-full items-center justify-center rounded-md border border-brand-200/80 bg-brand-50 text-brand-700 shadow-sm transition-all duration-150 hover:border-brand-300 hover:bg-brand-100 hover:text-brand-800 active:scale-[0.98] dark:border-brand-800/70 dark:bg-brand-950/50 dark:text-brand-300 dark:hover:border-brand-700 dark:hover:bg-brand-900/60 dark:hover:text-brand-200"
+            className="flex h-9 w-full items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 active:scale-[0.98] dark:text-gray-500 dark:hover:bg-white/10 dark:hover:text-white"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>

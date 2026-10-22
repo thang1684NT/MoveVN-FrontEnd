@@ -362,7 +362,7 @@ export default function OwnerVehicleListPage() {
                     </div>
                   </div>
                 </button>
-                {(vehicle.status === "Approved" || vehicle.status === "Hidden") && (
+                {!vehicle.isModerationHeld && (vehicle.status === "Approved" || vehicle.status === "Hidden") && (
                   <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100">
                     <ActiveToggle isActive={vehicle.status === "Approved"} itemName={vehicle.licensePlate} onToggle={() => handleToggleStatus(vehicle.id)} />
                   </div>

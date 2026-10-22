@@ -15,6 +15,7 @@ export type VehicleListItemResponse = {
   securityDepositAmount: number;
   areaName: string | null;
   pricingMode: "Fixed" | "Auto" | null;
+  isModerationHeld?: boolean;
   status: string;
   featuredImage: string | null;
   averageRating: number;
@@ -172,6 +173,7 @@ export type VehicleResponse = {
   suggestedMaxPrice: number | null;
   status: string;
   rejectionReason: string | null;
+  isModerationHeld?: boolean;
   platformFeeType?: string;
   platformFeeValue?: number;
   platformFeeMinFee?: number;
@@ -345,6 +347,7 @@ export type VehicleModerationListItem = {
   status: string;
   documentStatus: string | null;
   documentVerified: boolean;
+  primaryImageUrl?: string | null;
   createdAt: string;
 };
 
@@ -386,13 +389,18 @@ export type VehicleVerificationLogResponse = {
 };
 
 export type BusyPeriod = {
+  startAt?: string;
+  endAt?: string;
+  unavailableFrom?: string;
+  unavailableUntil?: string;
   startDate: string;
   endDate: string;
-  type: "booking" | "blocked";
+  type: "booking" | "blocked" | "preparation";
 };
 
 export type VehicleAvailabilityResponse = {
   vehicleId: number;
+  turnaroundMinutes: number;
   busyPeriods: BusyPeriod[];
 };
 

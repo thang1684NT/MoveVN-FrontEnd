@@ -5,6 +5,7 @@ import Button from "@/components/common/Button";
 import { ContractPaper, contractPaperStyles } from "@/features/contract/components/ContractPaper";
 import type { ContractAuditLogItem } from "@/features/contract/contractService";
 import type { ContractContent } from "@/features/contract/types";
+import { formatVietnameseDateTime } from "@/utils/formatDate";
 
 type Props = {
   open: boolean;
@@ -27,6 +28,7 @@ const auditActionLabels: Record<string, string> = {
   "Contract.Cancel": "Đã hủy",
   "Contract.Complete": "Đã hoàn tất",
   "Contract.Terminate": "Đã chấm dứt",
+  "Contract.Updated": "Đã cập nhật",
 };
 
 const roleLabels: Record<string, string> = {
@@ -82,14 +84,14 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
                   <p className="text-xs text-slate-400">Chưa có lịch sử.</p>
                 ) : (
                   <div className="space-y-2.5">
-                    {audit.map((item) => (
-                      <div key={item.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                    {audit.map((item, index) => (
+                      <div key={`${item.contractId}:${item.timestamp}:${item.action}:${item.actorId ?? "system"}:${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                         <span className="font-bold text-slate-900">{auditActionLabels[item.action] ?? item.action}</span>
                         {item.actorName && <span className="font-semibold text-slate-700">{item.actorName}</span>}
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
                           {roleLabels[item.actorRole ?? ""] ?? item.actorRole ?? "Hệ thống"}
                         </span>
-                        <span className="ml-auto text-slate-400">{new Date(item.createdAt).toLocaleString("vi-VN")}</span>
+                        <span className="ml-auto text-slate-400">{formatVietnameseDateTime(item.timestamp)}</span>
                       </div>
                     ))}
                   </div>

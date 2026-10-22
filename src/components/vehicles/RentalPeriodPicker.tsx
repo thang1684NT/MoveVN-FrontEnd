@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useClickOutside from "@/hooks/useClickOutside";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
+import type { BusyPeriod } from "@/features/vehicles/types";
+import { isPickupUnavailable, rentalAvailabilityError, TURNAROUND_MESSAGE } from "@/features/vehicles/rentalAvailability";
 
 const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
 const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -54,24 +56,20 @@ function isPastHour(dateValue: string, hour: string, now = Date.now()) {
   return date.getTime() <= now;
 }
 
-function getFirstAvailableHour(date: Date, preferredHour: string) {
-  const dateValue = formatDateValue(date);
-  if (!isPastHour(dateValue, preferredHour)) return preferredHour;
-  return HOUR_OPTIONS.find((hour) => !isPastHour(dateValue, hour)) ?? null;
-}
-
 function TimeDropdown({
   label,
   dateValue,
   value,
   disabled,
   onChange,
+  isUnavailable,
 }: {
   label: string;
   dateValue: string;
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
+  isUnavailable?: (hour: string) => boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -96,13 +94,14 @@ function TimeDropdown({
       {open ? (
         <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-2 max-h-52 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg ring-1 ring-slate-200/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-white/10">
           {HOUR_OPTIONS.map((hour) => {
-            const hourDisabled = isPastHour(dateValue, hour, now);
+            const hourDisabled = isPastHour(dateValue, hour, now) || Boolean(isUnavailable?.(hour));
             const selected = hour === value;
             return (
               <button
                 key={hour}
                 type="button"
                 disabled={hourDisabled}
+                title={isUnavailable?.(hour) ? TURNAROUND_MESSAGE : undefined}
                 onClick={() => {
                   onChange(hour);
                   setOpen(false);
@@ -127,6 +126,7 @@ function TimeDropdown({
 }
 
 type RentalPeriodPickerProps = {
+  busyPeriods?: BusyPeriod[];
   startDate: string;
   endDate: string;
   onStartDateChange: (value: string) => void;
@@ -135,6 +135,7 @@ type RentalPeriodPickerProps = {
 };
 
 export default function RentalPeriodPicker({
+  busyPeriods = [],
   startDate,
   endDate,
   onStartDateChange,
@@ -156,9 +157,7 @@ export default function RentalPeriodPicker({
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const currentMonthValue = today.getFullYear() * 12 + today.getMonth();
   const visibleMonthValue = year * 12 + month;
-  const rangeError = startDate && endDate && new Date(endDate) <= new Date(startDate)
-    ? "Thời gian trả xe phải sau thời gian nhận xe."
-    : "";
+  const rangeError = rentalAvailabilityError(startDate, endDate, busyPeriods);
   const selectedStart = useMemo(() => formatPeriodDetail(startDate), [startDate]);
   const selectedEnd = useMemo(() => formatPeriodDetail(endDate), [endDate]);
   const rentalDays = useMemo(() => calculateRentalDays(startDate, endDate), [startDate, endDate]);
@@ -176,28 +175,33 @@ export default function RentalPeriodPicker({
     const selectedValue = formatDateValue(date);
 
     if (!start || end) {
-      const availableHour = getFirstAvailableHour(date, getHour(startDate));
+      const availableHour = firstPickupHour(date, getHour(startDate));
       if (!availableHour) return;
       onStartDateChange(withDateAndHour(date, availableHour));
-      onEndDateChange("");
-      return;
-    }
-
-    if (selectedValue === startValue) {
-      onStartDateChange("");
       onEndDateChange("");
       return;
     }
 
     if (selectedValue < startValue) {
-      const availableHour = getFirstAvailableHour(date, getHour(startDate));
+      const availableHour = firstPickupHour(date, getHour(startDate));
       if (!availableHour) return;
       onStartDateChange(withDateAndHour(date, availableHour));
       onEndDateChange("");
       return;
     }
 
-    onEndDateChange(withDateAndHour(date, getHour(endDate)));
+    const availableHour = firstReturnHour(date, getHour(endDate));
+    if (availableHour) onEndDateChange(withDateAndHour(date, availableHour));
+  }
+
+  function firstPickupHour(date: Date, preferred: string) {
+    return [preferred, ...HOUR_OPTIONS].find(hour => !isPastHour(formatDateValue(date), hour)
+      && !isPickupUnavailable(withDateAndHour(date, hour), busyPeriods)) ?? null;
+  }
+
+  function firstReturnHour(date: Date, preferred: string) {
+    return [preferred, ...HOUR_OPTIONS].find(hour => !isPastHour(formatDateValue(date), hour)
+      && !rentalAvailabilityError(startDate, withDateAndHour(date, hour), busyPeriods)) ?? null;
   }
 
   function moveMonth(offset: number) {
@@ -223,6 +227,8 @@ export default function RentalPeriodPicker({
     const date = new Date(year, month, day);
     const dateValue = formatDateValue(date);
     const isPast = dateValue < todayValue || (dateValue === todayValue && isPastHour(dateValue, "23:00"));
+    const unavailable = !isPast && (start && !end && dateValue >= startValue
+      ? !firstReturnHour(date, getHour(endDate)) : !firstPickupHour(date, getHour(startDate)));
     const isStart = dateValue === startValue;
     const isEnd = dateValue === endValue;
     const isInRange = Boolean(startValue && endValue && dateValue > startValue && dateValue < endValue);
@@ -234,7 +240,7 @@ export default function RentalPeriodPicker({
         ? "rounded-full bg-brand-600 font-bold text-white shadow-sm"
         : isInRange
           ? "rounded-md bg-brand-100 font-semibold text-brand-800 dark:bg-brand-900/40 dark:text-brand-300"
-          : isPast
+          : isPast || unavailable
             ? "cursor-not-allowed text-slate-300 dark:text-gray-700"
             : isToday
               ? "rounded-full font-bold text-brand-700 ring-1 ring-brand-300 dark:text-brand-300"
@@ -243,7 +249,7 @@ export default function RentalPeriodPicker({
 
     calendarDays.push(
       <div key={day} className="flex justify-center">
-        <button type="button" disabled={isPast} onClick={() => selectDate(date)} className={dayClassName}>
+        <button type="button" disabled={isPast || unavailable} title={unavailable ? TURNAROUND_MESSAGE : undefined} onClick={() => selectDate(date)} className={dayClassName}>
           {day}
         </button>
       </div>,
@@ -310,6 +316,7 @@ export default function RentalPeriodPicker({
               value={getHour(startDate)}
               disabled={!startDate}
               onChange={(hour) => start && onStartDateChange(withDateAndHour(start, hour))}
+              isUnavailable={(hour) => isPickupUnavailable(`${startValue}T${hour}`, busyPeriods)}
             />
             <TimeDropdown
               label="Giờ trả xe"
@@ -317,10 +324,12 @@ export default function RentalPeriodPicker({
               value={getHour(endDate)}
               disabled={!endDate}
               onChange={(hour) => end && onEndDateChange(withDateAndHour(end, hour))}
+              isUnavailable={(hour) => Boolean(rentalAvailabilityError(startDate, `${endValue}T${hour}`, busyPeriods))}
             />
           </div>
 
           {rangeError ? <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">{rangeError}</p> : null}
+          {busyPeriods.length > 0 && <p className="mt-2 text-xs text-slate-500">Giữa hai chuyến có 60 phút kiểm tra, vệ sinh xe; thời gian này không tính tiền thuê.</p>}
 
           <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/70 p-3 dark:border-brand-500/20 dark:bg-brand-900/15">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300">Thời gian đã chọn</p>

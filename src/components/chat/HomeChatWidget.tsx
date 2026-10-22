@@ -9,6 +9,8 @@ import {
   sendChatMessage,
 } from "@/features/chat/chatService";
 import type { ChatMessage, ChatRoom } from "@/features/chat/types";
+import { getCounterpart, getInitials, mergeMessages, sortRooms } from "@/features/chat/chatState";
+import { chatMessagePreview } from "@/features/chat/chatMedia";
 import { usePresenceStore } from "@/features/presence/usePresence";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getFavoriteVehicles } from "@/features/vehicles/services/favoriteVehicleService";
@@ -47,14 +49,17 @@ function HomeChatPanel() {
   const [rooms, setRooms] = useState<ChatRoom[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const draft = selectedRoomId ? drafts[selectedRoomId] ?? "" : "";
+  const selectedRoomRef = useRef<string | null>(null);
+  const sendLock = useRef(false);
+  const feedRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [favorites, setFavorites] = useState<VehicleListItemResponse[]>([]);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const canChat = Boolean(user?.roles.some((role) => role === "Customer" || role === "Owner"));
 
   useEffect(() => {
@@ -67,7 +72,7 @@ function HomeChatPanel() {
     () => rooms.find((room) => room.id === selectedRoomId) ?? null,
     [rooms, selectedRoomId],
   );
-  const participant = selectedRoom?.participants.find((item) => item.userId !== user?.userId);
+  const participant = selectedRoom && user ? getCounterpart(selectedRoom, Number(user.userId)) : null;
   const participantPresence = participant
     ? presenceUsers[participant.userId] ?? {
         isOnline: participant.isOnline,
@@ -79,12 +84,13 @@ function HomeChatPanel() {
     if (showLoading) setIsLoading(true);
     try {
       const page = await getChatMessages(roomId, { page: 1, pageSize: 50 });
-      setMessages(page.items);
+      if (selectedRoomRef.current !== roomId) return;
+      setMessages((current) => mergeMessages(roomId, current, page.items));
       await markChatRoomAsRead(roomId);
     } catch (err) {
-      if (showLoading) setError(getApiErrorMessage(err, "Không thể tải tin nhắn."));
+      if (showLoading && selectedRoomRef.current === roomId) setError(getApiErrorMessage(err, "Không thể tải tin nhắn."));
     } finally {
-      if (showLoading) setIsLoading(false);
+      if (showLoading && selectedRoomRef.current === roomId) setIsLoading(false);
     }
   }, []);
 
@@ -94,7 +100,7 @@ function HomeChatPanel() {
     setError(null);
     getChatRooms({ page: 1, pageSize: 20 })
       .then((page) => {
-        setRooms(page.items);
+        setRooms(sortRooms(page.items));
         hydratePresenceUsers(
           page.items.flatMap((room) =>
             room.participants.map((item) => ({
@@ -104,7 +110,7 @@ function HomeChatPanel() {
             })),
           ),
         );
-        setSelectedRoomId(page.items.length === 1 ? page.items[0].id : null);
+        selectRoom(page.items.length === 1 ? page.items[0].id : null);
       })
       .catch((err) => setError(getApiErrorMessage(err, "Không thể tải danh sách trò chuyện.")))
       .finally(() => setIsLoading(false));
@@ -118,22 +124,33 @@ function HomeChatPanel() {
   }, [isOpen, loadMessages, selectedRoomId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const feed = feedRef.current;
+    if (feed) feed.scrollTop = feed.scrollHeight;
   }, [messages]);
 
+  function selectRoom(roomId: string | null) {
+    selectedRoomRef.current = roomId;
+    setSelectedRoomId(roomId);
+    setMessages([]);
+    setIsLoading(false);
+    setError(null);
+  }
+
   async function handleSend() {
-    if (!selectedRoomId || !draft.trim() || isSending) return;
+    if (!selectedRoomId || !draft.trim() || sendLock.current || isLoading) return;
+    const roomId = selectedRoomId;
+    const sentDraft = draft;
+    sendLock.current = true;
     setIsSending(true);
     setError(null);
     try {
-      const message = await sendChatMessage(selectedRoomId, { content: draft.trim() });
-      setMessages((current) =>
-        current.some((item) => item.id === message.id) ? current : [...current, message],
-      );
-      setDraft("");
+      const message = await sendChatMessage(roomId, { content: sentDraft.trim() });
+      if (selectedRoomRef.current === roomId) setMessages((current) => mergeMessages(roomId, current, [message]));
+      setDrafts((current) => current[roomId] === sentDraft ? { ...current, [roomId]: "" } : current);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Không thể gửi tin nhắn."));
+      if (selectedRoomRef.current === roomId) setError(getApiErrorMessage(err, "Không thể gửi tin nhắn."));
     } finally {
+      sendLock.current = false;
       setIsSending(false);
     }
   }
@@ -166,7 +183,7 @@ function HomeChatPanel() {
               {selectedRoomId && rooms.length > 1 ? (
                 <button
                   type="button"
-                  onClick={() => setSelectedRoomId(null)}
+                  onClick={() => selectRoom(null)}
                   aria-label="Quay lại danh sách trò chuyện"
                   className="rounded-full p-1.5 transition hover:bg-white/15"
                 >
@@ -224,7 +241,7 @@ function HomeChatPanel() {
                 <p className="py-8 text-center text-sm text-slate-400">Đang tải...</p>
               ) : (
                 rooms.map((room) => {
-                  const other = room.participants.find((item) => item.userId !== user.userId);
+                  const other = getCounterpart(room, Number(user.userId));
                   const presence = other
                     ? presenceUsers[other.userId] ?? {
                         isOnline: other.isOnline,
@@ -235,12 +252,12 @@ function HomeChatPanel() {
                     <button
                       key={room.id}
                       type="button"
-                      onClick={() => setSelectedRoomId(room.id)}
+                      onClick={() => selectRoom(room.id)}
                       className="mb-1 flex w-full items-center gap-3 rounded-xl border border-transparent bg-white p-3 text-left shadow-sm transition hover:border-brand-200 hover:bg-brand-50 dark:bg-neutral-900 dark:hover:border-brand-700 dark:hover:bg-neutral-800"
                     >
                       <div className="relative shrink-0">
                         <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 font-bold text-white">
-                          {(other?.fullName ?? "?").trim().charAt(0).toUpperCase()}
+                          {getInitials(other.fullName)}
                         </div>
                         <span
                           className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white ${
@@ -276,7 +293,7 @@ function HomeChatPanel() {
             </div>
           ) : (
             <>
-              <div className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-3 dark:bg-neutral-950">
+              <div ref={feedRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-slate-50 p-3 dark:bg-neutral-950">
                 {isLoading ? (
                   <p className="py-8 text-center text-sm text-slate-400">Đang tải...</p>
                 ) : messages.map((message) => {
@@ -289,6 +306,8 @@ function HomeChatPanel() {
                           : "rounded-bl-sm bg-white text-slate-800 dark:bg-neutral-800 dark:text-slate-100"
                       }`}>
                         <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                        {!!message.attachments?.length && <Link to={`/chat/booking/${selectedRoom?.bookingId}`} className="mt-2 block rounded-lg border border-current/20 px-2 py-1 text-xs underline">Xem {message.attachments.length} ảnh trong chat booking</Link>}
+                        {message.replyToId && <p className="mt-1 truncate border-l-2 border-current/30 pl-2 text-[10px] opacity-80">Trả lời {message.replyTo?.senderName || "tin nhắn"}: {message.replyTo ? chatMessagePreview(message.replyTo) : "Tin nhắn không còn khả dụng"}</p>}
                         <p className={`mt-1 text-right text-[10px] ${isMine ? "text-white/70" : "text-slate-400"}`}>
                           {formatTime(message.sentAt)}
                         </p>
@@ -296,16 +315,15 @@ function HomeChatPanel() {
                     </div>
                   );
                 })}
-                <div ref={messagesEndRef} />
               </div>
 
               {error ? <p className="px-3 pt-2 text-xs text-red-600">{error}</p> : null}
               <div className="flex items-center gap-2 border-t border-slate-200 p-3 dark:border-neutral-700">
                 <input
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => { if (selectedRoomId) setDrafts((current) => ({ ...current, [selectedRoomId]: event.target.value })); }}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") void handleSend();
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) void handleSend();
                   }}
                   maxLength={2000}
                   placeholder="Nhập tin nhắn..."
@@ -314,7 +332,7 @@ function HomeChatPanel() {
                 <button
                   type="button"
                   onClick={() => void handleSend()}
-                  disabled={!draft.trim() || isSending}
+                  disabled={!draft.trim() || isSending || isLoading}
                   aria-label="Gửi tin nhắn"
                   className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >

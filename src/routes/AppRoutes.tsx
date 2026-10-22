@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
+import { reportSections } from "@/features/reporting/reportNavigation";
 import PublicLayout from "@/components/layout/PublicLayout";
 import HomePage from "@/pages/public/HomePage";
 import GuestRoute from "@/routes/GuestRoute";
@@ -8,6 +9,10 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
 
 const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
+const ReportCenterPage = lazy(() => import("@/pages/reports/ReportCenterPage"));
+const ViolationListPage = lazy(() => import("@/features/violations/ViolationListPage"));
+const ViolationDetailPage = lazy(() => import("@/features/violations/ViolationDetailPage"));
+const SupportQualityPage = lazy(() => import("@/pages/support/SupportQualityPage"));
 const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
 const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
 const VerificationOverviewPage = lazy(() => import("@/pages/account/VerificationOverviewPage"));
@@ -20,6 +25,8 @@ const AdminCustomerListPage = lazy(() => import("@/pages/admin/AdminCustomerList
 const AdminOwnerListPage = lazy(() => import("@/pages/admin/AdminOwnerListPage"));
 const AdminStaffListPage = lazy(() => import("@/pages/admin/AdminStaffListPage"));
 const AdminUserDetailPage = lazy(() => import("@/pages/admin/AdminUserDetailPage"));
+const AdminUserRatingsPage = lazy(() => import("@/pages/admin/AdminUserRatingsPage"));
+const AdminUserBookingsPage = lazy(() => import("@/pages/admin/AdminUserBookingsPage"));
 const AdminModerationDashboardPage = lazy(() => import("@/pages/admin/AdminModerationDashboardPage"));
 const AdminVehicleCatalogPage = lazy(() => import("@/pages/admin/AdminVehicleCatalogPage"));
 const AdminVehicleBrandsPage = lazy(() => import("@/pages/admin/AdminVehicleBrandsPage"));
@@ -46,10 +53,12 @@ const AdminWithdrawalsPage = lazy(() => import("@/pages/admin/AdminWithdrawalsPa
 const AdminWalletsPage = lazy(() => import("@/pages/admin/AdminWalletsPage"));
 const AdminFinancePage = lazy(() => import("@/pages/admin/AdminFinancePage"));
 const AdminAuditLogPage = lazy(() => import("@/pages/admin/AdminAuditLogPage"));
+const AdminAuthActivityPage = lazy(() => import("@/pages/admin/AdminAuthActivityPage"));
 const AdminPostDashboardPage = lazy(() => import("@/pages/admin/AdminPostDashboardPage"));
 const AdminOwnerVehiclesPage = lazy(() => import("@/pages/admin/AdminOwnerVehiclesPage"));
 const AdminOwnerVehicleListPage = lazy(() => import("@/pages/admin/AdminOwnerVehicleListPage"));
 const AdminBroadcastNotificationPage = lazy(() => import("@/pages/admin/AdminBroadcastNotificationPage"));
+const AdminNotificationLogPage = lazy(() => import("@/pages/admin/AdminNotificationLogPage"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
 const OwnerRegisterPage = lazy(() => import("@/pages/auth/OwnerRegisterPage"));
@@ -65,7 +74,6 @@ const OwnerPendingPage = lazy(() => import("@/pages/customer/OwnerPendingPage"))
 const BookingDetailPage = lazy(() => import("@/pages/booking/BookingDetailPage"));
 const ChatPage = lazy(() => import("@/pages/chat/ChatPage"));
 const CustomerHomePage = lazy(() => import("@/pages/customer/CustomerHomePage"));
-const CustomerBookingDetailPage = lazy(() => import("@/pages/customer/CustomerBookingDetailPage"));
 const CustomerBookingListPage = lazy(() => import("@/pages/customer/CustomerBookingListPage"));
 const CustomerCreateBookingPage = lazy(() => import("@/pages/customer/CustomerCreateBookingPage"));
 const CustomerPromotionsPage = lazy(() => import("@/pages/customer/CustomerPromotionsPage"));
@@ -78,7 +86,6 @@ const DisputePage = lazy(() => import("@/pages/disputes/DisputePage"));
 const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const OwnerHomePage = lazy(() => import("@/pages/owner/OwnerHomePage"));
-const OwnerBookingDetailPage = lazy(() => import("@/pages/owner/OwnerBookingDetailPage"));
 const OwnerBookingListPage = lazy(() => import("@/pages/owner/OwnerBookingListPage"));
 const OwnerVehicleListPage = lazy(() => import("@/pages/owner/OwnerVehicleListPage"));
 const OwnerVehicleDetailPage = lazy(() => import("@/pages/owner/OwnerVehicleDetailPage"));
@@ -163,6 +170,8 @@ export default function AppRoutes() {
         <Route element={<MainLayout />}>
           {/* Account - all roles */}
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/my-violations" element={<ViolationListPage />} />
+          <Route path="/my-violations/:id" element={<ViolationDetailPage />} />
           <Route path="/account/profile" element={<ProfilePage />} />
           <Route path="/account/bank" element={<BankInfoPage />} />
           <Route path="/account/verification" element={<VerificationOverviewPage />} />
@@ -177,6 +186,7 @@ export default function AppRoutes() {
           <Route path="/khong-co-quyen" element={<ForbiddenPage />} />
 
           <Route element={<RoleRoute roles={["Staff", "Admin"]} />}>
+            <Route path="/moderation/violations/:id" element={<ViolationDetailPage staff />} />
             <Route path="/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
           </Route>
 
@@ -189,7 +199,7 @@ export default function AppRoutes() {
             <Route path="/customer" element={<CustomerHomePage />} />
             <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
-            <Route path="/customer/bookings/:id" element={<CustomerBookingDetailPage />} />
+            <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
             <Route path="/customer/disputes" element={<DisputePage />} />
             <Route path="/customer/support-tickets" element={<CustomerSupportTicketListPage />} />
@@ -206,7 +216,7 @@ export default function AppRoutes() {
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
-            <Route path="/owner/bookings/:id" element={<OwnerBookingDetailPage />} />
+            <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/owner/disputes" element={<DisputePage />} />
             <Route path="/owner/vehicles" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/car" element={<OwnerVehicleListPage />} />
@@ -219,7 +229,9 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
-            <Route path="/staff/reports" element={<StatisticalReportsPage />} />
+            <Route path="/staff/violations" element={<ViolationListPage staff />} />
+            <Route path="/staff/violations/:id" element={<ViolationDetailPage staff />} />
+            {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
@@ -236,6 +248,7 @@ export default function AppRoutes() {
             <Route path="/staff/national-id-verifications" element={<StaffNationalIdVerificationsPage />} />
             <Route path="/staff/disputes" element={<DisputePage />} />
             <Route path="/staff/support-tickets" element={<StaffSupportTicketListPage />} />
+            <Route path="/staff/support-tickets/quality" element={<SupportQualityPage />} />
             <Route path="/staff/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
             <Route path="/staff/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/staff/wallets" element={<AdminWalletsPage />} />
@@ -245,14 +258,20 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
-            <Route path="/admin/reports" element={<StatisticalReportsPage />} />
+            {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
+            <Route path="/admin/support-tickets/quality" element={<SupportQualityPage />} />
+            <Route path="/admin/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
             <Route path="/admin/moderation" element={<AdminModerationDashboardPage />} />
+            <Route path="/admin/violations" element={<ViolationListPage staff />} />
+            <Route path="/admin/violations/:id" element={<ViolationDetailPage staff />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/users/customers" element={<AdminCustomerListPage />} />
             <Route path="/admin/users/owners" element={<AdminOwnerListPage />} />
             <Route path="/admin/users/staffs" element={<AdminStaffListPage />} />
             <Route path="/admin/users/:id" element={<AdminUserDetailPage />} />
+            <Route path="/admin/users/:id/ratings" element={<AdminUserRatingsPage />} />
+            <Route path="/admin/users/:id/bookings" element={<AdminUserBookingsPage />} />
             <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />
             <Route path="/admin/vehicles/:id" element={<AdminVehiclesPage />} />
             <Route path="/admin/vehicle-documents" element={<AdminVehiclesPage />} />
@@ -284,6 +303,7 @@ export default function AppRoutes() {
             <Route path="/admin/banners" element={<AdminBannersPage />} />
             <Route path="/admin/system-config" element={<AdminSystemConfigPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogPage />} />
+            <Route path="/admin/auth-activities" element={<AdminAuthActivityPage />} />
             <Route path="/admin/ai-system" element={<AdminAiSystemPage />} />
             <Route path="/admin/withdrawals" element={<AdminWithdrawalsPage />} />
             <Route path="/admin/wallets" element={<AdminWalletsPage />} />
@@ -291,6 +311,7 @@ export default function AppRoutes() {
             <Route path="/admin/bookings" element={<StaffBookingListPage />} />
             <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
+            <Route path="/admin/notification-logs" element={<AdminNotificationLogPage />} />
           </Route>
         </Route>
 

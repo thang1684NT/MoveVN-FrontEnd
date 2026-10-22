@@ -1,3 +1,6 @@
+import { calcPricePreview } from "@/features/booking/bookingPricing";
+import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
+import { rentalAvailabilityError } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, CalendarDays, Car, MapPin, TicketPercent, DollarSign, Tag, Loader2, X, Wallet } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -6,8 +9,8 @@ import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
 import { createBooking } from "@/features/booking/bookingService";
-import { createPricingQuote, getPublicVehicleById } from "@/features/vehicles/services/publicVehicleService";
-import type { PricingQuoteResponse } from "@/features/vehicles/types";
+import { createPricingQuote, getPublicVehicleById, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
+import type { PricingQuoteResponse, BusyPeriod } from "@/features/vehicles/types";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
@@ -17,20 +20,6 @@ import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } fro
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n) + "đ";
-}
-
-const discountTiers: { min: number; max: number; pct: number }[] = [
-  { min: 3, max: 3, pct: 5 },
-  { min: 5, max: 6, pct: 10 },
-  { min: 7, max: 29, pct: 15 },
-  { min: 30, max: Infinity, pct: 25 },
-];
-
-function getDiscountPercent(days: number) {
-  for (const t of discountTiers) {
-    if (days >= t.min && days <= t.max) return t.pct;
-  }
-  return 0;
 }
 
 export default function CustomerCreateBookingPage() {
@@ -54,7 +43,22 @@ export default function CustomerCreateBookingPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nextAvailableDate, setNextAvailableDate] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState(false);
+  const scheduleError = rentalAvailabilityError(startDate, endDate, busyPeriods);
+
+  useEffect(() => {
+    if (!vehicleId) return;
+    let cancelled = false;
+    setAvailabilityLoading(true); setAvailabilityError(false);
+    getVehicleAvailability(vehicleId).then(data => {
+      if (!data) throw new Error("Missing availability");
+      if (!cancelled) setBusyPeriods(data.busyPeriods);
+    }).catch(() => { if (!cancelled) setAvailabilityError(true); })
+      .finally(() => { if (!cancelled) setAvailabilityLoading(false); });
+    return () => { cancelled = true; };
+  }, [vehicleId]);
 
   const [promoCode, setPromoCode] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
@@ -68,8 +72,10 @@ export default function CustomerCreateBookingPage() {
   useEffect(() => {
     const qStart = searchParams.get("startDate");
     const qEnd = searchParams.get("endDate");
+    const qPromo = searchParams.get("promoCode");
     if (qStart) setStartDate(qStart.includes("T") ? qStart : qStart + "T00:00");
     if (qEnd) setEndDate(qEnd.includes("T") ? qEnd : qEnd + "T00:00");
+    if (qPromo) setPromoCode(qPromo.trim().toUpperCase());
   }, [searchParams]);
 
   useEffect(() => {
@@ -93,7 +99,7 @@ export default function CustomerCreateBookingPage() {
   }, [startDate, endDate]);
 
   useEffect(() => {
-    if (!vehicleId || !startDate || !endDate || new Date(endDate) <= new Date(startDate)) {
+    if (!vehicleId || !startDate || !endDate || scheduleError || availabilityLoading || availabilityError) {
       setPricingQuote(null);
       return;
     }
@@ -107,7 +113,7 @@ export default function CustomerCreateBookingPage() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [vehicleId, startDate, endDate]);
+  }, [vehicleId, startDate, endDate, scheduleError, availabilityLoading, availabilityError]);
 
   useEffect(() => {
     void getDeliveryConfig().then(setDeliveryConfig).catch(() => {});
@@ -121,19 +127,7 @@ export default function CustomerCreateBookingPage() {
 
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
-    const base = pricingQuote?.totalDynamicPrice ?? vehicle.pricePerDay * totalDays;
-    const discPct = getDiscountPercent(totalDays);
-    const discAmt = Math.round(base * discPct / 100);
-    const afterDisc = base - discAmt;
-    const promoAmt = promoResult?.discountAmount ?? 0;
-    const deliveryFee = deliveryPreview && !deliveryPreview.overMax ? deliveryPreview.fee : 0;
-    const total = Math.max(afterDisc - promoAmt, 0) + deliveryFee;
-    const feeValue = vehicle.platformFeeValue ?? 10;
-    const fee = vehicle.platformFeeType === "Fixed" ? Math.min(Math.max(feeValue, vehicle.platformFeeMinFee ?? 0), vehicle.platformFeeMaxFee ?? Infinity) : Math.round(Math.min(Math.max(total * feeValue / 100, vehicle.platformFeeMinFee ?? 0), vehicle.platformFeeMaxFee ?? total));
-    const depositPercent = Math.max(20, vehicle.depositPercent || 0);
-    const deposit = Math.round(total * depositPercent / 100);
-    const remaining = Math.max(total - deposit, 0);
-    return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, deliveryFee };
+    return calcPricePreview(vehicle, totalDays, pricingQuote, promoResult?.discountAmount ?? 0, deliveryPreview && !deliveryPreview.overMax ? deliveryPreview.fee : 0);
   }, [vehicle, totalDays, promoResult, pricingQuote, deliveryPreview]);
 
   const handleValidatePromo = useCallback(async () => {
@@ -188,7 +182,8 @@ export default function CustomerCreateBookingPage() {
           setPromoResult(null);
           try {
             const { apiClient } = await import("@/services/apiClient");
-            const res = await apiClient.post("/api/promotions/validate", { code: v.code, vehicleId, totalAmount: 0 });
+            const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
+            const res = await apiClient.post("/api/promotions/validate", { code: v.code, vehicleId, totalAmount: base });
             const payload = res.data;
             if (payload?.data?.success) {
               setPromoResult({ discountAmount: payload.data.discountAmount, code: payload.data.code });
@@ -208,6 +203,7 @@ export default function CustomerCreateBookingPage() {
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
+    if (availabilityLoading || availabilityError || scheduleError) { setError(scheduleError || "Chưa có lịch xe hợp lệ. Vui lòng tải lại trang."); return; }
     if (!vehicleId || !startDate || !endDate || !pickupAddress.trim()) {
       setError("Vui lòng điền đầy đủ thông tin.");
       return;
@@ -262,7 +258,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
+  }, [availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
 
   if (!vehicleId) {
     return (
@@ -319,34 +315,9 @@ export default function CustomerCreateBookingPage() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                <CalendarDays className="mr-1 inline h-3.5 w-3.5" />Nhận xe lúc
-              </label>
-              <input
-                type="datetime-local"
-                value={startDate}
-                min={today + "T00:00"}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 px-3 text-sm"
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                <CalendarDays className="mr-1 inline h-3.5 w-3.5" />Trả xe lúc
-              </label>
-              <input
-                type="datetime-local"
-                value={endDate}
-                min={startDate ? startDate.slice(0, 10) + "T00:00" : today + "T00:00"}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="h-9 w-full rounded-md border border-slate-300 px-3 text-sm"
-                required
-              />
-            </div>
-          </div>
+          {availabilityLoading ? <p className="text-sm">Đang tải lịch xe...</p> : <RentalPeriodPicker startDate={startDate} endDate={endDate} busyPeriods={busyPeriods} onStartDateChange={setStartDate} onEndDateChange={setEndDate} />}
+          <p className="text-xs text-slate-500">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến; không tính thêm tiền thuê.</p>
+          {(scheduleError || availabilityError) && <p className="text-sm text-red-600">{availabilityError ? "Không tải được lịch xe. Vui lòng tải lại trang." : scheduleError}</p>}
 
           <AddressAutocomplete
             value={pickupAddress}
@@ -573,7 +544,7 @@ export default function CustomerCreateBookingPage() {
         )}
 
         <div className="flex justify-end">
-          <Button type="submit" variant="primary" isLoading={isSubmitting}>
+          <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={availabilityLoading || availabilityError || Boolean(scheduleError) || !startDate || !endDate}>
             Gửi yêu cầu đặt xe
           </Button>
         </div>

@@ -321,7 +321,7 @@ export default function OwnerVehicleDetailPage() {
           <p className="text-xs text-slate-500">{vehicle.licensePlate}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {(vehicle.status === "Approved" || vehicle.status === "Hidden") && (
+          {!vehicle.isModerationHeld && (vehicle.status === "Approved" || vehicle.status === "Hidden") && (
             <ActiveToggle isActive={vehicle.status === "Approved"} itemName={vehicle.licensePlate} onToggle={handleToggleStatus} />
           )}
           <button type="button" onClick={() => navigate(`/owner/vehicles/${vehicle.id}/edit`)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm transition-all hover:bg-brand-800 hover:shadow-md" title="Sửa xe">
@@ -341,7 +341,7 @@ export default function OwnerVehicleDetailPage() {
             <XCircle className="h-4 w-4 text-red-500" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-red-800">Xe đã bị từ chối</p>
+            <p className="text-sm font-semibold text-red-800">{vehicle.isModerationHeld ? "Xe đang bị hạn chế đăng do vi phạm" : "Thông báo kiểm duyệt"}</p>
             <p className="mt-1 text-sm text-red-600">{vehicle.rejectionReason}</p>
           </div>
         </div>
@@ -564,6 +564,12 @@ export default function OwnerVehicleDetailPage() {
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-red-100 border border-red-200" /> Đã chặn</span>
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-amber-100 border border-amber-200" /> Đã đặt</span>
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-slate-100 border border-slate-200" /> Còn trống</span>
+              </div>
+              <p className="mt-3 text-xs text-slate-600">Mỗi chuyến có 60 phút chuẩn bị xe trước khi giao chuyến tiếp theo. Khoảng đệm không tính tiền thuê.</p>
+              <div className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-slate-500">
+                {busyPeriods.filter(p => p.endAt && p.unavailableUntil).map((period, index) => <p key={index}>
+                  Chuẩn bị xe: {new Date(period.endAt!).toLocaleString("vi-VN")} – {new Date(period.unavailableUntil!).toLocaleString("vi-VN")}
+                </p>)}
               </div>
             </div>
 

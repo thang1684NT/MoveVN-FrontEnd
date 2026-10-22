@@ -1,6 +1,6 @@
-import { ArrowLeft, BadgeCheck, Briefcase, Calendar, Car, CheckCircle, CreditCard, Eye, History, IdCard, Laptop, Mail, Monitor, Phone, Shield, Smartphone, Star, User, XCircle } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Briefcase, Calendar, CalendarCheck, Car, CheckCircle, ChevronRight, CreditCard, Eye, History, IdCard, Laptop, Mail, Monitor, Phone, Shield, Smartphone, Star, User, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -9,6 +9,7 @@ import FormField from "@/components/common/FormField";
 import UserStatusToggle from "@/components/common/UserStatusToggle";
 import { getAdminUserById, getAdminUserAuditLogs, getAdminUserSessions, revokeAdminUserSession, updateAdminUser, updateUserRole, updateUserStatus } from "@/features/admin/services/adminUserService";
 import type { AdminLoginSession, AdminUserDetail, UserManagementAuditLogItem } from "@/features/admin/types";
+import { formatAuditAction } from "@/features/admin/auditLogLabels";
 import type { UserRole } from "@/features/auth/types";
 
 const roleLabels: Record<string, string> = {
@@ -403,6 +404,61 @@ export default function AdminUserDetailPage() {
               <Eye className="h-4 w-4 text-slate-400" />
             </button>
           </div>
+
+          {/* Ratings - Left column */}
+          <Link
+            to={`/admin/users/${user.userId}/ratings`}
+            state={{ from: `/admin/users/${user.userId}` }}
+            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition-colors hover:bg-slate-50"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100">
+                <Star className="h-4 w-4 text-amber-600" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Đánh giá &amp; Rating</h3>
+                <p className="text-xs text-slate-500">Xem đánh giá nhận được và đã viết.</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {user.ratingCountReceived > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  {user.averageRatingReceived != null ? user.averageRatingReceived.toFixed(1) : "—"} · {user.ratingCountReceived}
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-slate-400">Chưa có</span>
+              )}
+              <ChevronRight className="h-4 w-4 text-slate-400" />
+            </div>
+          </Link>
+
+          {/* Bookings - Left column */}
+          <Link
+            to={`/admin/users/${user.userId}/bookings`}
+            state={{ from: `/admin/users/${user.userId}` }}
+            className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition-colors hover:bg-slate-50"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100">
+                <CalendarCheck className="h-4 w-4 text-emerald-600" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Lịch sử booking</h3>
+                <p className="text-xs text-slate-500">Số chuyến đi theo vai trò khách/chủ xe.</p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {user.totalBookingCount > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700">
+                  {user.totalBookingCount} chuyến
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-slate-400">Chưa có</span>
+              )}
+              <ChevronRight className="h-4 w-4 text-slate-400" />
+            </div>
+          </Link>
         </div>
 
         {/* Right column */}
@@ -579,7 +635,10 @@ export default function AdminUserDetailPage() {
                           <Star className="h-4 w-4 text-amber-400" />
                           <div>
                             <p className="text-xs text-slate-400">Đánh giá</p>
-                            <p className="text-sm font-medium text-slate-700">{user.ownerProfile.averageRating.toFixed(1)} / 5.0</p>
+                            <p className="text-sm font-medium text-slate-700">
+                              {user.ownerProfile.averageRating.toFixed(1)} / 5.0
+                              <span className="ml-1 text-xs font-normal text-slate-400">({user.ratingCountReceived} đánh giá)</span>
+                            </p>
                           </div>
                         </div>
                       )}
@@ -700,7 +759,7 @@ export default function AdminUserDetailPage() {
                       <span className="text-sm font-medium text-slate-900">{log.action === "AssignRole" ? `Phân vai trò: ${log.newValue ?? ""}` :
                         log.action === "RemoveRole" ? `Gỡ vai trò: ${log.newValue ?? ""}` :
                         log.action === "update_user_info" ? "Cập nhật thông tin" :
-                        log.action === "CreateUser" ? `Tạo tài khoản (${log.newValue ?? ""})` : log.action}</span>
+                        log.action === "CreateUser" ? `Tạo tài khoản (${log.newValue ?? ""})` : formatAuditAction(log.action)}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500">
                       Thực hiện bởi <span className="font-medium text-slate-700">{log.actorName}</span>

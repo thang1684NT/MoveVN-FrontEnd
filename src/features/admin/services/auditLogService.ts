@@ -4,6 +4,7 @@ import type { ApiResponse } from "@/features/auth/types";
 export interface AuditLogItem {
   id: string;
   actorId?: number | null;
+  actorName?: string | null;
   actorRole?: string | null;
   action: string;
   entityType: string;
@@ -12,6 +13,11 @@ export interface AuditLogItem {
   newValue?: string | null;
   ipAddress?: string | null;
   createdAt: string;
+  targetUrl?: string | null;
+  correlationId?: string | null;
+  source?: string | null;
+  outcome?: string | null;
+  userAgent?: string | null;
 }
 
 export interface AuditLogListRequest {
@@ -24,6 +30,7 @@ export interface AuditLogListRequest {
 }
 
 export interface AuditLogListResponse {
+  pendingAuditCount?: number;
   items: AuditLogItem[];
   totalCount: number;
   page: number;
