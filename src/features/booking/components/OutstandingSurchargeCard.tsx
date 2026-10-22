@@ -8,8 +8,8 @@ export default function OutstandingSurchargeCard({ booking, report, role, onUpda
   booking: BookingResponse; report?: InspectionReportResponse; role?: "Owner" | "Customer"; onUpdated?: () => void | Promise<void>;
 }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
-  const external = booking.externalPendingSurchargeAmount ?? report?.externalPendingSurchargeAmount ?? 0;
-  const amount = Math.max(booking.outstandingSurchargeAmount ?? report?.outstandingSurchargeAmount ?? 0, external);
+  const external = report?.externalPendingSurchargeAmount ?? booking.externalPendingSurchargeAmount ?? 0;
+  const amount = Math.max(report?.outstandingSurchargeAmount ?? booking.outstandingSurchargeAmount ?? 0, external);
   async function pay(action: "Wallet" | "External" | "ConfirmExternal") {
     if (busy || !report) return;
     setBusy(true); setError("");
@@ -20,7 +20,7 @@ export default function OutstandingSurchargeCard({ booking, report, role, onUpda
     } catch (e) { setError(getApiErrorMessage(e, "Chưa cập nhật được thanh toán. Tải lại để kiểm tra trước khi thử lại.")); }
     finally { setBusy(false); }
   }
-  if (amount <= 0) return null;
+  if (amount <= 0 || !["Returned", "Completed"].includes(booking.status)) return null;
   return <section aria-label="Thanh toán phụ thu trả xe" className="space-y-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
     <h3 className="font-bold">{role === "Owner" && external > 0 ? "Xác nhận nhận tiền phụ thu trực tiếp" : "Thanh toán phụ thu trả xe"}</h3>
     <p className="font-semibold">Còn phụ thu chưa thanh toán: {amount.toLocaleString("vi-VN")}đ</p>
