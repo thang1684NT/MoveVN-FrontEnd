@@ -72,8 +72,10 @@ export default function CustomerCreateBookingPage() {
   useEffect(() => {
     const qStart = searchParams.get("startDate");
     const qEnd = searchParams.get("endDate");
+    const qPromo = searchParams.get("promoCode");
     if (qStart) setStartDate(qStart.includes("T") ? qStart : qStart + "T00:00");
     if (qEnd) setEndDate(qEnd.includes("T") ? qEnd : qEnd + "T00:00");
+    if (qPromo) setPromoCode(qPromo.trim().toUpperCase());
   }, [searchParams]);
 
   useEffect(() => {

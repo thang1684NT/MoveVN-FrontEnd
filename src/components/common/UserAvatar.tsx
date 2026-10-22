@@ -4,6 +4,8 @@ type UserAvatarProps = {
   fullName?: string | null;
   avatarUrl?: string | null;
   className?: string;
+  /** Pass "" when the name is already shown next to the avatar (decorative image). */
+  alt?: string;
 };
 
 function getInitial(name?: string | null) {
@@ -12,7 +14,7 @@ function getInitial(name?: string | null) {
   return trimmed.charAt(0).toUpperCase();
 }
 
-export default function UserAvatar({ fullName, avatarUrl, className = "h-9 w-9 text-sm" }: UserAvatarProps) {
+export default function UserAvatar({ fullName, avatarUrl, className = "h-9 w-9 text-sm", alt }: UserAvatarProps) {
   const [failed, setFailed] = useState(false);
   const showImage = !!avatarUrl && !failed;
 
@@ -20,7 +22,7 @@ export default function UserAvatar({ fullName, avatarUrl, className = "h-9 w-9 t
     return (
       <img
         src={avatarUrl as string}
-        alt={fullName || ""}
+        alt={alt ?? fullName ?? ""}
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}

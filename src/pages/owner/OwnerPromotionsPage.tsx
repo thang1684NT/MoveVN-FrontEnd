@@ -13,6 +13,12 @@ import {
   rejectPromotion,
 } from "@/features/promotions/services/promotionService";
 import type { Promotion } from "@/features/promotions/types";
+import {
+  MAX_PROMOTION_AMOUNT,
+  MAX_PROMOTION_CODE_LENGTH,
+  MAX_PROMOTION_DESCRIPTION_LENGTH,
+  MAX_PROMOTION_NAME_LENGTH,
+} from "@/features/promotions/promotionPayload";
 import { showToast } from "@/components/common/toastStore";
 
 const DISCOUNT_TYPE_OPTIONS = [
@@ -150,8 +156,23 @@ export default function OwnerPromotionsPage() {
     const dv = Number(discountValue);
     const muc = Number(maxUsageCount);
     if (!code.trim() || !name.trim()) { setFormError("Vui lòng nhập mã và tên."); return; }
+    if (code.trim().length > MAX_PROMOTION_CODE_LENGTH) { setFormError(`Mã khuyến mãi không được vượt quá ${MAX_PROMOTION_CODE_LENGTH} ký tự.`); return; }
+    if (name.trim().length > MAX_PROMOTION_NAME_LENGTH) { setFormError(`Tên khuyến mãi không được vượt quá ${MAX_PROMOTION_NAME_LENGTH} ký tự.`); return; }
+    if (description.trim().length > MAX_PROMOTION_DESCRIPTION_LENGTH) { setFormError(`Mô tả không được vượt quá ${MAX_PROMOTION_DESCRIPTION_LENGTH} ký tự.`); return; }
     if (isNaN(dv) || dv <= 0) { setFormError("Giá trị giảm giá phải > 0."); return; }
     if (discountType === "Percentage" && dv > 100) { setFormError("Phần trăm không được > 100%."); return; }
+    if (discountType === "Fixed" && dv > MAX_PROMOTION_AMOUNT) { setFormError(`Giá trị giảm không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`); return; }
+    if (isNaN(muc) || muc < 1) { setFormError("Số lần sử dụng phải lớn hơn hoặc bằng 1."); return; }
+    const parsedMaxDiscount = maxDiscountAmount.trim() === "" ? null : Number(maxDiscountAmount);
+    if (parsedMaxDiscount !== null) {
+      if (parsedMaxDiscount <= 0) { setFormError("Giảm tối đa phải lớn hơn 0."); return; }
+      if (parsedMaxDiscount > MAX_PROMOTION_AMOUNT) { setFormError(`Giảm tối đa không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`); return; }
+    }
+    const parsedMinOrder = minOrderAmount.trim() === "" ? null : Number(minOrderAmount);
+    if (parsedMinOrder !== null) {
+      if (parsedMinOrder < 0) { setFormError("Đơn hàng tối thiểu không được là số âm."); return; }
+      if (parsedMinOrder > MAX_PROMOTION_AMOUNT) { setFormError(`Đơn hàng tối thiểu không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`); return; }
+    }
     if (whoBears === "Shared") {
       const obp = Number(ownerBearsPercent);
       if (isNaN(obp) || obp <= 0 || obp >= 100) { setFormError("Phần trăm chủ xe chịu phải > 0 và < 100."); return; }
@@ -304,19 +325,19 @@ export default function OwnerPromotionsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Mã <span className="text-red-500">*</span></label>
-                  <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="VD: SUMMER2024"
+                  <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={MAX_PROMOTION_CODE_LENGTH} placeholder="VD: SUMMER2024"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Tên <span className="text-red-500">*</span></label>
-                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Giảm giá mùa hè"
+                  <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_PROMOTION_NAME_LENGTH} placeholder="VD: Giảm giá mùa hè"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Mô tả</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="Mô tả..."
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX_PROMOTION_DESCRIPTION_LENGTH} rows={2} placeholder="Mô tả..."
                   className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
               </div>
 
@@ -327,7 +348,7 @@ export default function OwnerPromotionsPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Giá trị {discountType === "Percentage" ? "(%)" : "(VNĐ)"} <span className="text-red-500">*</span></label>
-                  <input type="number" step="any" value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} placeholder={discountType === "Percentage" ? "10" : "50000"}
+                  <input type="number" step="any" min={0} max={discountType === "Percentage" ? 100 : MAX_PROMOTION_AMOUNT} value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} placeholder={discountType === "Percentage" ? "10" : "50000"}
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
@@ -368,12 +389,12 @@ export default function OwnerPromotionsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Giảm tối đa (VNĐ)</label>
-                  <input type="number" value={maxDiscountAmount} onChange={(e) => setMaxDiscountAmount(e.target.value)} placeholder="Không bắt buộc"
+                  <input type="number" min={0} max={MAX_PROMOTION_AMOUNT} value={maxDiscountAmount} onChange={(e) => setMaxDiscountAmount(e.target.value)} placeholder="Không bắt buộc"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Đơn tối thiểu (VNĐ)</label>
-                  <input type="number" value={minOrderAmount} onChange={(e) => setMinOrderAmount(e.target.value)} placeholder="Không bắt buộc"
+                  <input type="number" min={0} max={MAX_PROMOTION_AMOUNT} value={minOrderAmount} onChange={(e) => setMinOrderAmount(e.target.value)} placeholder="Không bắt buộc"
                     className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>

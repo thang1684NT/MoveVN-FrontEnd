@@ -117,7 +117,18 @@ export async function requestJson<T>(path: string) {
 export function getApiErrorMessage(error: unknown, fallback: string) {
   if (error instanceof AxiosError) {
     const payload = error.response?.data as Partial<ApiResponse<unknown>> | undefined;
-    return payload?.errors?.filter(Boolean).join(" ") || payload?.message || fallback;
+    const rawErrors = payload?.errors as unknown;
+    if (Array.isArray(rawErrors)) {
+      const joined = rawErrors.filter(Boolean).join(" ");
+      if (joined) return joined;
+    } else if (rawErrors && typeof rawErrors === "object") {
+      const joined = Object.values(rawErrors as Record<string, unknown>)
+        .flat()
+        .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+        .join(" ");
+      if (joined) return joined;
+    }
+    return payload?.message || fallback;
   }
   return fallback;
 }
