@@ -19,7 +19,7 @@ export default function MainLayout() {
         <Header darkMode={darkMode} onToggleTheme={() => setDarkMode((current) => !current)} />
         <div className="flex">
           <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((prev) => !prev)} />
-          <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <main className="mx-auto min-h-[calc(100vh-4rem)] min-w-0 w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
             <Outlet />
           </main>
         </div>
