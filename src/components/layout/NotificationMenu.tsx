@@ -1,7 +1,9 @@
 ﻿import { Bell, CheckCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { ticketNotificationTarget } from "@/features/supportTickets/supportTicketNavigation";
 import { getNotificationUnreadCount, getNotifications, markAllNotificationsAsRead, markNotificationAsRead } from "@/features/notifications/services/notificationService";
 import type { NotificationItem } from "@/features/notifications/types";
 import { useNotificationConnection } from "@/features/notifications/useNotificationConnection";
@@ -32,7 +34,7 @@ function formatNotificationTime(value: string) {
   return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function getNotificationTargetPath(notification: NotificationItem, roles: string[]) {
+function getNotificationTargetPath(notification: NotificationItem, roles: string[], activeRole?: string | null) {
   if (!notification.dataJson) return null;
 
   try {
@@ -40,20 +42,10 @@ function getNotificationTargetPath(notification: NotificationItem, roles: string
       targetPath?: unknown;
       ticketId?: unknown;
     };
-    if (typeof data.targetPath === "string" && data.targetPath.startsWith("/")) {
-      return data.targetPath;
-    }
-
-    if (
-      notification.type === "SupportTicket"
-      && typeof data.ticketId === "number"
-      && Number.isSafeInteger(data.ticketId)
-      && data.ticketId > 0
-    ) {
-      return roles.some((role) => role === "Staff" || role === "Admin")
-        ? `/support-tickets/${data.ticketId}`
-        : `/customer/support-tickets/${data.ticketId}`;
-    }
+    if (!data || typeof data !== "object") return null;
+    const ticketPath = ticketNotificationTarget(data, roles, activeRole);
+    if (ticketPath) return ticketPath;
+    if (typeof data.targetPath === "string" && /^\/(?!\/)/.test(data.targetPath) && !data.targetPath.includes("\\")) return data.targetPath;
 
     return null;
   } catch {
@@ -64,6 +56,8 @@ function getNotificationTargetPath(notification: NotificationItem, roles: string
 export default function NotificationMenu({ variant = "dashboard" }: NotificationMenuProps) {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const location = useLocation();
   const notifications = useNotificationStore((state) => state.items);
   const notificationUnreadCount = useNotificationStore((state) => state.unreadCount);
   const setNotifications = useNotificationStore((state) => state.setItems);
@@ -120,7 +114,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   }
 
   async function handleNotificationClick(notification: NotificationItem) {
-    const targetPath = getNotificationTargetPath(notification, user.roles);
+    const targetPath = getNotificationTargetPath(notification, user.roles, getRoleFromPath(location.pathname) ?? activeRole);
 
     if (!notification.isRead) {
       markNotificationReadLocal(notification.id);

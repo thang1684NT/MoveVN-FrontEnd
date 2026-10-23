@@ -199,6 +199,7 @@ const navIconToneByPath: Record<string, string> = {
   "/become-owner": "text-orange-600 dark:text-orange-400",
   "/customer/disputes": "text-rose-600 dark:text-rose-400",
   "/customer/support-tickets": "text-teal-600 dark:text-teal-400",
+  "/owner/support-tickets": "text-teal-600 dark:text-teal-400",
   "/owner": "text-brand-600 dark:text-brand-400",
   "/owner/statistics": "text-emerald-600 dark:text-emerald-400",
   "/my-violations": "text-orange-600 dark:text-orange-400",
@@ -335,6 +336,7 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
     mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
     mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });
     mainItems.push({ to: "/owner/promotions", label: "Khuyến mãi", icon: TicketPercent });
+    mainItems.push({ to: "/owner/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
     mainItems.push({ to: "/", label: "Về trang chủ", icon: Home });
   }
 
