@@ -60,9 +60,10 @@ async function setup(page: Page, role: "Customer" | "Owner", status = "Returning
 test("mobile web customer sees fee, handover time and version before confirmation", async ({ page }) => {
   await setup(page, "Customer");
   await page.getByText("BK-MOBILE", { exact: true }).click();
-  await expect(page.getByText("Đồng ý biên bản và phụ phí", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true }).click();
+  await expect(page.getByText("Kiểm tra biên bản và xác nhận trả xe", { exact: true })).toBeVisible();
   await expect(page.getByText(/Phụ phí trả trễ:.*Phiên bản 2/)).toBeVisible();
-  await expect(page.getByText("Phụ phí chờ xác nhận", { exact: true })).toBeVisible();
+  await expect(page.getByText("Phụ thu chờ khách xác nhận", { exact: true })).toBeVisible();
   await page.getByText(/Phụ phí trả trễ:.*Phiên bản 2/).scrollIntoViewIfNeeded();
   await page.screenshot({ path: test.info().outputPath("customer-checkout.png"), fullPage: true });
 });
@@ -70,26 +71,31 @@ test("mobile web customer sees fee, handover time and version before confirmatio
 test("mobile web confirmation submits the viewed version and waits for owner receipt", async ({ page }) => {
   const requests = await setup(page, "Customer");
   await page.getByText("BK-MOBILE", { exact: true }).click();
-  await page.getByText("Đồng ý biên bản và phụ phí", { exact: true }).click();
+  await page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true }).click();
+  await page.getByText("Kiểm tra biên bản và xác nhận trả xe", { exact: true }).click();
+  await page.getByRole("button", { name: "Tôi đã bàn giao xe · Tiếp tục", exact: true }).click();
   await page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true }).screenshot({ path: test.info().outputPath("checkout-confirmation-button.png"), animations: "disabled" });
   await page.screenshot({ path: test.info().outputPath("checkout-confirmation.png"), fullPage: true, animations: "disabled" });
   await expect(page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Qua ví MoveVN trên web/app", exact: true }).click();
   await page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true }).click();
   await expect.poll(() => requests.find(r => r.path.endsWith("/check-out/confirm"))?.body).toEqual({ expectedVersion: 2, paymentMethod: "Wallet" });
-  await expect(page.getByText("Đồng ý biên bản và phụ phí", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Kiểm tra biên bản và xác nhận trả xe", { exact: true })).toHaveCount(0);
 });
 
 test("mobile web reloads a stale report and requires a new explicit confirmation", async ({ page }) => {
   const requests = await setup(page, "Customer", "Returning", true);
   await page.getByText("BK-MOBILE", { exact: true }).click();
-  await page.getByText("Đồng ý biên bản và phụ phí", { exact: true }).click();
+  await page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true }).click();
+  await page.getByText("Kiểm tra biên bản và xác nhận trả xe", { exact: true }).click();
+  await page.getByRole("button", { name: "Tôi đã bàn giao xe · Tiếp tục", exact: true }).click();
   await page.getByRole("button", { name: "Qua ví MoveVN trên web/app", exact: true }).click();
   await page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true }).click();
   await expect(page.getByText(/Hãy kiểm tra lại biên bản và phụ phí/)).toBeVisible();
   await expect(page.getByText(/Phụ phí trả trễ:.*Phiên bản 3/)).toBeVisible();
   expect(requests.filter(r => r.path.endsWith("/check-out/confirm"))).toHaveLength(1);
-  await page.getByText("Đồng ý biên bản và phụ phí", { exact: true }).click();
+  await page.getByText("Kiểm tra biên bản và xác nhận trả xe", { exact: true }).click();
+  await page.getByRole("button", { name: "Tôi đã bàn giao xe · Tiếp tục", exact: true }).click();
   await page.getByRole("button", { name: "Qua ví MoveVN trên web/app", exact: true }).click();
   await page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true }).click();
   await expect.poll(() => requests.filter(r => r.path.endsWith("/check-out/confirm")).map(r => r.body.expectedVersion)).toEqual([2, 3]);
@@ -98,6 +104,7 @@ test("mobile web reloads a stale report and requires a new explicit confirmation
 test("mobile web owner edits the displayed version and sees updated history", async ({ page }) => {
   const requests = await setup(page, "Owner");
   await page.getByText("BK-MOBILE", { exact: true }).click();
+  await page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true }).click();
   await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí" }).click();
   await page.getByRole("textbox", { name: "Kilomet trả xe", exact: true }).fill("1300");
   await page.getByRole("textbox", { name: "Lý do sửa", exact: true }).fill("Đối chiếu lại bàn giao");
@@ -122,9 +129,11 @@ test("mobile web list submits combined search and date filters", async ({ page }
 test("mobile shows excess mileage and final balance before consent, and downloads the checkout PDF", async ({ page }) => {
   const requests = await setup(page, "Customer");
   await page.getByText("BK-MOBILE", { exact: true }).click();
-  await page.getByText("Đồng ý biên bản và phụ phí", { exact: true }).click();
+  await page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true }).click();
+  await page.getByText("Kiểm tra biên bản và xác nhận trả xe", { exact: true }).click();
+  await page.getByRole("button", { name: "Tôi đã bàn giao xe · Tiếp tục", exact: true }).click();
   await expect(page.getByText("Phụ phí vượt km: 250.000 đ", { exact: true }).last()).toBeVisible();
-  await expect(page.getByText("670.000 đ", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("270.000 đ", { exact: true }).last()).toBeVisible();
   await expect(page.getByText(/thu toàn bộ phụ phí đã hiển thị/).last()).toBeVisible();
   await page.getByRole("button", { name: "Xem lại biên bản", exact: true }).click();
   const downloaded = page.waitForEvent("download");
@@ -162,9 +171,24 @@ test("customer sees the contract but cannot initiate an owner extension", async 
 test("owner editor requires a valid check-in reading before previewing mileage", async ({ page }) => {
   await setup(page, "Owner", "Returning");
   await page.getByText("BK-MOBILE", { exact: true }).click();
+  await page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true }).click();
   // The existing checkout report prevents duplicate creation; the editor uses the same booked mileage policy.
   await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí", exact: true }).click();
   await page.getByRole("textbox", { name: "Kilomet trả xe", exact: true }).fill("1300");
   // This fixture has no check-in reading, so the preview must request reconciliation rather than invent a fee.
   await expect(page.getByText("Cần số km nhận và trả xe hợp lệ để tính phí vượt km.", { exact: true })).toBeVisible();
+});
+
+test("booking overview opens a participant profile and returns to the same booking", async ({ page }) => {
+  await setup(page, "Customer");
+  await page.route("**/api/users/2/profile", route => route.fulfill({ json: { success: true, data: {
+    userId: 2, fullName: "Chủ xe kiểm thử", isOwner: true, isVerified: true, createdAt: "2026-01-01T00:00:00Z",
+    totalTrips: 12, averageRating: 4.8, totalReviews: 3, totalVehicles: 0, vehicles: [], reviews: [],
+  } } }));
+  await page.getByText("BK-MOBILE", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tải PDF check-out", exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "Chủ xe: #2", exact: true }).click();
+  await expect(page.getByText("Chủ xe kiểm thử", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Quay lại", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Mở Trả xe · Check-out", exact: true })).toBeVisible();
 });
