@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -25,10 +25,7 @@ export function BookingPaymentCard({ conversationId, bookingId, initial }: { con
   const [payment, setPayment] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const actionLock = useRef(false);
   async function act(check: boolean) {
-    if (actionLock.current) return;
-    actionLock.current = true;
     setBusy(true);
     try {
       if (check) {
@@ -36,7 +33,7 @@ export function BookingPaymentCard({ conversationId, bookingId, initial }: { con
         setMessage(typeof result.status === "string" ? "Chưa ghi nhận thanh toán." : result.status.isConfirmed ? "Đã ghi nhận thanh toán." : result.status.message);
       } else setPayment(await getDraftPaymentLink(conversationId));
     } catch (err) { setMessage(getApiErrorMessage(err, "Chưa kết nối được thanh toán. Bạn có thể mở đơn để thử lại.")); }
-    finally { actionLock.current = false; setBusy(false); }
+    finally { setBusy(false); }
   }
   let safeCheckout: string | null = null;
   try { const url = new URL(payment?.checkoutUrl ?? ""); if (url.protocol === "https:") safeCheckout = url.href; } catch { /* invalid provider URL */ }
@@ -56,15 +53,13 @@ export function ConfirmationCard({ conversationId, proposal, onChanged }: { conv
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const actionLock = useRef(false);
   const proposalKey = proposal.confirmToken;
   useEffect(() => { setCurrent(proposal); setAck(false); setResult(null); }, [proposalKey]); // token changes invalidate prior consent
   const cancel = "kind" in current;
   const bookingDraft = cancel ? null : current;
   const rose = bookingDraft?.quote && bookingDraft.previousTotal != null && bookingDraft.quote.total > bookingDraft.previousTotal;
   async function confirm() {
-    if (!current.confirmToken || actionLock.current || Boolean(rose && !ack)) return;
-    actionLock.current = true;
+    if (!current.confirmToken) return;
     setBusy(true); setError("");
     try {
       const response = await confirmAction(current.confirmToken, ack);
@@ -72,15 +67,13 @@ export function ConfirmationCard({ conversationId, proposal, onChanged }: { conv
       else setResult(response);
       onChanged?.();
     } catch (err) { setError(getApiErrorMessage(err, "Xác nhận đã hết hạn hoặc thông tin đã thay đổi. Vui lòng báo giá lại.")); }
-    finally { actionLock.current = false; setBusy(false); }
+    finally { setBusy(false); }
   }
   async function requote() {
-    if (actionLock.current) return;
-    actionLock.current = true;
     setBusy(true); setError("");
     try { const latest = await getDraft(conversationId); if (latest) { setCurrent(await prepareDraft(conversationId, latest.version)); setAck(false); onChanged?.(); } }
     catch (err) { setError(getApiErrorMessage(err, "Chưa thể báo giá lại.")); }
-    finally { actionLock.current = false; setBusy(false); }
+    finally { setBusy(false); }
   }
   return <div className="mt-3 rounded-lg border border-neutral-200 p-3 text-xs">
     {cancel ? <><p className="font-semibold">Xác nhận hủy đơn #{current.bookingId}</p><p className="mt-1">{current.quote.policyMessage}</p>

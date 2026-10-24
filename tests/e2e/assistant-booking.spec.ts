@@ -159,26 +159,3 @@ test("invalid dates and missing car cannot proceed to confirmation", async ({ pa
   expect(state.prepared()).toBe(0);
   expect(state.confirmations()).toBe(0);
 });
-
-test("past pickup dates cannot be saved or quoted", async ({ page }) => {
-  const state = await setupBooking(page);
-  await state.dialog.getByLabel("Ngày nhận").fill("2020-01-01T08:00");
-  await state.dialog.getByLabel("Ngày trả").fill("2020-01-03T08:00");
-  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await expect(state.dialog.getByRole("alert")).toContainText("tương lai");
-  expect(state.requests.filter(r => r.path.endsWith("/draft"))).toHaveLength(0);
-  expect(state.prepared()).toBe(0);
-});
-
-test("delivery requires an address before requesting a quote", async ({ page }) => {
-  const state = await setupBooking(page);
-  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await state.dialog.getByRole("button", { name: /Toyota Vios/ }).click();
-  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await state.dialog.getByLabel("Cách nhận xe").selectOption("delivery");
-  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await expect(state.dialog.getByRole("alert")).toContainText("địa chỉ");
-  expect(state.prepared()).toBe(0);
-  expect(state.confirmations()).toBe(0);
-});

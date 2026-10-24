@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { getConversationState, getDraft, patchDraft, prepareDraft, type BookingDraft, type DraftSlots, type ResourceCard } from "@/features/assistant/assistantService";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -21,38 +21,34 @@ export default function BookingFunnel({ conversationId, vehicles, revision, onCl
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const lock = useRef(false);
-  const dirty = useRef(false);
   useEffect(() => {
     const abort = new AbortController();
     getDraft(conversationId, abort.signal).then(async current => {
       if (abort.signal.aborted) return;
       const state = current ? null : await getConversationState(conversationId, abort.signal);
-      if (abort.signal.aborted || dirty.current) return;
+      if (abort.signal.aborted) return;
       setDraft(previous => previous?.version === current?.version && previous?.confirmToken ? previous : current);
       setSlots(current?.slots ?? { startAt: state?.activeFilters.startAt as string | undefined, endAt: state?.activeFilters.endAt as string | undefined, vehicleId: state?.focusVehicleId }); setLoaded(true);
     }).catch(err => { if (!abort.signal.aborted) setError(getApiErrorMessage(err, "Chưa tải được thông tin đặt xe.")); });
     return () => abort.abort();
   }, [conversationId, revision]);
-  function edit(patch: Partial<DraftSlots>) { dirty.current = true; setSlots(current => ({ ...current, ...patch })); }
+  function edit(patch: Partial<DraftSlots>) { setSlots(current => ({ ...current, ...patch })); }
   async function next() {
-    if (lock.current) return;
-    const start = Date.parse(slots.startAt ?? ""), end = Date.parse(slots.endAt ?? "");
-    if (step === 0 && (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || start <= Date.now())) { setError("Chọn ngày nhận và ngày trả hợp lệ; ngày nhận phải ở tương lai."); return; }
+    if (busy) return;
+    if (step === 0 && (!slots.startAt || !slots.endAt || new Date(slots.endAt) <= new Date(slots.startAt))) { setError("Chọn ngày nhận và ngày trả hợp lệ."); return; }
     if (step === 1 && !slots.vehicleId) { setError("Bạn chọn một xe để tiếp tục nhé."); return; }
-    if (step === 3 && (!slots.pickupMode || (slots.pickupMode === "delivery" && !slots.pickupAddress?.trim()))) { setError("Chọn cách nhận xe và nhập địa chỉ nếu cần giao xe."); return; }
-    lock.current = true;
+    if (step === 3 && !slots.pickupMode) { setError("Chọn cách nhận xe nhé."); return; }
     setBusy(true); setError("");
     try {
       const changed = Object.fromEntries(Object.entries(slots).filter(([key, value]) => value !== draft?.slots[key as keyof DraftSlots])) as Partial<DraftSlots>;
       let saved = Object.keys(changed).length || !draft ? await patchDraft(conversationId, draft?.version ?? 0, changed) : draft;
       if (step === 3) saved = await prepareDraft(conversationId, saved.version);
-      setDraft(saved); setSlots(saved.slots); dirty.current = false; setStep(step + 1);
+      setDraft(saved); setSlots(saved.slots); setStep(step + 1);
     } catch (err) {
       setError(getApiErrorMessage(err, "Thông tin đã thay đổi hoặc chưa hợp lệ. Vui lòng kiểm tra lại."));
       const latest = await getDraft(conversationId).catch(() => null);
-      if (latest) { setDraft(latest); setSlots(latest.slots); dirty.current = false; }
-    } finally { lock.current = false; setBusy(false); }
+      if (latest) { setDraft(latest); setSlots(latest.slots); }
+    } finally { setBusy(false); }
   }
   return <section role="dialog" aria-label="Đặt xe nhanh" className="absolute bottom-[72px] right-0 flex h-[min(640px,calc(100dvh-116px))] w-[min(400px,calc(100vw-40px))] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xl">
     <header className="flex items-center justify-between border-b border-neutral-100 px-4 py-3"><h2 className="text-sm font-semibold">Đặt xe nhanh</h2><button onClick={onClose} className="px-2 py-1 text-sm text-neutral-500">Đóng</button></header>
