@@ -1,5 +1,5 @@
 import { ImagePlus, Loader2, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { showToast } from "@/components/common/toastStore";
 import { uploadSupportTicketAttachment } from "@/features/supportTickets/supportTicketService";
 
@@ -17,9 +17,12 @@ type SupportTicketAttachmentInputProps = {
 export default function SupportTicketAttachmentInput({ disabled = false, onChange, onUploadingChange, value }: SupportTicketAttachmentInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const alive = useRef(false);
+  const lock = useRef(false);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || lock.current || disabled) return;
 
     const remainingSlots = MAX_ATTACHMENTS - value.length;
     if (remainingSlots <= 0) {
@@ -36,7 +39,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
         continue;
       }
 
-      if (file.size > MAX_ATTACHMENT_SIZE) {
+      if (file.size === 0 || file.size > MAX_ATTACHMENT_SIZE) {
         showToast({ type: "error", title: "Ảnh quá lớn", message: "Mỗi ảnh phải nhỏ hơn 5MB." });
         continue;
       }
@@ -46,16 +49,20 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
 
     if (validFiles.length === 0) return;
 
+    lock.current = true;
     setIsUploading(true);
     onUploadingChange?.(true);
     try {
-      const uploadedUrls = await Promise.all(validFiles.map((file) => uploadSupportTicketAttachment(file)));
-      onChange([...value, ...uploadedUrls]);
+      const uploaded = await Promise.allSettled(validFiles.map((file) => uploadSupportTicketAttachment(file)));
+      if (!alive.current) return;
+      const urls = uploaded.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+      onChange([...value, ...urls]);
+      if (uploaded.some(result => result.status === "rejected")) showToast({ type: "error", title: "Một số ảnh chưa tải lên được", message: "Ảnh tải thành công đã được giữ lại. Hãy chọn lại ảnh còn thiếu." });
     } catch {
       showToast({ type: "error", title: "Không thể upload ảnh", message: "Vui lòng thử lại sau." });
     } finally {
-      setIsUploading(false);
-      onUploadingChange?.(false);
+      lock.current = false;
+      if (alive.current) { setIsUploading(false); onUploadingChange?.(false); }
       if (inputRef.current) inputRef.current.value = "";
     }
   }
@@ -69,6 +76,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
       <input
         ref={inputRef}
         type="file"
+        aria-label="Ảnh đính kèm"
         accept="image/jpeg,image/png,image/webp"
         multiple
         className="hidden"
@@ -81,7 +89,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
           type="button"
           disabled={disabled || isUploading || value.length >= MAX_ATTACHMENTS}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400"
+          className="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
           Thêm ảnh

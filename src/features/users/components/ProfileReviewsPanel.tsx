@@ -1,9 +1,12 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MessageSquareOff } from "lucide-react";
 import ProfileReviewCard from "@/features/users/components/ProfileReviewCard";
 import ReviewSummary from "@/features/users/components/ReviewSummary";
 import { Skeleton } from "@/components/common/Skeleton";
 import type { PublicProfileReview, PublicUserProfile } from "@/features/users/services/publicUserProfileService";
+import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { replyReview } from "@/features/review/reviewService";
+import { showToast } from "@/components/common/toastStore";
 
 const PAGE_SIZE = 5;
 
@@ -30,23 +33,33 @@ type ProfileReviewsPanelProps = {
 };
 
 export default function ProfileReviewsPanel({ profile, description }: ProfileReviewsPanelProps) {
+  const user = useAuthStore((state) => state.user);
+  const [reviews, setReviews] = useState<PublicProfileReview[]>(profile.reviews);
   const [filter, setFilter] = useState<RatingFilter>("all");
   const [sort, setSort] = useState<ReviewSort>("recent");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+  useEffect(() => setReviews(profile.reviews), [profile.reviews]);
+
   const ratingCounts = useMemo(() => {
     const counts = new Map<number, number>();
-    for (const review of profile.reviews) {
+    for (const review of reviews) {
       counts.set(review.rating, (counts.get(review.rating) ?? 0) + 1);
     }
     return counts;
-  }, [profile.reviews]);
+  }, [reviews]);
 
   const filtered = useMemo(() => {
-    const list = filter === "all" ? profile.reviews : profile.reviews.filter((review) => review.rating === filter);
+    const list = filter === "all" ? reviews : reviews.filter((review) => review.rating === filter);
     return sortReviews(list, sort);
-  }, [filter, profile.reviews, sort]);
+  }, [filter, reviews, sort]);
+
+  async function handleReplyReview(reviewId: number, comment: string, version?: number) {
+    const updated = await replyReview(reviewId, comment, version);
+    setReviews((current) => current.map((review) => review.id === updated.id ? { ...review, reply: updated.reply } : review));
+    showToast({ type: "success", title: "Đã lưu phản hồi", message: "Phản hồi đánh giá đã được cập nhật." });
+  }
 
   const visible = filtered.slice(0, visibleCount);
   const remaining = filtered.length - visible.length;
@@ -87,7 +100,7 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
       </div>
 
       {/* Empty state */}
-      {profile.reviews.length === 0 ? (
+      {reviews.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-surface-subtle">
             <MessageSquareOff className="h-7 w-7 text-slate-400 dark:text-text-muted" />
@@ -106,7 +119,7 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Lọc theo số sao">
               <FilterChip active={filter === "all"} onClick={() => selectFilter("all")}>
-                Tất cả ({profile.reviews.length})
+                Tất cả ({reviews.length})
               </FilterChip>
               {[5, 4, 3, 2, 1].map((star) => {
                 const count = ratingCounts.get(star) ?? 0;
@@ -150,7 +163,12 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
               {/* Review list */}
               <div className="divide-y divide-slate-100 dark:divide-ui-border">
                 {visible.map((review) => (
-                  <ProfileReviewCard key={review.id} review={review} />
+                  <ProfileReviewCard
+                    key={review.id}
+                    review={review}
+                    canReply={Boolean(user && (user.roles.includes("Owner") || user.roles.includes("Customer")) && user.userId === profile.userId)}
+                    onReply={(comment, version) => handleReplyReview(review.id, comment, version)}
+                  />
                 ))}
               </div>
 

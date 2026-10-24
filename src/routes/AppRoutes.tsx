@@ -87,6 +87,9 @@ const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const OwnerHomePage = lazy(() => import("@/pages/owner/OwnerHomePage"));
 const OwnerBookingListPage = lazy(() => import("@/pages/owner/OwnerBookingListPage"));
+const OwnerSupportTicketListPage = lazy(() => import("@/pages/owner/OwnerSupportTicketListPage"));
+const OwnerCalendarPage = lazy(() => import("@/features/ownerCalendar/OwnerCalendarPage"));
+const OwnerSupportTicketDetailPage = lazy(() => import("@/pages/owner/OwnerSupportTicketDetailPage"));
 const OwnerVehicleListPage = lazy(() => import("@/pages/owner/OwnerVehicleListPage"));
 const OwnerVehicleDetailPage = lazy(() => import("@/pages/owner/OwnerVehicleDetailPage"));
 const OwnerVehicleAddPage = lazy(() => import("@/pages/owner/OwnerVehicleAddPage"));
@@ -220,10 +223,13 @@ export default function AppRoutes() {
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
             <Route path="/owner/statistics" element={<OwnerHomePage />} />
+            <Route path="/owner/calendar" element={<OwnerCalendarPage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
             <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/owner/bookings/:id/check-in" element={<BookingDetailPage />} />
             <Route path="/owner/bookings/:id/check-out" element={<BookingDetailPage />} />
+            <Route path="/owner/support-tickets" element={<OwnerSupportTicketListPage />} />
+            <Route path="/owner/support-tickets/:id" element={<OwnerSupportTicketDetailPage />} />
             <Route path="/owner/disputes" element={<DisputePage />} />
             <Route path="/owner/vehicles" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/car" element={<OwnerVehicleListPage />} />

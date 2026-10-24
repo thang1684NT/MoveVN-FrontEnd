@@ -4,10 +4,11 @@ import UserAvatar from "@/components/common/UserAvatar";
 import type { PublicProfileReview } from "@/features/users/services/publicUserProfileService";
 import { relativeTime } from "@/features/users/utils/profileTime";
 import Stars from "@/features/users/components/Stars";
+import ReviewReplyBox from "@/features/review/components/ReviewReplyBox";
 
 const LONG_COMMENT_LENGTH = 160;
 
-export default function ProfileReviewCard({ review }: { review: PublicProfileReview }) {
+export default function ProfileReviewCard({ review, canReply = false, onReply }: { review: PublicProfileReview; canReply?: boolean; onReply?: (comment: string, version?: number) => Promise<void> }) {
   const [expanded, setExpanded] = useState(false);
   const when = relativeTime(review.createdAt);
   const isLong = Boolean(review.comment && review.comment.length > LONG_COMMENT_LENGTH);
@@ -65,6 +66,7 @@ export default function ProfileReviewCard({ review }: { review: PublicProfileRev
       ) : (
         <p className="mt-2 text-xs italic text-slate-400 dark:text-text-disabled">Không có bình luận.</p>
       )}
+      <ReviewReplyBox reply={review.reply} canReply={canReply} onSubmit={onReply} />
     </article>
   );
 }

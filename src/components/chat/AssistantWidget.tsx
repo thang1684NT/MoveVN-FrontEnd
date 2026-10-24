@@ -8,6 +8,8 @@ import { subscribeAssistant } from "@/features/assistant/assistantConnection";
 import { AgentBlocks } from "./AssistantBookingCards";
 import BookingFunnel from "./BookingFunnel";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { supportTicketRoot } from "@/features/supportTickets/supportTicketNavigation";
+import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 
 const statusText = { BotActive: "Tư vấn cùng AI", WaitingForStaff: "Đang chờ nhân viên", StaffActive: "Nhân viên đang hỗ trợ", Closed: "Cuộc trò chuyện đã kết thúc" };
 const prompts = ["Thuê xe cần giấy tờ gì?", "Tìm xe phù hợp với tôi", "Tôi muốn xem booking của mình"];
@@ -23,7 +25,9 @@ export default function AssistantWidget() {
 
 function AssistantPanel() {
   const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
   const location = useLocation();
+  const ticketRoot = supportTicketRoot(user?.roles ?? [], getRoleFromPath(location.pathname) ?? activeRole);
   const [open, setOpen] = useState(false);
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -245,7 +249,7 @@ function AssistantPanel() {
             </div>
           </div>)}</div>
           {pending && <p className="mt-5 flex items-center gap-2 text-xs text-neutral-500"><Loader2 size={15} className="animate-spin text-emerald-700" />{progress}</p>}
-          {staff && <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">{conversation?.status === "WaitingForStaff" ? "Yêu cầu đã được gửi. Bạn có thể nhắn thêm trong lúc chờ nhân viên tiếp nhận." : "Nhân viên đã tiếp nhận. Bạn tiếp tục trao đổi tại đây nhé."}{conversation?.ticketId && <Link onClick={() => setOpen(false)} to={`/customer/support-tickets/${conversation.ticketId}`} className="mt-1 block font-medium underline">Xem yêu cầu #{conversation.ticketId}</Link>}</div>}
+          {staff && <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900">{conversation?.status === "WaitingForStaff" ? "Yêu cầu đã được gửi. Bạn có thể nhắn thêm trong lúc chờ nhân viên tiếp nhận." : "Nhân viên đã tiếp nhận. Bạn tiếp tục trao đổi tại đây nhé."}{conversation?.ticketId && <Link onClick={() => setOpen(false)} to={`${ticketRoot}/${conversation.ticketId}`} className="mt-1 block font-medium underline">Xem yêu cầu #{conversation.ticketId}</Link>}</div>}
           <div ref={bottom} />
         </div>
         {error && <div role="alert" className="mx-4 mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-800">{error}<button disabled={busy || pending} onClick={() => { if (draft.trim() || lastQuestion) void send(draft.trim() || lastQuestion!); else { hydrated.current = false; setOpen(false); } }} className="mt-1 flex items-center gap-1 font-semibold"><RotateCcw size={12} />Thử lại</button></div>}

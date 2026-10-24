@@ -199,8 +199,10 @@ const navIconToneByPath: Record<string, string> = {
   "/become-owner": "text-orange-600 dark:text-orange-400",
   "/customer/disputes": "text-rose-600 dark:text-rose-400",
   "/customer/support-tickets": "text-teal-600 dark:text-teal-400",
+  "/owner/support-tickets": "text-teal-600 dark:text-teal-400",
   "/owner": "text-brand-600 dark:text-brand-400",
   "/owner/statistics": "text-emerald-600 dark:text-emerald-400",
+  "/owner/calendar": "text-indigo-600 dark:text-indigo-400",
   "/my-violations": "text-orange-600 dark:text-orange-400",
   "/owner/bookings": "text-sky-600 dark:text-sky-400",
   "/owner/disputes": "text-rose-600 dark:text-rose-400",
@@ -330,11 +332,13 @@ export default function Sidebar({ collapsed, onToggle }: { collapsed: boolean; o
 
   if (primaryRole === "Owner") {
     mainItems.push({ to: "/owner/statistics", label: "Thống kê đội xe", icon: BarChart3 });
+    mainItems.push({ to: "/owner/calendar", label: "Lịch đội xe", icon: CalendarCheck });
     mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
     mainItems.push({ to: "/owner/bookings", label: "Yêu cầu thuê", icon: CalendarCheck });
     mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
     mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });
     mainItems.push({ to: "/owner/promotions", label: "Khuyến mãi", icon: TicketPercent });
+    mainItems.push({ to: "/owner/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
     mainItems.push({ to: "/", label: "Về trang chủ", icon: Home });
   }
 

@@ -61,7 +61,7 @@ import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
-import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed } from "@/features/review/reviewService";
+import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed, replyReview } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
@@ -581,6 +581,12 @@ export default function BookingDetailPage() {
     }
   }
 
+  async function handleReplyReview(reviewId: number, comment: string, version?: number) {
+    const updated = await replyReview(reviewId, comment, version);
+    setReviews((current) => current.map((review) => review.id === updated.id ? updated : review));
+    showToast({ type: "success", title: "Đã lưu phản hồi", message: "Phản hồi đánh giá đã được cập nhật." });
+  }
+
   useEffect(() => {
     if (booking?.status === "InProgress" || booking?.status === "Returning") {
       setActualReturnAt(deviceHandoverTime());
@@ -1015,6 +1021,7 @@ export default function BookingDetailPage() {
             </h1>
             <p className="mt-1.5 text-xs text-slate-400">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
             <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
+            {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-teal-200 bg-teal-50 px-4 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">Yêu cầu hỗ trợ booking</Link>}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
@@ -1361,7 +1368,14 @@ export default function BookingDetailPage() {
                         {type === "Customer" ? "Đánh giá của khách thuê" : "Đánh giá của chủ xe"}
                       </h3>
                       <div className="space-y-3">
-                        {group.map((review) => <ReviewCard key={review.id} review={review} />)}
+                        {group.map((review) => (
+                          <ReviewCard
+                            key={review.id}
+                            review={review}
+                            canReply={Boolean(user && (primaryRole === "Owner" || primaryRole === "Customer") && review.revieweeId === user.userId)}
+                            onReply={(comment, version) => handleReplyReview(review.id, comment, version)}
+                          />
+                        ))}
                       </div>
                     </section>
                   );

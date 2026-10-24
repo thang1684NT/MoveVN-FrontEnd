@@ -179,7 +179,7 @@ export default function StaffSupportTicketListPage() {
       <DashboardHeader
         eyebrow="Staff support"
         title="Ticket hỗ trợ"
-        description="Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ từ khách hàng trong một bảng làm việc dành cho staff."
+        description="Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ từ khách thuê và chủ xe."
       />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -259,7 +259,7 @@ export default function StaffSupportTicketListPage() {
               <input
                 value={keywordDraft}
                 onChange={(event) => setKeywordDraft(event.target.value)}
-                placeholder="Tìm mã, tiêu đề, khách hàng"
+                placeholder="Tìm mã, tiêu đề, người gửi"
                 className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
             </div>
@@ -297,7 +297,7 @@ export default function StaffSupportTicketListPage() {
               <thead className="bg-gradient-to-r from-brand-50 via-white to-sky-50 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
                 <tr>
                   <th className="whitespace-nowrap px-3 py-4">Mã ticket</th>
-                  <th className="whitespace-nowrap px-3 py-4">Khách hàng</th>
+                  <th className="whitespace-nowrap px-3 py-4">Người gửi</th>
                   <th className="whitespace-nowrap px-3 py-4">Tiêu đề</th>
                   <th className="whitespace-nowrap px-3 py-4">Danh mục</th>
                   <th className="whitespace-nowrap px-3 py-4">Ưu tiên</th>

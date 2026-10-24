@@ -125,7 +125,7 @@ export default function StaffSupportTicketDetailPage() {
       setSelectedStatus(updated.status);
       setMessage("");
       setReplyAttachmentUrls([]);
-      showToast({ type: "success", title: "Đã gửi phản hồi", message: "Nội dung đã được gửi đến customer." });
+      showToast({ type: "success", title: "Đã gửi phản hồi", message: "Nội dung đã được gửi đến người yêu cầu hỗ trợ." });
     } catch {
       showToast({ type: "error", title: "Không thể gửi phản hồi", message: "Vui lòng thử lại sau." });
     } finally {
@@ -161,7 +161,7 @@ export default function StaffSupportTicketDetailPage() {
       <DashboardHeader
         eyebrow="Staff support"
         title={`${ticket.ticketNumber} · ${ticket.subject}`}
-        description="Xem trao đổi với khách hàng, cập nhật trạng thái xử lý và gửi phản hồi từ phía staff."
+        description="Xem trao đổi với người gửi yêu cầu, cập nhật trạng thái xử lý và gửi phản hồi từ nhân viên."
         actions={
           <>
             <StatusBadge tone={getStatusTone(ticket.status)}>{supportTicketStatusLabels[ticket.status] ?? ticket.status}</StatusBadge>
@@ -179,7 +179,7 @@ export default function StaffSupportTicketDetailPage() {
             </div>
             {assistantHistory.length > 0 && <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">{assistantHistory.map((item) => <div key={item.id} className="border-l-2 border-emerald-200 pl-3"><p className="text-xs font-semibold text-slate-500">{item.role === "user" ? "Khách hàng" : item.role === "staff" ? "Nhân viên" : "Trợ lý AI"}</p><p className="whitespace-pre-wrap break-words text-sm leading-6">{item.content}</p></div>)}</div>}
           </section>}
-          <SectionPanel title="Trao đổi" description="Tin nhắn của staff nằm bên phải, tin nhắn khách hàng nằm bên trái.">
+          <SectionPanel title="Trao đổi" description="Tin nhắn của nhân viên nằm bên phải, tin nhắn của người yêu cầu nằm bên trái.">
             <div className="space-y-4">
               {ticket.messages.map((item) => {
                 const fromStaff = isStaffMessage(item);
@@ -211,8 +211,8 @@ export default function StaffSupportTicketDetailPage() {
           </SectionPanel>
 
           <SectionPanel
-            title="Phản hồi customer"
-            description={isClosed ? "Ticket đã kết thúc. Chuyển trạng thái về đang xử lý nếu cần phản hồi thêm." : "Gửi phản hồi rõ ràng, kèm ảnh nếu cần hướng dẫn khách hàng."}
+            title="Phản hồi người yêu cầu"
+            description={isClosed ? "Ticket đã kết thúc. Chuyển trạng thái về đang xử lý nếu cần phản hồi thêm." : "Gửi phản hồi rõ ràng, kèm ảnh nếu cần hướng dẫn người dùng."}
           >
             {isClosed ? (
               <p className="text-sm text-slate-600">Ticket này đã kết thúc.</p>
@@ -225,7 +225,7 @@ export default function StaffSupportTicketDetailPage() {
                   required
                   maxLength={4000}
                   rows={5}
-                  placeholder="Nhập phản hồi cho customer..."
+                  placeholder="Nhập phản hồi cho người yêu cầu..."
                   className="w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 />
                 <SupportTicketAttachmentInput
@@ -247,7 +247,7 @@ export default function StaffSupportTicketDetailPage() {
 
         <div className="space-y-6">
           <TicketQualityPanel ticketId={ticket.id} revision={`${ticket.status}:${ticket.messages.length}`} />
-          <SectionPanel title="Xử lý ticket" description="Cập nhật trạng thái để khách hàng biết tiến độ.">
+          <SectionPanel title="Xử lý ticket" description="Cập nhật trạng thái để người gửi yêu cầu biết tiến độ.">
             <div className="space-y-4">
               <label className="block text-sm font-semibold text-slate-700">
                 Trạng thái
@@ -273,7 +273,7 @@ export default function StaffSupportTicketDetailPage() {
 
           <SectionPanel title="Thông tin" contentClassName="space-y-4 text-sm">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Khách hàng</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Người yêu cầu</p>
               <p className="mt-1 font-semibold text-slate-950">{ticket.customerName}</p>
             </div>
             <div>

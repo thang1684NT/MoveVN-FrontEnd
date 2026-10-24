@@ -51,6 +51,10 @@ export const supportTicketCategoryOptions = [
   { value: "Other", label: "Khác" },
 ];
 
+export function ticketCategory(value: string) {
+  return supportTicketCategoryOptions.find(option => option.value === value)?.label ?? value;
+}
+
 export function formatSupportTicketDateTime(value?: string | null) {
   if (!value) return "-";
   const date = new Date(value);
