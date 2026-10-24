@@ -12,7 +12,7 @@ import type { ImagePreviewItem } from "@/components/common/ImagePreviewModal";
 import Button from "@/components/common/Button";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
-import { getVehicleReviews } from "@/features/review/reviewService";
+import { getVehicleReviews, replyReview } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import VehicleLocationMap from "@/features/locations/components/VehicleLocationMap";
@@ -271,6 +271,12 @@ export default function VehicleDetailPage() {
     setAvailabilityError(false);
     getVehicleAvailability(Number(id)).then((d) => { if (!d) throw new Error("Missing availability"); setBusyPeriods(d.busyPeriods); }).catch(() => setAvailabilityError(true)).finally(() => setAvailabilityLoading(false));
   }, [id]);
+
+  async function handleReplyReview(reviewId: number, comment: string, version?: number) {
+    const updated = await replyReview(reviewId, comment, version);
+    setReviews((current) => current.map((review) => review.id === updated.id ? updated : review));
+    showToast({ type: "success", title: "Đã lưu phản hồi", message: "Phản hồi đánh giá đã được cập nhật." });
+  }
 
   useEffect(() => {
     const sd = searchParams.get("startDate");
@@ -701,7 +707,12 @@ export default function VehicleDetailPage() {
             ) : reviews.length > 0 ? (
               <div className="space-y-3">
                 {reviews.map((r) => (
-                  <ReviewCard key={r.id} review={r} />
+                  <ReviewCard
+                    key={r.id}
+                    review={r}
+                    canReply={Boolean(user && vehicle && r.revieweeId === user.userId && user.roles.some((role) => role === "Owner" || role === "Customer"))}
+                    onReply={(comment, version) => handleReplyReview(r.id, comment, version)}
+                  />
                 ))}
               </div>
             ) : (

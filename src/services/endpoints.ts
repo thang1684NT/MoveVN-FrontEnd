@@ -180,6 +180,7 @@ export const endpoints = {
     byBooking: (id: number) => `/api/reviews/booking/${id}`,
     byVehicle: (id: number) => `/api/reviews/vehicle/${id}`,
     hasReviewed: (id: number) => `/api/reviews/booking/${id}/has-reviewed`,
+    reply: (id: number) => `/api/reviews/${id}/reply`,
   },
   supportTickets: {
     base: "/api/support-tickets",

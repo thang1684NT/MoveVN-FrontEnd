@@ -59,7 +59,7 @@ import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import ContractSection from "@/features/contract/components/ContractSection";
-import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed } from "@/features/review/reviewService";
+import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed, replyReview } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
 import ReviewCard from "@/features/review/components/ReviewCard";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
@@ -575,6 +575,12 @@ export default function BookingDetailPage() {
     } finally {
       setIsSubmittingReview(false);
     }
+  }
+
+  async function handleReplyReview(reviewId: number, comment: string, version?: number) {
+    const updated = await replyReview(reviewId, comment, version);
+    setReviews((current) => current.map((review) => review.id === updated.id ? updated : review));
+    showToast({ type: "success", title: "Đã lưu phản hồi", message: "Phản hồi đánh giá đã được cập nhật." });
   }
 
   useEffect(() => {
@@ -1353,7 +1359,14 @@ export default function BookingDetailPage() {
                         {type === "Customer" ? "Đánh giá của khách thuê" : "Đánh giá của chủ xe"}
                       </h3>
                       <div className="space-y-3">
-                        {group.map((review) => <ReviewCard key={review.id} review={review} />)}
+                        {group.map((review) => (
+                          <ReviewCard
+                            key={review.id}
+                            review={review}
+                            canReply={Boolean(user && (primaryRole === "Owner" || primaryRole === "Customer") && review.revieweeId === user.userId)}
+                            onReply={(comment, version) => handleReplyReview(review.id, comment, version)}
+                          />
+                        ))}
                       </div>
                     </section>
                   );

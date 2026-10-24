@@ -17,6 +17,19 @@ export type ReviewResponse = {
   comment: string | null;
   reviewType: string;
   createdAt: string;
+  reply?: ReviewReply | null;
+};
+
+export type ReviewReply = {
+  id: number;
+  reviewId: number;
+  replierId: number;
+  replierName: string;
+  replierAvatar: string | null;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+  version: number;
 };
 
 export type CreateReviewRequest = {
@@ -51,4 +64,9 @@ export async function getVehicleReviews(vehicleId: number): Promise<ReviewRespon
 export async function hasReviewed(bookingId: number): Promise<boolean> {
   const res = await apiClient.get<ApiResponse<boolean>>(endpoints.reviews.hasReviewed(bookingId));
   return res.data.data ?? false;
+}
+
+export async function replyReview(reviewId: number, comment: string, version?: number): Promise<ReviewResponse> {
+  const res = await apiClient.put<ApiResponse<ReviewResponse>>(endpoints.reviews.reply(reviewId), { comment, version });
+  return res.data.data!;
 }

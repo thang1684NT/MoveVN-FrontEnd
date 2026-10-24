@@ -2,6 +2,7 @@ import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 import axios from "axios";
+import type { ReviewReply } from "@/features/review/reviewService";
 
 export type PublicProfileVehicle = {
   id: number;
@@ -23,6 +24,7 @@ export type PublicProfileReview = {
   rating: number;
   comment: string | null;
   createdAt: string;
+  reply?: ReviewReply | null;
 };
 
 export type PublicUserProfile = {
