@@ -15,7 +15,7 @@ export default function Progress({ className, value, label, ...props }: Progress
       aria-valuemax={100}
       aria-valuemin={0}
       aria-valuenow={normalized}
-      className={cn("h-2 overflow-hidden rounded-full bg-slate-200 shadow-inner dark:bg-surface-hover", className)}
+      className={cn("h-2 overflow-hidden rounded-full bg-surface-subtle shadow-inner dark:bg-surface-hover", className)}
       role="progressbar"
       {...props}
     >

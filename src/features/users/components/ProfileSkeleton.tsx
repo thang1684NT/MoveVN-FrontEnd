@@ -5,9 +5,9 @@ export default function ProfileSkeleton() {
     <div aria-hidden aria-label="Đang tải hồ sơ..." className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* Sidebar skeleton */}
       <div className="lg:col-span-4">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-ui-border dark:bg-surface-card">
+        <div className="overflow-hidden rounded-2xl border border-ui-border/80 bg-surface-card shadow-sm dark:border-ui-border dark:bg-surface-card">
           {/* Brand stripe */}
-          <div className="h-1.5 w-full bg-slate-200 dark:bg-surface-subtle" />
+          <div className="h-1.5 w-full bg-surface-subtle dark:bg-surface-subtle" />
           <div className="p-6">
             <div className="flex flex-col items-center">
               <Skeleton className="h-24 w-24 rounded-full" />
@@ -24,7 +24,7 @@ export default function ProfileSkeleton() {
               {Array.from({ length: 4 }, (_, index) => (
                 <div
                   key={index}
-                  className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 dark:border-ui-border dark:bg-surface-subtle"
+                  className="rounded-xl border border-ui-border bg-surface-base/80 p-3 dark:border-ui-border dark:bg-surface-subtle"
                 >
                   <Skeleton className="mx-auto h-6 w-12" />
                   <Skeleton className="mx-auto mt-2 h-3 w-20" />
@@ -59,13 +59,13 @@ export default function ProfileSkeleton() {
           {Array.from({ length: 4 }, (_, index) => (
             <div
               key={index}
-              className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-ui-border dark:bg-surface-card"
+              className="overflow-hidden rounded-2xl border border-ui-border/80 bg-surface-card shadow-sm dark:border-ui-border dark:bg-surface-card"
             >
               <Skeleton className="aspect-[16/10] w-full rounded-none" />
               <div className="space-y-2 p-4">
                 <Skeleton className="h-4 w-3/4" />
                 <Skeleton className="h-3 w-1/2" />
-                <div className="mt-3 border-t border-slate-100 pt-3 dark:border-ui-border">
+                <div className="mt-3 border-t border-ui-border pt-3 dark:border-ui-border">
                   <Skeleton className="h-4 w-24" />
                 </div>
               </div>

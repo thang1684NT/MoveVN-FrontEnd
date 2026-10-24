@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "@/utils/cn";
 
 type FormFieldProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -19,13 +19,14 @@ export default function FormField({
   leftIcon,
   ...props
 }: FormFieldProps) {
-  const inputId = id ?? props.name;
+  const generatedId = useId();
+  const inputId = id ?? props.name ?? generatedId;
   const errorId = error ? `${inputId}-error` : undefined;
   const helperId = helperText ? `${inputId}-helper` : undefined;
 
   return (
     <div className="grid gap-1.5">
-      <label className={labelHidden ? "sr-only" : "text-sm font-semibold text-slate-800"} htmlFor={inputId}>
+      <label className={labelHidden ? "sr-only" : "text-sm font-semibold text-text-primary"} htmlFor={inputId}>
         {label}
       </label>
       <div className="relative">
@@ -37,16 +38,16 @@ export default function FormField({
           className={cn(
             "ui-control min-h-11 w-full px-3 py-2 text-sm leading-normal outline-none",
             leftIcon ? "pl-10" : "",
-            "placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100",
+            "placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-surface-subtle",
             "focus:border-brand-500 focus:ring-4 focus:ring-brand-100",
-            error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-slate-200",
+            error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-ui-border",
             className,
           )}
           {...props}
         />
       </div>
       {helperText ? (
-        <p id={helperId} className="text-xs text-slate-500">
+        <p id={helperId} className="text-xs text-text-muted">
           {helperText}
         </p>
       ) : null}

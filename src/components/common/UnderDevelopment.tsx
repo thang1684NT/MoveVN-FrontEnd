@@ -6,8 +6,8 @@ export default function UnderDevelopment({ title = "Tính năng đang phát tri�
       <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-amber-100">
         <Construction className="h-10 w-10 text-amber-600" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-slate-900">{title}</h2>
-      <p className="max-w-md text-center text-sm text-slate-500">{description}</p>
+      <h2 className="mb-2 text-xl font-bold text-text-primary">{title}</h2>
+      <p className="max-w-md text-center text-sm text-text-muted">{description}</p>
     </div>
   );
 }

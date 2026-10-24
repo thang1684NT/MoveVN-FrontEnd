@@ -4,7 +4,7 @@ import ReviewReplyBox from "./ReviewReplyBox";
 
 export default function ReviewCard({ review, canReply = false, onReply }: { review: ReviewResponse; canReply?: boolean; onReply?: (comment: string, version?: number) => Promise<void> }) {
   return (
-    <article id={`review-${review.id}`} className="min-w-0 border-b border-slate-100 pb-4 last:border-0 last:pb-0 dark:border-ui-border">
+    <article id={`review-${review.id}`} className="min-w-0 border-b border-ui-border pb-4 last:border-0 last:pb-0 dark:border-ui-border">
       <div className="mb-1.5 flex items-center gap-2.5">
         {review.reviewerAvatar ? (
           <img src={review.reviewerAvatar} alt="" className="h-8 w-8 rounded-full object-cover" />
@@ -14,16 +14,16 @@ export default function ReviewCard({ review, canReply = false, onReply }: { revi
           </div>
         )}
         <div className="flex-1">
-          <p className="text-sm font-medium text-slate-900 dark:text-text-primary">{review.reviewerName}</p>
+          <p className="text-sm font-medium text-text-primary dark:text-text-primary">{review.reviewerName}</p>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((s) => (
               <Star key={s} className={`h-3 w-3 ${s <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-slate-300"}`} />
             ))}
           </div>
         </div>
-        <span className="text-xs text-slate-400">{new Date(review.createdAt).toLocaleDateString("vi-VN")}</span>
+        <span className="text-xs text-text-muted">{new Date(review.createdAt).toLocaleDateString("vi-VN")}</span>
       </div>
-      {review.comment && <p className="whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-text-secondary sm:ml-10">{review.comment}</p>}
+      {review.comment && <p className="whitespace-pre-wrap break-words text-sm text-text-secondary dark:text-text-secondary sm:ml-10">{review.comment}</p>}
       <ReviewReplyBox reply={review.reply} canReply={canReply} onSubmit={onReply} />
     </article>
   );

@@ -14,7 +14,7 @@ export default function SupportTicketAttachmentGallery({ attachmentUrls, contras
   if (urls.length === 0) return null;
 
   const images = urls.map((url, index) => ({ url, label: `Ảnh đính kèm ${index + 1}` }));
-  const borderClass = contrast === "dark" ? "border-white/30" : "border-slate-200";
+  const borderClass = contrast === "dark" ? "border-white/30" : "border-ui-border";
 
   return (
     <>

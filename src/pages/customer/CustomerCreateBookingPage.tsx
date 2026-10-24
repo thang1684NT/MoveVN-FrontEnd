@@ -280,10 +280,10 @@ export default function CustomerCreateBookingPage() {
         </Link>
       </div>
 
-      <section>
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-700">Customer</p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-950">Đặt xe</h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">Điền thông tin để gửi yêu cầu thuê xe.</p>
+      <section className="member-page-banner member-page-banner--stacked">
+        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-700">Chuyến đi của bạn</p>
+        <h1 className="mt-2 text-3xl font-bold text-text-primary">Đặt xe</h1>
+        <p className="mt-2 max-w-2xl text-sm text-text-secondary">Điền thông tin để gửi yêu cầu thuê xe.</p>
       </section>
 
       {error && (
@@ -308,15 +308,15 @@ export default function CustomerCreateBookingPage() {
           <div className="flex items-center gap-2">
             <Car className="h-5 w-5 text-brand-700" />
             <div>
-              <span className="font-medium text-slate-900">{vehicleName || `Xe #${vehicleId}`}</span>
+              <span className="font-medium text-text-primary">{vehicleName || `Xe #${vehicleId}`}</span>
               {vehicle && (
-                <p className="text-xs text-slate-500">{formatCurrency(vehicle.pricePerDay)}/ngày</p>
+                <p className="text-xs text-text-muted">{formatCurrency(vehicle.pricePerDay)}/ngày</p>
               )}
             </div>
           </div>
 
           {availabilityLoading ? <p className="text-sm">Đang tải lịch xe...</p> : <RentalPeriodPicker startDate={startDate} endDate={endDate} busyPeriods={busyPeriods} onStartDateChange={setStartDate} onEndDateChange={setEndDate} />}
-          <p className="text-xs text-slate-500">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến; không tính thêm tiền thuê.</p>
+          <p className="text-xs text-text-muted">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến; không tính thêm tiền thuê.</p>
           {(scheduleError || availabilityError) && <p className="text-sm text-red-600">{availabilityError ? "Không tải được lịch xe. Vui lòng tải lại trang." : scheduleError}</p>}
 
           <AddressAutocomplete
@@ -336,7 +336,7 @@ export default function CustomerCreateBookingPage() {
           )}
 
           {vehicle && (vehicle.latitude == null || vehicle.longitude == null) && (
-            <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-500 ring-1 ring-inset ring-slate-200">
+            <p className="rounded-md bg-surface-base px-3 py-2 text-sm text-text-muted ring-1 ring-inset ring-slate-200">
               Xe chưa có tọa độ vị trí nên chưa tính được khoảng cách giao xe. Chủ xe cần cập nhật vị trí xe để áp phí giao xe theo km.
             </p>
           )}
@@ -347,10 +347,10 @@ export default function CustomerCreateBookingPage() {
                 Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {effectiveConfig.maxKm} km cho phép. Vui lòng chọn địa điểm nhận gần hơn.
               </Alert>
             ) : (
-              <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600 ring-1 ring-inset ring-slate-200">
+              <p className="rounded-md bg-surface-base px-3 py-2 text-sm text-text-secondary ring-1 ring-inset ring-slate-200">
                 Cách vị trí xe <strong>{deliveryPreview.distanceKm} km</strong>
                 {deliveryPreview.fee > 0 ? (
-                  <> · Phí giao xe tận nơi <strong className="text-slate-900">{formatCurrency(deliveryPreview.fee)}</strong></>
+                  <> · Phí giao xe tận nơi <strong className="text-text-primary">{formatCurrency(deliveryPreview.fee)}</strong></>
                 ) : (
                   <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {effectiveConfig.freeKm} km)</span></>
                 )}
@@ -371,28 +371,28 @@ export default function CustomerCreateBookingPage() {
           />
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Ghi chú <span className="text-slate-400">(tuỳ chọn)</span></label>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">Ghi chú <span className="text-text-muted">(tuỳ chọn)</span></label>
             <textarea
               value={customerNote}
               onChange={(e) => setCustomerNote(e.target.value)}
               placeholder="Yêu cầu đặc biệt..."
               rows={3}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm"
             />
           </div>
         </Card>
 
         <Card className="space-y-3 rounded-md p-5">
-          <h2 className="text-sm font-bold text-slate-950">Mã khuyến mãi</h2>
+          <h2 className="text-sm font-bold text-text-primary">Mã khuyến mãi</h2>
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
               <input
                 type="text"
                 value={promoCode}
                 onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); setPromoError(null); }}
                 placeholder="Nhập mã..."
-                className="w-full rounded-md border border-slate-300 pl-9 pr-3 py-2 text-sm uppercase"
+                className="w-full rounded-md border border-ui-border-strong pl-9 pr-3 py-2 text-sm uppercase"
               />
             </div>
             <Button
@@ -416,24 +416,24 @@ export default function CustomerCreateBookingPage() {
             Chọn từ ví voucher
           </button>
           {walletOpen && (
-            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 space-y-2 max-h-48 overflow-y-auto">
+            <div className="rounded-md border border-ui-border bg-surface-base p-3 space-y-2 max-h-48 overflow-y-auto">
               {walletLoading ? (
                 <LoadingSpinner />
               ) : walletVouchers.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-2">Ví voucher trống. <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">Đi săn mã!</Link></p>
+                <p className="text-xs text-text-muted text-center py-2">Ví voucher trống. <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">Đi săn mã!</Link></p>
               ) : (
                 walletVouchers.map(v => (
                   <button
                     key={v.id}
                     type="button"
                     onClick={() => handleSelectVoucher(v)}
-                    className="w-full flex items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50 transition-colors"
+                    className="w-full flex items-center justify-between rounded-md border border-ui-border bg-surface-card px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50 transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <TicketPercent className="h-4 w-4 text-brand-600" />
                       <div>
-                        <span className="text-xs font-bold text-slate-900">{v.code}</span>
-                        <span className="ml-2 text-xs text-slate-500">{v.name}</span>
+                        <span className="text-xs font-bold text-text-primary">{v.code}</span>
+                        <span className="ml-2 text-xs text-text-muted">{v.name}</span>
                       </div>
                     </div>
                     <span className="text-xs font-bold text-brand-700">
@@ -452,7 +452,7 @@ export default function CustomerCreateBookingPage() {
               </span>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-green-700">-{formatCurrency(promoResult.discountAmount)}</span>
-                <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); }} className="text-slate-400 hover:text-red-500">
+                <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); }} className="text-text-muted hover:text-red-500">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -462,21 +462,21 @@ export default function CustomerCreateBookingPage() {
 
         {pricePreview && (
           <Card className="space-y-3 rounded-md p-5">
-            <h2 className="text-sm font-bold text-slate-950">Dự kiến chi phí</h2>
+            <h2 className="text-sm font-bold text-text-primary">Dự kiến chi phí</h2>
             <div className="space-y-1.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">{vehicleName && `${vehicleName} · `}{totalDays} ngày</span>
-                <span className="font-medium text-slate-900">{formatCurrency(pricePreview.base)}</span>
+                <span className="text-text-secondary">{vehicleName && `${vehicleName} · `}{totalDays} ngày</span>
+                <span className="font-medium text-text-primary">{formatCurrency(pricePreview.base)}</span>
               </div>
               {pricingQuote?.dailyPrices.map((day) => (
-                <div key={day.rentalDate} className="flex items-center justify-between text-xs text-slate-500">
+                <div key={day.rentalDate} className="flex items-center justify-between text-xs text-text-muted">
                   <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
                   <span>{formatCurrency(day.finalDailyPrice)}</span>
                 </div>
               ))}
               {pricePreview.discPct > 0 && (
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1 text-slate-600">
+                  <span className="flex items-center gap-1 text-text-secondary">
                     <TicketPercent className="h-3.5 w-3.5 text-green-600" />
                     Giảm giá ({pricePreview.discPct}%)
                   </span>
@@ -484,8 +484,8 @@ export default function CustomerCreateBookingPage() {
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-slate-600">Phí nền tảng ({vehicle?.platformFeeType === "Fixed" ? formatCurrency(vehicle.platformFeeValue ?? 0) : (vehicle?.platformFeeValue ?? 10) + "%"}, đã gồm trong giá)</span>
-                <span className="font-medium text-slate-900">{formatCurrency(pricePreview.fee)}</span>
+                <span className="text-text-secondary">Phí nền tảng ({vehicle?.platformFeeType === "Fixed" ? formatCurrency(vehicle.platformFeeValue ?? 0) : (vehicle?.platformFeeValue ?? 10) + "%"}, đã gồm trong giá)</span>
+                <span className="font-medium text-text-primary">{formatCurrency(pricePreview.fee)}</span>
               </div>
               {promoResult && (
                 <div className="flex items-center justify-between">
@@ -498,12 +498,12 @@ export default function CustomerCreateBookingPage() {
               )}
               {pricePreview.deliveryFee > 0 && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600">Phí giao xe tận nơi ({deliveryPreview?.distanceKm ?? "-"} km)</span>
-                  <span className="font-medium text-slate-900">+{formatCurrency(pricePreview.deliveryFee)}</span>
+                  <span className="text-text-secondary">Phí giao xe tận nơi ({deliveryPreview?.distanceKm ?? "-"} km)</span>
+                  <span className="font-medium text-text-primary">+{formatCurrency(pricePreview.deliveryFee)}</span>
                 </div>
               )}
-              <div className="flex items-center justify-between border-t border-slate-200 pt-1.5">
-                <span className="flex items-center gap-1 font-semibold text-slate-900">
+              <div className="flex items-center justify-between border-t border-ui-border pt-1.5">
+                <span className="flex items-center gap-1 font-semibold text-text-primary">
                   <DollarSign className="h-4 w-4 text-brand-700" />
                   Tổng cộng
                 </span>

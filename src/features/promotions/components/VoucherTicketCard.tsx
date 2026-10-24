@@ -96,12 +96,12 @@ const STATUS_META: Record<VoucherCardStatus, { label: string; chip: string; dot:
   },
   ended: {
     label: "Đã kết thúc",
-    chip: "border-slate-200 bg-slate-100 text-slate-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
+    chip: "border-ui-border bg-surface-subtle text-text-secondary dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary",
     dot: "bg-slate-400",
   },
   used: {
     label: "Đã dùng",
-    chip: "border-slate-200 bg-slate-100 text-slate-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300",
+    chip: "border-ui-border bg-surface-subtle text-text-secondary dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary",
     dot: "bg-slate-400",
   },
 };
@@ -122,147 +122,97 @@ export default function VoucherTicketCard({
   const status = STATUS_META[data.status];
   const muted = data.status === "used" || data.status === "ended";
 
-  const capLabel = data.maxDiscountAmount
-    ? `Tối đa ${formatVoucherCurrency(data.maxDiscountAmount)}`
-    : data.minOrderAmount
-      ? `Đơn từ ${formatVoucherCurrency(data.minOrderAmount)}`
-      : "Ưu đãi MoveVN";
+  const conditions = [
+    data.minOrderAmount ? `Đơn từ ${formatVoucherCurrency(data.minOrderAmount)}` : null,
+    data.maxDiscountAmount ? `Giảm tối đa ${formatVoucherCurrency(data.maxDiscountAmount)}` : null,
+  ].filter(Boolean);
 
   return (
-    <article
-      className={cn(
-        "group relative flex h-full min-h-[216px] overflow-hidden rounded-2xl border bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-xl hover:shadow-violet-900/10 dark:bg-neutral-900",
-        muted
-          ? "border-slate-200 opacity-75 dark:border-neutral-800"
-          : "border-slate-200/80 dark:border-neutral-800",
-        highlight && "border-brand-500 ring-2 ring-brand-500/60 shadow-lg",
+    <article className={cn(
+      "flex h-full min-w-0 flex-col gap-3 rounded-2xl border bg-surface-card p-4 shadow-sm dark:bg-surface-elevated",
+      muted ? "border-ui-border opacity-75" : "border-ui-border",
+      highlight && "!border-brand-400 ring-2 ring-brand-500/25",
+    )}>
+      <div className="flex flex-wrap items-center gap-1.5 [&>span]:px-2 [&>span]:py-0.5 [&>span]:text-xs">
+        <span className={cn("inline-flex items-center gap-1.5 rounded-full border font-semibold", status.chip)}>
+          <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
+          {status.label}
+        </span>
+        {expiringSoon && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-100 bg-amber-50 font-semibold text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
+            <Clock3 className="h-3 w-3" /> Sắp hết hạn
+          </span>
+        )}
+        {badge}
+      </div>
+
+      <div className="flex items-start gap-3">
+        <div className={cn(
+          "flex min-h-20 w-20 shrink-0 flex-col items-center justify-center rounded-xl border px-2 py-3 text-center",
+          muted ? "border-ui-border bg-surface-subtle text-text-secondary" : "border-brand-100 bg-brand-50 text-brand-700 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300",
+        )}>
+          <span className="text-[10px] font-semibold uppercase tracking-wider">Giảm</span>
+          <span className="mt-1 break-all text-2xl font-bold leading-none tracking-tight">{formatVoucherStub(data.discountType, data.discountValue)}</span>
+        </div>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <h3 title={data.name} className="line-clamp-2 text-sm font-bold leading-5 text-text-primary">{data.name}</h3>
+          {data.description && <p title={data.description} className="mt-1.5 line-clamp-1 text-xs leading-5 text-text-secondary">{data.description}</p>}
+          {conditions.length > 0 && <p className="mt-1.5 text-xs font-medium leading-5 text-brand-700 dark:text-brand-300">{conditions.join(" · ")}</p>}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+        <span className="inline-flex items-center gap-1"><Car className="h-3.5 w-3.5 shrink-0" />{formatVoucherVehicle(data.vehicleType)}</span>
+        {endLabel && <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5 shrink-0" />HSD: {endLabel}</span>}
+      </div>
+
+      {showCode && (
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-dashed border-brand-200 bg-brand-50/40 px-2.5 py-1 dark:border-brand-700 dark:bg-brand-950/20">
+          <code title={data.code} className="min-w-0 truncate text-xs font-semibold tracking-wide text-text-primary">{data.code}</code>
+          {onCopyCode && (
+            <button type="button" onClick={onCopyCode} aria-label="Sao chép mã voucher" className="inline-flex min-h-8 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-300 dark:hover:bg-brand-900/40">
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? "Đã chép" : "Sao chép"}
+            </button>
+          )}
+        </div>
       )}
-    >
-      <div className="relative flex w-[104px] shrink-0 flex-col items-center justify-between overflow-hidden bg-gradient-to-br from-violet-600 via-violet-700 to-indigo-800 px-2.5 py-4 text-center text-white sm:w-28 sm:px-3">
-        <span className="pointer-events-none absolute -left-8 -top-8 h-24 w-24 rounded-full bg-white/15 blur-2xl" />
-        <span className="relative text-[9px] font-extrabold uppercase tracking-[0.17em] text-white/75 sm:text-[10px]">Voucher</span>
-        <div className="relative">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-violet-100">Giảm</p>
-          <p className="mt-1 break-words text-2xl font-black leading-none tracking-tight sm:text-3xl">
-            {formatVoucherStub(data.discountType, data.discountValue)}
-          </p>
-        </div>
-        <div className="relative w-full border-t border-dashed border-white/40 pt-2">
-          <span className="text-[9px] font-semibold leading-tight text-white/85">{capLabel}</span>
-        </div>
-      </div>
 
-      <div aria-hidden="true" className="relative flex w-0 shrink-0 flex-col justify-between py-3">
-        <span className="absolute -top-2.5 left-1/2 h-5 w-5 -translate-x-1/2 rounded-full border-b border-slate-200 bg-slate-100/70 dark:border-neutral-800 dark:bg-surface-base" />
-        <span className="mx-auto w-px flex-1 border-l-2 border-dashed border-slate-200 dark:border-neutral-700" />
-        <span className="absolute -bottom-2.5 left-1/2 h-5 w-5 -translate-x-1/2 rounded-full border-t border-slate-200 bg-slate-100/70 dark:border-neutral-800 dark:bg-surface-base" />
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col justify-between p-4 pl-4 sm:p-5 sm:pl-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold", status.chip)}>
-              <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
-              {status.label}
-            </span>
-            {expiringSoon && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-100 bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300">
-                <Clock3 className="h-3 w-3" /> Sắp hết hạn
-              </span>
-            )}
-            {badge}
+      <div className="mt-auto space-y-3 border-t border-ui-border pt-3">
+        {usagePercent !== null ? (
+          <div className="flex items-center gap-2 text-xs text-text-secondary">
+            <span className="shrink-0">Đã dùng</span>
+            <div role="progressbar" aria-label="Tỷ lệ voucher đã sử dụng" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(usagePercent)} className="h-1 flex-1 overflow-hidden rounded-full bg-surface-subtle">
+              <div className={cn("h-full rounded-full", usagePercent >= 80 ? "bg-amber-500" : "bg-brand-500")} style={{ width: `${usagePercent}%` }} />
+            </div>
+            <span className="font-semibold tabular-nums text-brand-700 dark:text-brand-300">{Math.round(usagePercent)}%</span>
           </div>
+        ) : !showCode ? (
+          <code title={data.code} className="block truncate text-xs font-semibold text-text-secondary">{data.code}</code>
+        ) : null}
 
-          <h3 className="mt-2.5 line-clamp-2 text-sm font-extrabold leading-snug text-slate-900 transition-colors group-hover:text-violet-700 sm:text-base dark:text-white dark:group-hover:text-violet-300">
-            {data.name}
-          </h3>
-          {data.description && (
-            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-neutral-400">{data.description}</p>
-          )}
-
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-500 dark:text-neutral-400">
-            <span className="inline-flex items-center gap-1">
-              <Car className="h-3.5 w-3.5 text-slate-400" />
-              {formatVoucherVehicle(data.vehicleType)}
-            </span>
-            {endLabel && (
-              <span className="inline-flex items-center gap-1">
-                <CalendarDays className="h-3.5 w-3.5 text-slate-400" />HSD: {endLabel}
-              </span>
+        {(onOpenDetail || action) && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {onOpenDetail && (
+              <button type="button" onClick={onOpenDetail} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-ui-border px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-300 dark:hover:bg-brand-950/30">
+                Chi tiết <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {action && (
+              <button type="button" onClick={action.onClick} disabled={action.pending} className={cn(
+                "inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap !rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60",
+                action.tone === "success"
+                  ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+                  : action.tone === "ghost"
+                    ? "border border-ui-border bg-surface-card text-text-secondary hover:bg-surface-base"
+                    : "ui-primary",
+              )}>
+                {action.icon ?? <TicketPercent className="h-3.5 w-3.5" />}
+                {action.label}
+              </button>
             )}
           </div>
-
-          {showCode && (
-            <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-wider text-slate-800 dark:bg-neutral-800 dark:text-neutral-100">
-              {data.code}
-              {onCopyCode && (
-                <button
-                  type="button"
-                  onClick={onCopyCode}
-                  aria-label="Sao chép mã"
-                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 transition hover:bg-white hover:text-violet-700 dark:hover:bg-neutral-700 dark:hover:text-violet-300"
-                >
-                  {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                  {copied ? "Đã copy" : "Copy"}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-3 dark:border-neutral-800">
-          {usagePercent !== null ? (
-            <div className="w-full max-w-[240px]">
-              <div className="mb-1 flex justify-between gap-1 text-[9px] font-semibold text-slate-400">
-                <span>Đã dùng</span>
-                <span className="text-violet-700 dark:text-violet-300">{Math.round(usagePercent)}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-neutral-800">
-                <div
-                  className={cn(
-                    "h-full rounded-full bg-gradient-to-r from-violet-500 to-indigo-500",
-                    usagePercent >= 80 && "bg-gradient-to-r from-amber-500 to-rose-500",
-                  )}
-                  style={{ width: `${usagePercent}%` }}
-                />
-              </div>
-            </div>
-          ) : (
-            <span className="truncate font-mono text-[10px] font-bold tracking-wider text-slate-500 dark:text-neutral-400">{data.code}</span>
-          )}
-
-          {(onOpenDetail || action) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {onOpenDetail && (
-                <button
-                  type="button"
-                  onClick={onOpenDetail}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-violet-50 px-3 py-2 text-[11px] font-bold text-violet-700 transition-colors hover:bg-violet-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 sm:flex-none dark:bg-violet-500/10 dark:text-violet-300 dark:hover:bg-violet-500 dark:hover:text-white"
-                >
-                  Chi tiết <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </button>
-              )}
-              {action && (
-                <button
-                  type="button"
-                  onClick={action.onClick}
-                  disabled={action.pending}
-                  className={cn(
-                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 disabled:opacity-60 sm:flex-none",
-                    action.tone === "success"
-                      ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:bg-emerald-500/10 dark:text-emerald-300"
-                      : action.tone === "ghost"
-                        ? "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
-                        : "bg-violet-600 text-white shadow-sm shadow-violet-600/25 hover:bg-violet-700",
-                  )}
-                >
-                  {action.icon ?? <TicketPercent className="h-3.5 w-3.5" />}
-                  {action.label}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </article>
   );

@@ -1,7 +1,6 @@
 import { ArrowLeftRight, ChevronDown, LogOut, Menu, Moon, Sun, UserRound, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { APP_NAME } from "@/constants/appConstants";
 import type { UserRole } from "@/features/auth/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
@@ -9,7 +8,7 @@ import { usePresenceStore } from "@/features/presence/usePresence";
 import useClickOutside from "@/hooks/useClickOutside";
 import NotificationMenu from "@/components/layout/NotificationMenu";
 import { getMyWallet } from "@/features/wallets/services/walletService";
-import moveVnLogo from "../../../Logo/movevn_wordmark.svg";
+import BrandLogo from "@/components/common/BrandLogo";
 
 const roleSwitchLabels: Record<UserRole, string> = {
   Admin: "Quản trị",
@@ -21,9 +20,11 @@ const roleSwitchLabels: Record<UserRole, string> = {
 interface HeaderProps {
   darkMode: boolean;
   onToggleTheme: () => void;
+  onOpenNavigation: () => void;
+  navigationOpen: boolean;
 }
 
-export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
+export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navigationOpen }: HeaderProps) {
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const setActiveRole = useAuthStore((state) => state.setActiveRole);
@@ -39,7 +40,7 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
   useEffect(() => {
     if (!user) return;
     getMyWallet()
-      .then((w) => setWalletBalance(w.balance))
+      .then((w) => setWalletBalance(Number.isFinite(w.balance) ? w.balance : null))
       .catch(() => {}); // Silently ignore — wallet might not exist yet
   }, [user]);
 
@@ -65,25 +66,21 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 shadow-sm shadow-slate-950/5 backdrop-blur transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:shadow-sm">
+    <header className="sticky top-0 z-10 border-b border-ui-border bg-surface-card/95 shadow-sm shadow-slate-950/5 backdrop-blur transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:shadow-sm">
       <div className="flex h-16 items-center">
-        <div className="flex min-w-0 shrink-0 items-center px-4 sm:w-60">
-          <Link to="/" className="flex items-center">
-            <img
-              alt={APP_NAME}
-              className="h-7 w-auto origin-left object-contain"
-              src={darkMode ? `${moveVnLogo}#dark` : moveVnLogo}
-            />
+        <div className="flex min-w-0 shrink-0 items-center px-3 sm:w-60 sm:px-4">
+          <Link to="/" className="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500">
+            <BrandLogo dark={darkMode} className="w-[108px] min-[360px]:w-[124px] sm:w-[160px]" />
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-2 px-4 sm:px-6">
+        <div className="flex flex-1 items-center justify-end gap-2 px-3 sm:px-6">
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
             title={darkMode ? "Giao diện sáng" : "Giao diện tối"}
-            className="grid h-10 w-10 place-items-center rounded-md border border-slate-200 text-slate-600 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-gray-300 dark:hover:border-brand-700 dark:hover:bg-white/10 dark:hover:text-white"
+            className="grid h-10 w-10 place-items-center rounded-md border border-ui-border text-text-secondary transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-700 dark:hover:bg-surface-elevated dark:hover:text-white"
           >
             {darkMode ? <Sun className="h-4.5 w-4.5" /> : <Moon className="h-4.5 w-4.5" />}
           </button>
@@ -95,7 +92,7 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
               className={`hidden h-10 items-center gap-2 rounded-md border px-2.5 text-sm transition-colors sm:flex ${
                 open
                   ? "border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200"
-                  : "border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-950 dark:text-gray-300 dark:hover:border-ui-border dark:hover:bg-white/10 dark:hover:text-white"
+                  : "border-transparent text-text-secondary hover:border-ui-border hover:bg-surface-base hover:text-text-primary dark:text-text-secondary dark:hover:border-ui-border dark:hover:bg-surface-elevated dark:hover:text-white"
               }`}
             >
               <span className="relative inline-flex shrink-0">
@@ -115,11 +112,11 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
             </button>
 
             {open && (
-              <div className="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-md border border-slate-200 bg-white py-1 shadow-xl shadow-slate-950/10 dark:border-ui-border dark:bg-surface-card dark:shadow-black/30">
+              <div className="absolute right-0 top-full mt-2 w-56 overflow-hidden rounded-md border border-ui-border bg-surface-card py-1 shadow-xl shadow-slate-950/10 dark:border-ui-border dark:bg-surface-card dark:shadow-black/30">
                 <Link
                   to="/account"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
+                  className="flex items-center gap-2 px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
                 >
                   <UserRound className="h-4 w-4" />
                   Hồ sơ
@@ -129,14 +126,14 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
                   <button
                     type="button"
                     onClick={handleSwitchRole}
-                    className="flex w-full items-center gap-2 px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
+                    className="flex w-full items-center gap-2 px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
                   >
                     <ArrowLeftRight className="h-4 w-4" />
                     Chuyển đến {roleSwitchLabels[otherRole]?.toLowerCase() ?? otherRole}
                   </button>
                 )}
 
-                <span className="my-1 block border-t border-slate-100 dark:border-ui-border" />
+                <span className="my-1 block border-t border-ui-border dark:border-ui-border" />
                 <Link
                   to="/logout"
                   onClick={() => setOpen(false)}
@@ -152,7 +149,7 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
           {walletBalance !== null && (
             <Link
               to="/account/wallet"
-              className="hidden items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 py-1.5 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 sm:inline-flex"
             >
               <Wallet className="h-3.5 w-3.5" />
               <span>{new Intl.NumberFormat("vi-VN").format(walletBalance)}đ</span>
@@ -163,7 +160,10 @@ export default function Header({ darkMode, onToggleTheme }: HeaderProps) {
           <button
             type="button"
             aria-label="Mở menu"
-            className="grid h-10 w-10 place-items-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-gray-300 dark:hover:bg-white/10 md:hidden"
+            aria-expanded={navigationOpen}
+            aria-haspopup="dialog"
+            onClick={onOpenNavigation}
+            className="grid h-10 w-10 place-items-center rounded-md text-text-secondary hover:bg-surface-subtle dark:text-text-secondary dark:hover:bg-surface-elevated md:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>

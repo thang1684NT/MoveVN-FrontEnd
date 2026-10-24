@@ -34,8 +34,8 @@ export default function BecomeOwnerPage() {
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
             <PartyPopper className="h-10 w-10 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-zinc-900">Chúc mừng bạn đã trở thành chủ xe!</h2>
-          <p className="text-zinc-500">Bạn đã đăng ký thành công. Hãy bắt đầu đăng tải xe cho thuê ngay!</p>
+          <h2 className="text-2xl font-bold text-text-primary">Chúc mừng bạn đã trở thành chủ xe!</h2>
+          <p className="text-text-muted">Bạn đã đăng ký thành công. Hãy bắt đầu đăng tải xe cho thuê ngay!</p>
           <Button onClick={() => navigate("/account")} className="mt-4">
             Về trang tài khoản
           </Button>
@@ -88,13 +88,13 @@ export default function BecomeOwnerPage() {
       {error && (
         <div className="mb-4 rounded-md bg-rose-50 p-3 text-sm text-rose-700">{error}</div>
       )}
-      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-sm text-center">
+      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-surface-card p-6 shadow-sm text-center">
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100">
           <AlertTriangle className="h-6 w-6 text-amber-600" />
         </div>
 
-        <h2 className="mb-2 text-lg font-semibold text-zinc-900">{title}</h2>
-        <p className="mb-6 text-sm text-zinc-600">{message}</p>
+        <h2 className="mb-2 text-lg font-semibold text-text-primary">{title}</h2>
+        <p className="mb-6 text-sm text-text-secondary">{message}</p>
 
         <div className="flex flex-col gap-3">
           {buttons.map((btn) => (
@@ -104,7 +104,7 @@ export default function BecomeOwnerPage() {
               className={`flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition ${
                 btn.primary
                   ? "bg-purple-700 text-white shadow hover:bg-purple-800"
-                  : "border border-zinc-200 text-zinc-700 hover:bg-zinc-50"
+                  : "border border-zinc-200 text-text-primary hover:bg-zinc-50"
               }`}
             >
               {btn.label === "Xác thực CCCD" ? (

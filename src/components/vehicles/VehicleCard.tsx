@@ -69,14 +69,14 @@ export default function VehicleCard({
   const days = vehicle.rentalDays || 1;
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [contain-intrinsic-size:auto_340px] [content-visibility:auto] hover:border-brand-200 hover:shadow-md dark:border-white/10 dark:bg-surface-card dark:hover:border-brand-500/40">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm [contain-intrinsic-size:auto_340px] [content-visibility:auto] hover:border-brand-200 hover:shadow-md dark:border-ui-border dark:bg-surface-card dark:hover:border-brand-500/40">
       {onToggleFavorite ? (
         <button
           type="button"
           disabled={favoriteLoading}
           onClick={onToggleFavorite}
           aria-label={isFavorite ? `Bỏ yêu thích ${title}` : `Yêu thích ${title}`}
-          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white text-slate-500 shadow-sm hover:text-rose-500 disabled:cursor-wait disabled:opacity-60 dark:border-white/10 dark:bg-slate-950"
+          className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-surface-card text-text-muted shadow-sm hover:text-rose-500 disabled:cursor-wait disabled:opacity-60 dark:border-ui-border dark:bg-surface-base"
         >
           <Heart className={`h-4.5 w-4.5 ${isFavorite ? "fill-rose-500 text-rose-500" : ""}`} />
         </button>
@@ -84,7 +84,7 @@ export default function VehicleCard({
       <button
         type="button"
         onClick={onOpen}
-        className="relative block aspect-video w-full overflow-hidden bg-slate-100 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500 dark:bg-surface-hover"
+        className="relative block aspect-video w-full overflow-hidden bg-surface-subtle text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500 dark:bg-surface-hover"
         aria-label={`Xem chi tiết ${title}`}
       >
         {vehicle.featuredImage && !imageFailed ? (
@@ -97,14 +97,14 @@ export default function VehicleCard({
             className="h-full w-full object-cover"
           />
         ) : (
-          <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200/70 text-slate-400 dark:from-surface-hover dark:to-surface-elevated dark:text-gray-600">
+          <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200/70 text-text-muted dark:from-surface-hover dark:to-surface-elevated dark:text-text-muted">
             <VehicleIcon className="h-11 w-11" />
             <span className="text-xs">Chưa có hình ảnh</span>
           </span>
         )}
 
         {statusLabel ? (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 shadow-sm dark:border-white/10 dark:bg-slate-950 dark:text-white">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/70 bg-surface-card px-2.5 py-1 text-xs font-medium text-text-primary shadow-sm dark:border-ui-border dark:bg-surface-base dark:text-white">
             <Sparkles className="h-3.5 w-3.5 text-amber-500" />
             {statusLabel}
           </span>
@@ -124,38 +124,38 @@ export default function VehicleCard({
         <button
           type="button"
           onClick={onOpen}
-          className="block w-full truncate text-left text-base font-extrabold text-slate-950 transition-colors hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-white dark:hover:text-brand-300"
+          className="block w-full truncate text-left text-base font-bold text-text-primary transition-colors hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-white dark:hover:text-brand-300"
           title={title}
         >
           {title}
         </button>
 
-        <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-gray-400">
+        <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-2 text-xs text-text-muted dark:text-text-muted">
           {vehicle.variantName ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 dark:bg-white/[0.06]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-subtle px-2 py-1 dark:bg-surface-card/[0.06]">
               <VehicleIcon className="h-3.5 w-3.5" />
               {vehicle.variantName}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-1 dark:bg-white/[0.06]">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-subtle px-2 py-1 dark:bg-surface-card/[0.06]">
               <VehicleIcon className="h-3.5 w-3.5" />
               {vehicle.vehicleType === "Car" ? "Ô tô" : "Xe máy"}
             </span>
           )}
         </div>
 
-        <p className="mt-2.5 flex items-center gap-2 text-sm text-slate-500 dark:text-gray-400" title={formatLocation(vehicle.areaName)}>
+        <p className="mt-2.5 flex items-center gap-2 text-sm text-text-muted dark:text-text-muted" title={formatLocation(vehicle.areaName)}>
           <MapPin className="h-4 w-4 shrink-0 text-brand-500" />
           <span className="truncate">{distanceLabel ? `${distanceLabel} - ${formatLocation(vehicle.areaName)}` : formatLocation(vehicle.areaName)}</span>
         </p>
 
-        <div className="mt-auto border-t border-slate-100 pt-3 dark:border-white/10">
+        <div className="mt-auto border-t border-ui-border pt-3 dark:border-ui-border">
           <div className="flex items-end justify-between gap-3">
-            <div className="min-w-0 text-xs text-slate-500 dark:text-gray-400">
+            <div className="min-w-0 text-xs text-text-muted dark:text-text-muted">
               {hasRating ? (
                 <span className="flex items-center gap-1.5">
                   <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  <strong className="font-semibold text-slate-800 dark:text-gray-100">
+                  <strong className="font-semibold text-text-primary dark:text-text-primary">
                     {vehicle.averageRating.toFixed(1)}
                   </strong>
                   <span>({vehicle.reviewCount} đánh giá)</span>
@@ -165,10 +165,10 @@ export default function VehicleCard({
               )}
             </div>
 
-            <p className="shrink-0 text-right text-base font-bold leading-tight text-brand-600 dark:text-brand-300">
+            <p className="shrink-0 text-right text-lg font-bold leading-tight tabular-nums text-[color:var(--color-action)] dark:text-brand-300">
               {formatCurrency(totalPrice)}
               {totalPrice && totalPrice > 0 ? (
-                <span className="block text-xs font-medium text-slate-500 dark:text-gray-400">
+                <span className="block text-xs font-medium text-text-muted dark:text-text-muted">
                   {days} ngày · TB {formatCurrency(avgPrice)}/ngày
                 </span>
               ) : null}
@@ -178,7 +178,7 @@ export default function VehicleCard({
           <button
             type="button"
             onClick={onBook}
-            className="mt-3 inline-flex min-h-9 w-full items-center justify-center rounded-lg bg-brand-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="ui-primary mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 !rounded-xl px-4 py-2 text-sm font-semibold transition-[background-color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             aria-label={`${bookLabel} ${title}`}
           >
             {bookLabel}

@@ -46,52 +46,52 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
     <div className="fixed inset-0 z-[90]">
       <div className="absolute inset-0 bg-slate-950/60" onClick={onClose} />
       <div className="absolute inset-0 flex items-center justify-center p-4">
-        <aside className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl bg-white shadow-2xl">
+        <aside className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl bg-surface-card shadow-2xl">
           <style>{`${contractPaperStyles}`}</style>
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-bold text-slate-900">{title}</h2>
-            <p className="text-xs text-slate-500">Kéo xuống để đọc toàn bộ hợp đồng rồi ký</p>
+            <h2 className="truncate text-base font-bold text-text-primary">{title}</h2>
+            <p className="text-xs text-text-muted">Kéo xuống để đọc toàn bộ hợp đồng rồi ký</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           <ContractPaper content={content} />
-          <div className="mt-4 rounded-lg border border-slate-200">
+          <div className="mt-4 rounded-lg border border-ui-border">
             <button
               type="button"
               onClick={() => setShowHistory((prev) => !prev)}
-              className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-slate-800"
+              className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-text-primary"
             >
               <span className="inline-flex items-center gap-1.5">
                 <History className="h-4 w-4 text-brand-600" />
                 Lịch sử hợp đồng ({audit.length})
               </span>
-              <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${showHistory ? "rotate-180" : ""}`} />
+              <ChevronDown className={`h-4 w-4 text-text-muted transition-transform ${showHistory ? "rotate-180" : ""}`} />
             </button>
             {showHistory && (
-              <div className="border-t border-slate-100 px-4 py-3">
+              <div className="border-t border-ui-border px-4 py-3">
                 {auditLoading ? (
-                  <p className="text-xs text-slate-400">Đang tải...</p>
+                  <p className="text-xs text-text-muted">Đang tải...</p>
                 ) : audit.length === 0 ? (
-                  <p className="text-xs text-slate-400">Chưa có lịch sử.</p>
+                  <p className="text-xs text-text-muted">Chưa có lịch sử.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {audit.map((item, index) => (
                       <div key={`${item.contractId}:${item.timestamp}:${item.action}:${item.actorId ?? "system"}:${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                        <span className="font-bold text-slate-900">{auditActionLabels[item.action] ?? item.action}</span>
-                        {item.actorName && <span className="font-semibold text-slate-700">{item.actorName}</span>}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">
+                        <span className="font-bold text-text-primary">{auditActionLabels[item.action] ?? item.action}</span>
+                        {item.actorName && <span className="font-semibold text-text-secondary">{item.actorName}</span>}
+                        <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-semibold text-text-secondary">
                           {roleLabels[item.actorRole ?? ""] ?? item.actorRole ?? "Hệ thống"}
                         </span>
-                        <span className="ml-auto text-slate-400">{formatVietnameseDateTime(item.timestamp)}</span>
+                        <span className="ml-auto text-text-muted">{formatVietnameseDateTime(item.timestamp)}</span>
                       </div>
                     ))}
                   </div>
@@ -100,7 +100,7 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
             )}
           </div>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-ui-border bg-surface-card px-5 py-3">
           <Button type="button" variant="secondary" size="sm" onClick={onDownloadPdf}>
             <FileDown className="h-4 w-4" />
             Tải PDF

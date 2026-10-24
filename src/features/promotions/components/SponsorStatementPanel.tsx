@@ -90,18 +90,18 @@ function methodLabel(method: string) {
 
 function Pillar({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{title}</p>
-      <div className="mt-2 space-y-1.5 text-sm text-slate-800">{children}</div>
+    <div className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
+      <p className="text-caption font-bold uppercase tracking-wider text-text-muted">{title}</p>
+      <div className="mt-2 space-y-1.5 text-sm text-text-primary">{children}</div>
     </div>
   );
 }
 
 function Line({ label, value, tone = "default" }: { label: string; value: ReactNode; tone?: "default" | "muted" | "accent" }) {
-  const valueClass = tone === "accent" ? "font-semibold text-emerald-700" : tone === "muted" ? "font-medium text-slate-500" : "font-semibold text-slate-900";
+  const valueClass = tone === "accent" ? "font-semibold text-emerald-700" : tone === "muted" ? "font-medium text-text-muted" : "font-semibold text-text-primary";
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-slate-500">{label}</span>
+      <span className="text-text-muted">{label}</span>
       <span className={valueClass}>{value}</span>
     </div>
   );
@@ -109,26 +109,26 @@ function Line({ label, value, tone = "default" }: { label: string; value: ReactN
 
 function ObligationRow({ line }: { line: SponsorObligationLine }) {
   return (
-    <div className="rounded-md border border-slate-200 bg-white p-3">
+    <div className="rounded-md border border-ui-border bg-surface-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-slate-700">
+        <span className="text-xs font-semibold text-text-secondary">
           {sponsorTypeLabel(line.sponsorType)} · #{line.promotionId}
         </span>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+        <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-secondary">
           {obligationStatusLabels[line.status] ?? line.status}
         </span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-        <span className="text-slate-500">Nghĩa vụ ghi nhận</span>
-        <span className="text-right font-semibold text-slate-900">{formatCurrency(line.obligatedAmount)}</span>
-        <span className="text-slate-500">Đủ điều kiện</span>
-        <span className="text-right font-medium text-slate-700">{formatCurrency(line.eligibleAmount)}</span>
-        <span className="text-slate-500">Đã chi (theo nghĩa vụ)</span>
-        <span className="text-right font-medium text-slate-700">{formatCurrency(line.paidAmount)}</span>
+        <span className="text-text-muted">Nghĩa vụ ghi nhận</span>
+        <span className="text-right font-semibold text-text-primary">{formatCurrency(line.obligatedAmount)}</span>
+        <span className="text-text-muted">Đủ điều kiện</span>
+        <span className="text-right font-medium text-text-secondary">{formatCurrency(line.eligibleAmount)}</span>
+        <span className="text-text-muted">Đã chi (theo nghĩa vụ)</span>
+        <span className="text-right font-medium text-text-secondary">{formatCurrency(line.paidAmount)}</span>
         {line.cancelledAmount > 0 && (
           <>
-            <span className="text-slate-500">Đã hủy</span>
-            <span className="text-right font-medium text-slate-700">{formatCurrency(line.cancelledAmount)}</span>
+            <span className="text-text-muted">Đã hủy</span>
+            <span className="text-right font-medium text-text-secondary">{formatCurrency(line.cancelledAmount)}</span>
           </>
         )}
       </div>
@@ -210,29 +210,29 @@ function FeeReceivableActions({
   }
 
   return (
-    <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+    <div className="mt-3 space-y-2 border-t border-ui-border pt-3">
       {message && <p className="text-xs font-medium text-emerald-700">{message}</p>}
       {error && <p className="text-xs font-medium text-red-600">{error}</p>}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div>
-          <label className="block text-[11px] font-medium text-slate-500">Số tiền thu (đ)</label>
+          <label className="block text-caption font-medium text-text-muted">Số tiền thu (đ)</label>
           <input
             type="number"
             min={1}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             disabled={submitting}
-            className="mt-1 h-9 w-full rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-500"
+            className="mt-1 h-9 w-full rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-slate-500">Phương thức</label>
+          <label className="block text-caption font-medium text-text-muted">Phương thức</label>
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value)}
             disabled={submitting}
-            className="mt-1 h-9 w-full rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-500"
+            className="mt-1 h-9 w-full rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500"
           >
             <option value="Manual">Thủ công</option>
             <option value="BankTransfer">Chuyển khoản</option>
@@ -240,14 +240,14 @@ function FeeReceivableActions({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-slate-500">Ghi chú</label>
+          <label className="block text-caption font-medium text-text-muted">Ghi chú</label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             disabled={submitting}
             placeholder="Không bắt buộc"
-            className="mt-1 h-9 w-full rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-500"
+            className="mt-1 h-9 w-full rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500"
           />
         </div>
       </div>
@@ -336,9 +336,9 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
           <LoadingSpinner />
         </div>
       ) : error ? (
-        <p className="text-sm text-slate-500">Không tải được dữ liệu đối soát (kiểm tra quyền Admin).</p>
+        <p className="text-sm text-text-muted">Không tải được dữ liệu đối soát (kiểm tra quyền Admin).</p>
       ) : !statement || !hasVoucher ? (
-        <p className="text-sm text-slate-500">Booking này không áp dụng voucher tài trợ.</p>
+        <p className="text-sm text-text-muted">Booking này không áp dụng voucher tài trợ.</p>
       ) : (
         <div className="space-y-4">
           <Pillar title="1. Phân bổ giá trị voucher">
@@ -348,7 +348,7 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
                 <span className="inline-flex items-center gap-2">
                   {formatCurrency(statement.attributedDiscount)}
                   {statement.voucherCancelled && (
-                    <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                    <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-secondary">
                       Đã hủy
                     </span>
                   )}
@@ -356,12 +356,12 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
               }
             />
             {voucherLabels.length > 0 && (
-              <p className="text-[11px] font-medium text-slate-500">{voucherLabels.join(" · ")}</p>
+              <p className="text-caption font-medium text-text-muted">{voucherLabels.join(" · ")}</p>
             )}
             <Line label="Phần chủ xe chịu" value={formatCurrency(statement.attributedOwnerShare)} tone="muted" />
             <Line label="Phần MoveVN chịu" value={formatCurrency(statement.attributedSystemShare)} tone="muted" />
             {statement.voucherCancelled && (
-              <p className="text-[11px] leading-relaxed text-slate-500">
+              <p className="text-caption leading-relaxed text-text-muted">
                 Ngân sách đã được giải phóng; không phát sinh thanh toán.
               </p>
             )}
@@ -369,13 +369,13 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
 
           <Pillar title="2. Nghĩa vụ tài trợ">
             {statement.obligations.length === 0 ? (
-              <p className="text-sm text-slate-500">Chưa ghi nhận nghĩa vụ tài trợ cho booking này.</p>
+              <p className="text-sm text-text-muted">Chưa ghi nhận nghĩa vụ tài trợ cho booking này.</p>
             ) : (
               <div className="space-y-2">
                 {statement.obligations.map((line) => (
                   <ObligationRow key={line.id} line={line} />
                 ))}
-                <p className="pt-1 text-[11px] leading-relaxed text-slate-500">
+                <p className="pt-1 text-caption leading-relaxed text-text-muted">
                   Đây là cam kết kế toán, không phải biên nhận tiền mặt và không phải khoản đã được trích trước.
                 </p>
               </div>
@@ -384,7 +384,7 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
 
           <Pillar title="3. Tiền thực thu đã xác minh">
             <Line label="Cọc đã xác minh qua cổng" value={formatCurrency(statement.verifiedCollected)} tone="accent" />
-            <p className="text-[11px] leading-relaxed text-slate-500">Chỉ tính giao dịch cọc đã xác nhận; đã trừ khoản hoàn tiền.</p>
+            <p className="text-caption leading-relaxed text-text-muted">Chỉ tính giao dịch cọc đã xác nhận; đã trừ khoản hoàn tiền.</p>
           </Pillar>
 
           <Pillar title="4. Tài trợ đã thực chi">
@@ -404,18 +404,18 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
                   <Line label="Được miễn" value={formatCurrency(statement.feeReceivableWaived)} tone="muted" />
                 )}
                 <Line label="Còn thiếu" value={formatCurrency(statement.feeReceivableOutstanding)} tone="accent" />
-                <p className="text-[11px] leading-relaxed text-slate-500">
+                <p className="text-caption leading-relaxed text-text-muted">
                   Trạng thái: {feeReceivableStatusLabel(statement.feeReceivableStatus)}. Giải ngân bị giữ đến khi tất toán khoản này.
                 </p>
 
                 {receivable && receivable.payments.length > 0 && (
-                  <div className="mt-2 rounded-md border border-slate-200 bg-white p-2">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Lịch sử thu</p>
-                    <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                  <div className="mt-2 rounded-md border border-ui-border bg-surface-card p-2">
+                    <p className="text-caption font-semibold uppercase tracking-wide text-text-muted">Lịch sử thu</p>
+                    <ul className="mt-1 space-y-1 text-xs text-text-secondary">
                       {receivable.payments.map((p) => (
                         <li key={p.id} className="flex items-center justify-between gap-2">
                           <span>{new Date(p.createdAt).toLocaleString("vi-VN")} · {methodLabel(p.method)}</span>
-                          <span className="font-semibold text-slate-900">{formatCurrency(p.amount)}</span>
+                          <span className="font-semibold text-text-primary">{formatCurrency(p.amount)}</span>
                         </li>
                       ))}
                     </ul>
@@ -431,7 +431,7 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
                 )}
               </>
             ) : (
-              <p className="text-sm text-slate-500">Không phát sinh khoản phí sàn còn thiếu.</p>
+              <p className="text-sm text-text-muted">Không phát sinh khoản phí sàn còn thiếu.</p>
             )}
           </Pillar>
 

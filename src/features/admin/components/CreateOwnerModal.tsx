@@ -1,3 +1,4 @@
+import OperationsField from "@/components/operations/OperationsField";
 import { useState } from "react";
 import { ScanLine } from "lucide-react";
 import Alert from "@/components/common/Alert";
@@ -28,11 +29,11 @@ const initialForm = {
 
 function FileField({ label, required, onChange }: { label: string; required?: boolean; onChange: (file: File | null) => void }) {
   return (
-    <label className="grid gap-1.5 text-sm font-semibold text-slate-800">
+    <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
       {label}{required ? " *" : ""}
       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-        className="block w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-700 file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand-700" />
-      <span className="text-xs font-normal text-slate-500">JPG, PNG hoặc WebP, tối đa 5MB.</span>
+        className="block w-full rounded-md border border-ui-border bg-surface-card px-3 py-2 text-sm font-normal text-text-secondary file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand-700" />
+      <span className="text-xs font-normal text-text-muted">JPG, PNG hoặc WebP, tối đa 5MB.</span>
     </label>
   );
 }
@@ -107,9 +108,9 @@ export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwn
   return (
     <Modal isOpen={isOpen} title="Thêm chủ xe" onClose={close} className="max-w-3xl">
       <div className="space-y-5">
-        <div className="grid grid-cols-4 gap-2 text-xs font-medium text-slate-500">
+        <div className="grid grid-cols-4 gap-2 text-xs font-medium text-text-muted">
           {["Tài khoản", "Giấy tờ", "Ngân hàng", "Xác nhận"].map((label, index) => (
-            <div key={label} className={`border-b-2 pb-2 text-center ${step === index + 1 ? "border-brand-600 text-brand-700" : "border-slate-200"}`}>{index + 1}. {label}</div>
+            <div key={label} className={`border-b-2 pb-2 text-center ${step === index + 1 ? "border-brand-600 text-brand-700" : "border-ui-border"}`}>{index + 1}. {label}</div>
           ))}
         </div>
         {error && <Alert variant="error">{error}</Alert>}
@@ -126,8 +127,8 @@ export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwn
         </div>}
 
         {step === 2 && <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-slate-50 p-3">
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ui-border bg-surface-base p-3">
+            <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
               <input type="checkbox" checked={form.useOcr} onChange={(e) => setForm({ ...form, useOcr: e.target.checked })} />
               Sử dụng OCR/AI để điền thông tin
             </label>
@@ -147,28 +148,28 @@ export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwn
               />
             </div>
             <FileField label="Ảnh GPLX" required onChange={setLicenseFront} />
-            <div className="grid gap-1.5"><label className="text-sm font-semibold text-slate-800">Loại phương tiện</label><select value={form.driverLicenseVehicleType} onChange={(e) => setForm({ ...form, driverLicenseVehicleType: e.target.value as VehicleType })} className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500"><option value="Car">Ô tô</option><option value="Motorbike">Xe máy</option></select></div>
+            <OperationsField className="grid gap-1.5"><label className="text-sm font-semibold text-text-primary">Loại phương tiện</label><select value={form.driverLicenseVehicleType} onChange={(e) => setForm({ ...form, driverLicenseVehicleType: e.target.value as VehicleType })} className="h-11 rounded-md border border-ui-border bg-surface-card px-3 text-sm outline-none focus:border-brand-500"><option value="Car">Ô tô</option><option value="Motorbike">Xe máy</option></select></OperationsField>
             <FormField label="Số GPLX" value={form.driverLicenseNumber} onChange={(e) => setForm({ ...form, driverLicenseNumber: e.target.value })} />
             <FormField label="Hạng GPLX" value={form.driverLicenseClass} onChange={(e) => setForm({ ...form, driverLicenseClass: e.target.value })} />
           </div>
         </div>}
 
         {step === 3 && <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5 sm:col-span-2"><label className="text-sm font-semibold text-slate-800">Ngân hàng</label><select value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} className="h-11 rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-500"><option value="">Chọn ngân hàng</option>{VIETNAM_BANKS.map((bank) => <option key={bank.code} value={bank.name}>{bank.name}</option>)}</select></div>
+          <OperationsField className="grid gap-1.5 sm:col-span-2"><label className="text-sm font-semibold text-text-primary">Ngân hàng</label><select value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} className="h-11 rounded-md border border-ui-border bg-surface-card px-3 text-sm outline-none focus:border-brand-500"><option value="">Chọn ngân hàng</option>{VIETNAM_BANKS.map((bank) => <option key={bank.code} value={bank.name}>{bank.name}</option>)}</select></OperationsField>
           <FormField label="Số tài khoản" value={form.bankAccountNumber} onChange={(e) => setForm({ ...form, bankAccountNumber: e.target.value })} />
           <FormField label="Tên chủ tài khoản" value={form.bankAccountHolderName} onChange={(e) => setForm({ ...form, bankAccountHolderName: e.target.value.toUpperCase() })} />
         </div>}
 
-        {step === 4 && <div className="space-y-3 text-sm text-slate-700">
+        {step === 4 && <div className="space-y-3 text-sm text-text-secondary">
           <Alert variant="warning">Hãy kiểm tra kỹ. Khi tạo, backend sẽ đánh dấu giấy tờ đã được admin duyệt và tài khoản hoạt động ngay.</Alert>
-          <div className="grid gap-3 rounded-md border border-slate-200 p-4 sm:grid-cols-2">
-            <p><span className="text-slate-500">Chủ xe:</span> {form.fullName}</p><p><span className="text-slate-500">Email:</span> {form.email}</p>
-            <p><span className="text-slate-500">CCCD:</span> {form.nationalId}</p><p><span className="text-slate-500">GPLX:</span> {form.driverLicenseNumber} - {form.driverLicenseClass}</p>
-            <p><span className="text-slate-500">Xác minh:</span> {form.useOcr ? "OCR, admin xác nhận" : "Admin nhập thủ công"}</p><p><span className="text-slate-500">Ngân hàng:</span> {form.bankName}</p>
+          <div className="grid gap-3 rounded-md border border-ui-border p-4 sm:grid-cols-2">
+            <p><span className="text-text-muted">Chủ xe:</span> {form.fullName}</p><p><span className="text-text-muted">Email:</span> {form.email}</p>
+            <p><span className="text-text-muted">CCCD:</span> {form.nationalId}</p><p><span className="text-text-muted">GPLX:</span> {form.driverLicenseNumber} - {form.driverLicenseClass}</p>
+            <p><span className="text-text-muted">Xác minh:</span> {form.useOcr ? "OCR, admin xác nhận" : "Admin nhập thủ công"}</p><p><span className="text-text-muted">Ngân hàng:</span> {form.bankName}</p>
           </div>
         </div>}
 
-        <div className="flex justify-between border-t border-slate-100 pt-4">
+        <div className="flex justify-between border-t border-ui-border pt-4">
           <Button variant="secondary" onClick={() => step === 1 ? close() : setStep(step - 1)}>{step === 1 ? "Hủy" : "Quay lại"}</Button>
           {step < 4 ? <Button onClick={next}>Tiếp tục</Button> : <Button isLoading={loading} onClick={() => void submit()}>Tạo chủ xe</Button>}
         </div>

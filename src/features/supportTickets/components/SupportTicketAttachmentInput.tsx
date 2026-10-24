@@ -94,13 +94,13 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
           {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
           Thêm ảnh
         </button>
-        <span className="text-xs text-slate-500">{value.length}/{MAX_ATTACHMENTS} ảnh, tối đa 5MB/ảnh</span>
+        <span className="text-xs text-text-muted">{value.length}/{MAX_ATTACHMENTS} ảnh, tối đa 5MB/ảnh</span>
       </div>
 
       {value.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {value.map((url) => (
-            <div key={url} className="group relative overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+            <div key={url} className="group relative overflow-hidden rounded-md border border-ui-border bg-surface-base">
               <img src={url} alt="" className="aspect-square w-full object-cover" />
               <button
                 type="button"

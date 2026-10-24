@@ -119,20 +119,20 @@ export default function VerificationOverviewPage() {
               className={`group flex min-h-[120px] items-start justify-between gap-4 rounded-md border p-4 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-slate-950/10 ${
                 item.verified
                   ? "border-emerald-200 bg-emerald-50/40 hover:border-emerald-300"
-                  : "border-slate-200 bg-white hover:border-brand-200"
+                  : "border-ui-border bg-surface-card hover:border-brand-200"
               }`}
             >
               <div className="flex min-w-0 gap-3">
                 <span
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md ring-1 ${
-                    item.verified ? "bg-white text-emerald-700 ring-emerald-200" : "bg-slate-50 text-slate-600 ring-slate-200"
+                    item.verified ? "bg-surface-card text-emerald-700 ring-emerald-200" : "bg-surface-base text-text-secondary ring-slate-200"
                   }`}
                 >
                   <item.icon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-950">{item.label}</p>
-                  <p className="mt-1 truncate text-sm text-slate-600">{item.description}</p>
+                  <p className="font-semibold text-text-primary">{item.label}</p>
+                  <p className="mt-1 truncate text-sm text-text-secondary">{item.description}</p>
                   <div className="mt-3">
                     <StatusBadge tone={item.verified ? "emerald" : "amber"}>
                       {item.verified ? "Đã xác minh" : "Chưa xác minh"}
@@ -140,22 +140,22 @@ export default function VerificationOverviewPage() {
                   </div>
                 </div>
               </div>
-              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
             </Link>
           ))}
         </div>
       </SectionPanel>
 
-      <div className="rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5">
+      <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
         <div className="flex items-start gap-3">
           <span className="rounded-md bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100">
             {verifiedCount === items.length ? <CheckCircle2 className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
           </span>
           <div>
-            <p className="font-semibold text-slate-950">
+            <p className="font-semibold text-text-primary">
               {verifiedCount === items.length ? "Tài khoản đã sẵn sàng" : "Còn bước xác minh cần hoàn tất"}
             </p>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
+            <p className="mt-1 text-sm leading-6 text-text-secondary">
               Các bước xác minh giúp giảm rủi ro khi đặt xe, hỗ trợ duyệt hồ sơ nhanh hơn và bảo vệ giao dịch giữa khách hàng với chủ xe.
             </p>
           </div>

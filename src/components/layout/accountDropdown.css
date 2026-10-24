@@ -1,0 +1,36 @@
+.account-dropdown { position: absolute; right: 0; top: calc(100% + 12px); z-index: 50; display: flex; flex-direction: column; width: 300px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 96px); overflow: hidden; border: 1px solid #eadff6; border-radius: 18px; background: #fff; box-shadow: 0 16px 48px -12px #2f174333, 0 2px 8px #2f174308; }
+.account-dropdown-profile { flex-shrink: 0; padding: 18px; border-bottom: 1px solid #f0e5fa; background: linear-gradient(120deg, #faf5ff, #fff 95%); }
+.account-role { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid #e9d5ff; border-radius: 6px; color: #9333ea; background: #faf5ff; font-size: 10px; font-weight: 600; line-height: 16px; }
+.account-role > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.account-role--owner { border-color: #a7f3d0; color: #047857; background: #ecfdf5; }
+.account-role--staff { border-color: #bae6fd; color: #0369a1; background: #f0f9ff; }
+.account-dropdown-links { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+.account-dropdown-group + .account-dropdown-group { margin-top: 5px; padding-top: 5px; }
+.account-dropdown-group h2 { padding: 6px 10px 4px; color: var(--color-text-muted); font-size: 10px; font-weight: 600; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; }
+.account-dropdown-link { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 10px; border-radius: 10px; color: var(--color-text-primary); font-size: 13px; font-weight: 500; line-height: 20px; transition: color .15s, background-color .15s; }
+.account-dropdown-link:hover { color: #9333ea; background: #faf5ff; }
+.account-dropdown-link:focus-visible { outline: 2px solid #a855f7; outline-offset: -2px; background: #faf5ff; }
+.account-link-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 9px; }
+.account-link-icon--sky { background: #eaf6ff; color: #0284c7; }
+.account-link-icon--emerald { background: #e9faf3; color: #059669; }
+.account-link-icon--orange { background: #fff3e8; color: #ea580c; }
+.account-link-icon--violet { background: #f3e8ff; color: #9333ea; }
+.account-dropdown-footer { flex-shrink: 0; padding: 8px; border-top: 1px solid #edf0f5; }
+.account-dropdown-logout { color: #e11d48; }
+.account-dropdown-logout .account-link-icon { background: #fff1f2; }
+.account-dropdown-logout:hover { color: #be123c; background: #fff1f2; }
+.dark .account-dropdown { border-color: #40304f; background: #121b2b; box-shadow: 0 16px 48px -12px #0008; }
+.dark .account-dropdown-profile { border-color: #3b2b4d; background: linear-gradient(120deg, #281b3a, #121b2b 95%); }
+.dark .account-role { color: #d8b4fe; background: #352446; border-color: #684584; }
+.dark .account-role--owner { color: #6ee7b7; background: #173b34; border-color: #25644f; }
+.dark .account-role--staff { color: #7dd3fc; background: #18364a; border-color: #28516d; }
+.dark .account-dropdown-group h2 { color: var(--color-text-muted); }
+.dark .account-dropdown-link { color: var(--color-text-primary); }
+.dark .account-dropdown-link:hover, .dark .account-dropdown-link:focus-visible { color: #d8b4fe; background: #302040; }
+.dark .account-link-icon--sky { background: #18364a; color: #38bdf8; }
+.dark .account-link-icon--emerald { background: #173b34; color: #34d399; }
+.dark .account-link-icon--orange { background: #432b20; color: #fb923c; }
+.dark .account-link-icon--violet { background: #35204d; color: #c084fc; }
+.dark .account-dropdown-footer { border-color: #29364a; }
+.dark .account-dropdown-logout { color: #fb7185; }
+.dark .account-dropdown-logout .account-link-icon, .dark .account-dropdown-logout:hover { color: #fda4af; background: #432435; }

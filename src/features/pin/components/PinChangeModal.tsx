@@ -128,12 +128,12 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="w-full max-w-sm rounded-2xl border border-ui-border bg-surface-card p-6 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
         <div className="mb-1 flex items-center justify-center gap-2">
           <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-gray-100">Đổi mã PIN</h2>
+          <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Đổi mã PIN</h2>
         </div>
-        <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
+        <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
           Nhập mã PIN hiện tại và mã PIN mới gồm 6 chữ số.
         </p>
 
@@ -183,7 +183,7 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
             </p>
           )}
 
-          <p className="text-center text-xs tabular-nums text-slate-500 dark:text-gray-400">
+          <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
             {currentPin.length} / {PIN_DIGIT_COUNT} hiện tại · {newPin.length} / {PIN_DIGIT_COUNT}{" "}
             mới · {confirmPin.length} / {PIN_DIGIT_COUNT} xác nhận
           </p>

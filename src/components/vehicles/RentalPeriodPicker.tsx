@@ -78,21 +78,21 @@ function TimeDropdown({
 
   return (
     <div ref={ref} className="relative space-y-1.5">
-      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-gray-300">
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary dark:text-text-secondary">
         <Clock className="h-3.5 w-3.5" /> {label}
       </span>
       <button
         type="button"
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-10 w-full items-center justify-between gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-brand-300 hover:bg-brand-50/60 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/20 dark:bg-white/10 dark:text-gray-200 dark:hover:bg-white/15"
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-full border border-ui-border-strong bg-surface-card px-4 text-sm font-semibold text-text-secondary shadow-sm transition hover:border-brand-300 hover:bg-brand-50/60 disabled:cursor-not-allowed disabled:opacity-50 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
       >
         <span>{value}</span>
-        <ChevronDown className={`h-4 w-4 text-slate-400 transition ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 text-text-muted transition ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open ? (
-        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-2 max-h-52 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg ring-1 ring-slate-200/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-white/10">
+        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-2 max-h-52 w-full overflow-y-auto rounded-xl border border-ui-border bg-surface-card py-1.5 shadow-lg ring-1 ring-slate-200/60 dark:border-ui-border dark:bg-surface-elevated dark:ring-white/10">
           {HOUR_OPTIONS.map((hour) => {
             const hourDisabled = isPastHour(dateValue, hour, now) || Boolean(isUnavailable?.(hour));
             const selected = hour === value;
@@ -108,10 +108,10 @@ function TimeDropdown({
                 }}
                 className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors ${
                   hourDisabled
-                    ? "cursor-not-allowed text-slate-300 dark:text-gray-600"
+                    ? "cursor-not-allowed text-slate-300 dark:text-text-muted"
                     : selected
                       ? "bg-brand-100/80 font-semibold text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
-                      : "text-slate-700 hover:bg-brand-50/80 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-white/[0.07] dark:hover:text-white"
+                      : "text-text-secondary hover:bg-brand-50/80 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-surface-card/[0.07] dark:hover:text-white"
                 }`}
               >
                 <span>{hour}</span>
@@ -241,10 +241,10 @@ export default function RentalPeriodPicker({
         : isInRange
           ? "rounded-md bg-brand-100 font-semibold text-brand-800 dark:bg-brand-900/40 dark:text-brand-300"
           : isPast || unavailable
-            ? "cursor-not-allowed text-slate-300 dark:text-gray-700"
+            ? "cursor-not-allowed text-slate-300 dark:text-text-muted"
             : isToday
               ? "rounded-full font-bold text-brand-700 ring-1 ring-brand-300 dark:text-brand-300"
-              : "cursor-pointer rounded-full text-slate-700 hover:bg-brand-50 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-brand-900/30 dark:hover:text-brand-300",
+              : "cursor-pointer rounded-full text-text-secondary hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-900/30 dark:hover:text-brand-300",
     ].join(" ");
 
     calendarDays.push(
@@ -261,13 +261,13 @@ export default function RentalPeriodPicker({
       <button
         type="button"
         onClick={togglePicker}
-        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/45 dark:hover:bg-white/[0.035]"
+        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-white/45 dark:hover:bg-surface-card/[0.035]"
         aria-expanded={open}
       >
-        <CalendarDays className="h-5 w-5 shrink-0 text-violet-500 dark:text-violet-300" />
+        <CalendarDays className="h-5 w-5 shrink-0 text-[color:var(--color-action)] dark:text-brand-300" />
         <span className="min-w-0">
-          <span className="block text-xs font-semibold text-slate-900 dark:text-white">Thời gian thuê</span>
-          <span className="mt-0.5 block truncate text-sm font-medium text-slate-500 dark:text-gray-300">
+          <span className="block text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">Thời gian thuê</span>
+          <span className="mt-0.5 block truncate text-sm font-medium text-text-muted dark:text-text-secondary">
             {startDate || endDate
               ? `${formatPeriodPart(startDate)} → ${formatPeriodPart(endDate)}${rentalDays > 0 ? ` · ${rentalDays} ngày` : ""}`
               : "Chọn ngày và giờ thuê xe"}
@@ -278,32 +278,32 @@ export default function RentalPeriodPicker({
       {open ? createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <button type="button" onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/25" aria-label="Đóng lịch" />
-          <div role="dialog" aria-modal="true" aria-label="Chọn thời gian thuê" className="hide-scrollbar relative z-10 max-h-[calc(100vh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-surface-elevated">
+          <div role="dialog" aria-modal="true" aria-label="Chọn thời gian thuê" className="hide-scrollbar relative z-10 max-h-[calc(100vh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-ui-border bg-surface-card p-5 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">Chọn thời gian thuê</p>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">Chọn ngày nhận trước, sau đó chọn ngày trả.</p>
+              <p className="text-sm font-semibold text-text-primary dark:text-white">Chọn thời gian thuê</p>
+              <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">Chọn ngày nhận trước, sau đó chọn ngày trả.</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Đóng lịch">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white" aria-label="Đóng lịch">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/5">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-4 dark:border-ui-border dark:bg-surface-elevated">
             <div className="mb-3 flex items-center justify-between">
-              <button type="button" disabled={visibleMonthValue <= currentMonthValue} onClick={() => moveMonth(-1)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-white/10">
+              <button type="button" disabled={visibleMonthValue <= currentMonthValue} onClick={() => moveMonth(-1)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-surface-elevated">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm font-semibold text-slate-700 dark:text-gray-200">{MONTHS[month]} {year}</span>
-              <button type="button" onClick={() => moveMonth(1)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-white/10">
+              <span className="text-sm font-semibold text-text-secondary dark:text-text-secondary">{MONTHS[month]} {year}</span>
+              <button type="button" onClick={() => moveMonth(1)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle dark:hover:bg-surface-elevated">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
             <div className="grid grid-cols-7 gap-y-1 text-center">
-              {DAYS.map((day) => <div key={day} className="py-1 text-xs font-medium text-slate-400 dark:text-gray-500">{day}</div>)}
+              {DAYS.map((day) => <div key={day} className="py-1 text-xs font-medium text-text-muted dark:text-text-muted">{day}</div>)}
               {calendarDays}
             </div>
-            <div className="mt-3 flex items-center gap-4 text-xs text-slate-500 dark:text-gray-400">
+            <div className="mt-3 flex items-center gap-4 text-xs text-text-muted dark:text-text-muted">
               <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> Ngày đã chọn</span>
               <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100 dark:bg-brand-900/40" /> Trong khoảng</span>
             </div>
@@ -329,31 +329,31 @@ export default function RentalPeriodPicker({
           </div>
 
           {rangeError ? <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">{rangeError}</p> : null}
-          {busyPeriods.length > 0 && <p className="mt-2 text-xs text-slate-500">Giữa hai chuyến có 60 phút kiểm tra, vệ sinh xe; thời gian này không tính tiền thuê.</p>}
+          {busyPeriods.length > 0 && <p className="mt-2 text-xs text-text-muted">Giữa hai chuyến có 60 phút kiểm tra, vệ sinh xe; thời gian này không tính tiền thuê.</p>}
 
           <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/70 p-3 dark:border-brand-500/20 dark:bg-brand-900/15">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300">Thời gian đã chọn</p>
             <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-gray-400">Nhận xe</p>
-                <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-slate-800 dark:text-gray-100">{selectedStart.date}</p>
+                <p className="text-caption font-semibold text-text-muted dark:text-text-muted">Nhận xe</p>
+                <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-text-primary dark:text-text-primary">{selectedStart.date}</p>
                 <p className="mt-1 text-base font-bold text-brand-700 dark:text-brand-300">{selectedStart.hour}</p>
               </div>
               <span className="text-lg text-brand-300">→</span>
               <div className="min-w-0 text-right">
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-gray-400">Trả xe</p>
-                <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-slate-800 dark:text-gray-100">{selectedEnd.date}</p>
+                <p className="text-caption font-semibold text-text-muted dark:text-text-muted">Trả xe</p>
+                <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-text-primary dark:text-text-primary">{selectedEnd.date}</p>
                 <p className="mt-1 text-base font-bold text-brand-700 dark:text-brand-300">{selectedEnd.hour}</p>
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-brand-100 pt-3 text-sm dark:border-brand-500/20">
-              <span className="font-medium text-slate-600 dark:text-gray-300">Số ngày</span>
-              <span className="font-bold text-slate-900 dark:text-white">{rentalDays > 0 ? `${rentalDays} ngày` : "-"}</span>
+              <span className="font-medium text-text-secondary dark:text-text-secondary">Số ngày</span>
+              <span className="font-bold text-text-primary dark:text-white">{rentalDays > 0 ? `${rentalDays} ngày` : "-"}</span>
             </div>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => { onStartDateChange(""); onEndDateChange(""); }} disabled={!startDate && !endDate} className="text-xs font-semibold text-slate-500 transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">Xóa thời gian</button>
+            <button type="button" onClick={() => { onStartDateChange(""); onEndDateChange(""); }} disabled={!startDate && !endDate} className="text-xs font-semibold text-text-muted transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">Xóa thời gian</button>
             <button type="button" onClick={() => setOpen(false)} disabled={!startDate || !endDate || Boolean(rangeError)} className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">Hoàn tất</button>
           </div>
           </div>

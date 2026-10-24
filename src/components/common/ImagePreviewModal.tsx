@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X, FileQuestion } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useState } from "react";
+import useDialogFocus from "@/hooks/useDialogFocus";
 
 export type ImagePreviewItem = {
   url: string;
@@ -28,13 +29,12 @@ export default function ImagePreviewModal({
 }: ImagePreviewModalProps) {
   const [imgError, setImgError] = useState(false);
 
-  if (!isOpen) return null;
-
   const modalImages = src ? [{ url: src, label: title }] : images;
   const safeImages = Array.isArray(modalImages) ? modalImages.filter((image) => image?.url) : [];
   const safeIndex = Number.isInteger(index) && index >= 0 && index < safeImages.length ? index : 0;
   const image = safeImages[safeIndex];
-  if (!image) return null;
+  const panelRef = useDialogFocus(isOpen && !!image, onClose);
+  if (!isOpen || !image) return null;
 
   const canNavigate = safeImages.length > 1 && !!onIndexChange;
   const previous = () => { setImgError(false); onIndexChange?.((safeIndex - 1 + safeImages.length) % safeImages.length); };
@@ -42,25 +42,25 @@ export default function ImagePreviewModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex h-dvh w-screen items-center justify-center bg-black/85 p-4" onClick={onClose}>
-      <div className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={(event) => event.stopPropagation()}>
-        <button type="button" onClick={onClose} className="absolute right-0 top-0 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || image.label || "Xem ảnh"} className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={(event) => event.stopPropagation()}>
+        <button type="button" aria-label="Đóng ảnh" onClick={onClose} className="absolute right-0 top-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
           <X className="h-5 w-5" />
         </button>
         {canNavigate && (
-          <button type="button" onClick={previous} className="absolute left-0 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white">
+          <button type="button" aria-label="Ảnh trước" onClick={previous} className="absolute left-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
             <ChevronLeft className="h-6 w-6" />
           </button>
         )}
         {imgError ? (
           <div className="flex flex-col items-center justify-center rounded-lg bg-slate-800 p-12 shadow-2xl">
-            <FileQuestion className="mb-3 h-16 w-16 text-slate-500" />
-            <p className="text-sm text-slate-400">Không thể tải hình ảnh</p>
+            <FileQuestion className="mb-3 h-16 w-16 text-text-muted" />
+            <p className="text-sm text-text-muted">Không thể tải hình ảnh</p>
           </div>
         ) : (
           <img src={image.url} alt={image.label ?? ""} onError={() => setImgError(true)} className="max-h-[82dvh] max-w-full rounded-lg object-contain shadow-2xl" />
         )}
         {canNavigate && (
-          <button type="button" onClick={next} className="absolute right-0 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white">
+          <button type="button" aria-label="Ảnh sau" onClick={next} className="absolute right-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
             <ChevronRight className="h-6 w-6" />
           </button>
         )}

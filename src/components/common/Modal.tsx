@@ -1,7 +1,10 @@
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useMemberScope } from "@/components/dashboard/memberContext";
+import { useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/utils/cn";
+import useDialogFocus from "@/hooks/useDialogFocus";
+import { useOperationsScope } from "@/components/operations/operationsContext";
 
 type ModalProps = {
   children: ReactNode;
@@ -13,6 +16,12 @@ type ModalProps = {
 };
 
 export default function Modal({ children, isOpen, onClose, title, className = "", backdropBlur = true }: ModalProps) {
+  const panelRef = useDialogFocus(isOpen, onClose);
+  const titleId = useId();
+  const operationScope = useOperationsScope();
+  const memberScope = useMemberScope();
+  const operations = operationScope ?? memberScope;
+  const DomainIcon = operations?.icon;
   if (!isOpen) {
     return null;
   }
@@ -23,10 +32,10 @@ export default function Modal({ children, isOpen, onClose, title, className = ""
 
   return createPortal(
     <div className={cn("fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-950/45 p-4 sm:items-center", backdropBlur && "backdrop-blur-sm")}>
-      <div className={cn("flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl shadow-slate-950/20 dark:border-ui-border-strong dark:bg-surface-modal dark:shadow-dark-modal", className)} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-ui-border">
-          <h2 className="text-base font-semibold text-slate-950 dark:text-text-primary">{title}</h2>
-          <button type="button" onClick={onClose} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
+      <div ref={panelRef} tabIndex={-1} className={cn("flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ui-border bg-surface-modal shadow-dark-modal", operations && "ops-dialog", className)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-ui-border px-5 py-4 dark:border-ui-border">
+          <h2 id={titleId} className={cn("text-lg font-semibold text-text-primary", operations && "ops-dialog-title")}>{DomainIcon && <span className="ops-dialog-icon"><DomainIcon size={20} aria-hidden="true" /></span>}{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Đóng hộp thoại" className="ui-icon-button shrink-0">
             <X className="h-4 w-4" />
           </button>
         </div>

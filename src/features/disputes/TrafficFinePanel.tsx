@@ -12,7 +12,7 @@ export const trafficFineStatusLabels: Record<string, string> = {
 };
 const date = (s?: string | null) => s ? new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
 const money = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
-const input = "mt-1 w-full rounded-md border border-slate-300 p-2";
+const input = "mt-1 w-full rounded-md border border-ui-border-strong p-2";
 
 export function validProofFiles(files: File[]) {
   return files.length >= 1 && files.length <= 6 && files.every(f => ["image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size <= 5 * 1024 * 1024);
@@ -67,20 +67,20 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
     } finally { setBusy(false); }
   }
 
-  return <section className="space-y-4 rounded-lg border border-sky-200 bg-white p-5" aria-label="Hồ sơ phạt nguội">
+  return <section className="space-y-4 rounded-lg border border-sky-200 bg-surface-card p-5" aria-label="Hồ sơ phạt nguội">
     <div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold text-sky-900">Hồ sơ phạt nguội</h3>
       <span className="rounded-full bg-sky-50 px-3 py-1 text-sm">{trafficFineStatusLabels[fine.status] ?? fine.status}{fine.isOverdue ? " · Quá hạn" : ""}</span></div>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-slate-500">Số thông báo / biên bản</dt><dd>{fine.noticeNumber}</dd></div>
-      <div><dt className="text-slate-500">Đơn vị thông báo</dt><dd>{fine.issuingAuthority}</dd></div>
-      <div><dt className="text-slate-500">Biển số xe</dt><dd>{fine.licensePlate}</dd></div>
-      <div><dt className="text-slate-500">Số tiền phạt</dt><dd className="font-semibold">{money(fine.amount)}</dd></div>
-      <div><dt className="text-slate-500">Thời điểm vi phạm</dt><dd>{date(fine.violationAt)}</dd></div>
-      <div><dt className="text-slate-500">Hạn xử lý theo thông báo</dt><dd>{date(fine.dueAt)}</dd></div>
-      <div className="sm:col-span-2"><dt className="text-slate-500">Khoảng thuê đối chiếu</dt><dd>{date(fine.rentalStartAt)} → {date(fine.rentalEndAt)}</dd>
-        <dd className="mt-1 text-slate-500">{fine.hasConfirmedRentalTimes ? "Dựa trên nhận xe và giờ trả thực tế." : "Có sử dụng giờ dự kiến/biên bản; nhân viên cần đối chiếu bằng chứng bàn giao."} {fine.matchesRentalPeriod ? "Thời điểm vi phạm nằm trong khoảng đối chiếu." : "Thời điểm vi phạm nằm ngoài khoảng đối chiếu."}</dd></div>
+      <div><dt className="text-text-muted">Số thông báo / biên bản</dt><dd>{fine.noticeNumber}</dd></div>
+      <div><dt className="text-text-muted">Đơn vị thông báo</dt><dd>{fine.issuingAuthority}</dd></div>
+      <div><dt className="text-text-muted">Biển số xe</dt><dd>{fine.licensePlate}</dd></div>
+      <div><dt className="text-text-muted">Số tiền phạt</dt><dd className="font-semibold">{money(fine.amount)}</dd></div>
+      <div><dt className="text-text-muted">Thời điểm vi phạm</dt><dd>{date(fine.violationAt)}</dd></div>
+      <div><dt className="text-text-muted">Hạn xử lý theo thông báo</dt><dd>{date(fine.dueAt)}</dd></div>
+      <div className="sm:col-span-2"><dt className="text-text-muted">Khoảng thuê đối chiếu</dt><dd>{date(fine.rentalStartAt)} → {date(fine.rentalEndAt)}</dd>
+        <dd className="mt-1 text-text-muted">{fine.hasConfirmedRentalTimes ? "Dựa trên nhận xe và giờ trả thực tế." : "Có sử dụng giờ dự kiến/biên bản; nhân viên cần đối chiếu bằng chứng bàn giao."} {fine.matchesRentalPeriod ? "Thời điểm vi phạm nằm trong khoảng đối chiếu." : "Thời điểm vi phạm nằm ngoài khoảng đối chiếu."}</dd></div>
     </dl>
-    <p className="rounded-md bg-slate-50 p-3 text-sm">{fine.paymentMode === "ReimburseOwner"
+    <p className="rounded-md bg-surface-base p-3 text-sm">{fine.paymentMode === "ReimburseOwner"
       ? "Khách hoàn trả đúng khoản chủ xe đã nộp phạt. Chủ xe xác nhận đã nhận đủ tiền, sau đó nhân viên kiểm tra chứng từ."
       : "Khách tự nộp phạt cho cơ quan xử lý và gửi biên lai để nhân viên kiểm tra."} MoveVN theo dõi chứng từ; không tự trừ ví hoặc cọc booking.</p>
     {fine.ownerPaidAt && <div className="space-y-2 text-sm"><p>Chủ xe đã nộp phạt ngày {date(fine.ownerPaidAt)}</p><Images urls={fine.ownerPaymentEvidenceUrls} /></div>}
@@ -98,7 +98,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
     {customer && fine.status === "AwaitingCustomerResponse" && <div className="space-y-2"><p className="text-sm">Đồng ý trách nhiệm chưa đồng nghĩa đã thanh toán.</p><div className="flex flex-wrap gap-2">
       <Button isLoading={busy} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: true })}>Đồng ý trách nhiệm</Button>
       <Button variant="secondary" isLoading={busy} disabled={!note.trim()} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: false })}>Phản đối trách nhiệm</Button></div></div>}
-    {customer && fine.status === "AwaitingPayment" && <div className="space-y-3 rounded-md bg-slate-50 p-4">
+    {customer && fine.status === "AwaitingPayment" && <div className="space-y-3 rounded-md bg-surface-base p-4">
       <h4 className="font-semibold">Gửi chứng từ {fine.paymentMode === "ReimburseOwner" ? "hoàn trả chủ xe" : "nộp phạt"}</h4><p className="text-sm">Số tiền cần chứng minh: {money(fine.amount)}</p>
       <label className="block text-sm">Thời điểm thanh toán (giờ Việt Nam)<input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} className={input} /></label>
       <label className="block text-sm">Mã biên lai / giao dịch<input value={reference} maxLength={150} onChange={e => setReference(e.target.value)} className={input} /></label>

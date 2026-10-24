@@ -26,7 +26,7 @@ export default function UserAvatar({ fullName, avatarUrl, className = "h-9 w-9 t
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={`shrink-0 rounded-full border border-slate-200 object-cover ${className}`}
+        className={`shrink-0 rounded-full border border-ui-border object-cover ${className}`}
       />
     );
   }

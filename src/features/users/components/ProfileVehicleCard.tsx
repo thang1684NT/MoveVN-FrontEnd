@@ -26,13 +26,13 @@ export default function ProfileVehicleCard({ vehicle, layout = "grid" }: Profile
   return (
     <Link
       to={`/vehicle/${vehicle.id}`}
-      className={`animate-fadeIn group flex overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:border-brand-300 hover:shadow-md dark:border-ui-border dark:bg-surface-card dark:hover:border-brand-700 ${
+      className={`animate-fadeIn group flex overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-sm transition-all hover:border-brand-300 hover:shadow-md dark:border-ui-border dark:bg-surface-card dark:hover:border-brand-700 ${
         isList ? "flex-row" : "flex-col"
       }`}
     >
       {/* Image */}
       <div
-        className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-slate-100 dark:bg-surface-subtle ${
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden bg-surface-subtle dark:bg-surface-subtle ${
           isList ? "aspect-[4/3] w-32 self-stretch sm:w-44" : "aspect-[16/10] w-full"
         }`}
       >
@@ -50,7 +50,7 @@ export default function ProfileVehicleCard({ vehicle, layout = "grid" }: Profile
             aria-hidden
           />
         )}
-        <span className="absolute left-2 top-2 rounded-lg border border-brand-100 bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-brand-700 shadow-sm dark:border-brand-800 dark:bg-surface-card/95 dark:text-brand-300">
+        <span className="absolute left-2 top-2 rounded-lg border border-brand-100 bg-surface-card/95 px-2 py-0.5 text-caption font-semibold text-brand-700 shadow-sm dark:border-brand-800 dark:bg-surface-card/95 dark:text-brand-300">
           {typeLabel(vehicle.vehicleType)}
         </span>
       </div>
@@ -58,11 +58,11 @@ export default function ProfileVehicleCard({ vehicle, layout = "grid" }: Profile
       {/* Info */}
       <div className={`flex min-w-0 flex-1 flex-col justify-between p-4`}>
         <div className="min-w-0">
-          <h3 className="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-brand-700 dark:text-text-primary dark:group-hover:text-brand-300 sm:text-base">
+          <h3 className="truncate text-sm font-bold text-text-primary transition-colors group-hover:text-brand-700 dark:text-text-primary dark:group-hover:text-brand-300 sm:text-base">
             {name}
           </h3>
-          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-text-secondary">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-text-muted" aria-hidden />
+          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-text-muted dark:text-text-secondary">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-text-muted dark:text-text-muted" aria-hidden />
             <span className="truncate">
               {vehicle.year} · {vehicle.address}
             </span>
@@ -70,14 +70,14 @@ export default function ProfileVehicleCard({ vehicle, layout = "grid" }: Profile
         </div>
 
         <div
-          className={`flex items-baseline gap-1 border-t border-slate-100 pt-3 dark:border-ui-border ${
+          className={`flex items-baseline gap-1 border-t border-ui-border pt-3 dark:border-ui-border ${
             isList ? "mt-3" : "mt-4"
           }`}
         >
           <span className="text-base font-bold text-brand-700 dark:text-brand-300">
             {formatCurrency(vehicle.pricePerDay)}
           </span>
-          <span className="text-xs text-slate-500 dark:text-text-muted">/ngày</span>
+          <span className="text-xs text-text-muted dark:text-text-muted">/ngày</span>
         </div>
       </div>
     </Link>

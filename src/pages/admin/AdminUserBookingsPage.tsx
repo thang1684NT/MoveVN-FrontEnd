@@ -1,3 +1,5 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, FilterX, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -70,7 +72,7 @@ function getStatusDot(status: string) {
 }
 
 function getRiskDot(score?: number | null) {
-  if (score === null || score === undefined || !Number.isFinite(score)) return "bg-slate-300 dark:bg-gray-600";
+  if (score === null || score === undefined || !Number.isFinite(score)) return "bg-slate-300 dark:bg-surface-subtle";
   if (score >= 61) return "bg-rose-500";
   if (score >= 31) return "bg-amber-500";
   return "bg-emerald-500";
@@ -155,37 +157,39 @@ export default function AdminUserBookingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <OperationsHero>
+<div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => navigate(backTo)}
             title="Quay lại"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 dark:border-ui-border dark:bg-surface-card dark:text-gray-400 dark:hover:bg-surface-hover"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary dark:border-ui-border dark:bg-surface-card dark:text-text-muted dark:hover:bg-surface-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
           </button>
           <div className="min-w-0">
-            <div className="flex items-center gap-1 text-[11px] text-slate-500 dark:text-gray-400">
-              <Link to={backTo} className="truncate hover:text-slate-800 dark:hover:text-white">
+            <div className="flex items-center gap-1 text-caption text-text-muted dark:text-text-muted">
+              <Link to={backTo} className="truncate hover:text-text-primary dark:hover:text-white">
                 Chi tiết người dùng
               </Link>
-              <ChevronRight className="h-3 w-3 shrink-0 text-slate-300 dark:text-gray-600" />
+              <ChevronRight className="h-3 w-3 shrink-0 text-slate-300 dark:text-text-muted" />
               <span className="shrink-0 font-medium text-brand-700 dark:text-brand-300">Lịch sử booking</span>
             </div>
-            <h1 className="mt-0.5 truncate text-[15px] font-semibold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="mt-0.5 truncate text-[15px] font-semibold tracking-tight text-text-primary dark:text-white">
               Lịch sử booking của {data?.userFullName ?? "người dùng"}
             </h1>
           </div>
         </div>
-        <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-700 dark:border-brand-900/50 dark:bg-brand-950/30 dark:text-brand-300">
+        <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-caption font-medium text-brand-700 dark:border-brand-900/50 dark:bg-brand-950/30 dark:text-brand-300">
           {data ? `${data.totalCount} booking` : "Đang tải"}
         </span>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 dark:border-ui-border dark:bg-ui-border sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ui-border bg-surface-subtle dark:border-ui-border dark:bg-ui-border sm:grid-cols-4">
         <StatCell
           accent
           label="Tổng booking"
@@ -209,8 +213,8 @@ export default function AdminUserBookingsPage() {
         />
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-ui-border dark:bg-surface-card">
-        <div className="border-b border-slate-100 px-3 py-2.5 dark:border-ui-border">
+      <section className="ops-card overflow-hidden rounded-lg border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-card">
+        <div className="border-b border-ui-border px-3 py-2.5 dark:border-ui-border">
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -220,27 +224,27 @@ export default function AdminUserBookingsPage() {
           >
             <label className="relative">
               <span className="sr-only">Tìm kiếm booking</span>
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-gray-500" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted dark:text-text-muted" />
               <input
                 value={draftFilters.keyword}
                 onChange={(event) => setDraftFilters({ ...draftFilters, keyword: event.target.value })}
                 placeholder="Mã booking, địa chỉ..."
-                className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-2.5 text-[12px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-gray-100 dark:placeholder:text-gray-500 dark:focus:border-brand-500 dark:focus:ring-brand-950"
+                className="h-8 w-full rounded-md border border-ui-border bg-surface-card pl-8 pr-2.5 text-caption text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:placeholder:text-text-muted dark:focus:border-brand-500 dark:focus:ring-brand-950"
               />
             </label>
 
-            <select
+            <OperationsFilterField label="Lọc trạng thái"><select
               value={draftFilters.status}
               onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}
               aria-label="Lọc trạng thái"
-              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-[12px] text-slate-700 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-gray-100 dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+              className="h-8 rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
             >
               {statusOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </select></OperationsFilterField>
 
             <label>
               <span className="sr-only">Từ ngày</span>
@@ -250,7 +254,7 @@ export default function AdminUserBookingsPage() {
                 max={draftFilters.toDate || undefined}
                 onChange={(event) => setDraftFilters({ ...draftFilters, fromDate: event.target.value })}
                 title="Từ ngày"
-                className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-[12px] text-slate-700 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-gray-100 dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+                className="h-8 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
               />
             </label>
 
@@ -262,14 +266,14 @@ export default function AdminUserBookingsPage() {
                 min={draftFilters.fromDate || undefined}
                 onChange={(event) => setDraftFilters({ ...draftFilters, toDate: event.target.value })}
                 title="Đến ngày"
-                className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-[12px] text-slate-700 outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-gray-100 dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+                className="h-8 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
               />
             </label>
 
             <div className="flex gap-1.5">
               <button
                 type="submit"
-                className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-brand-600 px-3 text-[12px] font-medium text-white shadow-sm shadow-brand-600/20 transition-colors hover:bg-brand-700 lg:flex-none dark:bg-brand-500 dark:hover:bg-brand-400"
+                className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-brand-600 px-3 text-caption font-medium text-white shadow-sm transition-colors hover:bg-brand-700 lg:flex-none dark:bg-brand-500 dark:hover:bg-brand-400"
               >
                 Lọc
               </button>
@@ -277,7 +281,7 @@ export default function AdminUserBookingsPage() {
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 dark:border-ui-border-strong dark:text-gray-400 dark:hover:bg-surface-hover"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary dark:border-ui-border-strong dark:text-text-muted dark:hover:bg-surface-hover"
                   title="Xóa bộ lọc"
                   aria-label="Xóa bộ lọc"
                 >
@@ -288,7 +292,7 @@ export default function AdminUserBookingsPage() {
           </form>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-0.5 rounded-md bg-slate-100 p-0.5 dark:bg-surface-elevated">
+            <div className="inline-flex items-center gap-0.5 rounded-md bg-surface-subtle p-0.5 dark:bg-surface-elevated">
               {roleTabs.map((tab) => {
                 const active = roleTab === tab.key;
                 const count = tab.key === "all"
@@ -301,10 +305,10 @@ export default function AdminUserBookingsPage() {
                     key={tab.key}
                     type="button"
                     onClick={() => changeRole(tab.key)}
-                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    className={`rounded px-2.5 py-1 text-caption font-medium transition-colors ${
                       active
-                        ? "bg-white text-brand-700 shadow-sm ring-1 ring-brand-100 dark:bg-brand-950/50 dark:text-brand-300 dark:ring-brand-900/60"
-                        : "text-slate-500 hover:text-brand-700 dark:text-gray-400 dark:hover:text-brand-300"
+                        ? "bg-surface-card text-brand-700 shadow-sm ring-1 ring-brand-100 dark:bg-brand-950/50 dark:text-brand-300 dark:ring-brand-900/60"
+                        : "text-text-muted hover:text-brand-700 dark:text-text-muted dark:hover:text-brand-300"
                     }`}
                   >
                     {tab.label}
@@ -313,8 +317,8 @@ export default function AdminUserBookingsPage() {
                 );
               })}
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-gray-400">
-              <span className="font-medium tabular-nums text-slate-700 dark:text-gray-200">{data?.totalCount ?? 0}</span> kết quả
+            <span className="text-caption text-text-muted dark:text-text-muted">
+              <span className="font-medium tabular-nums text-text-secondary dark:text-text-secondary">{data?.totalCount ?? 0}</span> kết quả
             </span>
           </div>
         </div>
@@ -325,15 +329,15 @@ export default function AdminUserBookingsPage() {
           </div>
         ) : (data?.items.length ?? 0) === 0 ? (
           <div className="px-4 py-14 text-center">
-            <p className="text-[13px] font-medium text-slate-700 dark:text-gray-200">Chưa có booking nào</p>
-            <p className="mx-auto mt-1 max-w-md text-[11px] leading-5 text-slate-500 dark:text-gray-400">
+            <p className="text-caption font-medium text-text-secondary dark:text-text-secondary">Chưa có booking nào</p>
+            <p className="mx-auto mt-1 max-w-md text-caption leading-5 text-text-muted dark:text-text-muted">
               Chưa có booking khớp bộ lọc hiện tại. Thử đổi vai trò hoặc xóa bộ lọc để xem thêm.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left">
-              <thead className="border-b border-slate-100 bg-slate-50 text-[10px] font-medium uppercase tracking-[0.08em] text-slate-500 dark:border-ui-border dark:bg-surface-elevated dark:text-gray-400">
+          <div className="ops-table-scroll overflow-x-auto">
+            <table className="ops-data-table w-full min-w-[820px] text-left">
+              <thead className="border-b border-ui-border bg-surface-base text-caption font-medium uppercase tracking-[0.08em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-muted">
                 <tr>
                   <th className="px-3 py-2">Mã booking</th>
                   <th className="px-3 py-2">Đối tác</th>
@@ -342,12 +346,12 @@ export default function AdminUserBookingsPage() {
                   <th className="px-3 py-2 text-right">Tổng tiền</th>
                   <th className="px-3 py-2">Rủi ro</th>
                   <th className="px-3 py-2">Trạng thái</th>
-                  <th className="w-9 px-3 py-2">
+                  <th className="w-9 px-3 py-2 text-center">
                     <span className="sr-only">Thao tác</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-ui-border">
+              <tbody className="divide-y divide-ui-border dark:divide-ui-border">
                 {data?.items.map((item) => {
                   const isCustomerSide = item.customerId === data.userId;
                   const counterpartId = isCustomerSide ? item.ownerId : item.customerId;
@@ -356,58 +360,58 @@ export default function AdminUserBookingsPage() {
                     : item.customerName?.trim() || `Khách hàng #${item.customerId}`;
 
                   return (
-                    <tr key={item.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-surface-hover">
+                    <tr key={item.id} className="transition-colors hover:bg-surface-base dark:hover:bg-surface-hover">
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <Link
                           to={`/admin/bookings/${item.id}`}
-                          className="font-mono text-[11px] font-medium text-slate-800 underline-offset-2 hover:text-brand-700 hover:underline dark:text-gray-100 dark:hover:text-brand-300"
+                          className="font-mono text-caption font-medium text-text-primary underline-offset-2 hover:text-brand-700 hover:underline dark:text-text-primary dark:hover:text-brand-300"
                         >
                           {item.bookingCode}
                         </Link>
-                        <span className="mt-0.5 block text-[10px] text-slate-400 dark:text-gray-500">
+                        <span className="mt-0.5 block text-caption text-text-muted dark:text-text-muted">
                           {isCustomerSide ? "Khách hàng" : "Chủ xe"}
                         </span>
                       </td>
                       <td className="max-w-[180px] px-3 py-2.5">
                         <Link
                           to={`/admin/users/${counterpartId}`}
-                          className="line-clamp-1 text-[12px] font-medium text-slate-800 underline-offset-2 hover:text-brand-700 hover:underline dark:text-gray-100 dark:hover:text-brand-300"
+                          className="line-clamp-1 text-caption font-medium text-text-primary underline-offset-2 hover:text-brand-700 hover:underline dark:text-text-primary dark:hover:text-brand-300"
                         >
                           {counterpartName}
                         </Link>
                       </td>
                       <td className="max-w-[160px] px-3 py-2.5">
-                        <span className="line-clamp-1 text-[12px] text-slate-600 dark:text-gray-300">
+                        <span className="line-clamp-1 text-caption text-text-secondary dark:text-text-secondary">
                           {item.vehicleName ?? `Xe #${item.vehicleId}`}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
-                        <span className="text-[11px] tabular-nums text-slate-600 dark:text-gray-300">
+                        <span className="text-caption tabular-nums text-text-secondary dark:text-text-secondary">
                           {formatDate(item.startDate)}
-                          <span className="mx-1 text-slate-300 dark:text-gray-600">→</span>
+                          <span className="mx-1 text-slate-300 dark:text-text-muted">→</span>
                           {formatDate(item.endDate)}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right text-[12px] font-medium tabular-nums text-slate-900 dark:text-white">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right text-caption font-medium tabular-nums text-text-primary dark:text-white">
                         {formatCurrency(item.totalAmount)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] tabular-nums text-slate-600 dark:text-gray-300">
+                        <span className="inline-flex items-center gap-1.5 text-caption tabular-nums text-text-secondary dark:text-text-secondary">
                           <span className={`h-1.5 w-1.5 rounded-full ${getRiskDot(item.riskScore)}`} />
                           {item.riskScore != null ? `${Math.round(item.riskScore)}/100` : "—"}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-gray-300">
+                        <span className="inline-flex items-center gap-1.5 text-caption text-text-secondary dark:text-text-secondary">
                           <span className={`h-1.5 w-1.5 rounded-full ${getStatusDot(item.status)}`} />
                           {statusLabels[item.status] ?? item.status}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-right">
+                      <td className="px-3 py-2.5 text-center">
                         <Link
                           to={`/admin/bookings/${item.id}`}
                           aria-label={`Xem chi tiết ${item.bookingCode}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-gray-500 dark:hover:bg-brand-950/40 dark:hover:text-brand-300"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-muted dark:hover:bg-brand-950/40 dark:hover:text-brand-300"
                         >
                           <Eye className="h-3.5 w-3.5" />
                         </Link>
@@ -421,9 +425,9 @@ export default function AdminUserBookingsPage() {
         )}
 
         {totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2.5 dark:border-ui-border">
-            <p className="text-[11px] text-slate-500 dark:text-gray-400">
-              Trang <span className="font-medium tabular-nums text-slate-700 dark:text-gray-200">{page}</span> / {totalPages}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border px-3 py-2.5 dark:border-ui-border">
+            <p className="text-caption text-text-muted dark:text-text-muted">
+              Trang <span className="font-medium tabular-nums text-text-secondary dark:text-text-secondary">{page}</span> / {totalPages}
             </p>
             <div className="flex items-center gap-1">
               <button
@@ -431,23 +435,23 @@ export default function AdminUserBookingsPage() {
                 onClick={() => goToPage(page - 1)}
                 disabled={page <= 1}
                 aria-label="Trang trước"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-gray-400 dark:hover:bg-surface-hover"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-hover"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
               {pages.map((item, index) => (
                 <span key={item} className="contents">
                   {index > 0 && item - pages[index - 1] > 1 ? (
-                    <span className="px-0.5 text-[11px] text-slate-400 dark:text-gray-500">...</span>
+                    <span className="px-0.5 text-caption text-text-muted dark:text-text-muted">...</span>
                   ) : null}
                   <button
                     type="button"
                     onClick={() => goToPage(item)}
                     aria-current={item === page ? "page" : undefined}
-                    className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-[11px] font-medium tabular-nums transition-colors ${
+                    className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-caption font-medium tabular-nums transition-colors ${
                       item === page
-                        ? "bg-brand-600 text-white shadow-sm shadow-brand-600/20 dark:bg-brand-500"
-                        : "border border-slate-200 text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-gray-300 dark:hover:bg-brand-950/40 dark:hover:text-brand-300"
+                        ? "bg-brand-600 text-white shadow-sm dark:bg-brand-500"
+                        : "border border-ui-border text-text-secondary hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-300"
                     }`}
                   >
                     {item}
@@ -459,7 +463,7 @@ export default function AdminUserBookingsPage() {
                 onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages}
                 aria-label="Trang sau"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-gray-400 dark:hover:bg-surface-hover"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-hover"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
@@ -473,10 +477,10 @@ export default function AdminUserBookingsPage() {
 
 function StatCell({ accent = false, label, value, helper }: { accent?: boolean; label: string; value: number | string; helper: string }) {
   return (
-    <div className="bg-white px-4 py-3 dark:bg-surface-card">
-      <p className={`text-[10px] font-medium uppercase tracking-[0.1em] ${accent ? "text-brand-600 dark:text-brand-400" : "text-slate-500 dark:text-gray-400"}`}>{label}</p>
-      <p className={`mt-1 truncate text-[15px] font-semibold tabular-nums leading-6 ${accent ? "text-brand-700 dark:text-brand-300" : "text-slate-900 dark:text-white"}`}>{value}</p>
-      <p className="mt-0.5 truncate text-[11px] text-slate-500 dark:text-gray-400">{helper}</p>
+    <div className="bg-surface-card px-4 py-3 dark:bg-surface-card">
+      <p className={`text-caption font-medium uppercase tracking-[0.1em] ${accent ? "text-brand-600 dark:text-brand-400" : "text-text-muted dark:text-text-muted"}`}>{label}</p>
+      <p className={`mt-1 truncate text-[15px] font-semibold tabular-nums leading-6 ${accent ? "text-brand-700 dark:text-brand-300" : "text-text-primary dark:text-white"}`}>{value}</p>
+      <p className="mt-0.5 truncate text-caption text-text-muted dark:text-text-muted">{helper}</p>
     </div>
   );
 }

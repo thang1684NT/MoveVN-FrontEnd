@@ -20,10 +20,10 @@ const icon = L.icon({
 });
 
 const zoomControlStyles = `
-  .leaflet-control-zoom { border: none !important; margin: 8px !important; }
-  .leaflet-control-zoom a { width: 24px !important; height: 24px !important; line-height: 24px !important; font-size: 13px !important; font-weight: 700 !important; }
-  .leaflet-control-zoom a:first-child { border-radius: 6px 6px 0 0 !important; margin-bottom: 2px !important; }
-  .leaflet-control-zoom a:last-child { border-radius: 0 0 6px 6px !important; }
+ .leaflet-control-zoom { border: none !important; margin: 8px !important; }
+ .leaflet-control-zoom a { width: 24px !important; height: 24px !important; line-height: 24px !important; font-size: 13px !important; font-weight: 700 !important; }
+ .leaflet-control-zoom a:first-child { border-radius: 6px 6px 0 0 !important; margin-bottom: 2px !important; }
+ .leaflet-control-zoom a:last-child { border-radius: 0 0 6px 6px !important; }
 `;
 
 type MapWithPinProps = {
@@ -42,7 +42,7 @@ function MapControls({ latitude, longitude }: { latitude: number; longitude: num
       onAdd() {
         const container = L.DomUtil.create("div", "leaflet-bar leaflet-control flex flex-col gap-0.5");
 
-        const centerBtn = L.DomUtil.create("a", "flex h-6 w-6 items-center justify-center bg-white text-slate-500 hover:bg-slate-50 rounded shadow-sm cursor-pointer text-[11px]", container);
+        const centerBtn = L.DomUtil.create("a", "flex h-6 w-6 items-center justify-center bg-surface-card text-text-muted hover:bg-surface-base rounded shadow-sm cursor-pointer text-caption", container);
         centerBtn.innerHTML = "📍";
         centerBtn.title = "Về vị trí xe";
         centerBtn.setAttribute("role", "button");
@@ -50,7 +50,7 @@ function MapControls({ latitude, longitude }: { latitude: number; longitude: num
           map.setView([latitude, longitude], 15, { animate: true });
         });
 
-        const fullBtn = L.DomUtil.create("a", "flex h-6 w-6 items-center justify-center bg-white text-slate-500 hover:bg-slate-50 rounded shadow-sm cursor-pointer text-[11px]", container);
+        const fullBtn = L.DomUtil.create("a", "flex h-6 w-6 items-center justify-center bg-surface-card text-text-muted hover:bg-surface-base rounded shadow-sm cursor-pointer text-caption", container);
         fullBtn.innerHTML = "⛶";
         fullBtn.title = "Toàn màn hình";
         fullBtn.setAttribute("role", "button");

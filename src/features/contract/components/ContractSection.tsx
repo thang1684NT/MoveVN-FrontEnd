@@ -33,12 +33,12 @@ const statusLabels: Record<string, string> = {
 };
 
 const statusColors: Record<string, string> = {
-  Draft: "border-slate-200 bg-slate-50 text-slate-600",
+  Draft: "border-ui-border bg-surface-base text-text-secondary",
   PendingSigning: "border-amber-200 bg-amber-50 text-amber-700",
   Overdue: "border-rose-200 bg-rose-50 text-rose-700",
   Active: "border-emerald-200 bg-emerald-50 text-emerald-700",
   Completed: "border-blue-200 bg-blue-50 text-blue-700",
-  Cancelled: "border-slate-200 bg-slate-50 text-slate-400",
+  Cancelled: "border-ui-border bg-surface-base text-text-muted",
   Terminated: "border-rose-200 bg-rose-50 text-rose-700",
   Superseded: "border-indigo-200 bg-indigo-50 text-indigo-700",
 };
@@ -365,11 +365,11 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
   }, [content?.id]);
 
   return (
-    <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-      <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+    <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+      <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-brand-600" />
-          <h2 className="text-base font-bold text-slate-900">Hợp đồng thuê xe</h2>
+          <h2 className="text-base font-bold text-text-primary">Hợp đồng thuê xe</h2>
         </div>
         {canCreate && (
           <Button type="button" variant="primary" size="sm" onClick={handleCreate} isLoading={isCreating}>
@@ -385,7 +385,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
             <LoadingSpinner className="h-6 w-6" />
           </div>
         ) : contracts.length === 0 ? (
-          <p className="text-sm text-slate-500 italic">
+          <p className="text-sm text-text-muted italic">
             Chưa có hợp đồng cho booking này (thường được tự tạo và gửi ký lúc duyệt).
             {canCreate ? " Nếu thiếu, bạn có thể tạo và gửi ký ngay tại đây." : ""}
             {!creatableStatuses.includes(booking.status) ? " Hợp đồng chỉ được tạo khi booking đã được duyệt (Approved) hoặc sau khi khách đã đặt cọc." : ""}
@@ -394,47 +394,47 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
+                <tr className="border-b border-ui-border text-left text-xs font-bold uppercase tracking-wider text-text-muted">
                   <th className="px-3 py-2.5">Phiên bản</th>
                   <th className="px-3 py-2.5">Trạng thái</th>
                   <th className="px-3 py-2.5">Ký Bên A</th>
                   <th className="px-3 py-2.5">Ký Bên B</th>
-                  <th className="px-3 py-2.5 text-right">Thao tác</th>
+                  <th className="px-3 py-2.5 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ui-border">
                 {contracts.map((contract) => {
                   const ownerSigned = contract.ownerSignStatus === "Signed";
                   const customerSigned = contract.customerSignStatus === "Signed";
                   return (
-                    <tr key={contract.id} className="hover:bg-slate-50/60 transition align-top">
+                    <tr key={contract.id} className="hover:bg-surface-base/60 transition align-top">
                       <td className="px-3 py-3">
-                        <p className="font-bold text-slate-900">v{contract.version}</p>
-                        <p className="text-xs text-slate-400">{contract.contractNumber}</p>
-                        <p className="text-xs text-slate-400 mt-0.5">{formatDateTime(contract.createdAt)}</p>
+                        <p className="font-bold text-text-primary">v{contract.version}</p>
+                        <p className="text-xs text-text-muted">{contract.contractNumber}</p>
+                        <p className="text-xs text-text-muted mt-0.5">{formatDateTime(contract.createdAt)}</p>
                       </td>
                       <td className="px-3 py-3">
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusColors[contract.status] ?? "border-slate-200 bg-slate-50 text-slate-600"}`}>
+                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusColors[contract.status] ?? "border-ui-border bg-surface-base text-text-secondary"}`}>
                           {statusLabels[contract.status] ?? contract.status}
                         </span>
                         {contract.sentAt && (
-                          <p className="text-xs text-slate-400 mt-1">Gửi {formatDateTime(contract.sentAt)}</p>
+                          <p className="text-xs text-text-muted mt-1">Gửi {formatDateTime(contract.sentAt)}</p>
                         )}
                       </td>
                       <td className="px-3 py-3">
-                        <span className={`text-sm font-semibold ${ownerSigned ? "text-emerald-700" : "text-slate-400"}`}>
+                        <span className={`text-sm font-semibold ${ownerSigned ? "text-emerald-700" : "text-text-muted"}`}>
                           {ownerSigned ? "Đã ký" : "Chưa ký"}
                         </span>
-                        {ownerSigned && <p className="text-xs text-slate-400">{formatDateTime(contract.ownerSignedAt)}</p>}
+                        {ownerSigned && <p className="text-xs text-text-muted">{formatDateTime(contract.ownerSignedAt)}</p>}
                       </td>
                       <td className="px-3 py-3">
-                        <span className={`text-sm font-semibold ${customerSigned ? "text-emerald-700" : "text-slate-400"}`}>
+                        <span className={`text-sm font-semibold ${customerSigned ? "text-emerald-700" : "text-text-muted"}`}>
                           {customerSigned ? "Đã ký" : "Chưa ký"}
                         </span>
-                        {customerSigned && <p className="text-xs text-slate-400">{formatDateTime(contract.customerSignedAt)}</p>}
+                        {customerSigned && <p className="text-xs text-text-muted">{formatDateTime(contract.customerSignedAt)}</p>}
                       </td>
-                      <td className="px-3 py-3">
-                        <div className="flex flex-col items-end gap-2">
+                      <td className="px-3 py-3 text-center">
+                        <div className="flex flex-col gap-2 justify-center items-center">
                           {(isParty(contract) || isStaffOrAdmin) && (
                             <Button type="button" variant="secondary" size="sm" onClick={() => handleView(contract)}>
                               <Eye className="h-4 w-4" />
@@ -470,7 +470,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         )}
 
         {!isLoading && contracts.length === 0 && !isStaffOrAdmin && canManage && !canCreate && (
-          <p className="mt-3 text-xs text-slate-400 flex items-center gap-1.5">
+          <p className="mt-3 text-xs text-text-muted flex items-center gap-1.5">
             <Paperclip className="h-3.5 w-3.5" />
             Hợp đồng chỉ được tạo khi booking đã được duyệt và chưa có hợp đồng đang hiệu lực.
           </p>

@@ -88,14 +88,14 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900">
+      <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text-primary">
         <ArrowLeft className="h-4 w-4" />
         Quay lại tổng quan
       </Link>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <h1 className="text-xl font-bold text-slate-900">Hồ sơ cá nhân</h1>
-        <p className="mt-1 text-sm text-slate-500">Cập nhật thông tin cá nhân và ảnh đại diện</p>
+      <div className="rounded-xl border border-ui-border bg-surface-card p-6 sm:p-8">
+        <h1 className="text-xl font-bold text-text-primary">Hồ sơ cá nhân</h1>
+        <p className="mt-1 text-sm text-text-muted">Cập nhật thông tin cá nhân và ảnh đại diện</p>
 
         {apiError ? <div className="mt-4"><Alert variant="error">{apiError}</Alert></div> : null}
 
@@ -111,7 +111,7 @@ export default function ProfilePage() {
                 className={`flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-2 border-dashed text-3xl font-bold shadow-md transition ${
                   isDragOver
                     ? "border-brand-500 bg-brand-50 text-brand-700"
-                    : "border-slate-300 bg-gradient-to-br from-brand-500 to-brand-700 text-white"
+                    : "border-ui-border-strong ui-primary"
                 }`}
               >
                 {avatarPreview ? (
@@ -131,45 +131,45 @@ export default function ProfilePage() {
               </button>
               <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" onChange={handleAvatarSelect} />
             </div>
-            <p className="text-xs text-slate-400">Kéo thả ảnh hoặc nhấn vào camera. JPG, PNG, WebP. Tối đa 5MB.</p>
+            <p className="text-xs text-text-muted">Kéo thả ảnh hoặc nhấn vào camera. JPG, PNG, WebP. Tối đa 5MB.</p>
           </div>
 
           {/* Form */}
           <div className="space-y-5">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Họ và tên</label>
+              <label className="mb-1.5 block text-sm font-medium text-text-secondary">Họ và tên</label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                className="w-full rounded-lg border border-ui-border-strong px-4 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 placeholder="Nhập họ và tên"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Số điện thoại</label>
+              <label className="mb-1.5 block text-sm font-medium text-text-secondary">Số điện thoại</label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                className="w-full rounded-lg border border-ui-border-strong px-4 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                 placeholder="Nhập số điện thoại"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+              <label className="mb-1.5 block text-sm font-medium text-text-secondary">Email</label>
               <input
                 type="email"
                 value={user?.email ?? ""}
                 readOnly
-                className="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-500"
+                className="w-full cursor-not-allowed rounded-lg border border-ui-border bg-surface-base px-4 py-2.5 text-sm text-text-muted"
               />
-              <p className="mt-1 text-xs text-slate-400">Email không thể thay đổi</p>
+              <p className="mt-1 text-xs text-text-muted">Email không thể thay đổi</p>
             </div>
           </div>
 
           {!user?.roles?.includes("Owner") && (
-            <div className="border-t border-slate-100 pt-6">
+            <div className="border-t border-ui-border pt-6">
               <Link to="/become-owner">
                 <Button type="button" variant="secondary" className="w-full">
                   <UserPlus className="h-4 w-4" /> Đăng ký làm chủ xe
@@ -178,7 +178,7 @@ export default function ProfilePage() {
             </div>
           )}
 
-          <div className="flex gap-3 border-t border-slate-100 pt-6">
+          <div className="flex gap-3 border-t border-ui-border pt-6">
             <Link to="/account" className="flex-1">
               <Button type="button" variant="secondary" className="w-full">
                 Hủy

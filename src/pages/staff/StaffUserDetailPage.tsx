@@ -1,3 +1,4 @@
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, BadgeCheck, Briefcase, Calendar, CheckCircle, CreditCard, Eye, History, IdCard, Laptop, Mail, Monitor, Phone, Shield, Smartphone, Star, User, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -39,7 +40,7 @@ const statusConfig: Record<string, { dot: string; bg: string; text: string; labe
   Active: { dot: "bg-emerald-500", bg: "bg-emerald-50", text: "text-emerald-700", label: "Hoạt động" },
   Pending: { dot: "bg-amber-500", bg: "bg-amber-50", text: "text-amber-700", label: "Chờ duyệt" },
   Suspended: { dot: "bg-red-500", bg: "bg-red-50", text: "text-red-700", label: "Đã khóa" },
-  Deleted: { dot: "bg-slate-400", bg: "bg-slate-100", text: "text-slate-600", label: "Đã xóa" },
+  Deleted: { dot: "bg-slate-400", bg: "bg-surface-subtle", text: "text-text-secondary", label: "Đã xóa" },
 };
 
 export default function StaffUserDetailPage() {
@@ -222,46 +223,48 @@ export default function StaffUserDetailPage() {
 
   if (!user) return null;
 
-  const status = statusConfig[user.status] ?? { dot: "bg-slate-400", bg: "bg-slate-100", text: "text-slate-700", label: user.status };
+  const status = statusConfig[user.status] ?? { dot: "bg-slate-400", bg: "bg-surface-subtle", text: "text-text-secondary", label: user.status };
   const hasProfile = user.customerProfile || user.ownerProfile || user.staffProfile;
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <button
+      <OperationsHero>
+<div className="flex flex-wrap items-center gap-4">
+        <button aria-label="Quay lại"
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="flex-1">
-          <h1 className="text-xl font-semibold text-slate-900">Chi tiết người dùng</h1>
-          <p className="mt-0.5 text-sm text-slate-500">Quản lý thông tin và vai trò tài khoản.</p>
+          <h1 className="text-xl font-semibold text-text-primary">Chi tiết người dùng</h1>
+          <p className="mt-0.5 text-sm text-text-muted">Quản lý thông tin và vai trò tài khoản.</p>
         </div>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left column - Profile card + Audit Log */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
             {/* Avatar & Name */}
             <div className="px-6 pt-6 pb-4 text-center">
               <div className="relative inline-block">
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt="" className="h-20 w-20 rounded-full object-cover ring-4 ring-white shadow" />
                 ) : (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-2xl font-bold text-white ring-4 ring-white shadow">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full text-2xl font-bold ring-4 ring-white shadow ui-primary">
                     {user.fullName.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <span className={`absolute bottom-0 right-0 h-5 w-5 rounded-full border-2 border-white ${status.dot}`} />
               </div>
-              <h2 className="mt-3 text-lg font-semibold text-slate-900">{user.fullName}</h2>
-              <p className="text-sm text-slate-500">{user.email}</p>
+              <h2 className="mt-3 text-lg font-semibold text-text-primary">{user.fullName}</h2>
+              <p className="text-sm text-text-muted">{user.email}</p>
               <div className="mt-3 flex items-center justify-center gap-2">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${status.bg} ${status.text}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
@@ -277,14 +280,14 @@ export default function StaffUserDetailPage() {
             </div>
 
             {/* Info list */}
-            <div className="border-t border-slate-100 px-6 py-4 space-y-3">
+            <div className="border-t border-ui-border px-6 py-4 space-y-3">
               <div className="flex items-center gap-3 text-sm">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                  <Mail className="h-4 w-4 text-slate-500" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle">
+                  <Mail className="h-4 w-4 text-text-muted" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-slate-400">Email</p>
-                  <p className="truncate text-slate-700">{user.email}</p>
+                  <p className="text-xs text-text-muted">Email</p>
+                  <p className="truncate text-text-secondary">{user.email}</p>
                 </div>
                 {user.isEmailVerified ? (
                   <CheckCircle className="h-4 w-4 text-emerald-500 shrink-0" />
@@ -295,41 +298,41 @@ export default function StaffUserDetailPage() {
 
               {user.phone && (
                 <div className="flex items-center gap-3 text-sm">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                    <Phone className="h-4 w-4 text-slate-500" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle">
+                    <Phone className="h-4 w-4 text-text-muted" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-slate-400">Điện thoại</p>
-                    <p className="text-slate-700">{user.phone}</p>
+                    <p className="text-xs text-text-muted">Điện thoại</p>
+                    <p className="text-text-secondary">{user.phone}</p>
                   </div>
                 </div>
               )}
 
               <div className="flex items-center gap-3 text-sm">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                  <Calendar className="h-4 w-4 text-slate-500" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle">
+                  <Calendar className="h-4 w-4 text-text-muted" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-slate-400">Ngày tạo</p>
-                  <p className="text-slate-700">{new Date(user.createdAt).toLocaleDateString("vi-VN")}</p>
+                  <p className="text-xs text-text-muted">Ngày tạo</p>
+                  <p className="text-text-secondary">{new Date(user.createdAt).toLocaleDateString("vi-VN")}</p>
                 </div>
               </div>
 
               <div className="flex items-center gap-3 text-sm">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                  <User className="h-4 w-4 text-slate-500" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle">
+                  <User className="h-4 w-4 text-text-muted" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-slate-400">ID</p>
-                  <p className="text-slate-700 font-mono text-xs">{user.userId}</p>
+                  <p className="text-xs text-text-muted">ID</p>
+                  <p className="text-text-secondary font-mono text-xs">{user.userId}</p>
                 </div>
               </div>
             </div>
 
             {/* Actions */}
-            <div className="border-t border-slate-100 px-6 py-4">
+            <div className="border-t border-ui-border px-6 py-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-slate-400">Trạng thái</span>
+                <span className="text-xs text-text-muted">Trạng thái</span>
                 <UserStatusToggle
                   isActive={user.status === "Active"}
                   userName={user.fullName}
@@ -365,18 +368,18 @@ export default function StaffUserDetailPage() {
           </div>
 
           {/* Audit Log - Left column */}
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <button type="button" onClick={() => { void loadAuditLogs().then(() => setAuditLogsModalOpen(true)); }} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition-colors">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
+            <button type="button" onClick={() => { void loadAuditLogs().then(() => setAuditLogsModalOpen(true)); }} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-base transition-colors">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100">
                   <History className="h-4 w-4 text-amber-600" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Lịch sử thay đổi</h3>
-                  <p className="text-xs text-slate-500">Xem ai đã thay đổi tài khoản.</p>
+                  <h3 className="text-sm font-semibold text-text-primary">Lịch sử thay đổi</h3>
+                  <p className="text-xs text-text-muted">Xem ai đã thay đổi tài khoản.</p>
                 </div>
               </div>
-              <Eye className="h-4 w-4 text-slate-400" />
+              <Eye className="h-4 w-4 text-text-muted" />
             </button>
           </div>
         </div>
@@ -384,14 +387,14 @@ export default function StaffUserDetailPage() {
         {/* Right column */}
         <div className="lg:col-span-2 space-y-6">
           {/* Roles */}
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-6 shadow-sm">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100">
                 <Shield className="h-5 w-5 text-brand-600" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-slate-900">Vai trò</h3>
-                <p className="text-sm text-slate-500">Chỉ quản lý được Owner và Customer.</p>
+                <h3 className="text-base font-semibold text-text-primary">Vai trò</h3>
+                <p className="text-sm text-text-muted">Chỉ quản lý được Owner và Customer.</p>
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
@@ -402,7 +405,7 @@ export default function StaffUserDetailPage() {
                   </div>
                   <span className="text-sm font-medium">{roleLabels.Admin}</span>
                   <CheckCircle className="absolute right-2 top-2 h-4 w-4 text-current" />
-                  <span className="text-[10px] font-medium opacity-80">Do hệ thống quản lý</span>
+                  <span className="text-caption font-medium opacity-80">Do hệ thống quản lý</span>
                 </div>
               )}
               {user.roles.includes("Staff") && (
@@ -412,7 +415,7 @@ export default function StaffUserDetailPage() {
                   </div>
                   <span className="text-sm font-medium">{roleLabels.Staff}</span>
                   <CheckCircle className="absolute right-2 top-2 h-4 w-4 text-current" />
-                  <span className="text-[10px] font-medium opacity-80">Nhân viên</span>
+                  <span className="text-caption font-medium opacity-80">Nhân viên</span>
                 </div>
               )}
               {editableRoles.map((role) => {
@@ -428,11 +431,11 @@ export default function StaffUserDetailPage() {
                     className={`group relative flex flex-col items-center gap-2 rounded-xl border-2 p-4 text-center transition-all ${
                       assigned
                         ? `${colors.activeBg} ${colors.text} ${colors.border}`
-                        : "border-slate-200 text-slate-400 hover:border-slate-300 hover:bg-slate-50"
+                        : "border-ui-border text-text-muted hover:border-ui-border-strong hover:bg-surface-base"
                     }`}
                   >
                     <div className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-                      assigned ? colors.bg : "bg-slate-100 group-hover:bg-slate-200"
+                      assigned ? colors.bg : "bg-surface-subtle group-hover:bg-surface-subtle"
                     }`}>
                       <Icon className="h-5 w-5" />
                     </div>
@@ -442,7 +445,7 @@ export default function StaffUserDetailPage() {
                         <CheckCircle className="h-4 w-4 text-current" />
                       </div>
                     )}
-                    {roleUpdating === role && <span className="absolute inset-x-0 bottom-1 text-[10px] font-medium">Đang lưu...</span>}
+                    {roleUpdating === role && <span className="absolute inset-x-0 bottom-1 text-caption font-medium">Đang lưu...</span>}
                   </button>
                 );
               })}
@@ -450,15 +453,15 @@ export default function StaffUserDetailPage() {
           </div>
 
           {/* Login sessions */}
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-ui-border px-6 py-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
                   <Monitor className="h-5 w-5 text-blue-700" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">Phiên đăng nhập</h3>
-                  <p className="text-sm text-slate-500">Thiết bị đã đăng nhập và trạng thái phiên hiện tại.</p>
+                  <h3 className="text-base font-semibold text-text-primary">Phiên đăng nhập</h3>
+                  <p className="text-sm text-text-muted">Thiết bị đã đăng nhập và trạng thái phiên hiện tại.</p>
                 </div>
               </div>
               <Button disabled={sessionsLoading} onClick={loadSessions} size="sm" variant="ghost">Làm mới</Button>
@@ -468,16 +471,16 @@ export default function StaffUserDetailPage() {
             {sessionsLoading ? (
               <div className="flex justify-center py-10"><LoadingSpinner className="h-5 w-5" /></div>
             ) : sessions.length === 0 ? (
-              <p className="px-6 py-8 text-center text-sm text-slate-500">Chưa có dữ liệu phiên đăng nhập hợp lệ.</p>
+              <p className="px-6 py-8 text-center text-sm text-text-muted">Chưa có dữ liệu phiên đăng nhập hợp lệ.</p>
             ) : (
               <>
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-ui-border">
                   {sessions.slice(0, 5).map((session) => (
                     <SessionItem key={session.sessionId} session={session} revokingSessionId={revokingSessionId} onRevoke={handleRevokeSession} />
                   ))}
                 </div>
                 {sessions.length > 5 && (
-                  <div className="border-t border-slate-100 px-6 py-3 text-center">
+                  <div className="border-t border-ui-border px-6 py-3 text-center">
                     <button type="button" onClick={() => setSessionsModalOpen(true)} className="text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline">
                       Xem thêm ({sessions.length} phiên)
                     </button>
@@ -489,23 +492,23 @@ export default function StaffUserDetailPage() {
 
           {/* Profiles & Verification */}
           {hasProfile && (
-            <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center gap-3 border-b border-slate-100 px-6 py-4">
+            <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
+              <div className="flex items-center gap-3 border-b border-ui-border px-6 py-4">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-100">
                   <BadgeCheck className="h-5 w-5 text-brand-600" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">Hồ sơ & Xác minh</h3>
-                  <p className="text-sm text-slate-500">Thông tin xác minh danh tính và hồ sơ.</p>
+                  <h3 className="text-base font-semibold text-text-primary">Hồ sơ & Xác minh</h3>
+                  <p className="text-sm text-text-muted">Thông tin xác minh danh tính và hồ sơ.</p>
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-ui-border">
                 {user.customerProfile && (
                   <div className="px-6 py-5">
                     <div className="flex items-center gap-2 mb-4">
                       <User className="h-4 w-4 text-emerald-600" />
-                      <h4 className="text-sm font-semibold text-slate-900">Khách hàng</h4>
+                      <h4 className="text-sm font-semibold text-text-primary">Khách hàng</h4>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <VerificationItem
@@ -536,7 +539,7 @@ export default function StaffUserDetailPage() {
                   <div className="px-6 py-5">
                     <div className="flex items-center gap-2 mb-4">
                       <CreditCard className="h-4 w-4 text-orange-600" />
-                      <h4 className="text-sm font-semibold text-slate-900">Chủ xe</h4>
+                      <h4 className="text-sm font-semibold text-text-primary">Chủ xe</h4>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <VerificationItem
@@ -551,8 +554,8 @@ export default function StaffUserDetailPage() {
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-amber-400" />
                           <div>
-                            <p className="text-xs text-slate-400">Đánh giá</p>
-                            <p className="text-sm font-medium text-slate-700">{user.ownerProfile.averageRating.toFixed(1)} / 5.0</p>
+                            <p className="text-xs text-text-muted">Đánh giá</p>
+                            <p className="text-sm font-medium text-text-secondary">{user.ownerProfile.averageRating.toFixed(1)} / 5.0</p>
                           </div>
                         </div>
                       )}
@@ -570,7 +573,7 @@ export default function StaffUserDetailPage() {
                   <div className="px-6 py-5">
                     <div className="flex items-center gap-2 mb-4">
                       <Briefcase className="h-4 w-4 text-blue-600" />
-                      <h4 className="text-sm font-semibold text-slate-900">Nhân viên</h4>
+                      <h4 className="text-sm font-semibold text-text-primary">Nhân viên</h4>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <InfoItem label="Mã nhân viên" value={user.staffProfile.employeeCode} />
@@ -621,7 +624,7 @@ export default function StaffUserDetailPage() {
         onClose={() => setStatusModal(null)}
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-text-secondary">
             {statusModal?.action === "delete" && "Tài khoản sẽ không thể đăng nhập nhưng dữ liệu vẫn được giữ."}
             {statusModal?.action === "restore" && "Tài khoản sẽ trở lại trạng thái hoạt động."}
             {statusModal?.action === "suspend" && "Tài khoản sẽ bị khóa và không thể đăng nhập."}
@@ -632,7 +635,7 @@ export default function StaffUserDetailPage() {
             <Button
               isLoading={statusLoading}
               onClick={handleStatusAction}
-              className={statusModal?.action === "delete" || statusModal?.action === "suspend" ? "bg-red-600 hover:bg-red-700" : ""}
+              variant={statusModal?.action === "delete" || statusModal?.action === "suspend" ? "danger" : "primary"}
             >
               {statusModal?.action === "delete" && "Xóa"}
               {statusModal?.action === "restore" && "Khôi phục"}
@@ -645,7 +648,7 @@ export default function StaffUserDetailPage() {
 
       {/* All Sessions Modal */}
       <Modal isOpen={sessionsModalOpen} title="Tất cả phiên đăng nhập" onClose={() => setSessionsModalOpen(false)} className="max-w-2xl">
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-ui-border">
           {sessions.map((session) => (
             <SessionItem key={session.sessionId} session={session} revokingSessionId={revokingSessionId} onRevoke={handleRevokeSession} />
           ))}
@@ -658,35 +661,35 @@ export default function StaffUserDetailPage() {
           {auditLogsLoading ? (
             <div className="flex justify-center py-10"><LoadingSpinner className="h-5 w-5" /></div>
           ) : auditLogs.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">Chưa có lịch sử thay đổi.</p>
+            <p className="py-8 text-center text-sm text-text-muted">Chưa có lịch sử thay đổi.</p>
           ) : (
             <div className="relative space-y-0">
               {auditLogs.map((log, idx) => (
                 <div key={log.id ?? idx} className="relative flex gap-4 pb-6 pl-8">
                   {idx < auditLogs.length - 1 && (
-                    <div className="absolute left-[11px] top-5 bottom-0 w-0.5 bg-slate-200" />
+                    <div className="absolute left-[11px] top-5 bottom-0 w-0.5 bg-surface-subtle" />
                   )}
-                  <div className="absolute left-[5px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-brand-400 bg-white" />
+                  <div className="absolute left-[5px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-brand-400 bg-surface-card" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-slate-900">{log.action === "AssignRole" ? `Phân vai trò: ${log.newValue ?? ""}` :
+                      <span className="text-sm font-medium text-text-primary">{log.action === "AssignRole" ? `Phân vai trò: ${log.newValue ?? ""}` :
                         log.action === "RemoveRole" ? `Gỡ vai trò: ${log.newValue ?? ""}` :
                         log.action === "update_user_info" ? "Cập nhật thông tin" :
                         log.action === "CreateUser" ? `Tạo tài khoản (${log.newValue ?? ""})` :
                         log.action === "create_user" ? "Tạo người dùng" : formatAuditAction(log.action)}</span>
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Thực hiện bởi <span className="font-medium text-slate-700">{log.actorName}</span>
+                    <p className="mt-0.5 text-xs text-text-muted">
+                      Thực hiện bởi <span className="font-medium text-text-secondary">{log.actorName}</span>
                       {log.actorRole === "Staff" ? " (Nhân viên)" : log.actorRole === "Admin" ? " (Quản trị)" : ""}
                     </p>
                     {log.oldValue && log.newValue && (
-                      <p className="mt-1 text-xs text-slate-400 break-words">
+                      <p className="mt-1 text-xs text-text-muted break-words">
                         <span className="line-through text-red-400">{log.oldValue}</span>
                         {" → "}
                         <span className="text-emerald-600">{log.newValue}</span>
                       </p>
                     )}
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-xs text-text-muted">
                       {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.timestamp))}
                       {log.ipAddress && ` · IP: ${log.ipAddress}`}
                     </p>
@@ -704,16 +707,16 @@ export default function StaffUserDetailPage() {
 function VerificationItem({ icon, label, verified, extra }: { icon: React.ReactNode; label: string; verified: boolean; extra?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${verified ? "bg-emerald-100 text-emerald-600" : "bg-slate-100 text-slate-400"}`}>
+      <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${verified ? "bg-emerald-100 text-emerald-600" : "bg-surface-subtle text-text-muted"}`}>
         {icon}
       </div>
       <div>
-        <p className="text-xs text-slate-400">{label}</p>
+        <p className="text-xs text-text-muted">{label}</p>
         <div className="flex items-center gap-1.5">
-          <span className={`text-sm font-medium ${verified ? "text-emerald-700" : "text-slate-500"}`}>
+          <span className={`text-sm font-medium ${verified ? "text-emerald-700" : "text-text-muted"}`}>
             {verified ? "Đã xác minh" : "Chưa xác minh"}
           </span>
-          {extra && <span className="text-xs text-slate-400">({extra})</span>}
+          {extra && <span className="text-xs text-text-muted">({extra})</span>}
         </div>
       </div>
     </div>
@@ -723,8 +726,8 @@ function VerificationItem({ icon, label, verified, extra }: { icon: React.ReactN
 function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-sm font-medium text-slate-700">{value}</p>
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className="text-sm font-medium text-text-secondary">{value}</p>
     </div>
   );
 }
@@ -753,18 +756,18 @@ function SessionItem({ session, revokingSessionId, onRevoke }: { session: AdminL
   return (
     <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-slate-100">
-          <DeviceIcon className="h-4 w-4 text-slate-600" />
+        <div className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-surface-subtle">
+          <DeviceIcon className="h-4 w-4 text-text-secondary" />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium text-slate-900">{device.label}</p>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${session.isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+            <p className="font-medium text-text-primary">{device.label}</p>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${session.isActive ? "bg-emerald-50 text-emerald-700" : "bg-surface-subtle text-text-muted"}`}>
               {session.isActive ? "Đang hoạt động" : "Đã hết phiên"}
             </span>
           </div>
-          <p className="mt-1 text-sm text-slate-500">IP: {session.ipAddress || "Không xác định"}</p>
-          <p className="mt-0.5 text-xs text-slate-400">Đăng nhập lúc {formatSessionDate(session.signedInAt)}</p>
+          <p className="mt-1 text-sm text-text-muted">IP: {session.ipAddress || "Không xác định"}</p>
+          <p className="mt-0.5 text-xs text-text-muted">Đăng nhập lúc {formatSessionDate(session.signedInAt)}</p>
         </div>
       </div>
       {session.isActive && (

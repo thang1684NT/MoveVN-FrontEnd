@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { useMemberScope } from "@/components/dashboard/memberContext";
 import { cn } from "@/utils/cn";
+import OperationsHero from "@/components/operations/OperationsHero";
+import { useOperationsScope } from "@/components/operations/operationsContext";
 
 type DashboardHeaderProps = {
   actions?: ReactNode;
@@ -18,21 +21,30 @@ export default function DashboardHeader({
   eyebrow,
   title,
 }: DashboardHeaderProps) {
+  const operationScope = useOperationsScope();
+  const memberScope = useMemberScope();
+  const operations = operationScope ?? memberScope;
+  if (operations) return <OperationsHero className={className} eyebrow={memberScope ? eyebrow : undefined}>
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0"><h1>{title}</h1><p>{description}</p></div>
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  </OperationsHero>;
   return (
     <section
       className={cn(
-        "overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none",
+        "min-w-0 border-b border-ui-border pb-6",
         className,
       )}
     >
-      <div className={cn("grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center", compact ? "p-4" : "p-6")}>
+      <div className={cn("flex flex-wrap items-start justify-between gap-4", compact && "gap-3")}>
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-700 dark:text-brand-400">{eyebrow}</p>
+          {eyebrow && <p className="text-caption font-medium text-primary">{eyebrow}</p>}
           <h1
             className={
               compact
-                ? "mt-1 max-w-full truncate text-lg font-bold tracking-tight text-slate-950 dark:text-white"
-                : "mt-2 max-w-full truncate bg-gradient-to-r from-slate-950 via-brand-800 to-fuchsia-700 bg-clip-text text-2xl font-bold tracking-tight text-transparent dark:from-white dark:via-brand-400 dark:to-fuchsia-400 sm:text-3xl"
+                ? "mt-1 text-2xl font-semibold text-text-primary"
+                : "ui-page-heading mt-2"
             }
           >
             {title}
@@ -40,16 +52,15 @@ export default function DashboardHeader({
           <p
             className={
               compact
-                ? "mt-0.5 max-w-3xl truncate text-[13px] leading-5 text-slate-500 dark:text-gray-400"
-                : "mt-2 max-w-3xl text-sm leading-6 text-slate-700 dark:text-gray-300"
+                ? "mt-1 max-w-3xl text-sm text-text-secondary"
+                : "mt-2 max-w-3xl text-sm text-text-secondary"
             }
           >
             {description}
           </p>
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2 md:justify-end">{actions}</div> : null}
+        {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
-      <div className={cn("bg-gradient-to-r from-brand-700 via-blue-600 to-emerald-500", compact ? "h-0.5" : "h-1")} />
     </section>
   );
 }

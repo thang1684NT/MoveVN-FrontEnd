@@ -16,11 +16,11 @@ export default function ReviewSummary({ profile }: { profile: PublicUserProfile 
   };
 
   return (
-    <div className="my-5 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 dark:border-ui-border dark:bg-surface-subtle">
+    <div className="my-5 overflow-hidden rounded-xl border border-ui-border bg-surface-base dark:border-ui-border dark:bg-surface-subtle">
       <div className="flex flex-col items-stretch gap-0 sm:flex-row">
         {/* Big score */}
-        <div className="flex flex-col items-center justify-center gap-1.5 border-b border-slate-100 px-6 py-5 dark:border-ui-border sm:border-b-0 sm:border-r sm:py-6">
-          <div className="text-4xl font-black tracking-tight text-slate-900 dark:text-text-primary">
+        <div className="flex flex-col items-center justify-center gap-1.5 border-b border-ui-border px-6 py-5 dark:border-ui-border sm:border-b-0 sm:border-r sm:py-6">
+          <div className="text-4xl font-bold tracking-tight text-text-primary dark:text-text-primary">
             {profile.averageRating != null ? profile.averageRating.toFixed(1) : "—"}
           </div>
           {profile.averageRating != null ? (
@@ -28,7 +28,7 @@ export default function ReviewSummary({ profile }: { profile: PublicUserProfile 
               <Stars rating={profile.averageRating} />
             </div>
           ) : null}
-          <div className="whitespace-nowrap text-[11px] font-medium text-slate-500 dark:text-text-muted">
+          <div className="whitespace-nowrap text-caption font-medium text-text-muted dark:text-text-muted">
             {totalForCalc.toLocaleString("vi-VN")} đánh giá
           </div>
         </div>
@@ -36,7 +36,7 @@ export default function ReviewSummary({ profile }: { profile: PublicUserProfile 
         {/* Distribution bars */}
         <div className="flex-1 px-5 py-5">
           {ratings.length === 0 ? (
-            <p className="text-center text-sm text-slate-400 dark:text-text-muted">Chưa có đánh giá nào.</p>
+            <p className="text-center text-sm text-text-muted dark:text-text-muted">Chưa có đánh giá nào.</p>
           ) : (
             <div className="space-y-2 text-xs">
               {STARS.map((star) => {
@@ -44,23 +44,23 @@ export default function ReviewSummary({ profile }: { profile: PublicUserProfile 
                 const percent = percentOf(star);
                 return (
                   <div key={star} className="flex items-center gap-2">
-                    <span className="w-11 shrink-0 text-right font-semibold text-slate-600 dark:text-text-secondary">
+                    <span className="w-11 shrink-0 text-right font-semibold text-text-secondary dark:text-text-secondary">
                       {star} sao
                     </span>
-                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-surface-card">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-card">
                       <div
                         className="h-2 rounded-full bg-amber-400 transition-all duration-500"
                         style={{ width: `${percent}%` }}
                       />
                     </div>
-                    <span className="w-5 shrink-0 text-right font-medium tabular-nums text-slate-500 dark:text-text-muted">
+                    <span className="w-5 shrink-0 text-right font-medium tabular-nums text-text-muted dark:text-text-muted">
                       {count}
                     </span>
                   </div>
                 );
               })}
               {!canShowDistribution ? (
-                <p className="pt-1 text-[11px] text-slate-400 dark:text-text-disabled">
+                <p className="pt-1 text-caption text-text-muted dark:text-text-disabled">
                   Đang hiển thị {ratings.length} đánh giá gần nhất trong tổng {profile.totalReviewsReceived}.
                 </p>
               ) : null}

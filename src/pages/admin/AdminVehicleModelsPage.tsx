@@ -1,3 +1,7 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsField from "@/components/operations/OperationsField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Alert from "@/components/common/Alert";
@@ -32,16 +36,16 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
   const current = options.find((o) => o.value === value);
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50">
-        <span className="text-xs text-slate-400">{label}:</span>
+      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
+        <span className="text-xs text-text-muted">{label}:</span>
         <span className="font-medium">{current?.label ?? "Tất cả"}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           {options.map((opt) => (
             <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
+              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
           ))}
         </div>
       )}
@@ -204,29 +208,32 @@ export default function AdminVehicleModelsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <OperationsHero>
+<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">Dòng xe</h1>
-          <p className="mt-1 text-sm text-slate-500">Quản lý danh sách dòng xe theo hãng và loại phương tiện.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Dòng xe</h1>
+          <p className="mt-1 text-sm text-text-muted">Quản lý danh sách dòng xe theo hãng và loại phương tiện.</p>
         </div>
         <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm dòng xe</Button>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="relative flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input ref={searchRef} type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={handleKeyDown} placeholder="Tìm tên dòng xe..." className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-          </div>
+      <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex flex-wrap items-end gap-3  ">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input ref={searchRef} type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={handleKeyDown} placeholder="Tìm tên dòng xe..." className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          </div></OperationsFilterField>
           <button type="button" onClick={handleSearch} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800"><Search className="h-4 w-4" /> Tìm</button>
           <button type="button" onClick={() => setShowFilters((prev) => !prev)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-300 text-slate-600 hover:bg-slate-50"}`}><SlidersHorizontal className="h-4 w-4" /> Bộ lọc</button>
+            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ui-border-strong text-text-secondary hover:bg-surface-base"}`}><SlidersHorizontal className="h-4 w-4" /> Bộ lọc</button>
         </div>
 
         {showFilters && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
             <FilterDropdown label="Sắp xếp" value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, vehicleTypeFilter, brandFilter); }}
               options={[{ value: "", label: "Mới nhất" }, { value: "name_asc", label: "Tên A-Z" }, { value: "name_desc", label: "Tên Z-A" }]} />
             <FilterDropdown label="Loại xe" value={vehicleTypeFilter} onChange={(v) => { setVehicleTypeFilter(v); setBrandFilter(""); setPage(1); void load(1, keyword, sortBy, v, ""); }}
@@ -236,35 +243,38 @@ export default function AdminVehicleModelsPage() {
             {hasActiveFilters && <button type="button" onClick={() => { setKeyword(""); setSortBy(""); setVehicleTypeFilter(""); setBrandFilter(""); setPage(1); if (searchRef.current) searchRef.current.value = ""; void load(1, "", "", "", ""); }} className="text-xs font-medium text-brand-700 hover:text-brand-800">Xóa bộ lọc</button>}
           </div>
         )}
+      </OperationsFilterPanel>
+<div className="ops-card overflow-hidden rounded-md border border-ui-border bg-surface-card">
 
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <div className="text-sm font-medium text-slate-700">{totalCount} dòng xe</div>
+
+        <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
+          <div className="text-sm font-medium text-text-secondary">{totalCount} dòng xe</div>
           {isLoading && <LoadingSpinner className="h-4 w-4" />}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
-              <tr><th className="px-4 py-3">Tên dòng xe</th><th className="px-4 py-3">Hãng xe</th><th className="px-4 py-3">Loại xe</th><th className="px-4 py-3 text-center">Số P.B</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Thao tác</th></tr>
+        <div className="ops-table-scroll overflow-x-auto">
+          <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
+              <tr><th className="px-4 py-3">Tên dòng xe</th><th className="px-4 py-3">Hãng xe</th><th className="px-4 py-3">Loại xe</th><th className="px-4 py-3 text-center">Số P.B</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-center">Thao tác</th></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ui-border">
               {items.map((item) => (
                 <Fragment key={item.id}>
-                  <tr onClick={() => void toggleExpand(item)} className="cursor-pointer hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-900">{item.name}</td>
-                    <td className="px-4 py-3 text-slate-600">
+                  <tr onClick={() => void toggleExpand(item)} className="cursor-pointer hover:bg-surface-base">
+                    <td className="px-4 py-3 font-medium text-text-primary">{item.name}</td>
+                    <td className="px-4 py-3 text-text-secondary">
                       <button type="button" onClick={(e) => { e.stopPropagation(); const normalized = normalizeVehicleType(item.vehicleType); setVehicleTypeFilter(normalized); setBrandFilter(String(item.brandId)); setPage(1); void load(1, keyword, sortBy, normalized, String(item.brandId)); }} className="font-medium text-brand-700 hover:text-brand-800">
                         {item.brandName}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{vehicleTypeLabel(item.vehicleType)}</td>
-                    <td className="px-4 py-3 text-center text-slate-600">{item.variantCount}</td>
+                    <td className="px-4 py-3 text-text-secondary">{vehicleTypeLabel(item.vehicleType)}</td>
+                    <td className="px-4 py-3 text-center text-text-secondary">{item.variantCount}</td>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                       <ActiveToggle isActive={item.isActive} itemName={item.name}
                         onToggle={() => handleToggleActive(item)}
                         cascadeInfo={() => getVehicleModelCascadeInfo(item.id)} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 text-center">
                       <button type="button" onClick={(e) => { e.stopPropagation(); openEdit(item); }} title="Sửa" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800">
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -272,11 +282,11 @@ export default function AdminVehicleModelsPage() {
                   </tr>
                   {expandedRowId === item.id && (
                     <tr>
-                      <td colSpan={6} className="bg-slate-50 px-4 py-4">
+                      <td colSpan={6} className="bg-surface-base px-4 py-4">
                         {rowVariantsLoading ? (
                           <div className="flex items-center justify-center py-6"><LoadingSpinner className="h-5 w-5" /></div>
                         ) : rowVariants.length === 0 ? (
-                          <div className="py-6 text-center text-sm text-slate-500">Chưa có phiên bản nào thuộc dòng xe này.</div>
+                          <div className="py-6 text-center text-sm text-text-muted">Chưa có phiên bản nào thuộc dòng xe này.</div>
                         ) : (
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {rowVariants.map((variant) => {
@@ -285,22 +295,22 @@ export default function AdminVehicleModelsPage() {
                                 ? [variant.seatCount ? `${variant.seatCount} chỗ` : null, variant.bodyType, variant.transmission].filter(Boolean).join(" - ")
                                 : [getMotorbikeTypeLabel(variant.bikeType), variant.engineCapacity].filter(Boolean).join(" - ");
                               return (
-                                <div key={variant.id} className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+                                <div key={variant.id} className="ops-card rounded-lg border border-ui-border bg-surface-card p-3 shadow-sm">
                                   <div className="mb-2 flex items-center justify-between gap-2">
-                                    <span className="truncate font-medium text-slate-900">{variant.name}</span>
+                                    <span className="truncate font-medium text-text-primary">{variant.name}</span>
                                     <div className="flex shrink-0 items-center gap-2">
                                       <span className={`rounded px-2 py-0.5 text-xs font-medium ${normalizeVehicleType(variant.vehicleType) === "Car" ? "bg-blue-100 text-blue-700" : "bg-amber-100 text-amber-700"}`}>
                                         {vehicleTypeLabel(variant.vehicleType)}
                                       </span>
-                                      <span className={`rounded px-2 py-0.5 text-xs font-medium ${variant.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
+                                      <span className={`rounded px-2 py-0.5 text-xs font-medium ${variant.isActive ? "bg-emerald-100 text-emerald-700" : "bg-surface-subtle text-text-muted"}`}>
                                         {variant.isActive ? "Hoạt động" : "Đã tắt"}
                                       </span>
                                     </div>
                                   </div>
-                                  <div className="space-y-1 text-xs text-slate-600">
-                                    <div><span className="font-medium text-slate-500">Thông số:</span> {specs || "-"}</div>
-                                    <div><span className="font-medium text-slate-500">Nhiên liệu:</span> {getFuelTypeLabel(variant.fuelType)}</div>
-                                    <div><span className="font-medium text-slate-500">GPLX:</span> {variant.requiredLicenseClassCode ? `${variant.requiredLicenseClassCode}${variant.requiredLicenseClassSystemVersion === "LegacyBefore2025" ? " (cũ)" : ""}` : "-"}</div>
+                                  <div className="space-y-1 text-xs text-text-secondary">
+                                    <div><span className="font-medium text-text-muted">Thông số:</span> {specs || "-"}</div>
+                                    <div><span className="font-medium text-text-muted">Nhiên liệu:</span> {getFuelTypeLabel(variant.fuelType)}</div>
+                                    <div><span className="font-medium text-text-muted">GPLX:</span> {variant.requiredLicenseClassCode ? `${variant.requiredLicenseClassCode}${variant.requiredLicenseClassSystemVersion === "LegacyBefore2025" ? " (cũ)" : ""}` : "-"}</div>
                                   </div>
                                 </div>
                               );
@@ -312,36 +322,37 @@ export default function AdminVehicleModelsPage() {
                   )}
                 </Fragment>
               ))}
-              {!isLoading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">Không có dòng xe nào.</td></tr>}
+              {!isLoading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-text-muted">Không có dòng xe nào.</td></tr>}
             </tbody>
           </table>
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <div className="text-sm text-slate-500">Trang {page} / {totalPages}</div>
+          <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+            <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
             <div className="flex items-center gap-1">
-              <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">...</span> : (
-                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{p}</button>
+              <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
+                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
               ))}
-              <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+              <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         )}
       </div>
+      </>
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? "Sửa dòng xe" : "Thêm dòng xe"}>
         <div className="hide-scrollbar max-h-[70vh] space-y-4 overflow-y-auto">
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Tên dòng xe</label>
-            <input type="text" value={formName} onChange={(e) => setFormName(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Hãng xe</label>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">Tên dòng xe</label>
+            <input type="text" value={formName} onChange={(e) => setFormName(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          </OperationsField>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">Hãng xe</label>
             <FormDropdown value={formBrandId} onChange={setFormBrandId} placeholder="Chọn hãng xe"
               options={brands.map((brand) => ({value: String(brand.id), label: `${brand.name} - ${vehicleTypeLabel(brand.vehicleType)}`}))} />
-          </div>
+          </OperationsField>
           {formError && <p className="text-sm text-red-600">{formError}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>Hủy</Button>

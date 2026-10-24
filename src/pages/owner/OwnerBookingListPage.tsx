@@ -1,6 +1,6 @@
 import { CalendarCheck, Eye } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -61,15 +61,20 @@ function getStatusTone(status: string) {
 }
 
 export default function OwnerBookingListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedStatus = searchParams.get("status") ?? "";
+  const routeStatus = statusOptions.some((option) => option.value === requestedStatus) ? requestedStatus : "";
+  const requestVersion = useRef(0);
   const [items, setItems] = useState<BookingResponse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
-  const [draftFilters, setDraftFilters] = useState<BookingFilters>(emptyFilters);
-  const [appliedFilters, setAppliedFilters] = useState<BookingFilters>(emptyFilters);
+  const [draftFilters, setDraftFilters] = useState<BookingFilters>(() => ({ ...emptyFilters, status: routeStatus }));
+  const [appliedFilters, setAppliedFilters] = useState<BookingFilters>(() => ({ ...emptyFilters, status: routeStatus }));
   const [isLoading, setIsLoading] = useState(true);
 
   const load = useCallback(async (nextPage: number, filters: BookingFilters) => {
+    const version = ++requestVersion.current;
     setIsLoading(true);
     try {
       const params: BookingListRequest = { page: nextPage, pageSize: PAGE_SIZE };
@@ -78,21 +83,30 @@ export default function OwnerBookingListPage() {
       if (filters.fromDate) params.fromDate = filters.fromDate;
       if (filters.toDate) params.toDate = filters.toDate;
       const result = await getOwnerBookings(params);
+      if (version !== requestVersion.current) return;
       setItems(result.items);
       setTotalCount(result.totalCount);
       setPage(result.page);
       setTotalPages(Math.ceil(result.totalCount / PAGE_SIZE));
     } catch {
+      if (version !== requestVersion.current) return;
       setItems([]);
       setTotalCount(0);
       setTotalPages(0);
     } finally {
-      setIsLoading(false);
+      if (version === requestVersion.current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    setPage(1);
+    setDraftFilters((current) => current.status === routeStatus ? current : { ...current, status: routeStatus });
+    setAppliedFilters((current) => current.status === routeStatus ? current : { ...current, status: routeStatus });
+  }, [routeStatus]);
+
+  useEffect(() => {
     void load(1, appliedFilters);
+    return () => { requestVersion.current += 1; };
   }, [load, appliedFilters]);
 
   function goToPage(nextPage: number) {
@@ -104,12 +118,19 @@ export default function OwnerBookingListPage() {
   function applyFilters() {
     setPage(1);
     setAppliedFilters({ ...draftFilters });
+    const next = new URLSearchParams(searchParams);
+    if (draftFilters.status) next.set("status", draftFilters.status);
+    else next.delete("status");
+    setSearchParams(next, { replace: true });
   }
 
   function clearFilters() {
     setPage(1);
     setDraftFilters(emptyFilters);
     setAppliedFilters(emptyFilters);
+    const next = new URLSearchParams(searchParams);
+    next.delete("status");
+    setSearchParams(next, { replace: true });
   }
 
   return (
@@ -147,25 +168,25 @@ export default function OwnerBookingListPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+              <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted">
                 <tr>
                   <th className="px-5 py-4">Mã booking</th>
                   <th className="px-5 py-4">Khách hàng</th>
                   <th className="px-5 py-4">Ngày thuê</th>
                   <th className="px-5 py-4">Ngày trả</th>
-                  <th className="px-5 py-4">Tổng tiền</th>
+                  <th className="px-5 py-4 text-right">Tổng tiền</th>
                   <th className="px-5 py-4">Rủi ro</th>
                   <th className="px-5 py-4">Trạng thái</th>
-                  <th className="px-5 py-4 text-right">Thao tác</th>
+                  <th className="px-5 py-4 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ui-border">
                 {items.map((item) => (
-                  <tr key={item.id} className="transition hover:bg-slate-50/70">
-                    <td className="px-5 py-4 font-mono text-xs font-bold text-slate-950">{item.bookingCode}</td>
+                  <tr key={item.id} className="transition hover:bg-surface-base/70">
+                    <td className="px-5 py-4 font-mono text-xs font-bold text-text-primary">{item.bookingCode}</td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <span className="grid h-10 w-10 place-items-center rounded-md bg-slate-100 text-slate-500">
+                        <span className="grid h-10 w-10 place-items-center rounded-md bg-surface-subtle text-text-muted">
                           <CalendarCheck className="h-4 w-4" />
                         </span>
                         <Link to={`/users/${item.customerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
@@ -173,16 +194,16 @@ export default function OwnerBookingListPage() {
                         </Link>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-600">{formatDate(item.startDate)}</td>
-                    <td className="px-5 py-4 text-slate-600">{formatDate(item.endDate)}</td>
-                    <td className="px-5 py-4 font-semibold text-slate-950">{formatCurrency(item.totalAmount)}</td>
+                    <td className="px-5 py-4 text-text-secondary">{formatDate(item.startDate)}</td>
+                    <td className="px-5 py-4 text-text-secondary">{formatDate(item.endDate)}</td>
+                    <td className="px-5 py-4 font-semibold tabular-nums text-text-primary text-right whitespace-nowrap">{formatCurrency(item.totalAmount)}</td>
                     <td className="px-5 py-4">
                       <RiskScoreBadge score={item.riskScore} />
                     </td>
                     <td className="px-5 py-4">
                       <StatusBadge tone={getStatusTone(item.status)}>{statusLabels[item.status] ?? item.status}</StatusBadge>
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4 text-center">
                       <Link to={`/owner/bookings/${item.id}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-3.5 w-3.5" />

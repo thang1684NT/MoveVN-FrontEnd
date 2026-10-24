@@ -8,6 +8,8 @@ export default defineConfig({
     sourcemap: 'hidden',
   },
   server: {
+    port: 5173,
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://localhost:5171',

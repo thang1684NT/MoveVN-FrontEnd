@@ -176,17 +176,17 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="w-full max-w-sm rounded-2xl border border-ui-border bg-surface-card p-6 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-gray-100">Thiết lập mã PIN</h2>
+            <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Thiết lập mã PIN</h2>
           </div>
           {step === "pin" && (
             <button
               type="button"
               onClick={() => setShowValue((prev) => !prev)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-neutral-800"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated"
               aria-label={showValue ? "Ẩn mã PIN" : "Hiển thị mã PIN"}
               title={showValue ? "Ẩn mã PIN" : "Hiển thị mã PIN"}
             >
@@ -197,7 +197,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
 
         {step === "pin" && (
           <>
-            <p className="mb-4 text-sm text-slate-500 dark:text-gray-400">
+            <p className="mb-4 text-sm text-text-muted dark:text-text-muted">
               {description ?? <>Tạo mã PIN 6 chữ số để hiển thị chi tiết giấy tờ {documentLabel}.</>}
             </p>
 
@@ -247,7 +247,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
 
         {step === "otp" && (
           <>
-            <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
+            <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
               Mã OTP đã được gửi về email {maskEmail(email)}.
             </p>
 
@@ -260,7 +260,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
                 autoFocusFirst={open}
                 disabled={isSubmitting}
               />
-              <p className="-mt-2 text-center text-xs text-slate-500 dark:text-gray-400">
+              <p className="-mt-2 text-center text-xs text-text-muted dark:text-text-muted">
                 Mã OTP có hiệu lực trong 10 phút.{" "}
                 <button
                   type="button"
@@ -277,7 +277,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
               </p>
 
               {infoMessage !== null && (
-                <p className="text-center text-sm text-slate-600 dark:text-gray-300">{infoMessage}</p>
+                <p className="text-center text-sm text-text-secondary dark:text-text-secondary">{infoMessage}</p>
               )}
               {errorMessage !== null && (
                 <p className="text-center text-sm font-medium text-red-600" role="alert">
@@ -285,7 +285,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
                 </p>
               )}
 
-              <p className="text-center text-xs tabular-nums text-slate-500 dark:text-gray-400">
+              <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
                 {otp.length} / {PIN_DIGIT_COUNT}
               </p>
 

@@ -1,0 +1,32 @@
+.auth-popup-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: #0f172a80; backdrop-filter: blur(5px); }
+.auth-popup { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); width: min(100%, 500px); max-height: calc(100dvh - 32px); overflow: hidden; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-surface-card); color: var(--color-text-primary); box-shadow: 0 24px 80px #0f172a40; }
+.auth-popup-main { display: flex; min-width: 0; min-height: 0; max-height: inherit; flex-direction: column; }
+.auth-popup-heading { flex-shrink: 0; padding: 22px 24px 16px; }
+.auth-popup-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px 22px; }
+.auth-popup-content > form { gap: 12px; }
+.auth-popup-content > form > p { padding-top: 0; }
+.auth-popup-content > form > [role=alert] { grid-column: 1 / -1; }
+.auth-popup-content :is(input:not([type=checkbox]):not([type=radio]), select) { min-height: 40px; padding-block: 8px; border-radius: 10px; font-size: 14px; line-height: 20px; }
+.auth-popup-content button[type=submit] { min-height: 40px; height: auto; padding-block: 8px; font-size: 14px; box-shadow: var(--shadow-xs); }
+.auth-popup-content label { font-size: 13px; }
+.auth-popup-close { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; color: var(--color-text-secondary); background: var(--color-surface-subtle); }
+.auth-popup-close:hover { color: var(--color-primary); background: var(--color-primary-subtle); }
+.auth-popup-art { position: relative; display: none; min-height: 0; overflow: hidden; background: #581c87; }
+@media (min-width: 640px) {
+  .auth-popup[data-primary-auth=true] { min-height: min(640px, calc(100dvh - 32px)); }
+  .auth-popup[data-register=true] { width: min(100%, 560px); }
+  .auth-popup[data-register=true] .auth-popup-content > form { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .auth-popup[data-register=true] .auth-popup-content > form > :is(label, button, p, [role=alert]),
+  .auth-popup[data-register=true] .auth-popup-content > form > div:has(input[name=fullName]) { grid-column: 1 / -1; }
+}
+@media (min-width: 960px) {
+  .auth-popup, .auth-popup[data-register=true] { width: min(100%, 880px); grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+  .auth-popup-art { display: block; }
+}
+@media (max-width: 639px) {
+  .auth-popup-backdrop { padding: 8px; }
+  .auth-popup { max-height: calc(100dvh - 16px); border-radius: 16px; }
+  .auth-popup-heading { padding: 18px 18px 12px; }
+  .auth-popup-content { padding: 0 18px 18px; }
+  .auth-popup-content :is(input:not([type=checkbox]):not([type=radio]), select) { font-size: 16px; }
+}

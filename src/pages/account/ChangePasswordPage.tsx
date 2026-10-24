@@ -63,19 +63,19 @@ export default function ChangePasswordPage() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900">
+      <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text-primary">
         <ArrowLeft className="h-4 w-4" />
         Quay lại tổng quan
       </Link>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+      <div className="rounded-xl border border-ui-border bg-surface-card p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-100">
             <Lock className="h-5 w-5 text-orange-600" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Đổi mật khẩu</h1>
-            <p className="text-sm text-slate-500">Cập nhật mật khẩu cho phiên đăng nhập hiện tại.</p>
+            <h1 className="text-lg font-bold text-text-primary">Đổi mật khẩu</h1>
+            <p className="text-sm text-text-muted">Cập nhật mật khẩu cho phiên đăng nhập hiện tại.</p>
           </div>
         </div>
 
@@ -105,7 +105,7 @@ export default function ChangePasswordPage() {
             onChange={(event) => setConfirmPassword(event.target.value)}
             value={confirmPassword}
           />
-          <div className="border-t border-slate-100 pt-5">
+          <div className="border-t border-ui-border pt-5">
             <Button className="w-full sm:w-auto" isLoading={isSubmitting} type="submit">
               Cập nhật mật khẩu
             </Button>

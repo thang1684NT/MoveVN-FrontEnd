@@ -1,0 +1,882 @@
+[
+  {
+    "pattern": "/",
+    "path": "/",
+    "role": null
+  },
+  {
+    "pattern": "/vehicle",
+    "path": "/vehicle",
+    "role": null
+  },
+  {
+    "pattern": "/vehicle/:id",
+    "path": "/vehicle/77",
+    "role": null
+  },
+  {
+    "pattern": "/users/:id",
+    "path": "/users/77",
+    "role": null
+  },
+  {
+    "pattern": "/about",
+    "path": "/about",
+    "role": null
+  },
+  {
+    "pattern": "/how-it-works",
+    "path": "/how-it-works",
+    "role": null
+  },
+  {
+    "pattern": "/for-owners",
+    "path": "/for-owners",
+    "role": null
+  },
+  {
+    "pattern": "/blog",
+    "path": "/blog",
+    "role": null
+  },
+  {
+    "pattern": "/blog/:slug",
+    "path": "/blog/ui-sample",
+    "role": null
+  },
+  {
+    "pattern": "/privacy",
+    "path": "/privacy",
+    "role": null
+  },
+  {
+    "pattern": "/terms",
+    "path": "/terms",
+    "role": null
+  },
+  {
+    "pattern": "/policies/:slug",
+    "path": "/policies/privacy-policy",
+    "role": null
+  },
+  {
+    "pattern": "/huong-dan/:slug",
+    "path": "/huong-dan/ui-sample",
+    "role": null
+  },
+  {
+    "pattern": "/faq",
+    "path": "/faq",
+    "role": null
+  },
+  {
+    "pattern": "/faq/:slug",
+    "path": "/faq/ui-sample",
+    "role": null
+  },
+  {
+    "pattern": "/booking/new",
+    "path": "/booking/new",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/booking/list",
+    "path": "/booking/list",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/booking/manage",
+    "path": "/booking/manage",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/booking/:id",
+    "path": "/booking/77",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/booking/:id/check-in",
+    "path": "/booking/77/check-in",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/booking/:id/check-out",
+    "path": "/booking/77/check-out",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/login",
+    "path": "/login",
+    "role": null
+  },
+  {
+    "pattern": "/register",
+    "path": "/register",
+    "role": null
+  },
+  {
+    "pattern": "/register-owner",
+    "path": "/register-owner",
+    "role": null
+  },
+  {
+    "pattern": "/verify-email",
+    "path": "/verify-email",
+    "role": null
+  },
+  {
+    "pattern": "/forgot-password",
+    "path": "/forgot-password",
+    "role": null
+  },
+  {
+    "pattern": "/reset-password",
+    "path": "/reset-password",
+    "role": null
+  },
+  {
+    "pattern": "/account",
+    "path": "/account",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/my-violations",
+    "path": "/my-violations",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/my-violations/:id",
+    "path": "/my-violations/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/profile",
+    "path": "/account/profile",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/bank",
+    "path": "/account/bank",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/verification",
+    "path": "/account/verification",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/verification/cccd",
+    "path": "/account/verification/cccd",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/verification/drivers-license",
+    "path": "/account/verification/drivers-license",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/verification/national-id",
+    "path": "/account/verification/national-id",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/security/password",
+    "path": "/account/security/password",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/wallet",
+    "path": "/account/wallet",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/account/security/sessions",
+    "path": "/account/security/sessions",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/change-password",
+    "path": "/change-password",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/logout",
+    "path": "/logout",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/khong-co-quyen",
+    "path": "/khong-co-quyen",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/moderation/violations/:id",
+    "path": "/moderation/violations/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/support-tickets/:id",
+    "path": "/support-tickets/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/chat",
+    "path": "/chat",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/chat/booking/:bookingId",
+    "path": "/chat/booking/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/customer",
+    "path": "/customer",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/bookings",
+    "path": "/customer/bookings",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/bookings/new",
+    "path": "/customer/bookings/new",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/bookings/:id",
+    "path": "/customer/bookings/77",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/bookings/:id/check-in",
+    "path": "/customer/bookings/77/check-in",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/bookings/:id/check-out",
+    "path": "/customer/bookings/77/check-out",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/favorites",
+    "path": "/customer/favorites",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/disputes",
+    "path": "/customer/disputes",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/support-tickets",
+    "path": "/customer/support-tickets",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/support-tickets/:id",
+    "path": "/customer/support-tickets/77",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/promotions",
+    "path": "/customer/promotions",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/voucher-hunt",
+    "path": "/customer/voucher-hunt",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/voucher-wallet",
+    "path": "/customer/voucher-wallet",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/become-owner",
+    "path": "/become-owner",
+    "role": null
+  },
+  {
+    "pattern": "/become-owner/cccd",
+    "path": "/become-owner/cccd",
+    "role": null
+  },
+  {
+    "pattern": "/become-owner/bank",
+    "path": "/become-owner/bank",
+    "role": null
+  },
+  {
+    "pattern": "/become-owner/pending",
+    "path": "/become-owner/pending",
+    "role": null
+  },
+  {
+    "pattern": "/owner",
+    "path": "/owner",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/statistics",
+    "path": "/owner/statistics",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/calendar",
+    "path": "/owner/calendar",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/bookings",
+    "path": "/owner/bookings",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/bookings/:id",
+    "path": "/owner/bookings/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/bookings/:id/check-in",
+    "path": "/owner/bookings/77/check-in",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/bookings/:id/check-out",
+    "path": "/owner/bookings/77/check-out",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/support-tickets",
+    "path": "/owner/support-tickets",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/support-tickets/:id",
+    "path": "/owner/support-tickets/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/disputes",
+    "path": "/owner/disputes",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/vehicles",
+    "path": "/owner/vehicles",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/vehicles/car",
+    "path": "/owner/vehicles/car",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/vehicles/motorbike",
+    "path": "/owner/vehicles/motorbike",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/vehicles/add",
+    "path": "/owner/vehicles/add",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/vehicles/:id",
+    "path": "/owner/vehicles/77",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/vehicles/:id/edit",
+    "path": "/owner/vehicles/77/edit",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/promotions",
+    "path": "/owner/promotions",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/staff",
+    "path": "/staff",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/violations",
+    "path": "/staff/violations",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/violations/:id",
+    "path": "/staff/violations/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/users/customers",
+    "path": "/staff/users/customers",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/users/owners",
+    "path": "/staff/users/owners",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/users/:id",
+    "path": "/staff/users/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/bookings",
+    "path": "/staff/bookings",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/bookings/:id",
+    "path": "/staff/bookings/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/bookings/:id/check-in",
+    "path": "/staff/bookings/77/check-in",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/bookings/:id/check-out",
+    "path": "/staff/bookings/77/check-out",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/moderation",
+    "path": "/staff/moderation",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/vehicles",
+    "path": "/staff/vehicles",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/vehicles/:id",
+    "path": "/staff/vehicles/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/vehicle-documents",
+    "path": "/staff/vehicle-documents",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/vehicle-documents/:id",
+    "path": "/staff/vehicle-documents/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/vehicle-listings",
+    "path": "/staff/vehicle-listings",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/vehicle-listings/:id",
+    "path": "/staff/vehicle-listings/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/driver-license-verifications",
+    "path": "/staff/driver-license-verifications",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/national-id-verifications",
+    "path": "/staff/national-id-verifications",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/disputes",
+    "path": "/staff/disputes",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/support-tickets",
+    "path": "/staff/support-tickets",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/support-tickets/quality",
+    "path": "/staff/support-tickets/quality",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/support-tickets/:id",
+    "path": "/staff/support-tickets/77",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/withdrawals",
+    "path": "/staff/withdrawals",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/wallets",
+    "path": "/staff/wallets",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/finance",
+    "path": "/staff/finance",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/broadcast",
+    "path": "/staff/broadcast",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/admin",
+    "path": "/admin",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/support-tickets",
+    "path": "/admin/support-tickets",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/support-tickets/quality",
+    "path": "/admin/support-tickets/quality",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/support-tickets/:id",
+    "path": "/admin/support-tickets/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/moderation",
+    "path": "/admin/moderation",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/violations",
+    "path": "/admin/violations",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/violations/:id",
+    "path": "/admin/violations/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users",
+    "path": "/admin/users",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users/customers",
+    "path": "/admin/users/customers",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users/owners",
+    "path": "/admin/users/owners",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users/staffs",
+    "path": "/admin/users/staffs",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users/:id",
+    "path": "/admin/users/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users/:id/ratings",
+    "path": "/admin/users/77/ratings",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/users/:id/bookings",
+    "path": "/admin/users/77/bookings",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicles",
+    "path": "/admin/vehicles",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicles/:id",
+    "path": "/admin/vehicles/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-documents",
+    "path": "/admin/vehicle-documents",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-documents/:id",
+    "path": "/admin/vehicle-documents/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-listings",
+    "path": "/admin/vehicle-listings",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-listings/:id",
+    "path": "/admin/vehicle-listings/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/cms-pages",
+    "path": "/admin/cms-pages",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/cms-pages/create",
+    "path": "/admin/cms-pages/create",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/cms-pages/:id/edit",
+    "path": "/admin/cms-pages/77/edit",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/driver-license-verifications",
+    "path": "/admin/driver-license-verifications",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/national-id-verifications",
+    "path": "/admin/national-id-verifications",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/disputes",
+    "path": "/admin/disputes",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/posts",
+    "path": "/admin/posts",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/posts/owners",
+    "path": "/admin/posts/owners",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/posts/owners/:ownerId",
+    "path": "/admin/posts/owners/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-catalog",
+    "path": "/admin/vehicle-catalog",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-brands",
+    "path": "/admin/vehicle-brands",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-models",
+    "path": "/admin/vehicle-models",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/car-variants",
+    "path": "/admin/car-variants",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/motorbike-variants",
+    "path": "/admin/motorbike-variants",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/driver-license-classes",
+    "path": "/admin/driver-license-classes",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-features",
+    "path": "/admin/vehicle-features",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/pricing-regions",
+    "path": "/admin/pricing-regions",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/areas",
+    "path": "/admin/areas",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/vehicle-model-pricings",
+    "path": "/admin/vehicle-model-pricings",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/pricing-rules",
+    "path": "/admin/pricing-rules",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/platform-fee-rules",
+    "path": "/admin/platform-fee-rules",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/promotions",
+    "path": "/admin/promotions",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/banners",
+    "path": "/admin/banners",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/system-config",
+    "path": "/admin/system-config",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/audit-logs",
+    "path": "/admin/audit-logs",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/auth-activities",
+    "path": "/admin/auth-activities",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/ai-system",
+    "path": "/admin/ai-system",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/withdrawals",
+    "path": "/admin/withdrawals",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/wallets",
+    "path": "/admin/wallets",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/finance",
+    "path": "/admin/finance",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/bookings",
+    "path": "/admin/bookings",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/bookings/:id",
+    "path": "/admin/bookings/77",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/bookings/:id/check-in",
+    "path": "/admin/bookings/77/check-in",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/bookings/:id/check-out",
+    "path": "/admin/bookings/77/check-out",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/broadcast",
+    "path": "/admin/broadcast",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/notification-logs",
+    "path": "/admin/notification-logs",
+    "role": "Admin"
+  },
+  {
+    "pattern": "*",
+    "path": "/ui-route-not-found",
+    "role": null
+  },
+  {
+    "pattern": "/admin/reports",
+    "path": "/admin/reports",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/reports/bookings",
+    "path": "/admin/reports/bookings",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/reports/vehicles",
+    "path": "/admin/reports/vehicles",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/reports/users",
+    "path": "/admin/reports/users",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/reports/operations",
+    "path": "/admin/reports/operations",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/reports/exports",
+    "path": "/admin/reports/exports",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/staff/reports",
+    "path": "/staff/reports",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/reports/bookings",
+    "path": "/staff/reports/bookings",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/reports/vehicles",
+    "path": "/staff/reports/vehicles",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/reports/users",
+    "path": "/staff/reports/users",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/reports/operations",
+    "path": "/staff/reports/operations",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/staff/reports/exports",
+    "path": "/staff/reports/exports",
+    "role": "Staff"
+  }
+]

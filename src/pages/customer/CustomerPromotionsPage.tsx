@@ -1,22 +1,9 @@
-import {
-  ArrowRight,
-  CalendarDays,
-  Car,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock3,
-  Search,
-  Sparkles,
-  TicketPercent,
-  Wallet,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, Car, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Search, Sparkles, TicketPercent } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import ImageLightbox from "@/components/common/ImageLightbox";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import PromotionDetailModal, { type PromotionDetailSlide } from "@/components/home/PromotionDetailModal";
 import VoucherTicketCard from "@/features/promotions/components/VoucherTicketCard";
 import { getHomepageBanners } from "@/features/banners/services/bannerService";
@@ -182,7 +169,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
               role="button"
               tabIndex={0}
               aria-label={slide.image ? `Xem ảnh ${slide.title}` : `Xem chi tiết ${slide.title}`}
-              className="group relative aspect-[16/8] w-full shrink-0 cursor-pointer snap-start overflow-hidden rounded-3xl bg-slate-200 shadow-sm transition-shadow hover:shadow-xl sm:aspect-[16/7] sm:basis-[calc(50%-10px)] 2xl:basis-[calc(66.666%-14px)] dark:bg-neutral-800"
+              className="group relative aspect-[16/8] w-full shrink-0 cursor-pointer snap-start overflow-hidden rounded-3xl bg-surface-subtle shadow-sm transition-shadow hover:shadow-xl sm:aspect-[16/7] sm:basis-[calc(50%-10px)] 2xl:basis-[calc(66.666%-14px)] dark:bg-surface-elevated"
               style={{ scrollSnapAlign: "start" }}
             >
               {slide.image && (
@@ -197,15 +184,15 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent" />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
                 <div className="min-w-0">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-caption font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
                     <Sparkles className="h-3 w-3 text-amber-300" /> Ưu đãi nổi bật
                   </span>
-                  <p className="mt-1.5 line-clamp-1 text-sm font-extrabold leading-tight text-white sm:text-lg">{slide.title}</p>
+                  <p className="mt-1.5 line-clamp-1 text-sm font-bold leading-tight text-white sm:text-lg">{slide.title}</p>
                 </div>
                 <button
                   type="button"
                   onClick={(event) => { event.stopPropagation(); onOpen(slide); }}
-                  className="pointer-events-auto inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-brand-700 shadow-md transition hover:bg-brand-50 sm:text-sm"
+                  className="pointer-events-auto inline-flex shrink-0 items-center gap-2 rounded-xl bg-surface-card px-3.5 py-2 text-xs font-bold text-brand-700 shadow-md transition hover:bg-brand-50 sm:text-sm"
                 >
                   Xem ưu đãi <ArrowRight className="h-4 w-4" />
                 </button>
@@ -222,7 +209,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
             onClick={() => scrollByCard(-1)}
             disabled={!canPrev}
             aria-label="Banner trước"
-            className="absolute -left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-violet-700 shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 md:inline-flex dark:bg-neutral-800 dark:text-violet-300"
+            className="absolute -left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-violet-700 shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 md:inline-flex dark:bg-surface-elevated dark:text-violet-300"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -231,13 +218,13 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
             onClick={() => scrollByCard(1)}
             disabled={!canNext}
             aria-label="Banner tiếp theo"
-            className="absolute -right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-violet-700 shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 md:inline-flex dark:bg-neutral-800 dark:text-violet-300"
+            className="absolute -right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-violet-700 shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 md:inline-flex dark:bg-surface-elevated dark:text-violet-300"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
           <div className="mt-3 flex items-center justify-center gap-1.5" aria-label={`Banner ${page + 1} trên ${pageCount}`}>
             {Array.from({ length: pageCount }).map((_, index) => (
-              <span key={index} className={`h-2 rounded-full transition-all ${index === page ? "w-6 bg-violet-600" : "w-2 bg-slate-300 dark:bg-neutral-700"}`} />
+              <span key={index} className={`h-2 rounded-full transition-all ${index === page ? "w-6 bg-violet-600" : "w-2 bg-slate-300 dark:bg-surface-subtle"}`} />
             ))}
           </div>
         </>
@@ -359,40 +346,20 @@ export default function CustomerPromotionsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
-      <DashboardHeader
-        eyebrow="Trung tâm ưu đãi MoveVN"
-        title="Khuyến mãi & voucher độc quyền"
-        description="Khám phá ưu đãi cho hành trình của bạn, chọn voucher phù hợp và lưu vào ví trước khi đặt xe."
-        actions={
-          <>
-            <Link
-              to="/customer/voucher-wallet"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
-            >
-              <Wallet className="h-4 w-4" /> Ví voucher
-            </Link>
-            <Link
-              to="/customer/voucher-hunt"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
-            >
-              <Sparkles className="h-4 w-4" /> Săn voucher
-            </Link>
-          </>
-        }
-      />
+      <h1 className="sr-only">Khuyến mãi & voucher độc quyền</h1>
 
       {!loading && !error && heroSlides.length > 0 && <HeroCarousel slides={heroSlides} onOpen={setSelected} paused={selected !== null} />}
 
-      <section aria-label="Tìm và lọc ưu đãi" className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <section aria-label="Tìm và lọc ưu đãi" className="rounded-2xl border border-ui-border/80 bg-surface-card p-3 shadow-sm sm:p-4 dark:border-ui-border dark:bg-surface-elevated">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <label className="relative block min-w-0 flex-1 xl:max-w-sm">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Tìm ưu đãi, mã voucher..."
               aria-label="Tìm ưu đãi hoặc mã voucher"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm font-medium text-slate-800 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white dark:focus:bg-neutral-900 dark:focus:ring-violet-500/10"
+              className="h-11 w-full rounded-xl border border-ui-border bg-surface-base pl-10 pr-3 text-sm font-medium text-text-primary outline-none transition placeholder:font-normal placeholder:text-text-muted focus:border-violet-400 focus:bg-surface-card focus:ring-2 focus:ring-violet-100 dark:border-ui-border dark:bg-surface-elevated dark:text-white dark:focus:bg-surface-elevated dark:focus:ring-violet-500/10"
             />
           </label>
 
@@ -406,10 +373,10 @@ export default function CustomerPromotionsPage() {
                   type="button"
                   onClick={() => { setVehicleFilter(filter.value); setExpiringOnly(false); }}
                   aria-pressed={active}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${active ? "bg-violet-700 text-white shadow-sm shadow-violet-700/20" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"}`}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${active ? "bg-violet-700 text-white shadow-sm " : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-subtle"}`}
                 >
                   {filter.value === "Car" ? <Car className="h-4 w-4" /> : filter.value === "Motorbike" ? <span aria-hidden="true">🛵</span> : <TicketPercent className="h-4 w-4" />}
-                  {filter.label}<span className={active ? "text-violet-200" : "text-slate-400"}>({count})</span>
+                  {filter.label}<span className={active ? "text-violet-200" : "text-text-muted"}>({count})</span>
                 </button>
               );
             })}
@@ -417,19 +384,19 @@ export default function CustomerPromotionsPage() {
               type="button"
               onClick={() => setExpiringOnly((value) => !value)}
               aria-pressed={expiringOnly}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${expiringOnly ? "bg-amber-500 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-800 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-amber-500/10 dark:hover:text-amber-300"}`}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${expiringOnly ? "bg-amber-500 text-white shadow-sm" : "bg-surface-subtle text-text-secondary hover:bg-amber-50 hover:text-amber-800 dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-amber-500/10 dark:hover:text-amber-300"}`}
             >
               <Clock3 className="h-4 w-4" /> Sắp hết hạn
             </button>
           </div>
 
-          <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-500 dark:text-neutral-400">
+          <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-text-muted dark:text-text-muted">
             <span className="hidden sm:inline">Sắp xếp</span>
             <select
               value={sortOrder}
               onChange={(event) => setSortOrder(event.target.value as SortOrder)}
               aria-label="Sắp xếp ưu đãi"
-              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 outline-none focus:border-violet-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+              className="h-10 rounded-xl border border-ui-border bg-surface-base px-3 text-xs font-bold text-text-secondary outline-none focus:border-violet-400 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
             >
               <option value="latest">Mới nhất</option>
               <option value="ending">Hạn gần nhất</option>
@@ -438,14 +405,14 @@ export default function CustomerPromotionsPage() {
         </div>
       </section>
 
-      {loading && <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16 dark:border-neutral-800 dark:bg-neutral-900"><LoadingSpinner className="h-8 w-8" /></div>}
+      {loading && <div className="flex justify-center rounded-2xl border border-ui-border bg-surface-card py-16 dark:border-ui-border dark:bg-surface-elevated"><LoadingSpinner className="h-8 w-8" /></div>}
       {!loading && error && <Alert variant="error">{error}</Alert>}
 
       {!loading && !error && items.length === 0 && (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-5 py-14 text-center dark:border-ui-border dark:bg-surface-elevated">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300"><TicketPercent className="h-7 w-7" /></span>
-          <h2 className="mt-4 text-base font-bold text-slate-800 dark:text-white">Chưa có ưu đãi đang diễn ra</h2>
-          <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-neutral-400">Các chương trình mới sẽ xuất hiện tại đây. Bạn có thể xem những voucher hiện đang chờ nhận.</p>
+          <h2 className="mt-4 text-base font-bold text-text-primary dark:text-white">Chưa có ưu đãi đang diễn ra</h2>
+          <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-muted">Các chương trình mới sẽ xuất hiện tại đây. Bạn có thể xem những voucher hiện đang chờ nhận.</p>
           <Link to="/customer/voucher-hunt" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800"><Sparkles className="h-4 w-4" /> Khám phá voucher</Link>
         </div>
       )}
@@ -454,20 +421,20 @@ export default function CustomerPromotionsPage() {
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary dark:text-white">
                 Các ưu đãi đang diễn ra
-                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-extrabold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">{filtered.length}</span>
+                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-caption font-bold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">{filtered.length}</span>
               </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-neutral-400">Chọn một voucher để xem điều kiện và cách nhận.</p>
+              <p className="mt-1 text-xs text-text-muted dark:text-text-muted">Chọn một voucher để xem điều kiện và cách nhận.</p>
             </div>
             {expiringOnly && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Đang lọc ưu đãi sắp hết hạn</span>}
           </div>
 
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center dark:border-neutral-700 dark:bg-neutral-900">
-              <CheckCircle2 className="mx-auto h-9 w-9 text-slate-300 dark:text-neutral-600" />
-              <p className="mt-3 font-semibold text-slate-700 dark:text-neutral-200">Không tìm thấy ưu đãi phù hợp</p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">Thử đổi từ khóa hoặc chọn bộ lọc khác.</p>
+            <div className="rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-4 py-12 text-center dark:border-ui-border dark:bg-surface-elevated">
+              <CheckCircle2 className="mx-auto h-9 w-9 text-slate-300 dark:text-text-muted" />
+              <p className="mt-3 font-semibold text-text-secondary dark:text-text-secondary">Không tìm thấy ưu đãi phù hợp</p>
+              <p className="mt-1 text-sm text-text-muted dark:text-text-muted">Thử đổi từ khóa hoặc chọn bộ lọc khác.</p>
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">

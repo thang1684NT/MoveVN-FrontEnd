@@ -48,7 +48,7 @@ async function setup(page: Page, role: "Admin" | "Staff" | "Customer" = "Admin",
     else if (path === "/api/violation-reports" && req.method() === "POST") { state.created = req.postDataJSON(); data = state.detail; }
     else if (path === "/api/cms-pages/navigation") data = [];
     else if (path === "/api/wallets/my-wallet") data = { balance: 0 };
-    else if (path === "/api/users/4/profile") data = { userId: 4, fullName: "Chủ xe thử nghiệm", createdAt: time, isOwner: true, isVerified: true, totalTrips: 5, totalVehicles: 0, totalReviews: 0, averageRating: null, vehicles: [], reviews: [] };
+    else if (path === "/api/users/4/profile") data = { userId: 4, fullName: "Chủ xe thử nghiệm", avatarUrl: null, isOnline: false, lastSeenAt: null, createdAt: time, isOwner: true, isVerified: true, completedTripsAsOwner: 5, completedTripsAsCustomer: 0, totalVehicles: 0, totalReviewsReceived: 0, averageRating: null, vehicles: [], reviews: [] };
     else if (path.includes("/hubs/")) data = { negotiateVersion: 1, connectionId: "test", connectionToken: "test", availableTransports: [{ transport: "WebSockets", transferFormats: ["Text"] }] };
     await route.fulfill({ status, json: { status: status < 400, message, data } });
   });

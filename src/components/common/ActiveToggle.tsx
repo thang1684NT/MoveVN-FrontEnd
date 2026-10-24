@@ -68,7 +68,7 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
         {loading ? (
           <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin text-white" />
         ) : (
-          <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${isActive ? "translate-x-[18px]" : "translate-x-[2px]"}`} />
+          <span className={`inline-block h-4 w-4 transform rounded-full bg-surface-card shadow-sm transition-transform ${isActive ? "translate-x-[18px]" : "translate-x-[2px]"}`} />
         )}
       </button>
       <Modal isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} title="">
@@ -79,10 +79,10 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
               : <Power className="h-5 w-5 text-brand-600" />}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-900">
+            <p className="text-sm font-medium text-text-primary">
               {isActive ? "Tắt hoạt động" : "Kích hoạt"}
             </p>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-text-muted">
               Bạn có chắc muốn {isActive ? "tắt" : "kích hoạt"} <strong>"{itemName}"</strong>?
             </p>
             {cascadeMessages.length > 0 && (
@@ -99,7 +99,7 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
             )}
           </div>
         </div>
-        <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-5 flex justify-end gap-2 border-t border-ui-border pt-4">
           <Button variant="secondary" onClick={() => setConfirmOpen(false)}>Hủy</Button>
           <Button onClick={() => void handleConfirm()}
             className={isActive ? "bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"}>

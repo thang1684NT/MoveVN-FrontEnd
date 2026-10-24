@@ -69,9 +69,9 @@ function confidenceOf(mode: TestOcrMode, result: OcrUploadResult): number | null
 
 function Info({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 font-medium text-slate-900">{value || "-"}</p>
+    <div className="rounded-md border border-ui-border bg-surface-base px-3 py-2">
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className="mt-1 font-medium text-text-primary">{value || "-"}</p>
     </div>
   );
 }
@@ -154,13 +154,13 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
+        <div className="flex items-center justify-between border-b border-ui-border px-5 py-4">
           <div className="flex items-center gap-2">
             <FlaskConical className="h-5 w-5 text-brand-600" />
-            <h2 className="font-semibold text-slate-900">{title}</h2>
+            <h2 className="font-semibold text-text-primary">{title}</h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-2 text-slate-500 hover:bg-slate-100" aria-label="Đóng">
+          <button type="button" onClick={onClose} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle" aria-label="Đóng">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -181,16 +181,16 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
                 pickFile(event.dataTransfer.files?.[0]);
               }}
               className={`flex h-60 w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border-2 border-dashed transition-colors ${
-                isDragging ? "border-brand-500 bg-brand-50" : "border-slate-200 bg-slate-50 hover:border-slate-300"
+                isDragging ? "border-brand-500 bg-brand-50" : "border-ui-border bg-surface-base hover:border-ui-border-strong"
               }`}
             >
               {previewUrl ? (
                 <img src={previewUrl} alt="Ảnh test OCR" className="h-full w-full object-contain" />
               ) : (
                 <>
-                  <ImagePlus className="h-10 w-10 text-slate-400" />
-                  <p className="px-4 text-center text-sm text-slate-500">Kéo thả ảnh vào đây hoặc bấm để chọn file</p>
-                  <p className="text-xs text-slate-400">JPG, PNG hoặc WebP · tối đa 5MB</p>
+                  <ImagePlus className="h-10 w-10 text-text-muted" />
+                  <p className="px-4 text-center text-sm text-text-muted">Kéo thả ảnh vào đây hoặc bấm để chọn file</p>
+                  <p className="text-xs text-text-muted">JPG, PNG hoặc WebP · tối đa 5MB</p>
                 </>
               )}
             </button>
@@ -205,25 +205,25 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
               }}
             />
             {file && (
-              <p className="mt-2 truncate text-xs text-slate-500" title={file.name}>
+              <p className="mt-2 truncate text-xs text-text-muted" title={file.name}>
                 {file.name} · {(file.size / 1024).toFixed(0)} KB
               </p>
             )}
             {mode === "gplx" && (
               <div className="mt-3">
-                <label className="mb-1 block text-xs font-medium text-slate-500">Tên cần so khớp (không bắt buộc)</label>
+                <label className="mb-1 block text-xs font-medium text-text-muted">Tên cần so khớp (không bắt buộc)</label>
                 <input
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
                   placeholder="Nhập họ tên để kiểm tra khớp tên..."
-                  className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                  className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 />
               </div>
             )}
             <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between gap-3 rounded-md bg-slate-50 px-3 py-2">
-                <dt className="text-slate-500">OCR confidence</dt>
-                <dd className="font-medium text-slate-900">{confidence != null ? `${Math.round(confidence * 100)}%` : "-"}</dd>
+              <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2">
+                <dt className="text-text-muted">OCR confidence</dt>
+                <dd className="font-medium text-text-primary">{confidence != null ? `${Math.round(confidence * 100)}%` : "-"}</dd>
               </div>
             </dl>
             <Button type="button" isLoading={isTesting} disabled={!file} onClick={() => void handleRun()} className="mt-3 w-full">
@@ -238,7 +238,7 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
 
           <div className="space-y-4">
             {!result ? (
-              <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-md border border-slate-100 bg-slate-50/50 text-slate-400">
+              <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-md border border-ui-border bg-surface-base/50 text-text-muted">
                 <FileBadge className="h-8 w-8" />
                 <p className="text-sm">Thả ảnh và bấm Chạy OCR để xem kết quả.</p>
               </div>
@@ -254,7 +254,7 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
                   <Info label="Quốc tịch" value={cccdExtracted?.nationality} />
                 </div>
                 {result.recommendation && (
-                  <p className="text-xs text-slate-500">Đánh giá AI: {driverLicenseStatusLabel[result.recommendation] ?? result.recommendation}</p>
+                  <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[result.recommendation] ?? result.recommendation}</p>
                 )}
                 {resultFlags.length > 0 && (
                   <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(resultFlags).join(", ")}</p>
@@ -272,7 +272,7 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
                   <Info label="Điểm tên" value={gplx?.nameMatch?.score?.toString()} />
                 </div>
                 {gplx?.recommendation && (
-                  <p className="text-xs text-slate-500">Đánh giá AI: {driverLicenseStatusLabel[gplx.recommendation] ?? gplx.recommendation}</p>
+                  <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[gplx.recommendation] ?? gplx.recommendation}</p>
                 )}
                 {(gplx?.flags?.length ?? 0) > 0 && (
                   <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(gplx?.flags ?? []).join(", ")}</p>

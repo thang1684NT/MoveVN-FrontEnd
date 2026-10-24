@@ -31,7 +31,7 @@ export default function OtpInput({
 
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
-      <legend className="text-sm font-semibold text-slate-800">{label}</legend>
+      <legend className="text-sm font-semibold text-text-primary">{label}</legend>
       <div className="flex gap-2" id={id}>
         {digits.map((digit, index) => (
           <input
@@ -43,9 +43,9 @@ export default function OtpInput({
             aria-invalid={Boolean(error)}
             autoComplete={index === 0 ? "one-time-code" : "off"}
             className={[
-              "h-12 w-11 rounded-md border bg-white text-center text-lg font-semibold text-slate-950 outline-none transition",
-              "focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-slate-100",
-              error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-slate-200",
+              "h-12 w-11 rounded-md border bg-surface-card text-center text-lg font-semibold text-text-primary outline-none transition",
+              "focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-surface-subtle",
+              error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-ui-border",
             ].join(" ")}
             inputMode="numeric"
             maxLength={1}

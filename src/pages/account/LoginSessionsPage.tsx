@@ -106,20 +106,20 @@ export default function LoginSessionsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-900">
+      <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text-primary">
         <ArrowLeft className="h-4 w-4" />
         Quay lại tổng quan
       </Link>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
-        <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-start sm:justify-between">
+      <div className="rounded-xl border border-ui-border bg-surface-card p-6 sm:p-8">
+        <div className="flex flex-col gap-4 border-b border-ui-border pb-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex gap-3">
             <div className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-blue-100">
               <Monitor className="h-5 w-5 text-blue-700" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-slate-900">Phiên đăng nhập</h1>
-              <p className="mt-1 text-sm text-slate-500">Kiểm tra và đăng xuất các thiết bị đang truy cập tài khoản.</p>
+              <h1 className="text-lg font-bold text-text-primary">Phiên đăng nhập</h1>
+              <p className="mt-1 text-sm text-text-muted">Kiểm tra và đăng xuất các thiết bị đang truy cập tài khoản.</p>
             </div>
           </div>
           <Button disabled={!currentSessionId || activeSessions.length < 2} isLoading={busyId === "others"} onClick={handleRevokeOthers} size="sm" variant="secondary">
@@ -132,9 +132,9 @@ export default function LoginSessionsPage() {
         {isLoading ? (
           <div className="flex justify-center py-14"><LoadingSpinner className="h-7 w-7" /></div>
         ) : sessions.length === 0 ? (
-          <div className="py-12 text-center text-sm text-slate-500">Chưa có dữ liệu phiên đăng nhập mới.</div>
+          <div className="py-12 text-center text-sm text-text-muted">Chưa có dữ liệu phiên đăng nhập mới.</div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-ui-border">
             {sessions.map((session) => {
               const device = describeDevice(session.deviceType);
               const DeviceIcon = device.mobile ? Smartphone : Laptop;
@@ -142,17 +142,17 @@ export default function LoginSessionsPage() {
               return (
                 <div className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center" key={session.sessionId}>
                   <div className="flex min-w-0 flex-1 gap-3">
-                    <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-100">
-                      <DeviceIcon className="h-5 w-5 text-slate-600" />
+                    <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-surface-subtle">
+                      <DeviceIcon className="h-5 w-5 text-text-secondary" />
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-slate-900">{device.label}</p>
+                        <p className="font-semibold text-text-primary">{device.label}</p>
                         {isCurrent ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"><ShieldCheck className="h-3 w-3" />Thiết bị này</span> : null}
-                        {!session.isActive ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Đã hết phiên</span> : null}
+                        {!session.isActive ? <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-muted">Đã hết phiên</span> : null}
                       </div>
-                      <p className="mt-1 text-sm text-slate-500">IP: {session.ipAddress || "Không xác định"}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">Đăng nhập lúc {formatDate(session.signedInAt)}</p>
+                      <p className="mt-1 text-sm text-text-muted">IP: {session.ipAddress || "Không xác định"}</p>
+                      <p className="mt-0.5 text-xs text-text-muted">Đăng nhập lúc {formatDate(session.signedInAt)}</p>
                     </div>
                   </div>
                   {session.isActive ? (
@@ -166,7 +166,7 @@ export default function LoginSessionsPage() {
           </div>
         )}
 
-        <div className="flex justify-end border-t border-slate-100 pt-5">
+        <div className="flex justify-end border-t border-ui-border pt-5">
           <Button disabled={isLoading} onClick={load} size="sm" variant="ghost"><RefreshCw className="h-4 w-4" />Làm mới</Button>
         </div>
       </div>

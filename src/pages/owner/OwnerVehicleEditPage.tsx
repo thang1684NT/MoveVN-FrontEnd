@@ -33,7 +33,7 @@ function OwnerVehicleEditSkeleton() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="rounded-xl border border-ui-border bg-surface-card shadow-sm">
         <div className="space-y-5 p-6">
           <div>
             <Skeleton className="mb-2 h-6 w-40" />
@@ -52,7 +52,7 @@ function OwnerVehicleEditSkeleton() {
             <Skeleton className="h-24 w-full rounded-lg" />
           </div>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between border-t border-ui-border px-6 py-4">
           <Skeleton className="h-10 w-24 rounded-lg" />
           <div className="flex gap-3">
             <Skeleton className="h-10 w-32 rounded-lg" />
@@ -345,34 +345,34 @@ export default function OwnerVehicleEditPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
-      <div className="flex items-center gap-3 mb-6">
-        <button type="button" onClick={() => navigate(detailPath)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100">
+      <div className="member-page-banner member-page-banner--inline">
+        <button type="button" onClick={() => navigate(detailPath)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ui-border text-text-muted transition-colors hover:bg-surface-subtle">
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <h1 className="text-xl font-bold text-slate-900">Sửa thông tin xe</h1>
+        <h1 className="text-xl font-bold text-text-primary">Sửa thông tin xe</h1>
         {vehicle && (
-          <span className="text-sm text-slate-400">- {vehicle.brandName} {vehicle.modelName}</span>
+          <span className="text-sm text-text-muted">- {vehicle.brandName} {vehicle.modelName}</span>
         )}
       </div>
 
       <div className="relative mb-8">
-        <div className="absolute top-1/2 left-0 right-0 h-0.5 -translate-y-1/2 bg-slate-200" />
+        <div className="absolute top-1/2 left-0 right-0 h-0.5 -translate-y-1/2 bg-surface-subtle" />
         <div className="relative z-10 flex justify-between">
           {steps.map((label, index) => {
             const isCurrent = index === step;
             return (
               <button key={label} type="button" onClick={() => setStep(index)} className="flex flex-col items-center group">
-                <div className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold shadow-sm transition-all ${isCurrent ? "bg-brand-700 text-white ring-2 ring-brand-200 ring-offset-2" : "bg-white text-slate-400 ring-1 ring-slate-300 cursor-pointer group-hover:ring-brand-300 group-hover:text-brand-600"}`}>
+                <div className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold shadow-sm transition-all ${isCurrent ? "bg-brand-700 text-white ring-2 ring-brand-200 ring-offset-2" : "bg-surface-card text-text-muted ring-1 ring-slate-300 cursor-pointer group-hover:ring-brand-300 group-hover:text-brand-600"}`}>
                   {index + 1}
                 </div>
-                <span className={`mt-1.5 whitespace-nowrap text-xs font-medium ${isCurrent ? "text-brand-700" : "text-slate-500 group-hover:text-brand-600"}`}>{label}</span>
+                <span className={`mt-1.5 whitespace-nowrap text-xs font-medium ${isCurrent ? "text-brand-700" : "text-text-muted group-hover:text-brand-600"}`}>{label}</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="rounded-xl border border-ui-border bg-surface-card shadow-sm">
           <div className="p-6">
           {error && (
             <div className="mb-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -382,16 +382,16 @@ export default function OwnerVehicleEditPage() {
 
           {step === 0 && (
             <div>
-              <h2 className="mb-1 text-lg font-semibold text-slate-900">Loại xe</h2>
-              <p className="mb-5 text-sm text-slate-500">Loại xe không thể thay đổi sau khi đã tạo.</p>
+              <h2 className="mb-1 text-lg font-semibold text-text-primary">Loại xe</h2>
+              <p className="mb-5 text-sm text-text-muted">Loại xe không thể thay đổi sau khi đã tạo.</p>
               <div className="grid grid-cols-2 gap-5">
-                <div className={`flex flex-col items-center gap-4 rounded-xl border-2 p-10 ${vehicle?.vehicleType === "Car" ? "border-brand-500 bg-brand-50" : "border-slate-200 opacity-60"}`}>
-                  <Car className={`h-16 w-16 ${vehicle?.vehicleType === "Car" ? "text-brand-600" : "text-slate-400"}`} />
-                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Car" ? "text-brand-700" : "text-slate-700"}`}>Ô tô</span>
+                <div className={`flex flex-col items-center gap-4 rounded-xl border-2 p-10 ${vehicle?.vehicleType === "Car" ? "border-brand-500 bg-brand-50" : "border-ui-border opacity-60"}`}>
+                  <Car className={`h-16 w-16 ${vehicle?.vehicleType === "Car" ? "text-brand-600" : "text-text-muted"}`} />
+                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Car" ? "text-brand-700" : "text-text-secondary"}`}>Ô tô</span>
                 </div>
-                <div className={`flex flex-col items-center gap-4 rounded-xl border-2 p-10 ${vehicle?.vehicleType === "Motorbike" ? "border-brand-500 bg-brand-50" : "border-slate-200 opacity-60"}`}>
-                  <Bike className={`h-16 w-16 ${vehicle?.vehicleType === "Motorbike" ? "text-brand-600" : "text-slate-400"}`} />
-                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Motorbike" ? "text-brand-700" : "text-slate-700"}`}>Xe máy</span>
+                <div className={`flex flex-col items-center gap-4 rounded-xl border-2 p-10 ${vehicle?.vehicleType === "Motorbike" ? "border-brand-500 bg-brand-50" : "border-ui-border opacity-60"}`}>
+                  <Bike className={`h-16 w-16 ${vehicle?.vehicleType === "Motorbike" ? "text-brand-600" : "text-text-muted"}`} />
+                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Motorbike" ? "text-brand-700" : "text-text-secondary"}`}>Xe máy</span>
                 </div>
               </div>
             </div>
@@ -400,21 +400,21 @@ export default function OwnerVehicleEditPage() {
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-slate-900">Hãng & dòng xe</h2>
-                <p className="mb-5 text-sm text-slate-500">Thông tin hãng và dòng xe không thể thay đổi.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">Hãng & dòng xe</h2>
+                <p className="mb-5 text-sm text-text-muted">Thông tin hãng và dòng xe không thể thay đổi.</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-500">Hãng xe</label>
-                  <p className="text-sm font-semibold text-slate-900">{vehicle?.brandName}</p>
+                  <label className="block text-sm font-medium text-text-muted">Hãng xe</label>
+                  <p className="text-sm font-semibold text-text-primary">{vehicle?.brandName}</p>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-500">Dòng xe</label>
-                  <p className="text-sm font-semibold text-slate-900">{vehicle?.modelName}</p>
+                  <label className="block text-sm font-medium text-text-muted">Dòng xe</label>
+                  <p className="text-sm font-semibold text-text-primary">{vehicle?.modelName}</p>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-500">Phiên bản</label>
-                  <p className="text-sm font-semibold text-slate-900">{vehicle?.variantName ?? "-"}</p>
+                  <label className="block text-sm font-medium text-text-muted">Phiên bản</label>
+                  <p className="text-sm font-semibold text-text-primary">{vehicle?.variantName ?? "-"}</p>
                 </div>
               </div>
             </div>
@@ -423,21 +423,21 @@ export default function OwnerVehicleEditPage() {
           {step === 2 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-slate-900">Thông tin xe</h2>
-                <p className="mb-5 text-sm text-slate-500">Cập nhật các thông số cơ bản của xe.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">Thông tin xe</h2>
+                <p className="mb-5 text-sm text-text-muted">Cập nhật các thông số cơ bản của xe.</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-700">Năm sản xuất</label>
-                  <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} min={1990} max={2030} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  <label className="block text-sm font-medium text-text-secondary">Năm sản xuất</label>
+                  <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} min={1990} max={2030} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-700">Biển số xe</label>
-                  <input value={licensePlate} readOnly aria-readonly="true" placeholder="VD: 51A-12345" className="h-10 w-full cursor-not-allowed rounded-lg border border-slate-300 bg-slate-100 px-3 text-sm text-slate-500 outline-none" />
+                  <label className="block text-sm font-medium text-text-secondary">Biển số xe</label>
+                  <input value={licensePlate} readOnly aria-readonly="true" placeholder="VD: 51A-12345" className="h-10 w-full cursor-not-allowed rounded-lg border border-ui-border-strong bg-surface-subtle px-3 text-sm text-text-muted outline-none" />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-slate-700">Số km đã đi</label>
-                  <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0} placeholder="VD: 15000" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  <label className="block text-sm font-medium text-text-secondary">Số km đã đi</label>
+                  <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0} placeholder="VD: 15000" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
               <VehicleDescriptionField
@@ -452,15 +452,15 @@ export default function OwnerVehicleEditPage() {
           {step === 3 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-slate-900">Giá & địa chỉ</h2>
-                <p className="mb-5 text-sm text-slate-500">Cập nhật giá cho thuê và thông tin vị trí xe.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">Giá & địa chỉ</h2>
+                <p className="mb-5 text-sm text-text-muted">Cập nhật giá cho thuê và thông tin vị trí xe.</p>
               </div>
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700">Tỉnh/Thành phố</label>
+                <label className="block text-sm font-medium text-text-secondary">Tỉnh/Thành phố</label>
                 <FormDropdown value={selectedProvince} onChange={handleProvinceChange} placeholder="Chọn tỉnh/thành phố" options={provinces.map((province) => ({ value: province, label: province }))} />
               </div>
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-slate-700">Phường/Xã</label>
+                <label className="block text-sm font-medium text-text-secondary">Phường/Xã</label>
                 <FormDropdown value={areaId != null ? String(areaId) : ""} onChange={(v) => setAreaId(Number(v))} placeholder="Chọn phường/xã" disabled={!selectedProvince} options={provinceAreas.map((area) => ({ value: String(area.id), label: `${area.district} (${area.pricingRegionCode})` }))} />
               </div>
               <AddressAutocomplete
@@ -484,7 +484,7 @@ export default function OwnerVehicleEditPage() {
                             <>
                               Giá gợi ý: <span className="font-semibold">{pricing.suggestion.suggestedMinPrice?.toLocaleString("vi-VN")}đ</span> – <span className="font-semibold">{pricing.suggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}đ</span>/ngày
                               {pricing.suggestion.dynamicSuggestedPrice != null && (
-                                <span className="mt-2 inline-flex items-center rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
+                                <span className="mt-2 inline-flex items-center rounded-md bg-surface-card px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
                                   Giá đề xuất: {pricing.suggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ
                                 </span>
                               )}
@@ -496,54 +496,54 @@ export default function OwnerVehicleEditPage() {
                   )}
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
-                      <label className="block text-sm font-medium text-slate-700">Hình thức định giá</label>
+                      <label className="block text-sm font-medium text-text-secondary">Hình thức định giá</label>
                       <PricingModeHelp />
                     </div>
                     <div className="flex gap-3">
-                      <button type="button" onClick={() => setPricingMode("Fixed")} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-slate-200 text-slate-600 hover:border-slate-300"}`}>
-                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
+                      <button type="button" onClick={() => setPricingMode("Fixed")} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ui-border text-text-secondary hover:border-ui-border-strong"}`}>
+                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-ui-border-strong"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
                         Tự nhập giá
                       </button>
-                      <button type="button" onClick={() => setPricingMode("Auto")} disabled={!pricing?.suggestion?.hasSuggestion} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : pricing?.suggestion?.hasSuggestion ? "border-slate-200 text-slate-600 hover:border-slate-300" : "border-slate-100 text-slate-400 cursor-not-allowed"}`}>
-                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Auto" ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300"}`}>{pricingMode === "Auto" && <Check className="h-3 w-3" />}</span>
+                      <button type="button" onClick={() => setPricingMode("Auto")} disabled={!pricing?.suggestion?.hasSuggestion} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : pricing?.suggestion?.hasSuggestion ? "border-ui-border text-text-secondary hover:border-ui-border-strong" : "border-ui-border text-text-muted cursor-not-allowed"}`}>
+                        <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Auto" ? "border-brand-600 bg-brand-600 text-white" : "border-ui-border-strong"}`}>{pricingMode === "Auto" && <Check className="h-3 w-3" />}</span>
                         Giá tự động
                       </button>
                     </div>
                   </div>
                   {pricingMode === "Fixed" ? (
                     <div className="space-y-1">
-                      <label className="block text-sm font-medium text-slate-700">Giá cho thuê</label>
+                      <label className="block text-sm font-medium text-text-secondary">Giá cho thuê</label>
                       <div className="relative">
-                        <input type="number" value={fixedPricePerDay} onChange={(e) => setFixedPricePerDay(e.target.value)} placeholder="VD: 500000" className="h-10 w-full rounded-lg border border-slate-300 px-3 pr-16 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">VNĐ/ngày</span>
+                        <input type="number" value={fixedPricePerDay} onChange={(e) => setFixedPricePerDay(e.target.value)} placeholder="VD: 500000" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 pr-16 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">VNĐ/ngày</span>
                       </div>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="block text-sm font-medium text-slate-700">Giá tối thiểu</label>
-                        <input type="number" value={autoMinPrice} onChange={(e) => setAutoMinPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 pr-16 text-sm text-slate-600 outline-none" />
+                        <label className="block text-sm font-medium text-text-secondary">Giá tối thiểu</label>
+                        <input type="number" value={autoMinPrice} onChange={(e) => setAutoMinPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
                       </div>
                       <div className="space-y-1">
-                        <label className="block text-sm font-medium text-slate-700">Giá tối đa</label>
-                        <input type="number" value={autoMaxPrice} onChange={(e) => setAutoMaxPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 pr-16 text-sm text-slate-600 outline-none" />
+                        <label className="block text-sm font-medium text-text-secondary">Giá tối đa</label>
+                        <input type="number" value={autoMaxPrice} onChange={(e) => setAutoMaxPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
                       </div>
                     </div>
                   )}
                   {!isPricingValid() && <p className="text-sm text-red-600">Giá phải hợp lệ và nằm trong khung min/max nếu có gợi ý.</p>}
                 </div>
               )}
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-lg border border-ui-border bg-surface-base p-4">
                 <label className="flex items-center justify-between gap-4">
                   <span>
-                    <span className="block text-sm font-medium text-slate-700">Tiền cọc (%)
+                    <span className="block text-sm font-medium text-text-secondary">Tiền cọc (%)
                       {depositPercent > 0 && (
-                        <span className="ml-2 text-xs font-normal text-slate-400">
+                        <span className="ml-2 text-xs font-normal text-text-muted">
                           (= {depositPercent}% tổng tiền thuê, khách trả trước khi nhận xe)
                         </span>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">Phần trăm tiền thuê khách phải trả trước. Tối thiểu 20%, tối đa 50%.</span>
+                    <span className="mt-0.5 block text-xs text-text-muted">Phần trăm tiền thuê khách phải trả trước. Tối thiểu 20%, tối đa 50%.</span>
                   </span>
                   <div className="flex items-center gap-3">
                     <input
@@ -553,33 +553,33 @@ export default function OwnerVehicleEditPage() {
                       step={5}
                       value={depositPercent}
                       onChange={(e) => setDepositPercent(Number(e.target.value))}
-                      className="h-2 w-32 cursor-pointer appearance-none rounded-full bg-slate-200 accent-brand-600"
+                      className="h-2 w-32 cursor-pointer appearance-none rounded-full bg-surface-subtle accent-brand-600"
                     />
-                    <span className="min-w-[3rem] text-sm font-semibold text-slate-900">{depositPercent}%</span>
+                    <span className="min-w-[3rem] text-sm font-semibold text-text-primary">{depositPercent}%</span>
                   </div>
                 </label>
                 {!isDepositValid() && <p className="text-sm text-red-600">Phần trăm tiền cọc phải từ 20 đến 50%.</p>}
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                <p className="block text-sm font-medium text-slate-700">Giao xe tận nơi</p>
-                <p className="mt-0.5 block text-xs text-slate-500">Tự đặt bán kính và phí giao xe cho xe này. Để trống một ô để dùng cấu hình chung của sàn.</p>
+              <div className="rounded-lg border border-ui-border bg-surface-base p-4">
+                <p className="block text-sm font-medium text-text-secondary">Giao xe tận nơi</p>
+                <p className="mt-0.5 block text-xs text-text-muted">Tự đặt bán kính và phí giao xe cho xe này. Để trống một ô để dùng cấu hình chung của sàn.</p>
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-slate-600">Miễn phí trong (km)</label>
-                    <input type="number" value={deliveryFreeKm} onChange={(e) => setDeliveryFreeKm(e.target.value)} min={0} max={1000} placeholder="VD: 5" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <label className="block text-xs font-medium text-text-secondary">Miễn phí trong (km)</label>
+                    <input type="number" value={deliveryFreeKm} onChange={(e) => setDeliveryFreeKm(e.target.value)} min={0} max={1000} placeholder="VD: 5" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-slate-600">Phí mỗi km vượt (VNĐ)</label>
-                    <input type="number" value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min={0} max={1000000} placeholder="VD: 10000" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <label className="block text-xs font-medium text-text-secondary">Phí mỗi km vượt (VNĐ)</label>
+                    <input type="number" value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min={0} max={1000000} placeholder="VD: 10000" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-slate-600">Tối đa (km)</label>
-                    <input type="number" value={deliveryMaxKm} onChange={(e) => setDeliveryMaxKm(e.target.value)} min={1} max={10000} placeholder="VD: 50" className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <label className="block text-xs font-medium text-text-secondary">Tối đa (km)</label>
+                    <input type="number" value={deliveryMaxKm} onChange={(e) => setDeliveryMaxKm(e.target.value)} min={1} max={10000} placeholder="VD: 50" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                 </div>
                 {!isDeliveryValid() && <p className="mt-2 text-sm text-red-600">Bán kính miễn phí 0–1000 km, phí/km 0–1.000.000đ, tối đa 1–10000 km và phải ≥ bán kính miễn phí.</p>}
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-lg border border-ui-border bg-surface-base p-4">
                 <label className="flex items-center gap-3">
                   <input
                     type="checkbox"
@@ -588,23 +588,23 @@ export default function OwnerVehicleEditPage() {
                       setSecurityRequiresDeposit(e.target.checked);
                       if (!e.target.checked) setSecurityDepositAmount("");
                     }}
-                    className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                    className="h-4 w-4 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500"
                   />
                   <span>
-                    <span className="block text-sm font-medium text-slate-700">Yêu cầu thế chấp</span>
-                    <span className="mt-0.5 block text-xs text-slate-500">Khách đặt một khoản tiền cọc giữ lại làm bảo hiểm. Hoàn lại khi trả xe đúng tình trạng.</span>
+                    <span className="block text-sm font-medium text-text-secondary">Yêu cầu thế chấp</span>
+                    <span className="mt-0.5 block text-xs text-text-muted">Khách đặt một khoản tiền cọc giữ lại làm bảo hiểm. Hoàn lại khi trả xe đúng tình trạng.</span>
                   </span>
                 </label>
                 {securityRequiresDeposit && (
                   <div className="mt-3 space-y-1">
-                    <label className="block text-sm font-medium text-slate-700">Số tiền thế chấp (VNĐ)</label>
+                    <label className="block text-sm font-medium text-text-secondary">Số tiền thế chấp (VNĐ)</label>
                     <input
                       type="number"
                       value={securityDepositAmount}
                       onChange={(e) => setSecurityDepositAmount(e.target.value)}
                       min={0}
                       placeholder="VD: 2000000"
-                      className="h-10 w-full rounded-lg border border-slate-300 px-3 pr-12 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                      className="h-10 w-full rounded-lg border border-ui-border-strong px-3 pr-12 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
                 )}
@@ -618,25 +618,25 @@ export default function OwnerVehicleEditPage() {
           {step === 4 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-slate-900">Tính năng</h2>
-                <p className="mb-5 text-sm text-slate-500">Chọn các tính năng mà xe của bạn có.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">Tính năng</h2>
+                <p className="mb-5 text-sm text-text-muted">Chọn các tính năng mà xe của bạn có.</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {features.map((feature) => (
-                  <button key={feature.id} type="button" onClick={() => toggleFeature(feature.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-all ${selectedFeatureIds.includes(feature.id) ? "border-brand-300 bg-brand-50 text-brand-700 font-medium" : "border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"}`}>
+                  <button key={feature.id} type="button" onClick={() => toggleFeature(feature.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm transition-all ${selectedFeatureIds.includes(feature.id) ? "border-brand-300 bg-brand-50 text-brand-700 font-medium" : "border-ui-border text-text-secondary hover:border-ui-border-strong hover:bg-surface-base"}`}>
                     {selectedFeatureIds.includes(feature.id) ? <Check className="h-3.5 w-3.5" /> : null}{feature.name}
                   </button>
                 ))}
-                {features.length === 0 && <p className="text-sm text-slate-400">Không có tính năng nào.</p>}
+                {features.length === 0 && <p className="text-sm text-text-muted">Không có tính năng nào.</p>}
               </div>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-200 px-6 py-4">
+        <div className="flex items-center justify-between border-t border-ui-border px-6 py-4">
           <div>
             {step > 0 && (
-              <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
+              <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border-strong px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">
                 <ChevronLeft className="h-4 w-4" /> Quay lại
               </button>
             )}
@@ -658,7 +658,7 @@ export default function OwnerVehicleEditPage() {
               </button>
             )}
             {step < steps.length - 1 && !["info", "pricing", "features"].includes(saving ?? "") && (
-              <button type="button" onClick={() => setStep((s) => Math.min(s + 1, steps.length - 1))} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">
+              <button type="button" onClick={() => setStep((s) => Math.min(s + 1, steps.length - 1))} className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border-strong px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">
                 Tiếp theo <ChevronRight className="h-4 w-4" />
               </button>
             )}

@@ -1,8 +1,7 @@
-import { Clock3, Copy, Loader2, Search, Sparkles, TicketPercent, Wallet, Zap } from "lucide-react";
+import { Clock3, Copy, Loader2, Search, Sparkles, TicketPercent, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import PromotionDetailModal, { type PromotionDetailSlide } from "@/components/home/PromotionDetailModal";
 import PromotionSummaryBanner from "@/features/promotions/components/PromotionSummaryBanner";
 import VoucherTicketCard, { isVoucherExpiringSoon, voucherDaysLeft } from "@/features/promotions/components/VoucherTicketCard";
@@ -166,20 +165,7 @@ export default function CustomerVoucherHuntPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
-      <DashboardHeader
-        eyebrow="Voucher hunt"
-        title="Săn voucher"
-        description="Nhận voucher và lưu vào ví để dùng khi đặt xe."
-        actions={
-          <Link
-            to="/customer/voucher-wallet"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
-          >
-            <Wallet className="h-4 w-4" />
-            Ví voucher
-          </Link>
-        }
-      />
+      <h1 className="sr-only">Săn voucher</h1>
 
       <PromotionSummaryBanner
         eyebrow="Flash voucher MoveVN"
@@ -189,7 +175,7 @@ export default function CustomerVoucherHuntPage() {
           <button
             type="button"
             onClick={() => document.getElementById("voucher-hunt-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/30 transition hover:bg-amber-300"
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-text-primary shadow-lg shadow-amber-500/30 transition hover:bg-amber-300"
           >
             <Zap className="h-4 w-4" /> Thu thập ngay
           </button>
@@ -215,16 +201,16 @@ export default function CustomerVoucherHuntPage() {
         </div>
       )}
 
-      <section aria-label="Tìm và lọc voucher" className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm sm:p-4 dark:border-neutral-800 dark:bg-neutral-900">
+      <section aria-label="Tìm và lọc voucher" className="rounded-2xl border border-ui-border/80 bg-surface-card p-3 shadow-sm sm:p-4 dark:border-ui-border dark:bg-surface-elevated">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <label className="relative block min-w-0 flex-1 xl:max-w-sm">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Tìm tên ưu đãi, mã voucher..."
               aria-label="Tìm voucher đang mở"
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm font-medium text-slate-800 outline-none transition placeholder:font-normal placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-2 focus:ring-violet-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white dark:focus:bg-neutral-900 dark:focus:ring-violet-500/10"
+              className="h-11 w-full rounded-xl border border-ui-border bg-surface-base pl-10 pr-3 text-sm font-medium text-text-primary outline-none transition placeholder:font-normal placeholder:text-text-muted focus:border-violet-400 focus:bg-surface-card focus:ring-2 focus:ring-violet-100 dark:border-ui-border dark:bg-surface-elevated dark:text-white dark:focus:bg-surface-elevated dark:focus:ring-violet-500/10"
             />
           </label>
 
@@ -243,22 +229,22 @@ export default function CustomerVoucherHuntPage() {
                   type="button"
                   onClick={() => setFilter(item.value)}
                   aria-pressed={active}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${active ? "bg-violet-700 text-white shadow-sm shadow-violet-700/20" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700"}`}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${active ? "bg-violet-700 text-white shadow-sm " : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-subtle"}`}
                 >
                   {item.label}
-                  <span className={active ? "text-violet-200" : "text-slate-400"}>({count})</span>
+                  <span className={active ? "text-violet-200" : "text-text-muted"}>({count})</span>
                 </button>
               );
             })}
           </div>
 
-          <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-500 dark:text-neutral-400">
+          <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-text-muted dark:text-text-muted">
             <span className="hidden sm:inline">Sắp xếp</span>
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as HuntSort)}
               aria-label="Sắp xếp voucher"
-              className="h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 outline-none focus:border-violet-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+              className="h-10 rounded-xl border border-ui-border bg-surface-base px-3 text-xs font-bold text-text-secondary outline-none focus:border-violet-400 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
             >
               <option value="value">Giảm nhiều nhất</option>
               <option value="ending">Hạn gần nhất</option>
@@ -269,18 +255,18 @@ export default function CustomerVoucherHuntPage() {
       </section>
 
       {loading && (
-        <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-16 dark:border-neutral-800 dark:bg-neutral-900">
+        <div className="flex justify-center rounded-2xl border border-ui-border bg-surface-card py-16 dark:border-ui-border dark:bg-surface-elevated">
           <LoadingSpinner className="h-8 w-8" />
         </div>
       )}
 
       {!loading && vouchers.length === 0 && deepPromotionId === null && (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="flex flex-col items-center rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-5 py-14 text-center dark:border-ui-border dark:bg-surface-elevated">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
             <TicketPercent className="h-7 w-7" />
           </span>
-          <h2 className="mt-4 text-base font-bold text-slate-800 dark:text-white">Tất cả voucher đã được nhận hết</h2>
-          <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-neutral-400">Quay lại sau nhé, các đợt săn mã mới sẽ xuất hiện ở đây.</p>
+          <h2 className="mt-4 text-base font-bold text-text-primary dark:text-white">Tất cả voucher đã được nhận hết</h2>
+          <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-muted">Quay lại sau nhé, các đợt săn mã mới sẽ xuất hiện ở đây.</p>
           <Link to="/customer/promotions" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800">
             <Sparkles className="h-4 w-4" /> Xem trung tâm ưu đãi
           </Link>
@@ -290,20 +276,20 @@ export default function CustomerVoucherHuntPage() {
       {!loading && vouchers.length > 0 && (
         <section id="voucher-hunt-list" className="scroll-mt-24">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 dark:text-white">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary dark:text-white">
               Voucher khả dụng
-              <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-extrabold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">
+              <span className="rounded-full bg-violet-100 px-2.5 py-1 text-caption font-bold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">
                 {displayed.length}
               </span>
             </h2>
-            <p className="text-xs text-slate-500 dark:text-neutral-400">Nhận voucher để lưu vào ví và dùng khi đặt xe.</p>
+            <p className="text-xs text-text-muted dark:text-text-muted">Nhận voucher để lưu vào ví và dùng khi đặt xe.</p>
           </div>
 
           {displayed.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-12 text-center dark:border-neutral-700 dark:bg-neutral-900">
-              <TicketPercent className="mx-auto h-9 w-9 text-slate-300 dark:text-neutral-600" />
-              <p className="mt-3 font-semibold text-slate-700 dark:text-neutral-200">Không có voucher phù hợp</p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-neutral-400">Thử đổi bộ lọc hoặc từ khoá tìm kiếm.</p>
+            <div className="rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-4 py-12 text-center dark:border-ui-border dark:bg-surface-elevated">
+              <TicketPercent className="mx-auto h-9 w-9 text-slate-300 dark:text-text-muted" />
+              <p className="mt-3 font-semibold text-text-secondary dark:text-text-secondary">Không có voucher phù hợp</p>
+              <p className="mt-1 text-sm text-text-muted dark:text-text-muted">Thử đổi bộ lọc hoặc từ khoá tìm kiếm.</p>
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
@@ -331,7 +317,7 @@ export default function CustomerVoucherHuntPage() {
                     highlight={highlightId === item.promotionId}
                     badge={
                       highlightId === item.promotionId ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-100 px-2.5 py-1 text-[10px] font-bold text-brand-700">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-100 px-2.5 py-1 text-caption font-bold text-brand-700">
                           <Sparkles className="h-3 w-3" /> Voucher bạn đang tìm
                         </span>
                       ) : null

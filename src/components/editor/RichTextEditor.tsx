@@ -28,7 +28,7 @@ function ToolbarButton({ onClick, isActive, children, title }: { onClick: () => 
       title={title}
       onClick={onClick}
       className={`inline-flex h-8 w-8 items-center justify-center rounded text-sm transition-colors ${
-        isActive ? "bg-brand-100 text-brand-700" : "text-slate-500 hover:bg-slate-100"
+        isActive ? "bg-brand-100 text-brand-700" : "text-text-muted hover:bg-surface-subtle"
       }`}
     >
       {children}
@@ -166,8 +166,8 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-300 bg-white transition-colors focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-400">
-      <div className="relative flex flex-wrap items-center gap-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5">
+    <div className="overflow-hidden rounded-lg border border-ui-border-strong bg-surface-card transition-colors focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-400">
+      <div className="relative flex flex-wrap items-center gap-0.5 border-b border-ui-border bg-surface-base px-2 py-1.5">
         {showHeadings && (
           <>
             <ToolbarButton onClick={() => run((c) => c.toggleHeading({ level: 1 }))} isActive={editor.isActive("heading", { level: 1 })}>
@@ -223,8 +223,8 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
         )}
         {imageError && <span className="px-2 text-xs text-red-600">{imageError}</span>}
         {linkOpen && (
-          <div ref={linkBoxRef} className="absolute left-2 top-full z-20 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Địa chỉ liên kết</label>
+          <div ref={linkBoxRef} className="absolute left-2 top-full z-20 mt-1 w-72 rounded-lg border border-ui-border bg-surface-card p-3 shadow-lg">
+            <label className="mb-1 block text-xs font-semibold text-text-secondary">Địa chỉ liên kết</label>
             <input
               type="text"
               value={linkUrl}
@@ -232,7 +232,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
               onChange={(e) => { setLinkUrl(e.target.value); setLinkError(""); }}
               onKeyDown={(e) => { if (e.key === "Enter") applyLink(); if (e.key === "Escape") setLinkOpen(false); }}
               placeholder="https://..."
-              className="h-9 w-full rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-400"
+              className="h-9 w-full rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-400"
             />
             {linkError && <p className="mt-1 text-xs text-red-600">{linkError}</p>}
             <div className="mt-2 flex justify-end gap-2">

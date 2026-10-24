@@ -1,3 +1,4 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import { ArrowLeft, Save, Send, UserRound } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -172,12 +173,12 @@ export default function StaffSupportTicketDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          {assistantId && <section className="border-b border-slate-200 pb-5">
+          {assistantId && <section className="border-b border-ui-border pb-5">
             <div className="flex flex-wrap items-center gap-3"><h2 className="text-sm font-semibold">Bàn giao từ trợ lý AI</h2>
               {!ticket.assignedStaffId && !isClosed && <Button onClick={() => void claimTicket()} isLoading={claiming}><UserRound size={16} />Nhận xử lý</Button>}
               <Button variant="ghost" size="sm" onClick={() => void readAssistantHistory()}>Xem hội thoại đã bàn giao</Button>
             </div>
-            {assistantHistory.length > 0 && <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">{assistantHistory.map((item) => <div key={item.id} className="border-l-2 border-emerald-200 pl-3"><p className="text-xs font-semibold text-slate-500">{item.role === "user" ? "Khách hàng" : item.role === "staff" ? "Nhân viên" : "Trợ lý AI"}</p><p className="whitespace-pre-wrap break-words text-sm leading-6">{item.content}</p></div>)}</div>}
+            {assistantHistory.length > 0 && <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">{assistantHistory.map((item) => <div key={item.id} className="border-l-2 border-emerald-200 pl-3"><p className="text-xs font-semibold text-text-muted">{item.role === "user" ? "Khách hàng" : item.role === "staff" ? "Nhân viên" : "Trợ lý AI"}</p><p className="whitespace-pre-wrap break-words text-sm leading-6">{item.content}</p></div>)}</div>}
           </section>}
           <SectionPanel title="Trao đổi" description="Tin nhắn của nhân viên nằm bên phải, tin nhắn của người yêu cầu nằm bên trái.">
             <div className="space-y-4">
@@ -186,20 +187,20 @@ export default function StaffSupportTicketDetailPage() {
                 return (
                   <div key={item.id} className={`flex gap-3 ${fromStaff ? "justify-end" : "justify-start"}`}>
                     {!fromStaff ? (
-                      <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600 ring-1 ring-slate-200">
+                      <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-text-secondary ring-1 ring-slate-200">
                         <UserRound className="h-4 w-4" />
                       </div>
                     ) : null}
                     <div
                       className={
                         fromStaff
-                          ? "max-w-[min(42rem,100%)] rounded-md bg-brand-700 px-4 py-3 text-white shadow-sm shadow-brand-950/20"
-                          : "max-w-[min(42rem,100%)] rounded-md bg-slate-100 px-4 py-3 text-slate-800"
+                          ? "max-w-[min(42rem,100%)] rounded-md bg-brand-700 px-4 py-3 text-white shadow-sm "
+                          : "max-w-[min(42rem,100%)] rounded-md bg-surface-subtle px-4 py-3 text-text-primary"
                       }
                     >
                       <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                         <span className="font-semibold">{item.senderName}</span>
-                        <span className={fromStaff ? "text-brand-100" : "text-slate-500"}>{formatSupportTicketDateTime(item.createdAt)}</span>
+                        <span className={fromStaff ? "text-brand-100" : "text-text-muted"}>{formatSupportTicketDateTime(item.createdAt)}</span>
                       </div>
                       <p className="whitespace-pre-wrap text-sm leading-6">{item.message}</p>
                       <SupportTicketAttachmentGallery attachmentUrls={item.attachmentUrls} contrast={fromStaff ? "dark" : "light"} />
@@ -215,10 +216,10 @@ export default function StaffSupportTicketDetailPage() {
             description={isClosed ? "Ticket đã kết thúc. Chuyển trạng thái về đang xử lý nếu cần phản hồi thêm." : "Gửi phản hồi rõ ràng, kèm ảnh nếu cần hướng dẫn người dùng."}
           >
             {isClosed ? (
-              <p className="text-sm text-slate-600">Ticket này đã kết thúc.</p>
+              <p className="text-sm text-text-secondary">Ticket này đã kết thúc.</p>
             ) : (
               <form onSubmit={submitReply} className="space-y-3">
-                <textarea
+                <OperationsFilterField label="Nhập phản hồi cho người yêu cầu..."><textarea
                   disabled={!canHandle}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
@@ -226,8 +227,8 @@ export default function StaffSupportTicketDetailPage() {
                   maxLength={4000}
                   rows={5}
                   placeholder="Nhập phản hồi cho người yêu cầu..."
-                  className="w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm leading-6 text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                />
+                  className="w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm leading-6 text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                /></OperationsFilterField>
                 <SupportTicketAttachmentInput
                   value={replyAttachmentUrls}
                   onChange={setReplyAttachmentUrls}
@@ -249,13 +250,13 @@ export default function StaffSupportTicketDetailPage() {
           <TicketQualityPanel ticketId={ticket.id} revision={`${ticket.status}:${ticket.messages.length}`} />
           <SectionPanel title="Xử lý ticket" description="Cập nhật trạng thái để người gửi yêu cầu biết tiến độ.">
             <div className="space-y-4">
-              <label className="block text-sm font-semibold text-slate-700">
+              <label className="block text-sm font-semibold text-text-secondary">
                 Trạng thái
                 <select
                   disabled={!canHandle}
                   value={selectedStatus}
                   onChange={(event) => setSelectedStatus(event.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
                   {supportTicketEditableStatusOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -273,24 +274,24 @@ export default function StaffSupportTicketDetailPage() {
 
           <SectionPanel title="Thông tin" contentClassName="space-y-4 text-sm">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Người yêu cầu</p>
-              <p className="mt-1 font-semibold text-slate-950">{ticket.customerName}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Người yêu cầu</p>
+              <p className="mt-1 font-semibold text-text-primary">{ticket.customerName}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Nhóm</p>
-              <p className="mt-1 font-semibold text-slate-950">{ticket.category}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Nhóm</p>
+              <p className="mt-1 font-semibold text-text-primary">{ticket.category}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Staff phụ trách</p>
-              <p className="mt-1 font-semibold text-slate-950">{ticket.assignedStaffName ?? "Chưa nhận"}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Staff phụ trách</p>
+              <p className="mt-1 font-semibold text-text-primary">{ticket.assignedStaffName ?? "Chưa nhận"}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Tạo lúc</p>
-              <p className="mt-1 font-semibold text-slate-950">{formatSupportTicketDateTime(ticket.createdAt)}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Tạo lúc</p>
+              <p className="mt-1 font-semibold text-text-primary">{formatSupportTicketDateTime(ticket.createdAt)}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Cập nhật</p>
-              <p className="mt-1 font-semibold text-slate-950">{formatSupportTicketDateTime(ticket.lastMessageAt ?? ticket.createdAt)}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Cập nhật</p>
+              <p className="mt-1 font-semibold text-text-primary">{formatSupportTicketDateTime(ticket.lastMessageAt ?? ticket.createdAt)}</p>
             </div>
           </SectionPanel>
         </div>
