@@ -589,6 +589,8 @@ export default function BookingDetailPage() {
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const isOwner = primaryRole === "Owner" && user?.userId === booking.ownerId;
   const isCustomer = primaryRole === "Customer" && user?.userId === booking.customerId;
+  const isStaffViewer = !isOwner && !isCustomer
+    && Boolean(user?.roles.some((role) => role === "Staff" || role === "Admin"));
   const escrowSettling = canOwnerSettle(booking.status, booking.escrowStatus);
   const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport, booking.completedAt);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
@@ -627,7 +629,7 @@ export default function BookingDetailPage() {
               <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
               {statusLabels[booking.status] ?? booking.status}
             </span>
-            {primaryRole === "Owner" && (
+            {isOwner && (
               <RiskScoreBadge score={booking.riskScore} />
             )}
           </div>
@@ -772,7 +774,7 @@ export default function BookingDetailPage() {
           </Card>
 
           {/* Owner Risk Scoring detail */}
-          {primaryRole === "Owner" && (
+          {isOwner && (
             <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
               <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -1002,7 +1004,7 @@ export default function BookingDetailPage() {
                     </p>
                   </div>
                     )}
-{!isOwner && !isCustomer && (
+{isStaffViewer && (
                   booking.status === "DepositPaid" && checkInReport && !checkInReport.isCustomerConfirmed ? (
                     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                       <div className="flex gap-2.5 items-start">
@@ -1454,11 +1456,10 @@ export default function BookingDetailPage() {
               )}
 
               {/* Customer Payment Form */}
-              {primaryRole === "Customer" && booking.status === "Approved" && (() => {
+              {isCustomer && booking.status === "Approved" && (() => {
                 const now = Date.now();
                 const dueAt = booking.paymentDueAt ? new Date(booking.paymentDueAt).getTime() : null;
-                const startAt = new Date(booking.startDate).getTime();
-                const depositExpired = !dueAt || dueAt <= now || startAt <= now;
+                const depositExpired = !dueAt || dueAt <= now;
                 return (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-600 leading-relaxed">
@@ -1472,7 +1473,7 @@ export default function BookingDetailPage() {
                   )}
                   {depositExpired ? (
                     <Alert variant="error">
-                      Booking không còn hiệu lực để nhận cọc (đã hết hạn thanh toán hoặc đã đến giờ nhận xe). Hệ thống sẽ tự hủy booking này.
+                      Booking không còn hiệu lực để nhận cọc vì đã hết hạn thanh toán. Hệ thống sẽ tự hủy booking này.
                     </Alert>
                   ) : (
                     <div className="space-y-2">
@@ -1557,7 +1558,7 @@ export default function BookingDetailPage() {
           )}
 
           {/* Customer Cancellation Request */}
-          {primaryRole === "Customer" && (
+          {isCustomer && (
             <div className="w-full">
               <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={setBooking} />
               <BookingCancellationCard booking={booking} onCancelled={setBooking} />

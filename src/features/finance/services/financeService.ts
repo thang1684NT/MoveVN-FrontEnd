@@ -69,6 +69,19 @@ export interface RevenueReport {
   totalWithdrawalsPaid: number;
 }
 
+export interface FinanceAlerts {
+  platformWalletConfigured: boolean;
+  platformWalletIssue?: string | null;
+  completedMissingCheckoutCount: number;
+  completedMissingCheckoutAmount: number;
+  inProgressOverdueCount: number;
+  inProgressOverdueAmount: number;
+  returningStuckCount: number;
+  returningStuckAmount: number;
+  pendingPlatformFeeCount: number;
+  messages: string[];
+}
+
 export interface WithdrawalAuditLogItem {
   withdrawalId: number;
   actorId: number;
@@ -112,4 +125,10 @@ export async function getWithdrawalAuditLog(withdrawalId: number): Promise<Withd
   const res = await apiClient.get<ApiResponse<WithdrawalAuditLogItem[]>>(`${BASE_URL}/withdrawals/${withdrawalId}/audit`);
   if (!res.data.status) throw new Error(res.data.message || "Không tải được lịch sử xử lý.");
   return res.data.data ?? [];
+}
+
+export async function getFinanceAlerts(): Promise<FinanceAlerts> {
+  const res = await apiClient.get<ApiResponse<FinanceAlerts>>(`${BASE_URL}/alerts`);
+  if (!res.data.status) throw new Error(res.data.message || "Không tải được cảnh báo tài chính.");
+  return res.data.data!;
 }

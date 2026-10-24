@@ -16,8 +16,10 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
 import {
   getFinanceOverview,
+  getFinanceAlerts,
   getRevenueReport,
   type FinanceOverview,
+  type FinanceAlerts,
   type RevenueReport,
   type FinanceGranularity,
   type FinanceDetailKind,
@@ -73,6 +75,7 @@ export default function AdminFinancePage() {
 
   const [overview, setOverview] = useState<FinanceOverview | null>(null);
   const [isLoadingOverview, setIsLoadingOverview] = useState(true);
+  const [alerts, setAlerts] = useState<FinanceAlerts | null>(null);
   const [granularity, setGranularity] = useState<Granularity>("day");
   const [report, setReport] = useState<RevenueReport | null>(null);
   const [isLoadingReport, setIsLoadingReport] = useState(true);
@@ -103,6 +106,14 @@ export default function AdminFinancePage() {
       .finally(() => { if (active) { setIsLoadingOverview(false); setIsLoadingReport(false); } });
     return () => { active = false; };
   }, [range, granularity, validRange]);
+
+  useEffect(() => {
+    let active = true;
+    void getFinanceAlerts()
+      .then((data) => { if (active) setAlerts(data); })
+      .catch(() => { if (active) setAlerts(null); });
+    return () => { active = false; };
+  }, []);
 
   const chartWrapRef = useRef<HTMLDivElement>(null);
   const [chartWrapWidth, setChartWrapWidth] = useState(0);
@@ -203,6 +214,24 @@ export default function AdminFinancePage() {
         {!validRange && <p className="mt-2 text-sm text-rose-600">Vui lòng chọn đủ ngày; ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
       </SectionPanel>
       {error && <Alert variant="error" title="Không thể tải báo cáo">{error}</Alert>}
+
+      {alerts && alerts.messages.length > 0 && (
+        <Alert variant="warning" title="Cảnh báo tài chính cần xử lý">
+          <ul className="list-disc space-y-1 pl-5">
+            {alerts.messages.map((message, index) => <li key={index}>{message}</li>)}
+          </ul>
+          {(alerts.completedMissingCheckoutCount > 0 || alerts.inProgressOverdueCount > 0 || alerts.returningStuckCount > 0) && (
+            <div className="mt-3">
+              <Link to={`${basePath}/bookings`}>
+                <Button variant="secondary" className="inline-flex items-center gap-2">
+                  Xem danh sách booking cần xử lý
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          )}
+        </Alert>
+      )}
 
       {isLoadingOverview ? (
         <div className="flex min-h-[180px] items-center justify-center">
