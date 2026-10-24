@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Star, User } from "lucide-react";
 import type { ReviewResponse } from "../reviewService";
 
@@ -13,7 +14,9 @@ export default function ReviewCard({ review }: { review: ReviewResponse }) {
           </div>
         )}
         <div className="flex-1">
-          <p className="text-sm font-medium text-slate-900">{review.reviewerName}</p>
+          <p className="text-sm font-medium text-slate-900">
+            <Link to={`/users/${review.reviewerId}`} className="hover:text-brand-700">{review.reviewerName}</Link>
+          </p>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((s) => (
               <Star key={s} className={`h-3 w-3 ${s <= review.rating ? "fill-yellow-400 text-yellow-400" : "text-slate-300"}`} />

@@ -225,6 +225,7 @@ export default function VehicleDetailPage() {
   const [previewIndex, setPreviewIndex] = useState(0);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewLimit, setReviewLimit] = useState(5);
   const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[]>([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(true);
   const [availabilityError, setAvailabilityError] = useState(false);
@@ -698,9 +699,14 @@ export default function VehicleDetailPage() {
               </div>
             ) : reviews.length > 0 ? (
               <div className="space-y-3">
-                {reviews.map((r) => (
+                {reviews.slice(0, reviewLimit).map((r) => (
                   <ReviewCard key={r.id} review={r} />
                 ))}
+                {reviews.length > reviewLimit && (
+                  <button type="button" onClick={() => setReviewLimit((v) => Math.min(v + 5, reviews.length))} className="text-sm font-semibold text-brand-700 hover:text-brand-800">
+                    Xem thêm đánh giá
+                  </button>
+                )}
               </div>
             ) : (
               <p className="text-sm text-slate-500 dark:text-gray-400">Chưa có đánh giá nào.</p>

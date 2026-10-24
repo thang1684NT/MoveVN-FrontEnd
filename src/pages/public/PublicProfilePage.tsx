@@ -100,7 +100,7 @@ export default function PublicProfilePage() {
 
         {status === "ready" && profile ? (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <aside className="lg:col-span-4">
+            <aside className="lg:col-span-4 lg:sticky lg:top-6 lg:self-start">
               <ProfileSidebar
                 profile={profile}
                 roleLabel={profile.isOwner ? "Chủ xe" : "Khách thuê"}

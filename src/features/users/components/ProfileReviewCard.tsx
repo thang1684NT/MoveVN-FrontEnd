@@ -4,6 +4,7 @@ import UserAvatar from "@/components/common/UserAvatar";
 import type { PublicProfileReview } from "@/features/users/services/publicUserProfileService";
 import { relativeTime } from "@/features/users/utils/profileTime";
 import Stars from "@/features/users/components/Stars";
+import { CarFront } from "lucide-react";
 
 const LONG_COMMENT_LENGTH = 160;
 
@@ -65,6 +66,16 @@ export default function ProfileReviewCard({ review }: { review: PublicProfileRev
       ) : (
         <p className="mt-2 text-xs italic text-slate-400 dark:text-text-disabled">Không có bình luận.</p>
       )}
+
+      {review.vehicleId ? (
+        <Link
+          to={`/vehicle/${review.vehicleId}`}
+          className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border dark:text-brand-300 dark:hover:border-brand-700 dark:hover:bg-brand-950/30"
+        >
+          <CarFront className="h-4 w-4" aria-hidden />
+          <span className="max-w-[18rem] truncate">{review.vehicleName ?? "Xem bài đăng xe"}</span>
+        </Link>
+      ) : null}
     </article>
   );
 }

@@ -13,12 +13,12 @@ export default function CustomerProfileMain({ profile }: { profile: PublicUserPr
         <div>
           <p className="text-sm font-semibold text-slate-900 dark:text-text-primary">Hồ sơ khách thuê</p>
           <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-text-secondary">
-            Hồ sơ này hiển thị lịch sử đánh giá mà người dùng nhận được từ các chủ xe sau khi hoàn thành chuyến thuê.
+            Xem đánh giá người dùng nhận được khi thuê xe hoặc khi cho thuê xe.
           </p>
         </div>
       </div>
 
-      <ProfileReviewsPanel profile={profile} description="Nhận xét công khai từ các chủ xe." />
+      <ProfileReviewsPanel profile={profile} description="Lịch sử đánh giá công khai theo từng vai trò." />
     </div>
   );
 }

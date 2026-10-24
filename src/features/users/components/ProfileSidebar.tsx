@@ -55,7 +55,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           ) : null}
         </div>
 
-        <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900 dark:text-text-primary">{profile.fullName}</h1>
+        <h1 className="mt-4 text-lg font-bold tracking-tight text-slate-900 dark:text-text-primary">{profile.fullName}</h1>
 
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <Badge variant={profile.isOwner ? "primary" : "default"}>{roleLabel}</Badge>
