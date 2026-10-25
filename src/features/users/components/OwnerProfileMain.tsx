@@ -303,7 +303,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
         </section>
       ) : (
         <div id="panel-reviews" aria-labelledby="tab-reviews">
-          <ProfileReviewsPanel profile={profile} description="Nhận xét công khai từ khách thuê xe." />
+          <ProfileReviewsPanel profile={profile} description="Lịch sử đánh giá công khai theo từng vai trò." />
         </div>
       )}
     </div>
