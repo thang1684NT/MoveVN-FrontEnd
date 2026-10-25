@@ -157,6 +157,13 @@ export const endpoints = {
     cancellationQuote: (id: number) => `/api/bookings/${id}/cancellation-quote`,
     cancel: (id: number) => `/api/bookings/${id}/cancel`,
   },
+  tracking: {
+    live: (bookingId: number) => `/api/tracking/${bookingId}/live`,
+    route: (bookingId: number) => `/api/tracking/${bookingId}/route`,
+    session: (bookingId: number) => `/api/tracking/${bookingId}/session`,
+    requestGps: (bookingId: number) => `/api/tracking/${bookingId}/request-gps`,
+    address: (bookingId: number) => `/api/tracking/${bookingId}/address`,
+  },
   contracts: {
     base: "/api/contracts",
     byId: (id: number) => `/api/contracts/${id}`,
