@@ -81,9 +81,9 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
         <button
           type="button"
           onClick={handleShare}
-          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-surface-subtle text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-subtle dark:bg-surface-subtle dark:text-text-secondary dark:hover:bg-surface-hover"
+          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:bg-brand-950/30 dark:text-brand-300 dark:hover:bg-brand-900/40"
         >
-          <Share2 className="h-4 w-4 text-text-muted dark:text-text-muted" />
+          <Share2 className="h-4 w-4" aria-hidden />
           {shareState === "copied" ? "Đã sao chép liên kết" : "Chia sẻ hồ sơ"}
         </button>
       </div>
@@ -100,11 +100,11 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
                 isLonelyLast ? "col-span-2" : ""
               }`}
             >
-              <dd className="flex items-center justify-center gap-1 text-xl font-bold tracking-tight text-text-primary dark:text-text-primary">
+              <dd className="flex items-center justify-center gap-1 text-2xl font-bold tracking-tight text-brand-700 dark:text-brand-300">
                 {stat.value}
                 {stat.star ? <span className="text-sm text-amber-400">★</span> : null}
               </dd>
-              <dt className="text-caption font-semibold uppercase tracking-wider text-text-muted dark:text-text-muted">{stat.label}</dt>
+              <dt className="mt-1 text-xs font-medium leading-5 text-text-secondary">{stat.label}</dt>
             </div>
           );
         })}

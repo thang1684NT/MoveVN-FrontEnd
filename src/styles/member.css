@@ -16,16 +16,17 @@
 .member-workspace .member-filterbar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface-card); padding: 16px; box-shadow: var(--shadow-xs); }
 .member-workspace .member-filterbar > .relative { flex: 1 1 240px; }
 .member-workspace .member-filterbar > button { min-height: 44px; border-radius: 12px; }
-.member-workspace .member-page-banner { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 24px; padding: 24px; border: 1px solid #f3e8ff; border-radius: 16px; background: linear-gradient(130deg, #faf5ff, #fff 60%, #faf5ff); }
-.member-workspace .member-page-banner h1 { color: var(--color-text-primary); font-size: var(--font-size-h2); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
-.member-workspace .member-page-banner p { color: var(--color-text-secondary); }
+.member-workspace .member-page-banner { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; margin-bottom: 24px; padding: 16px 20px; border: 1px solid #e9d5ff; border-radius: 16px; background: linear-gradient(110deg, #f3e8ff, #faf5ff 65%, #fdf4ff); box-shadow: 0 8px 24px -20px #9333ea55; }
+.member-workspace .member-page-banner h1 { margin: 0; color: #7e22ce; font-size: 1.5rem; font-weight: 700; line-height: 1.35; text-wrap: pretty; overflow-wrap: break-word; }
+.member-workspace .member-page-banner p { margin-top: 4px; color: var(--color-text-secondary); font-size: .8125rem; line-height: 1.6; }
 .member-workspace .member-page-banner--inline { justify-content: flex-start; }
 .member-workspace .member-page-banner--stacked { display: block; }
 .member-workspace .ops-hero-body > .relative.rounded-xl.border { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .member-workspace .member-section-title { margin-bottom: 16px; color: var(--color-text-primary); font-size: 1rem; font-weight: 600; }
-.dark .member-workspace .member-page-banner { border-color: #683b8755; background: linear-gradient(130deg, #2a173d80, #121b2b 60%, #1b273b); }
+.dark .member-workspace .member-page-banner { border-color: #6b21a866; background: linear-gradient(110deg, #3b185080, #1b2335 65%, #2a173d66); }
+.dark .member-workspace .member-page-banner h1 { color: #e9d5ff; }
 @media (max-width: 639px) {
-  .member-workspace .ops-hero, .member-workspace .member-page-banner { padding: 20px 16px; }
-  .member-workspace .ops-hero h1, .member-workspace .member-page-banner h1 { font-size: 1.5rem; }
+  .member-workspace .member-page-banner { padding: 16px; }
+  .member-workspace .member-page-banner h1 { font-size: 1.25rem; }
   .member-workspace .ops-panel-heading, .member-workspace .ops-panel-body { padding: 16px; }
 }

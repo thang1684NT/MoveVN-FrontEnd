@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CarFront, CircleHelp, Coins, Plus, RefreshCw, ShieldCheck, Star, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CarFront, CircleHelp, Coins, Plus, RefreshCw, Star, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
 import Button from "@/components/common/Button";
-import OperationsHero from "@/components/operations/OperationsHero";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
 import { BookingPagination } from "@/features/booking/components/BookingListControls";
@@ -59,9 +59,19 @@ function OwnerAnalyticsContent() {
   }
   const selectedVehicle = data?.vehicleOptions.find(v => v.vehicleId === filters.vehicleId);
   return <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 text-text-primary dark:text-text-primary">
-    <OperationsHero eyebrow="Góc nhìn chủ xe" footer={false}><div className="relative flex flex-wrap items-start justify-between gap-4"><div><h1 className="ui-page-heading">Thống kê hiệu quả đội xe</h1><p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary dark:text-text-secondary">Biết xe nào được đặt nhiều, xe nào mang lại thu nhập và đâu là cơ hội cải thiện.</p></div><div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={loading} onClick={() => setReload(x => x + 1)} aria-label="Làm mới thống kê"><RefreshCw size={16} className={loading ? "animate-spin" : ""} />Làm mới</Button><Button disabled={!data || loading} isLoading={exporting} onClick={() => { void download(); }}><ArrowDownToLine size={16} />Xuất Excel</Button></div></div><div className="relative mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-brand-100 pt-4 text-xs text-text-muted dark:border-ui-border dark:text-text-muted"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} />Chỉ dữ liệu của bạn</span><span>Giờ Việt Nam · UTC+7</span><Link to="/owner/vehicles/add" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-sm font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20 dark:focus-visible:ring-offset-surface-elevated"><Plus size={18} />Thêm xe</Link><Link to="/owner/bookings" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-4 py-2.5 text-sm font-semibold text-brand-700 transition hover:border-brand-300 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:border-brand-500/30 dark:bg-surface-elevated dark:text-brand-300 dark:hover:bg-brand-500/10 dark:focus-visible:ring-offset-surface-elevated">Quản lý đơn thuê<ArrowRight size={18} /></Link></div></OperationsHero>
+    <DashboardHeader
+      eyebrow=""
+      title="Thống kê hiệu quả đội xe"
+      description="Biết xe nào được đặt nhiều, xe nào mang lại thu nhập và đâu là cơ hội cải thiện."
+      actions={<>
+        <Link to="/owner/vehicles/add" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300"><Plus size={16} />Thêm xe</Link>
+        <Link to="/owner/bookings" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300">Đơn thuê<ArrowRight size={16} /></Link>
+        <Button variant="secondary" disabled={loading} onClick={() => setReload(x => x + 1)} aria-label="Làm mới thống kê"><RefreshCw size={16} className={loading ? "animate-spin" : ""} />Làm mới</Button>
+        <Button disabled={!data || loading} isLoading={exporting} onClick={() => { void download(); }}><ArrowDownToLine size={16} />Xuất Excel</Button>
+      </>}
+    />
 
-    <SectionPanel title="Kỳ thống kê" action={<div className="flex flex-wrap gap-1.5">{presetLabels.map(p => { const dates = datePreset(p.key); const active = dates.fromDate === filters.fromDate && dates.toDate === filters.toDate; return <button key={p.key} type="button" aria-pressed={active} onClick={() => update({ ...dates, page: 1 })} className={"rounded-lg px-3 py-1.5 text-xs font-medium transition " + (active ? "bg-brand-600 text-white" : "bg-surface-base text-text-muted hover:bg-brand-50 dark:bg-surface-elevated dark:text-text-secondary")}>{p.label}</button>; })}</div>}>
+    <SectionPanel title="Kỳ thống kê" description="Dữ liệu của bạn · Giờ Việt Nam (UTC+7)." action={<div className="flex flex-wrap gap-1.5">{presetLabels.map(p => { const dates = datePreset(p.key); const active = dates.fromDate === filters.fromDate && dates.toDate === filters.toDate; return <button key={p.key} type="button" aria-pressed={active} onClick={() => update({ ...dates, page: 1 })} className={"rounded-lg px-3 py-1.5 text-xs font-medium transition " + (active ? "bg-brand-600 text-white" : "bg-surface-base text-text-muted hover:bg-brand-50 dark:bg-surface-elevated dark:text-text-secondary")}>{p.label}</button>; })}</div>}>
       <form onSubmit={apply} className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.4fr_auto]">
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">Từ ngày<input aria-label="Từ ngày" type="date" required min="2000-01-01" max={vietnamToday()} className={field} value={draft.fromDate} onChange={e => setDraft(d => ({ ...d, fromDate: e.target.value }))} /></label>
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">Đến ngày<input aria-label="Đến ngày" type="date" required min="2000-01-01" max={vietnamToday()} className={field} value={draft.toDate} onChange={e => setDraft(d => ({ ...d, toDate: e.target.value }))} /></label>

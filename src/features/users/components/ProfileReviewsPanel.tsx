@@ -131,16 +131,16 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
       {/* Header */}
       <div className="flex flex-col gap-1 border-b border-ui-border pb-4 dark:border-ui-border sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-bold text-text-primary dark:text-text-primary">Đánh giá nhận được</h2>
+          <h2 className="text-base font-bold text-brand-700 dark:text-brand-300">Đánh giá nhận được</h2>
           <p className="mt-0.5 text-xs text-text-muted dark:text-text-secondary">{description}</p>
         </div>
-        <span className="self-start rounded-lg bg-surface-subtle px-3 py-1 text-xs font-semibold text-text-secondary dark:bg-surface-subtle dark:text-text-secondary sm:self-auto">
+        <span className="self-start whitespace-nowrap rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300 sm:self-auto">
           {profile.totalReviewsReceived.toLocaleString("vi-VN")} đánh giá tổng cộng
         </span>
       </div>
 
       {/* Role switcher */}
-      <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-surface-subtle p-1 dark:bg-surface-subtle" role="group" aria-label="Vai trò nhận đánh giá">
+      <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-ui-border bg-surface-base p-1" role="group" aria-label="Vai trò nhận đánh giá">
         <RoleButton
           active={role === "owner"}
           count={profile.ownerReviewCount}
@@ -149,7 +149,7 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
             setFilter("all");
           }}
         >
-          Chủ xe
+          Khi là chủ xe
         </RoleButton>
         <RoleButton
           active={role === "customer"}
@@ -159,23 +159,23 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
             setFilter("all");
           }}
         >
-          Khách thuê
+          Khi là khách thuê
         </RoleButton>
       </div>
 
-      <p className="mt-3 text-xs text-text-muted dark:text-text-secondary" aria-live="polite">
+      <p className="mb-4 mt-3 text-xs text-text-secondary" aria-live="polite">
         {role === "owner" ? "Đánh giá từ khách thuê sau chuyến thuê xe." : "Đánh giá từ chủ xe sau chuyến thuê."}
       </p>
 
-      <ReviewSummary
+      {roleStats.count > 0 && status === "ready" && <ReviewSummary
         averageRating={roleStats.average}
         totalReviews={roleStats.count}
         ratingCounts={ratingCounts}
-      />
+      />}
 
       {/* Filter + Sort bar */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="Lọc theo số sao">
+      {roleStats.count > 0 && <div className="mb-4 flex flex-col gap-3 rounded-xl border border-ui-border bg-surface-base/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label="Lọc theo số sao">
           <FilterChip active={filter === "all"} onClick={() => setFilter("all")}>
             Tất cả ({roleStats.count})
           </FilterChip>
@@ -202,7 +202,7 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
             </option>
           ))}
         </select>
-      </div>
+      </div>}
 
       {/* Loading skeletons */}
       {status === "loading" ? (
@@ -241,9 +241,9 @@ export default function ProfileReviewsPanel({ profile, description }: ProfileRev
       {/* Empty states */}
       {status === "ready" && reviews.length === 0 ? (
         filter === "all" ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-subtle dark:bg-surface-subtle">
-              <MessageSquareOff className="h-6 w-6 text-text-muted dark:text-text-muted" aria-hidden />
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-200 bg-brand-50/30 px-4 py-8 text-center dark:border-brand-800 dark:bg-brand-950/20">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-100/60 dark:bg-brand-900/40">
+              <MessageSquareOff className="h-6 w-6 text-brand-600 dark:text-brand-300" aria-hidden />
             </div>
             <p className="mt-3 text-sm font-semibold text-text-primary dark:text-text-primary">
               Chưa có đánh giá với vai trò {roleLabel}
@@ -346,14 +346,14 @@ function RoleButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+      className={`flex min-h-11 min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-lg border px-2 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:px-3 ${
         active
-          ? "bg-surface-card text-text-primary shadow-sm dark:bg-surface-card dark:text-text-primary"
-          : "text-text-secondary hover:text-text-primary dark:text-text-secondary dark:hover:text-text-primary"
+          ? "border-brand-200 bg-brand-50 text-brand-700 shadow-sm dark:border-brand-800 dark:bg-brand-950/50 dark:text-brand-300"
+          : "border-transparent text-text-secondary hover:bg-surface-card hover:text-brand-700 dark:hover:text-brand-300"
       }`}
     >
       {children}
-      <span className="rounded-md bg-surface-card px-1.5 py-0.5 text-xs tabular-nums text-text-secondary dark:bg-surface-card dark:text-text-secondary">
+      <span className={`inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 text-xs tabular-nums ${active ? "bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-200" : "bg-surface-card text-text-secondary"}`}>
         {count}
       </span>
     </button>

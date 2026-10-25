@@ -109,7 +109,7 @@ export default function FinanceDetailPanel({ kind, from, to, basePath, onSelect 
             <span className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">Chủ xe nhận: <strong className="tabular-nums">{money(data.totalOwnerAmount)}</strong></span>
           </>}
         </div>
-        <div className="max-h-[560px] overflow-auto rounded-xl border border-ui-border dark:border-ui-border" tabIndex={0} role="region" aria-label="Bảng chi tiết tài chính">
+        <div className="isolate max-h-[560px] overflow-auto rounded-xl border border-ui-border dark:border-ui-border" tabIndex={0} role="region" aria-label="Bảng chi tiết tài chính">
           <table className={`w-full table-fixed text-left text-sm dark:text-text-secondary ${cancelled ? "min-w-[1696px]" : bookingList ? "min-w-[1340px]" : "min-w-[1140px]"}`}>
             <caption className="sr-only">{financeDetailLabels[kind]}</caption>
             <colgroup><col className="w-[136px]" /><col className="w-[232px]" /><col className="w-[192px]" />

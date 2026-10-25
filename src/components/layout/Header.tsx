@@ -66,7 +66,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
   }
 
   return (
-    <header className="sticky top-0 z-10 border-b border-ui-border bg-surface-card/95 shadow-sm shadow-slate-950/5 backdrop-blur transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-ui-border bg-surface-card/95 shadow-sm shadow-slate-950/5 backdrop-blur transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:shadow-sm">
       <div className="flex h-16 items-center">
         <div className="flex min-w-0 shrink-0 items-center px-3 sm:w-60 sm:px-4">
           <Link to="/" className="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500">

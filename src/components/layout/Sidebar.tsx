@@ -25,7 +25,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
@@ -47,65 +47,16 @@ const roleIcons = {
   Customer: LayoutDashboard,
 };
 
-const navBaseClass = "flex min-h-11 items-center rounded-md py-2 text-sm font-medium leading-5 transition-colors duration-150";
-const navActiveClass =
-  "bg-primary-subtle text-primary font-semibold";
-const navInactiveClass =
-  "text-text-secondary hover:bg-surface-base hover:text-text-primary dark:text-text-secondary dark:hover:bg-surface-card/[0.07] dark:hover:text-white";
-const nestedNavClass = "ml-4 space-y-1 border-l border-brand-100 pl-2 dark:border-ui-border";
-const expandButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-muted dark:hover:bg-surface-elevated dark:hover:text-brand-200";
-const sectionToneClasses = {
-  amber: {
-    dot: "bg-amber-500 shadow-amber-500/30",
-    text: "text-amber-700 dark:text-amber-400",
-  },
-  brand: {
-    dot: "bg-brand-500 ",
-    text: "text-brand-700 dark:text-brand-400",
-  },
-  emerald: {
-    dot: "bg-emerald-500 shadow-emerald-500/30",
-    text: "text-emerald-700 dark:text-emerald-400",
-  },
-  rose: {
-    dot: "bg-rose-500 shadow-rose-500/30",
-    text: "text-rose-700 dark:text-rose-400",
-  },
-  sky: {
-    dot: "bg-sky-500 shadow-sky-500/30",
-    text: "text-sky-700 dark:text-sky-400",
-  },
-} as const;
-
-type SectionTone = keyof typeof sectionToneClasses;
-
-const navIconToneByPath: Record<string, string> = {
-  "/customer": "text-brand-600 dark:text-brand-400",
-  "/customer/bookings": "text-sky-600 dark:text-sky-400",
-  "/customer/favorites": "text-rose-500 dark:text-rose-400",
-  "/customer/voucher-hunt": "text-amber-600 dark:text-amber-400",
-  "/customer/voucher-wallet": "text-emerald-600 dark:text-emerald-400",
-  "/customer/promotions": "text-rose-600 dark:text-rose-400",
-  "/chat": "text-blue-600 dark:text-blue-400",
-  "/become-owner": "text-orange-600 dark:text-orange-400",
-  "/customer/disputes": "text-rose-600 dark:text-rose-400",
-  "/customer/support-tickets": "text-teal-600 dark:text-teal-400",
-  "/owner/support-tickets": "text-teal-600 dark:text-teal-400",
-  "/owner": "text-brand-600 dark:text-brand-400",
-  "/owner/statistics": "text-emerald-600 dark:text-emerald-400",
-  "/owner/calendar": "text-indigo-600 dark:text-indigo-400",
-  "/my-violations": "text-orange-600 dark:text-orange-400",
-  "/owner/bookings": "text-sky-600 dark:text-sky-400",
-  "/owner/disputes": "text-rose-600 dark:text-rose-400",
-  "/owner/promotions": "text-amber-600 dark:text-amber-400",
-  "/admin/banners": "text-fuchsia-600 dark:text-fuchsia-400",
-  "/owner/vehicles/car": "text-blue-600 dark:text-blue-400",
-  "/owner/vehicles/motorbike": "text-emerald-600 dark:text-emerald-400",
-  "/": "text-sky-600 dark:text-sky-400",
+type SectionTone = "amber" | "brand" | "emerald" | "rose" | "sky";
+const sectionToneClasses: Record<SectionTone, string> = {
+  amber: "orange",
+  brand: "violet",
+  emerald: "emerald",
+  rose: "rose",
+  sky: "sky",
 };
 
-function NavItem({ to, label, icon: Icon, collapsed, end }: { to: string; label: string; icon: React.ComponentType<{ className?: string }>; collapsed: boolean; end?: boolean }) {
+function NavItem({ to, label, icon: Icon, collapsed, end, nested = false, tone = "slate" }: { to: string; label: string; icon: React.ComponentType<{ className?: string }>; collapsed: boolean; end?: boolean; nested?: boolean; tone?: string }) {
   const currentLocation = useLocation();
   const [targetPath, targetQuery] = to.split("?");
   const queryIsActive = targetQuery
@@ -113,21 +64,20 @@ function NavItem({ to, label, icon: Icon, collapsed, end }: { to: string; label:
     : null;
 
   return (
-    <NavLink
-      to={to}
-      end={end}
-      className={({ isActive }) =>
-        [
-          navBaseClass,
-          collapsed ? "justify-center" : "gap-3 px-3",
-          (queryIsActive ?? isActive) ? navActiveClass : navInactiveClass,
-        ].join(" ")
-      }
-      title={label}
-    >
-      <Icon className={`h-4 w-4 shrink-0 ${navIconToneByPath[to] ?? ""}`} />
-      {!collapsed && <span className="min-w-0 flex-1 break-words text-left leading-5">{label}</span>}
-    </NavLink>
+    <div className={"ops-nav-item" + (nested ? " ops-nav-item--nested" : "")}>
+      <NavLink
+        to={to}
+        end={end}
+        className={({ isActive }) => "ops-nav-row" + ((queryIsActive ?? isActive) ? " ops-nav-row--active" : "")}
+        title={collapsed ? label : undefined}
+        aria-label={collapsed ? label : undefined}
+      >
+        <span className="ops-nav-link">
+          <span className={"ops-nav-icon ops-nav-icon--" + tone} aria-hidden="true"><Icon className="h-4 w-4" /></span>
+          {!collapsed && <span className="ops-nav-label">{label}</span>}
+        </span>
+      </NavLink>
+    </div>
   );
 }
 
@@ -136,6 +86,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
   const activeRole = useAuthStore((state) => state.activeRole);
   const location = useLocation();
   const navigate = useNavigate();
+  const profileNavigationId = useId();
   // Ưu tiên theo route đang xem (vd /customer/* -> trải nghiệm Khách hàng) để
   // tài khoản có nhiều role không bị nhầm sidebar; chỉ dùng activeRole khi ở
   // trang không thuộc khu vực role cụ thể (vd /chat, /account).
@@ -262,10 +213,14 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
       <nav className="flex min-h-0 flex-1 flex-col p-3">
         <div className="sidebar-scrollbar -mr-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden pr-2 pb-3">
           {isOwnerVerificationSection && (
-            <>
+            <div className={`ops-navigation${collapsed ? " ops-navigation--collapsed" : ""}`}>
+              {!collapsed && <div className="ops-nav-workspace">
+                <span className="ops-nav-workspace-dot" aria-hidden="true" />
+                <div><p>TÀI KHOẢN CỦA BẠN</p><strong>Quản lý tài khoản</strong></div>
+              </div>}
               <NavItem end collapsed={collapsed} to={backItem!.to} label={backItem!.label} icon={backItem!.icon} />
 
-              <div className="mt-2 space-y-1.5">
+              <div className="space-y-1">
                 {profileGroups.map((group) => {
                   const GroupIcon = group.icon;
                   const toneClass = sectionToneClasses[group.tone as SectionTone];
@@ -273,7 +228,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
                   const groupIsActive = group.key === activeProfileGroupKey;
 
                   return (
-                    <div key={group.key}>
+                    <div key={group.key} className="ops-nav-item">
                       <button
                         type="button"
                         onClick={() => {
@@ -283,29 +238,27 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
                           }
                           setProfileGroupsOpen((prev) => ({ ...prev, [group.key]: !groupIsOpen }));
                         }}
-                        className={[
-                          navBaseClass,
-                          "w-full",
-                          collapsed ? "justify-center" : "gap-3 px-3",
-                          groupIsActive ? navActiveClass : navInactiveClass,
-                        ].join(" ")}
+                        className={`ops-nav-row w-full text-left${groupIsActive ? " ops-nav-row--active" : ""}`}
                         title={group.heading}
+                        aria-label={collapsed ? group.heading : undefined}
+                        aria-expanded={!collapsed && groupIsOpen}
+                        aria-controls={!collapsed && groupIsOpen ? `${profileNavigationId}-${group.key}` : undefined}
                       >
-                        <GroupIcon className={`h-4 w-4 shrink-0 ${groupIsActive ? "" : toneClass.text}`} />
+                        <span className="ops-nav-link">
+                          <span className={`ops-nav-icon ops-nav-icon--${toneClass}`} aria-hidden="true"><GroupIcon className="h-4 w-4" /></span>
+                          {!collapsed && <span className="ops-nav-label">{group.heading}</span>}
+                        </span>
                         {!collapsed && (
-                          <>
-                            <span className="min-w-0 flex-1 break-words text-left leading-5">{group.heading}</span>
-                            <span className={expandButtonClass} aria-hidden="true">
-                              <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${groupIsOpen ? "rotate-180" : ""}`} />
-                            </span>
-                          </>
+                          <span className="ops-nav-toggle" aria-hidden="true">
+                            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${groupIsOpen ? "rotate-180" : ""}`} />
+                          </span>
                         )}
                       </button>
 
                       {!collapsed && groupIsOpen && (
-                        <div className={nestedNavClass}>
+                        <div id={`${profileNavigationId}-${group.key}`} className="ops-nav-children space-y-1">
                           {group.items.map((item) => (
-                            <NavItem key={item.to} end collapsed={collapsed} to={item.to} label={item.label} icon={item.icon} />
+                            <NavItem key={item.to} end collapsed={collapsed} nested tone={toneClass} to={item.to} label={item.label} icon={item.icon} />
                           ))}
                         </div>
                       )}
@@ -313,7 +266,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
                   );
                 })}
               </div>
-            </>
+            </div>
           )}
 
           {isOperations && !isOwnerVerificationSection && <OperationsNavigation role={primaryRole} collapsed={collapsed} />}

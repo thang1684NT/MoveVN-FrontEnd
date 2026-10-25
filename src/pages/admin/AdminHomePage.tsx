@@ -464,18 +464,18 @@ export default function AdminHomePage() {
                     <Link
                       key={item.href}
                       to={item.href}
-                      className="group flex items-start justify-between gap-4 rounded-md border border-ui-border bg-surface-base/60 p-4 transition hover:border-brand-200 hover:bg-surface-card hover:shadow-md hover:shadow-slate-950/10"
+                      className="group flex items-center justify-between gap-4 rounded-md border border-ui-border bg-surface-base/60 p-4 transition hover:border-brand-200 hover:bg-surface-card hover:shadow-md hover:shadow-slate-950/10"
                     >
-                      <div className="flex gap-3">
-                        <span className="rounded-md bg-surface-card p-2 text-brand-700 ring-1 ring-slate-200 transition group-hover:ring-brand-200">
-                          <item.icon className="h-4 w-4" />
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-card text-brand-700 ring-1 ring-ui-border transition group-hover:ring-brand-200">
+                          <item.icon className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <div>
+                        <div className="min-w-0">
                           <h3 className="font-semibold text-text-primary">{item.label}</h3>
                           <p className="mt-1 text-sm leading-5 text-text-secondary">{item.description}</p>
                         </div>
                       </div>
-                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden="true" />
                     </Link>
                   ))}
                 </div>

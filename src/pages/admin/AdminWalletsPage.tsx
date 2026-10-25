@@ -222,15 +222,15 @@ export default function AdminWalletsPage() {
       ) : (
         <Card className="bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border overflow-hidden !p-0">
           <div className="ops-table-scroll overflow-x-auto">
-            <table className="min-w-[640px] ops-data-table w-full text-left border-collapse">
+            <table className="min-w-[640px] ops-data-table w-full text-center border-collapse">
               <thead>
                 <tr className="border-b border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated/20 text-text-muted dark:text-text-muted text-xs font-bold uppercase tracking-wider">
                   <th className="p-4">Ví ID</th>
                   <th className="p-4">Chủ sở hữu</th>
-                  <th className="p-4 text-right">Số dư hiện tại</th>
+                  <th className="p-4">Số dư hiện tại</th>
                   <th className="p-4">Tổng thu nhập</th>
                   <th className="p-4">Tổng chi tiêu</th>
-                  <th className="p-4 text-right">Hành động</th>
+                  <th className="p-4">Hành động</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-ui-border text-text-secondary dark:text-text-secondary text-sm">
@@ -250,21 +250,23 @@ export default function AdminWalletsPage() {
                         <p className="font-semibold text-text-primary dark:text-white">{item.userFullName || "N/A"}</p>
                         <p className="text-xs text-text-muted">{item.userEmail}</p>
                       </td>
-                      <td className="p-4 font-bold text-text-primary dark:text-white text-right tabular-nums whitespace-nowrap">
+                      <td className="p-4 font-bold text-text-primary dark:text-white tabular-nums whitespace-nowrap">
                         {formatCurrency(item.balance)}
                       </td>
-                      <td className="p-4 text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <td className="p-4 text-emerald-600 dark:text-emerald-400 font-semibold tabular-nums whitespace-nowrap">
                         {formatCurrency(item.totalEarned)}
                       </td>
-                      <td className="p-4 text-text-secondary dark:text-text-muted font-semibold">
+                      <td className="p-4 text-text-secondary dark:text-text-muted font-semibold tabular-nums whitespace-nowrap">
                         {formatCurrency(item.totalSpent)}
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="p-4">
                         <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => fetchDetail(item.userId)}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-surface-subtle hover:bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:hover:bg-surface-subtle dark:text-text-secondary"
+                          className="whitespace-nowrap rounded-xl border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-800 hover:border-brand-300 hover:bg-brand-100 hover:text-brand-900 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-900/60 dark:hover:text-brand-100"
                         >
-                          <Info className="w-3.5 h-3.5 mr-1 inline-block" />
+                          <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           Chi tiết & Giao dịch
                         </Button>
                       </td>

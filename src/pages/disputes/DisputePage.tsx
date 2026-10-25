@@ -1,7 +1,6 @@
 import { createPortal } from "react-dom";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
-import { useOperationsScope } from "@/components/operations/operationsContext";
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
@@ -112,7 +111,6 @@ function formatCurrency(value?: number | null) {
 }
 
 export default function DisputePage() {
-  const operations = useOperationsScope();
   const [searchParams] = useSearchParams();
   const linkedDisputeId = Number(searchParams.get("disputeId"));
   useEffect(() => {
@@ -532,7 +530,7 @@ export default function DisputePage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-0 sm:px-6" style={{ contain: "inline-size" }}>
-      <OperationsHero><section className={operations ? "ops-hero-content flex flex-wrap items-start justify-between gap-4" : "flex flex-col gap-4 border-b border-ui-border pb-5 sm:flex-row sm:items-center sm:justify-between"}>
+      <OperationsHero><section className="ops-hero-content flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="mt-1 max-w-full truncate text-3xl font-bold text-primary">{title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-text-secondary">

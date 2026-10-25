@@ -16,7 +16,7 @@ export default function ReportViolationButton(props: Props) {
     || (props.targetType === "User" && props.targetId === user?.userId)) return null;
   if (!user) return <Link className="inline-flex items-center gap-1 text-xs text-text-muted hover:underline" to="/login"><Flag size={14} /> Đăng nhập để báo cáo</Link>;
   return <>
-    <Button type="button" variant="ghost" size="sm" className={`!rounded-full border ${props.targetType === "Vehicle" ? "!border-rose-200 !bg-rose-50 !text-rose-700 hover:!border-rose-300 hover:!bg-rose-100 hover:!text-rose-800 dark:!border-rose-800/70 dark:!bg-rose-950/40 dark:!text-rose-300 dark:hover:!bg-rose-900/50" : "!border-slate-200 text-text-muted dark:!border-ui-border"}`} onClick={() => setOpen(true)}><Flag size={15} /> Báo cáo {targetLabels[props.targetType].toLowerCase()}</Button>
+    <Button type="button" variant="ghost" size="sm" className={`!rounded-full border ${props.targetType === "Vehicle" || props.targetType === "User" ? "!border-rose-200 !bg-rose-50 !text-rose-700 hover:!border-rose-300 hover:!bg-rose-100 hover:!text-rose-800 dark:!border-rose-800/70 dark:!bg-rose-950/40 dark:!text-rose-300 dark:hover:!bg-rose-900/50" : "!border-slate-200 text-text-muted dark:!border-ui-border"}`} onClick={() => setOpen(true)}><Flag size={15} /> Báo cáo {targetLabels[props.targetType].toLowerCase()}</Button>
     {open && <ReportForm key={`${user.userId}:${props.targetType}:${props.targetId}`} {...props} close={() => setOpen(false)} />}
   </>;
 }
