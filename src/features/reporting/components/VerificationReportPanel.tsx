@@ -34,12 +34,12 @@ export default function VerificationReportPanel({ filters }: { filters: ReportFi
           <StatCard label="Xác nhận OTP trong kỳ" value={numberFormat.format(data.otp.successfulInPeriod)} icon={CheckCircle2} tone="emerald" description="Theo thời điểm dùng mã thành công, gồm cả mã tạo trước kỳ" />
           <StatCard label="Lượt OTP thất bại đã lưu" value={numberFormat.format(data.otp.failedAttempts)} icon={XCircle} tone="rose" description="Tổng lượt nhập sai/hết hạn đã lưu trên các mã tạo trong kỳ" />
         </div>
-        <div className="mt-5"><ExplorerTable headers={["Mục đích", "Mã tạo trong kỳ", "Đã dùng¹", "Chưa dùng¹", "Thất bại đã lưu¹", "Xác nhận trong kỳ"]}>
+        <div className="mt-5"><ExplorerTable centeredHeaders={["Mã tạo trong kỳ", "Đã dùng¹", "Chưa dùng¹", "Thất bại đã lưu¹", "Xác nhận trong kỳ"]} headers={["Mục đích", "Mã tạo trong kỳ", "Đã dùng¹", "Chưa dùng¹", "Thất bại đã lưu¹", "Xác nhận trong kỳ"]}>
           {data.otp.purposes.map(row => <tr key={row.purpose}>
             <td className={explorerCell}><span className="flex items-center gap-2"><KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-text-secondary" />{purposes[row.purpose] ?? row.purpose}</span></td>
-            {[row.created, row.used, row.unused, row.failedAttempts, row.successfulInPeriod].map((value, index) => <td key={index} className={`${explorerCell} tabular-nums`}>{numberFormat.format(value)}</td>)}
+            {[row.created, row.used, row.unused, row.failedAttempts, row.successfulInPeriod].map((value, index) => <td key={index} className={`${explorerCell} text-center tabular-nums`}>{numberFormat.format(value)}</td>)}
           </tr>)}
-          <tr className="bg-surface-subtle font-semibold"><td className={explorerCell}>Tổng cộng</td>{[data.otp.created, data.otp.used, data.otp.unused, data.otp.failedAttempts, data.otp.successfulInPeriod].map((value, index) => <td key={index} className={`${explorerCell} tabular-nums`}>{numberFormat.format(value)}</td>)}</tr>
+          <tr className="bg-surface-subtle font-semibold"><td className={explorerCell}>Tổng cộng</td>{[data.otp.created, data.otp.used, data.otp.unused, data.otp.failedAttempts, data.otp.successfulInPeriod].map((value, index) => <td key={index} className={`${explorerCell} text-center tabular-nums`}>{numberFormat.format(value)}</td>)}</tr>
         </ExplorerTable></div>
         <div className="mt-4 space-y-2 rounded-md bg-surface-subtle p-4 text-sm leading-6 text-text-secondary">
           <p>¹ Trạng thái hiện tại của các mã được tạo trong kỳ. “Chưa dùng” gồm cả mã đã hết hạn. Một mã có thể có nhiều lượt thất bại rồi mới được dùng thành công.</p>

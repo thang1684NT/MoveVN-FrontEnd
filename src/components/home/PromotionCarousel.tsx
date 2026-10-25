@@ -109,7 +109,7 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
             <article
               key={slide.id}
               onClick={() => setPopupSlide(slide)}
-              className="group relative aspect-[16/9] w-full shrink-0 cursor-pointer snap-start overflow-hidden rounded-2xl bg-slate-100 shadow-sm transition-shadow hover:shadow-lg sm:basis-[calc(50%-10px)] lg:basis-[calc(33.333%-14px)] dark:bg-neutral-800"
+              className="group relative aspect-[16/9] w-full shrink-0 cursor-pointer snap-start overflow-hidden rounded-2xl bg-surface-subtle shadow-sm transition-shadow hover:shadow-lg sm:basis-[calc(50%-10px)] lg:basis-[calc(33.333%-14px)] dark:bg-surface-elevated"
               style={{ scrollSnapAlign: "start" }}
             >
               <img
@@ -134,7 +134,7 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
             onClick={() => scrollByCard(-1)}
             disabled={!canPrev}
             aria-label="Banner trước"
-            className="absolute -left-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-purple-700 shadow-md transition-all hover:scale-110 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 md:inline-flex dark:bg-neutral-800 dark:text-purple-300"
+            className="absolute -left-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-purple-700 shadow-md transition-all hover:scale-110 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 md:inline-flex dark:bg-surface-elevated dark:text-purple-300"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -143,7 +143,7 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
             onClick={() => scrollByCard(1)}
             disabled={!canNext}
             aria-label="Banner tiếp theo"
-            className="absolute -right-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-purple-700 shadow-md transition-all hover:scale-110 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 md:inline-flex dark:bg-neutral-800 dark:text-purple-300"
+            className="absolute -right-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-purple-700 shadow-md transition-all hover:scale-110 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 md:inline-flex dark:bg-surface-elevated dark:text-purple-300"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -154,7 +154,7 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
                 role="tab"
                 aria-selected={i === page}
                 className={`h-2 rounded-full transition-all ${
-                  i === page ? "w-6 bg-purple-600" : "w-2 bg-slate-300 dark:bg-neutral-700"
+                  i === page ? "w-6 bg-purple-600" : "w-2 bg-slate-300 dark:bg-surface-subtle"
                 }`}
               />
             ))}

@@ -89,7 +89,7 @@ function getStatusBadgeClass(status: string) {
     case "Rejected":
       return "bg-rose-100 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300";
     default:
-      return "bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-300";
+      return "bg-surface-subtle dark:bg-surface-elevated text-text-primary dark:text-text-secondary";
   }
 }
 
@@ -337,9 +337,9 @@ export default function WalletPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Ví của tôi</h1>
-        <p className="text-slate-500 dark:text-slate-400 mt-1">Quản lý số dư, thực hiện nạp rút và quản lý tài khoản ngân hàng liên kết.</p>
+      <div className="member-page-banner member-page-banner--stacked">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">Ví của tôi</h1>
+        <p className="text-text-muted dark:text-text-muted mt-1">Quản lý số dư, thực hiện nạp rút và quản lý tài khoản ngân hàng liên kết.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -385,38 +385,38 @@ export default function WalletPage() {
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-center gap-6 p-8 bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800">
+        <Card className="flex flex-col justify-center gap-6 p-8 bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border">
           <div>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Tổng đã rút / đã tiêu</p>
-            <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{formatCurrency(wallet?.totalSpent || 0)}</p>
+            <p className="text-sm font-medium text-text-muted dark:text-text-muted">Tổng đã rút / đã tiêu</p>
+            <p className="text-2xl font-bold text-text-primary dark:text-white mt-1">{formatCurrency(wallet?.totalSpent || 0)}</p>
           </div>
-          <div className="h-px bg-slate-100 dark:bg-slate-800" />
+          <div className="h-px bg-surface-subtle dark:bg-surface-elevated" />
           <div>
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Tổng doanh thu nhận được</p>
+            <p className="text-sm font-medium text-text-muted dark:text-text-muted">Tổng doanh thu nhận được</p>
             <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{formatCurrency(wallet?.totalEarned || 0)}</p>
           </div>
         </Card>
       </div>
 
       {isOwner && (
-        <Card className="p-6 bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800">
+        <Card className="p-6 bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center shrink-0">
                 <Building2 className="w-6 h-6 text-brand-600" />
               </div>
               <div>
-                <h4 className="font-bold text-slate-900 dark:text-white text-lg">Tài khoản ngân hàng liên kết</h4>
+                <h4 className="font-bold text-text-primary dark:text-white text-lg">Tài khoản ngân hàng liên kết</h4>
                 {bankDetails?.bankAccountNumber ? (
-                  <div className="mt-1 text-slate-600 dark:text-slate-300 space-y-0.5">
-                    <p className="font-medium text-slate-800 dark:text-slate-200">
+                  <div className="mt-1 text-text-secondary dark:text-text-secondary space-y-0.5">
+                    <p className="font-medium text-text-primary dark:text-text-secondary">
                       Ngân hàng: <span className="font-bold uppercase">{bankDetails.bankName}</span>
                     </p>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      Số tài khoản: <span className="font-mono text-slate-900 dark:text-white font-bold">{bankDetails.bankAccountNumber}</span>
+                    <p className="text-sm text-text-muted dark:text-text-muted">
+                      Số tài khoản: <span className="font-mono text-text-primary dark:text-white font-bold">{bankDetails.bankAccountNumber}</span>
                     </p>
-                    <p className="text-sm text-slate-500 dark:text-slate-400">
-                      Chủ tài khoản: <span className="uppercase font-semibold text-slate-800 dark:text-slate-200">{bankDetails.bankAccountHolderName}</span>
+                    <p className="text-sm text-text-muted dark:text-text-muted">
+                      Chủ tài khoản: <span className="uppercase font-semibold text-text-primary dark:text-text-secondary">{bankDetails.bankAccountHolderName}</span>
                     </p>
                   </div>
                 ) : (
@@ -441,16 +441,16 @@ export default function WalletPage() {
       {/* Tabs / lists */}
       <div className="space-y-4">
         {isOwner && (
-          <div className="flex border-b border-slate-200 dark:border-slate-800">
+          <div className="flex border-b border-ui-border dark:border-ui-border">
             <button 
               onClick={() => setSearchParams({ tab: "transactions" })}
-              className={`pb-3 px-4 font-bold text-sm transition-all border-b-2 -mb-[2px] ${activeTab === "transactions" ? "border-brand-600 text-brand-600" : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"}`}
+              className={`pb-3 px-4 font-bold text-sm transition-all border-b-2 -mb-[2px] ${activeTab === "transactions" ? "border-brand-600 text-brand-600" : "border-transparent text-text-muted hover:text-text-primary dark:hover:text-text-secondary"}`}
             >
               Lịch sử giao dịch
             </button>
             <button 
               onClick={() => setSearchParams({ tab: "withdrawals" })}
-              className={`pb-3 px-4 font-bold text-sm transition-all border-b-2 -mb-[2px] ${activeTab === "withdrawals" ? "border-brand-600 text-brand-600" : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300"}`}
+              className={`pb-3 px-4 font-bold text-sm transition-all border-b-2 -mb-[2px] ${activeTab === "withdrawals" ? "border-brand-600 text-brand-600" : "border-transparent text-text-muted hover:text-text-primary dark:hover:text-text-secondary"}`}
             >
               Yêu cầu rút tiền
             </button>
@@ -458,18 +458,18 @@ export default function WalletPage() {
         )}
 
         {activeTab === "transactions" ? (
-          <Card className="bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800 overflow-hidden !p-0">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/20">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Card className="bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border overflow-hidden !p-0">
+            <div className="p-6 border-b border-ui-border dark:border-ui-border flex justify-between items-center bg-surface-base/50 dark:bg-surface-elevated/20">
+              <h3 className="font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <History className="w-5 h-5 text-brand-600" />
                 Lịch sử giao dịch ví
               </h3>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{txTotalCount} giao dịch</span>
+              <span className="text-xs font-semibold text-text-muted dark:text-text-muted">{txTotalCount} giao dịch</span>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-ui-border dark:divide-ui-border">
               {transactions.length === 0 ? (
-                <div className="p-12 text-center text-slate-500 dark:text-slate-400">
+                <div className="p-12 text-center text-text-muted dark:text-text-muted">
                   <History className="w-12 h-12 mx-auto mb-3 opacity-20" />
                   <p>Chưa có giao dịch nào.</p>
                 </div>
@@ -477,30 +477,30 @@ export default function WalletPage() {
                 transactions.map((tx) => {
                   const isPositive = isCreditTransaction(tx.type);
                   return (
-                    <div key={tx.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <div key={tx.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-surface-base dark:hover:bg-surface-elevated/50 transition-colors">
                       <div className="flex items-center gap-4">
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isPositive ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
                           {getTransactionIcon(tx.type)}
                         </div>
                         <div>
-                          <p className="font-semibold text-slate-900 dark:text-white text-[15px]">
+                          <p className="font-semibold text-text-primary dark:text-white text-[15px]">
                             {getTransactionLabel(tx.type)}
                           </p>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-slate-500 dark:text-slate-400">
+                            <span className="text-xs text-text-muted dark:text-text-muted">
                               {new Date(tx.createdAt).toLocaleString('vi-VN')}
                             </span>
                             {tx.note && (
                               <>
-                                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600" />
-                                <span className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{tx.note}</span>
+                                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-surface-subtle" />
+                                <span className="text-xs text-text-muted dark:text-text-muted line-clamp-1">{tx.note}</span>
                               </>
                             )}
                           </div>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className={`font-bold text-[15px] ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
+                        <p className={`font-bold text-[15px] ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-text-primary dark:text-white'}`}>
                           {isPositive ? '+' : '-'}{formatCurrency(tx.amount)}
                         </p>
                       </div>
@@ -510,7 +510,7 @@ export default function WalletPage() {
               )}
             </div>
             {transactions.length < txTotalCount && (
-              <div className="p-4 border-t border-slate-100 dark:border-slate-800 text-center">
+              <div className="p-4 border-t border-ui-border dark:border-ui-border text-center">
                 <Button variant="ghost" size="sm" onClick={loadMoreTransactions} isLoading={txIsLoading}>
                   Xem thêm
                 </Button>
@@ -518,28 +518,28 @@ export default function WalletPage() {
             )}
           </Card>
         ) : (
-          <Card className="bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800 overflow-hidden !p-0">
-            <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/20">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <Card className="bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border overflow-hidden !p-0">
+            <div className="p-6 border-b border-ui-border dark:border-ui-border flex justify-between items-center bg-surface-base/50 dark:bg-surface-elevated/20">
+              <h3 className="font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Clock className="w-5 h-5 text-brand-600" />
                 Lịch sử yêu cầu rút tiền
               </h3>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="divide-y divide-ui-border dark:divide-ui-border">
               {withdrawals.length === 0 ? (
-                <div className="p-12 text-center text-slate-500 dark:text-slate-400">
+                <div className="p-12 text-center text-text-muted dark:text-text-muted">
                   <CreditCard className="w-12 h-12 mx-auto mb-3 opacity-20" />
                   <p>Chưa có yêu cầu rút tiền nào.</p>
                 </div>
               ) : (
                 withdrawals.map((w) => (
-                  <div key={w.id} className="p-4 sm:p-6 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors space-y-3">
+                  <div key={w.id} className="p-4 sm:p-6 hover:bg-surface-base dark:hover:bg-surface-elevated/50 transition-colors space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 dark:text-white">#{w.id}</span>
-                        <span className="text-xs text-slate-400">•</span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
+                        <span className="font-bold text-text-primary dark:text-white">#{w.id}</span>
+                        <span className="text-xs text-text-muted">•</span>
+                        <span className="text-xs text-text-muted dark:text-text-muted">
                           Yêu cầu lúc: {new Date(w.createdAt).toLocaleString('vi-VN')}
                         </span>
                       </div>
@@ -560,22 +560,22 @@ export default function WalletPage() {
 
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                       <div>
-                        <p className="text-slate-700 dark:text-slate-300 text-sm">
+                        <p className="text-text-secondary dark:text-text-secondary text-sm">
                           Đến tài khoản: <span className="font-bold">{w.bankAccountNumber}</span> ({w.bankName})
                         </p>
                         {w.processNote && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 italic">
+                          <p className="text-xs text-text-muted dark:text-text-muted mt-1 italic">
                             Ghi chú: {w.processNote}
                           </p>
                         )}
                         {w.externalTransactionRef && (
-                          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                          <p className="text-xs text-text-secondary dark:text-text-secondary mt-0.5">
                             Mã giao dịch ngân hàng: <span className="font-mono font-semibold">{w.externalTransactionRef}</span>
                           </p>
                         )}
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-extrabold text-slate-900 dark:text-white text-lg">
+                        <p className="font-bold text-text-primary dark:text-white text-lg">
                           -{formatCurrency(w.amount)}
                         </p>
                       </div>
@@ -591,26 +591,26 @@ export default function WalletPage() {
       {/* TopUp Modal */}
       {isTopUpOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800">
+          <Card className="w-full max-w-md bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Plus className="w-5 h-5 text-brand-600" />
                 Nạp tiền vào ví
               </h3>
-              <button onClick={() => setIsTopUpOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <button onClick={() => setIsTopUpOpen(false)} className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary">
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
             
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Số tiền cần nạp (VNĐ)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Số tiền cần nạp (VNĐ)</label>
                 <input 
                   type="number" 
                   placeholder="VD: 500000" 
                   value={topUpAmount}
                   onChange={(e) => setTopUpAmount(e.target.value ? Number(e.target.value) : "")}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 />
               </div>
               <div className="grid grid-cols-3 gap-3">
@@ -618,7 +618,7 @@ export default function WalletPage() {
                   <button 
                     key={amt} 
                     onClick={() => setTopUpAmount(amt)}
-                    className="py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors"
+                    className="py-2 text-sm font-medium rounded-lg border border-ui-border dark:border-ui-border text-text-secondary dark:text-text-secondary hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors"
                   >
                     {formatCurrency(amt)}
                   </button>
@@ -647,41 +647,41 @@ export default function WalletPage() {
       {/* Withdraw Modal */}
       {isWithdrawOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800">
+          <Card className="w-full max-w-md bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-brand-600" />
                 Yêu cầu rút tiền
               </h3>
-              <button onClick={() => setIsWithdrawOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <button onClick={() => setIsWithdrawOpen(false)} className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary">
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
             
             <div className="space-y-4">
               {bankDetails?.bankAccountNumber && (
-                <div className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl space-y-2 border border-slate-100 dark:border-slate-700 text-sm">
-                  <p className="font-semibold text-slate-800 dark:text-slate-200 mb-1">Rút về tài khoản nhận tiền:</p>
-                  <p>Ngân hàng: <span className="font-bold uppercase text-slate-900 dark:text-white">{bankDetails.bankName}</span></p>
-                  <p>Số tài khoản: <span className="font-mono font-bold text-slate-900 dark:text-white">{bankDetails.bankAccountNumber}</span></p>
-                  <p>Chủ tài khoản: <span className="uppercase text-slate-900 dark:text-white">{bankDetails.bankAccountHolderName}</span></p>
+                <div className="bg-surface-base dark:bg-surface-elevated p-4 rounded-xl space-y-2 border border-ui-border dark:border-ui-border text-sm">
+                  <p className="font-semibold text-text-primary dark:text-text-secondary mb-1">Rút về tài khoản nhận tiền:</p>
+                  <p>Ngân hàng: <span className="font-bold uppercase text-text-primary dark:text-white">{bankDetails.bankName}</span></p>
+                  <p>Số tài khoản: <span className="font-mono font-bold text-text-primary dark:text-white">{bankDetails.bankAccountNumber}</span></p>
+                  <p>Chủ tài khoản: <span className="uppercase text-text-primary dark:text-white">{bankDetails.bankAccountHolderName}</span></p>
                 </div>
               )}
 
               <div>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Số tiền rút (VNĐ)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Số tiền rút (VNĐ)</label>
                 <input
                   type="number"
                   placeholder={`Số tiền cần rút, tối thiểu ${formatCurrency(withdrawLimits.min)}`}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value ? Number(e.target.value) : "")}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 />
               </div>
 
               <div className="flex items-center justify-between text-sm">
-                <span className="text-slate-500 dark:text-slate-400">Số dư khả dụng:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{formatCurrency(wallet?.balance || 0)}</span>
+                <span className="text-text-muted dark:text-text-muted">Số dư khả dụng:</span>
+                <span className="font-bold text-text-primary dark:text-white">{formatCurrency(wallet?.balance || 0)}</span>
               </div>
 
               <div className="grid grid-cols-5 gap-2">
@@ -692,8 +692,8 @@ export default function WalletPage() {
                     disabled={amt > (wallet?.balance || 0)}
                     className={`py-2 text-sm font-medium rounded-lg border transition-colors ${
                       amt > (wallet?.balance || 0)
-                        ? "border-slate-100 dark:border-slate-800 text-slate-300 dark:text-slate-600 cursor-not-allowed"
-                        : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30"
+                        ? "border-ui-border dark:border-ui-border text-slate-300 dark:text-text-muted cursor-not-allowed"
+                        : "border-ui-border dark:border-ui-border text-text-secondary dark:text-text-secondary hover:border-brand-500 hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-brand-900/30"
                     }`}
                   >
                     {formatCurrency(amt)}
@@ -737,20 +737,20 @@ export default function WalletPage() {
       {/* Bank Info Modal */}
       {isBankModalOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800">
+          <Card className="w-full max-w-md bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-brand-600" />
                 Cập nhật tài khoản nhận tiền
               </h3>
-              <button onClick={() => setIsBankModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+              <button onClick={() => setIsBankModalOpen(false)} className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary">
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
             
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Tên ngân hàng</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Tên ngân hàng</label>
                 <select 
                   value={bankName}
                   onChange={(e) => {
@@ -759,7 +759,7 @@ export default function WalletPage() {
                     if (bank) setBankBin(bank.bin);
                   }}
                   disabled={otpSent}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
                 >
                   <option value="">Chọn ngân hàng</option>
                   {VIETNAM_BANKS.map(bank => (
@@ -769,38 +769,38 @@ export default function WalletPage() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Số tài khoản</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Số tài khoản</label>
                 <input 
                   type="text" 
                   placeholder="Nhập số tài khoản ngân hàng" 
                   value={bankAccountNumber}
                   onChange={(e) => setBankAccountNumber(e.target.value)}
                   disabled={otpSent}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Tên chủ tài khoản (Không dấu)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Tên chủ tài khoản (Không dấu)</label>
                 <input 
                   type="text" 
                   placeholder="VD: NGUYEN VAN A" 
                   value={bankAccountHolderName}
                   onChange={(e) => setBankAccountHolderName(e.target.value)}
                   disabled={otpSent}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
                 />
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Mã BIN ngân hàng (Tùy chọn)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Mã BIN ngân hàng (Tùy chọn)</label>
                 <input 
                   type="text" 
                   placeholder="VD: 970422" 
                   value={bankBin}
                   onChange={(e) => setBankBin(e.target.value)}
                   disabled={otpSent}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
                 />
               </div>
 
@@ -815,21 +815,21 @@ export default function WalletPage() {
                   Gửi mã OTP xác thực
                 </Button>
               ) : (
-                <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="space-y-4 pt-2 border-t border-ui-border dark:border-ui-border">
                   <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm p-3 rounded-lg flex gap-2">
                     <UserCheck className="w-4 h-4 mt-0.5 shrink-0" />
                     <span>Hệ thống đã gửi một mã OTP gồm 6 chữ số vào email của bạn. Vui lòng kiểm tra và nhập bên dưới để hoàn tất cập nhật.</span>
                   </div>
 
                   <div>
-                    <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 block">Mã xác thực OTP</label>
+                    <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Mã xác thực OTP</label>
                     <input 
                       type="text" 
                       maxLength={6}
                       placeholder="Nhập mã OTP 6 số" 
                       value={otp}
                       onChange={(e) => setOtp(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-center tracking-[0.5em] font-mono text-xl text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                      className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-center tracking-[0.5em] font-mono text-xl text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
 
@@ -837,7 +837,7 @@ export default function WalletPage() {
                     <Button 
                       variant="ghost"
                       onClick={() => setOtpSent(false)}
-                      className="flex-1 h-12 rounded-xl text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                      className="flex-1 h-12 rounded-xl text-text-secondary dark:text-text-secondary border border-ui-border dark:border-ui-border"
                     >
                       Quay lại
                     </Button>

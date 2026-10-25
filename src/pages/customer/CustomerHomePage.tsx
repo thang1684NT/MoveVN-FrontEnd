@@ -170,11 +170,11 @@ export default function CustomerHomePage() {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <SectionPanel
           title="Dòng chi tiêu"
           description="Tổng chi phí theo tháng, tính trên các booking đã có giá trị giao dịch."
-          action={<span className="text-xs font-semibold text-slate-500 dark:text-gray-400">6 tháng gần nhất</span>}
+          action={<span className="text-xs font-semibold text-text-muted dark:text-text-muted">6 tháng gần nhất</span>}
           contentClassName="pt-6"
         >
           <div className="h-72 w-full">
@@ -192,10 +192,10 @@ export default function CustomerHomePage() {
                 return (
                   <g key={item.label}>
                     <rect x={x} y={y} width={barWidth} height={barHeight} rx="6" fill="#6d28d9" />
-                    <text x={x + barWidth / 2} y={y - 9} textAnchor="middle" className="fill-slate-500 text-[10px] font-semibold dark:fill-gray-300">
+                    <text x={x + barWidth / 2} y={y - 9} textAnchor="middle" className="fill-text-muted text-caption font-semibold dark:fill-text-muted">
                       {item.value > 0 ? `${Math.round(item.value / 1000)}k` : "0"}
                     </text>
-                    <text x={x + barWidth / 2} y="202" textAnchor="middle" className="fill-slate-500 text-[11px] font-semibold dark:fill-gray-300">
+                    <text x={x + barWidth / 2} y="202" textAnchor="middle" className="fill-text-muted text-caption font-semibold dark:fill-text-muted">
                       {item.label}
                     </text>
                   </g>
@@ -209,9 +209,9 @@ export default function CustomerHomePage() {
           <div className="flex min-h-[272px] flex-col items-center justify-center">
             {bookings.length > 0 ? (
               <>
-                <div className="relative grid h-40 w-40 place-items-center rounded-full bg-slate-50 ring-1 ring-slate-100 dark:bg-neutral-800/50 dark:ring-neutral-800">
+                <div className="relative grid h-40 w-40 place-items-center rounded-full bg-surface-base ring-1 ring-slate-100 dark:bg-surface-elevated/50 dark:ring-neutral-800">
                   <svg width="150" height="150" viewBox="0 0 36 36" className="absolute inset-1/2 h-[150px] w-[150px] -translate-x-1/2 -translate-y-1/2">
-                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="currentColor" className="text-slate-200 dark:text-neutral-800" strokeWidth="3.8" />
+                    <circle cx="18" cy="18" r="15.915" fill="none" stroke="currentColor" className="text-text-primary dark:text-text-muted" strokeWidth="3.8" />
                     <circle
                       cx="18"
                       cy="18"
@@ -225,23 +225,23 @@ export default function CustomerHomePage() {
                     />
                   </svg>
                   <div className="text-center">
-                    <p className="text-3xl font-semibold tracking-tight text-slate-950 dark:text-white">{completionRate}%</p>
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-gray-400">Hoàn tất</p>
+                    <p className="text-3xl font-semibold tracking-tight text-text-primary dark:text-white">{completionRate}%</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted dark:text-text-muted">Hoàn tất</p>
                   </div>
                 </div>
                 <div className="mt-5 grid w-full gap-2 text-sm">
-                  <div className="flex items-center justify-between text-slate-600 dark:text-gray-300">
+                  <div className="flex items-center justify-between text-text-secondary dark:text-text-secondary">
                     <span>Đã hoàn thành</span>
-                    <span className="font-semibold text-slate-950 dark:text-white">{stats.completedCount} chuyến</span>
+                    <span className="font-semibold text-text-primary dark:text-white">{stats.completedCount} chuyến</span>
                   </div>
-                  <div className="flex items-center justify-between text-slate-600 dark:text-gray-300">
+                  <div className="flex items-center justify-between text-text-secondary dark:text-text-secondary">
                     <span>Còn lại</span>
-                    <span className="font-semibold text-slate-950 dark:text-white">{bookings.length - stats.completedCount} chuyến</span>
+                    <span className="font-semibold text-text-primary dark:text-white">{bookings.length - stats.completedCount} chuyến</span>
                   </div>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-slate-500 dark:text-gray-400">Chưa có dữ liệu chuyến đi.</p>
+              <p className="text-sm text-text-muted dark:text-text-muted">Chưa có dữ liệu chuyến đi.</p>
             )}
           </div>
         </SectionPanel>
@@ -259,33 +259,33 @@ export default function CustomerHomePage() {
         contentClassName="p-0"
       >
         {recentTrips.length === 0 ? (
-          <div className="px-5 py-10 text-center text-sm text-slate-500 dark:text-gray-400">Chưa có chuyến đi nào được đặt.</div>
+          <div className="px-5 py-10 text-center text-sm text-text-muted dark:text-text-muted">Chưa có chuyến đi nào được đặt.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:bg-neutral-900 dark:text-gray-400">
+              <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted dark:bg-surface-elevated dark:text-text-muted">
                 <tr>
                   <th className="px-5 py-4">Mã booking</th>
                   <th className="px-5 py-4">Ngày nhận</th>
                   <th className="px-5 py-4">Ngày trả</th>
                   <th className="px-5 py-4">Tổng chi phí</th>
                   <th className="px-5 py-4">Trạng thái</th>
-                  <th className="px-5 py-4 text-right">Thao tác</th>
+                  <th className="px-5 py-4 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-neutral-800">
+              <tbody className="divide-y divide-ui-border dark:divide-ui-border">
                 {recentTrips.map((booking) => (
-                  <tr key={booking.id} className="transition hover:bg-slate-50/70 dark:hover:bg-neutral-900/50">
-                    <td className="px-5 py-4 font-mono text-xs font-bold text-slate-950 dark:text-white">{booking.bookingCode}</td>
-                    <td className="px-5 py-4 text-slate-600 dark:text-gray-300">{new Date(booking.startDate).toLocaleDateString("vi-VN")}</td>
-                    <td className="px-5 py-4 text-slate-600 dark:text-gray-300">{new Date(booking.endDate).toLocaleDateString("vi-VN")}</td>
-                    <td className="px-5 py-4 font-semibold text-slate-950 dark:text-white">{formatCurrency(booking.totalAmount)}</td>
+                  <tr key={booking.id} className="transition hover:bg-surface-base/70 dark:hover:bg-surface-elevated/50">
+                    <td className="px-5 py-4 font-mono text-xs font-bold text-text-primary dark:text-white">{booking.bookingCode}</td>
+                    <td className="px-5 py-4 text-text-secondary dark:text-text-secondary">{new Date(booking.startDate).toLocaleDateString("vi-VN")}</td>
+                    <td className="px-5 py-4 text-text-secondary dark:text-text-secondary">{new Date(booking.endDate).toLocaleDateString("vi-VN")}</td>
+                    <td className="px-5 py-4 font-semibold text-text-primary dark:text-white">{formatCurrency(booking.totalAmount)}</td>
                     <td className="px-5 py-4">
                       <StatusBadge tone={getBookingTone(booking.status)}>{booking.status}</StatusBadge>
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4 text-center">
                       <Link to={`/customer/bookings/${booking.id}`}>
-                        <Button variant="ghost" size="sm" className="inline-flex items-center gap-1 dark:text-gray-300 dark:hover:text-white">
+                        <Button variant="ghost" size="sm" className="inline-flex items-center gap-1 dark:text-text-secondary dark:hover:text-white">
                           <Eye className="h-3.5 w-3.5" />
                           Chi tiết
                         </Button>

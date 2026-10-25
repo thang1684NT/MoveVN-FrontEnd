@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import { getApiErrorMessage } from "@/services/apiClient";
+import Button from "@/components/common/Button";
 import {
   getFavoriteVehicles,
   removeFavoriteVehicle,
@@ -14,13 +16,17 @@ export default function CustomerFavoriteVehiclesPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState<VehicleListItemResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [removingId, setRemovingId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const result = await getFavoriteVehicles(1, 50);
       setItems(result.items);
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Không tải được xe yêu thích. Vui lòng thử lại."));
     } finally {
       setLoading(false);
     }
@@ -35,6 +41,8 @@ export default function CustomerFavoriteVehiclesPage() {
     try {
       await removeFavoriteVehicle(vehicleId);
       setItems((current) => current.filter((vehicle) => vehicle.id !== vehicleId));
+    } catch (error) {
+      setError(getApiErrorMessage(error, "Chưa thể bỏ yêu thích xe. Vui lòng thử lại."));
     } finally {
       setRemovingId(null);
     }
@@ -58,17 +66,18 @@ export default function CustomerFavoriteVehiclesPage() {
         }
       />
 
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-surface p-4 text-sm text-danger-foreground"><p>{error}</p><Button variant="secondary" onClick={() => void load()}>Thử lại</Button></div>}
       {loading ? (
         <div className="flex min-h-72 items-center justify-center">
           <LoadingSpinner />
         </div>
-      ) : items.length === 0 ? (
-        <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+      ) : items.length === 0 && !error ? (
+        <div className="flex min-h-80 flex-col items-center justify-center rounded-xl border border-dashed border-ui-border-strong bg-surface-card p-8 text-center">
           <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-500">
             <Heart className="h-7 w-7" />
           </span>
-          <h2 className="mt-4 text-lg font-bold text-slate-950">Chưa có xe yêu thích</h2>
-          <p className="mt-2 max-w-md text-sm text-slate-500">
+          <h2 className="mt-4 text-lg font-bold text-text-primary">Chưa có xe yêu thích</h2>
+          <p className="mt-2 max-w-md text-sm text-text-muted">
             Nhấn biểu tượng trái tim trên xe bạn quan tâm để lưu lại tại đây.
           </p>
           <button

@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { BookingListFilters, BookingPagination, type BookingFilters } from "@/features/booking/components/BookingListControls";
@@ -113,26 +112,20 @@ export default function CustomerBookingListPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
-      <DashboardHeader
-        eyebrow="Booking history"
-        title="Lịch sử thuê xe"
-        description="Theo dõi toàn bộ chuyến đi, trạng thái thanh toán và tiến độ nhận trả xe của bạn."
-        actions={<StatusBadge>{`${totalCount} booking`}</StatusBadge>}
-      />
-
       <BookingListFilters
+        pageTitle="Lịch sử thuê xe"
+        isLoading={isLoading}
         value={draftFilters}
         statusOptions={statusOptions}
         resultCount={totalCount}
-        searchPlaceholder="Mã booking, địa chỉ, ID xe..."
+        searchPlaceholder="Mã đặt xe, địa chỉ, mã xe..."
         onChange={setDraftFilters}
         onApply={applyFilters}
         onClear={clearFilters}
       />
 
       <SectionPanel
-        title="Danh sách booking"
-        description="Mở chi tiết để xem lịch trình, thanh toán, chính sách hủy và trao đổi liên quan."
+        title="Danh sách chuyến thuê"
         contentClassName="p-0"
       >
         {isLoading ? (
@@ -141,45 +134,45 @@ export default function CustomerBookingListPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="p-5">
-            <EmptyState title="Chưa có booking nào" description="Các chuyến xe bạn đặt sẽ xuất hiện tại đây." />
+            <EmptyState title="Chưa có chuyến thuê nào" description="Các chuyến xe bạn đặt sẽ xuất hiện tại đây." />
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm dark:text-gray-200">
-              <thead className="bg-slate-50 text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:bg-surface-elevated dark:text-gray-300">
+            <table className="w-full text-left text-sm dark:text-text-secondary">
+              <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                 <tr>
-                  <th className="px-5 py-4">Mã booking</th>
+                  <th className="px-5 py-4">Mã đặt xe</th>
                   <th className="px-5 py-4">Xe</th>
                   <th className="px-5 py-4">Ngày thuê</th>
                   <th className="px-5 py-4">Ngày trả</th>
-                  <th className="px-5 py-4">Tổng tiền</th>
+                  <th className="px-5 py-4 text-right">Tổng tiền</th>
                   <th className="px-5 py-4">Trạng thái</th>
-                  <th className="px-5 py-4 text-right">Thao tác</th>
+                  <th className="px-5 py-4 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+              <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
                 {items.map((item) => (
-                  <tr key={item.id} className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.04]">
-                    <td className="px-5 py-4 font-mono text-xs font-bold text-slate-950 dark:text-gray-100">{item.bookingCode}</td>
+                  <tr key={item.id} className="transition hover:bg-surface-base/70 dark:hover:bg-surface-card/[0.04]">
+                    <td className="px-5 py-4 font-mono text-xs font-bold text-text-primary dark:text-text-primary">{item.bookingCode}</td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         {item.vehicleImage ? (
                           <img src={item.vehicleImage} alt={item.vehicleName ?? "Xe"} className="h-10 w-14 rounded-md object-cover" />
                         ) : (
-                          <span className="grid h-10 w-14 place-items-center rounded-md bg-slate-100 text-slate-500 dark:bg-surface-hover dark:text-gray-300">
+                          <span className="grid h-10 w-14 place-items-center rounded-md bg-surface-subtle text-text-muted dark:bg-surface-hover dark:text-text-secondary">
                             <CalendarCheck className="h-4 w-4" />
                           </span>
                         )}
-                        <span className="font-semibold text-slate-950 dark:text-gray-100">{item.vehicleName ?? `Xe #${item.vehicleId}`}</span>
+                        <span className="font-semibold text-text-primary dark:text-text-primary">{item.vehicleName ?? `Xe #${item.vehicleId}`}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-600 dark:text-gray-300">{formatDate(item.startDate)}</td>
-                    <td className="px-5 py-4 text-slate-600 dark:text-gray-300">{formatDate(item.endDate)}</td>
-                    <td className="px-5 py-4 font-semibold text-slate-950 dark:text-gray-100">{formatCurrency(item.totalAmount)}</td>
+                    <td className="px-5 py-4 text-text-secondary dark:text-text-secondary">{formatDate(item.startDate)}</td>
+                    <td className="px-5 py-4 text-text-secondary dark:text-text-secondary">{formatDate(item.endDate)}</td>
+                    <td className="px-5 py-4 font-semibold text-text-primary dark:text-text-primary text-right tabular-nums whitespace-nowrap">{formatCurrency(item.totalAmount)}</td>
                     <td className="px-5 py-4">
                       <StatusBadge tone={getStatusTone(item.status)}>{statusLabels[item.status] ?? item.status}</StatusBadge>
                     </td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-5 py-4 text-center">
                       <Link to={`/customer/bookings/${item.id}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-3.5 w-3.5" />

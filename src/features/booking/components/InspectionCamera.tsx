@@ -43,7 +43,7 @@ export default function InspectionCamera({ onCapture, disabled, remaining, title
     <Modal isOpen={open} title={title} onClose={() => { if (!busy) setOpen(false); }}>
       <div className="space-y-4">
         <video ref={video} autoPlay playsInline muted aria-label="Camera chụp ảnh xe" onLoadedData={() => setReady(true)} className="max-h-[55dvh] w-full rounded-lg bg-black" />
-        <p className="text-sm text-slate-600">Chụp trực tiếp; ảnh được gắn ngày giờ và mã booking. Còn {remaining} ảnh.</p>
+        <p className="text-sm text-text-secondary">Chụp trực tiếp; ảnh được gắn ngày giờ và mã booking. Còn {remaining} ảnh.</p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         <Button disabled={!ready || remaining <= 0 || disabled} isLoading={busy} onClick={() => void capture()}>Chụp và lưu ảnh</Button>
         <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Xem ảnh đã chụp</Button>

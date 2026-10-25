@@ -20,18 +20,18 @@ export default function NationalIdReview({
 }: NationalIdReviewProps) {
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="mb-2 text-2xl font-bold text-zinc-900">Xác nhận thông tin</h1>
-      <p className="mb-6 text-zinc-600">Vui lòng kiểm tra thông tin được đọc từ CCCD.</p>
+      <h1 className="mb-2 text-2xl font-bold text-text-primary">Xác nhận thông tin</h1>
+      <p className="mb-6 text-text-secondary">Vui lòng kiểm tra thông tin được đọc từ CCCD.</p>
 
       <div className="mb-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
         <div className="mb-4 grid gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase text-zinc-500">Họ và tên</p>
-            <p className="text-base font-medium text-zinc-900">{fullName}</p>
+            <p className="text-xs font-semibold uppercase text-text-muted">Họ và tên</p>
+            <p className="text-base font-medium text-text-primary">{fullName}</p>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase text-zinc-500">Số CCCD</p>
-            <p className="text-base font-medium text-zinc-900">{nationalIdNumber}</p>
+            <p className="text-xs font-semibold uppercase text-text-muted">Số CCCD</p>
+            <p className="text-base font-medium text-text-primary">{nationalIdNumber}</p>
           </div>
         </div>
 
@@ -44,11 +44,11 @@ export default function NationalIdReview({
       {frontImageUrl ? (
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="mb-1 text-xs font-semibold text-zinc-500">Mặt trước</p>
+            <p className="mb-1 text-xs font-semibold text-text-muted">Mặt trước</p>
             <img src={frontImageUrl} alt="Mặt trước CCCD" className="rounded-lg border border-zinc-200" />
           </div>
           <div>
-            <p className="mb-1 text-xs font-semibold text-zinc-500">Mặt sau</p>
+            <p className="mb-1 text-xs font-semibold text-text-muted">Mặt sau</p>
             <img src={backImageUrl} alt="Mặt sau CCCD" className="rounded-lg border border-zinc-200" />
           </div>
         </div>

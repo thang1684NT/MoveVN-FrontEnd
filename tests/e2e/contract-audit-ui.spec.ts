@@ -32,6 +32,7 @@ test("contract history reads API timestamp and handles missing or invalid times"
     else if (path === "/api/contracts/by-booking/51") data = [contract];
     else if (path === "/api/contracts/17") data = contract;
     else if (path === "/api/contracts/17/audit") data = entries;
+    else if (path.endsWith("/sponsor-statement") || path.endsWith("/fee-receivable")) data = null;
     else if (path.includes("notifications")) data = { items: [], totalCount: 0, unreadCount: 0 };
     else if (path.includes("config")) data = { items: [] };
     await route.fulfill({ json: { status: true, data } });

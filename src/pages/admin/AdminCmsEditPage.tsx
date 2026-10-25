@@ -1,3 +1,6 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import OperationsField from "@/components/operations/OperationsField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, ArrowDown, ArrowUp, Eye, FileText, ImagePlus, Link2, Trash2, Upload, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -721,27 +724,29 @@ export default function AdminCmsEditPage() {
 
   if (loading) {
     return (
-      <div className="px-4 py-8 sm:px-6 lg:px-8">
+      <div className="space-y-6">
         <LoadingSpinner />
       </div>
     );
   }
 
   return (
-    <div className="px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-start gap-3">
-        <button type="button" onClick={() => navigate("/admin/cms-pages")} className="mt-1 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
+    <div className="space-y-6">
+      <OperationsHero>
+<div className="flex items-start gap-3">
+        <button aria-label="Quay lại" type="button" onClick={() => navigate("/admin/cms-pages")} className="mt-1 rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-secondary">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
             {isEdit ? "Sửa trang nội dung" : "Tạo trang nội dung"}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">Quản lý nội dung hiển thị trên website</p>
+          <p className="mt-1 text-sm text-text-muted">Quản lý nội dung hiển thị trên website</p>
         </div>
       </div>
+      </OperationsHero>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
+      <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-6">
         <div className="space-y-4">
           {formError && (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -750,7 +755,7 @@ export default function AdminCmsEditPage() {
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-brand-400 hover:text-brand-600"
+                  className="rounded-lg border border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-secondary hover:border-brand-400 hover:text-brand-600"
                 >
                   Tải lại trang
                 </button>
@@ -758,9 +763,9 @@ export default function AdminCmsEditPage() {
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-              <FileText className="h-4 w-4 text-slate-400" /> Tiêu đề
+          <OperationsField className="space-y-1.5">
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+              <FileText className="h-4 w-4 text-text-muted" /> Tiêu đề
             </label>
             <input
               ref={titleRef}
@@ -771,14 +776,14 @@ export default function AdminCmsEditPage() {
                 setFormTitle(val);
                 if (!slugManuallyEdited && !isEdit) setFormSlug(toSlug(val));
               }}
-              className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
+              className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
               placeholder="VD: Chính sách bảo mật"
             />
-          </div>
+          </OperationsField>
 
-          <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-              <Link2 className="h-4 w-4 text-slate-400" /> Đường dẫn
+          <OperationsField className="space-y-1.5">
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+              <Link2 className="h-4 w-4 text-text-muted" /> Đường dẫn
             </label>
             <input
               type="text"
@@ -786,123 +791,123 @@ export default function AdminCmsEditPage() {
               disabled={isEdit}
               onChange={(e) => { setSlugManuallyEdited(true); setFormSlug(e.target.value); }}
               onBlur={() => setFormSlug(toSlug(formSlug))}
-              className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
+              className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 disabled:cursor-not-allowed disabled:bg-surface-base disabled:text-text-muted"
               placeholder="VD: chinh-sach-bao-mat"
             />
-            <p className="text-xs text-slate-400">Chữ thường, không dấu, nối bằng gạch ngang. Ví dụ: huong-dan-thanh-toan.{isEdit ? " Slug không đổi sau khi tạo." : ""}</p>
-          </div>
+            <p className="text-xs text-text-muted">Chữ thường, không dấu, nối bằng gạch ngang. Ví dụ: huong-dan-thanh-toan.{isEdit ? " Slug không đổi sau khi tạo." : ""}</p>
+          </OperationsField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700">Loại nội dung</label>
+            <OperationsField className="space-y-1.5">
+              <label className="text-sm font-semibold text-text-secondary">Loại nội dung</label>
               <select
                 value={formContentType}
                 onChange={(e) => handleContentTypeChange(e.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-400"
+                className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
               >
                 {CONTENT_TYPE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
-              <p className="text-xs text-slate-400">Quyết định bài hiện ở đâu: chọn Hướng dẫn để bài vào cột Tìm Hiểu Thêm, Chính sách để vào cột Chính Sách.</p>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700">Nhóm chủ đề</label>
+              <p className="text-xs text-text-muted">Quyết định bài hiện ở đâu: chọn Hướng dẫn để bài vào cột Tìm Hiểu Thêm, Chính sách để vào cột Chính Sách.</p>
+            </OperationsField>
+            <OperationsField className="space-y-1.5">
+              <label className="text-sm font-semibold text-text-secondary">Nhóm chủ đề</label>
               <select
                 value={formCategory}
                 onChange={(e) => setFormCategory(e.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-400"
+                className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
               >
                 {CATEGORY_OPTIONS.filter((o) => allowedCategories(formContentType).includes(o.value)).map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
-              <p className="text-xs text-slate-400">Nhóm phân loại theo loại nội dung đã chọn. Chỉ các nhóm hợp lệ mới hiện ở đây.</p>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700">Trạng thái</label>
+              <p className="text-xs text-text-muted">Nhóm phân loại theo loại nội dung đã chọn. Chỉ các nhóm hợp lệ mới hiện ở đây.</p>
+            </OperationsField>
+            <OperationsField className="space-y-1.5">
+              <label className="text-sm font-semibold text-text-secondary">Trạng thái</label>
               <select
                 value={formStatus}
                 onChange={(e) => setFormStatus(e.target.value)}
-                className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-400"
+                className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
               >
                 {STATUS_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
-              <p className="text-xs text-slate-400">Nháp: chỉ admin thấy. Đã xuất bản: hiện ngoài web. Lưu trữ: ẩn khỏi web.</p>
-            </div>
+              <p className="text-xs text-text-muted">Nháp: chỉ admin thấy. Đã xuất bản: hiện ngoài web. Lưu trữ: ẩn khỏi web.</p>
+            </OperationsField>
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700">Thứ tự hiển thị</label>
+              <label className="text-sm font-semibold text-text-secondary">Thứ tự hiển thị</label>
               {!isEdit ? (
                 <>
                   <select
                     value={orderMode}
                     onChange={(e) => setOrderMode(e.target.value as "first" | "last" | "custom")}
-                    className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-400"
+                    className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
                   >
                     <option value="first">Xuất hiện ở ĐẦU danh sách</option>
                     <option value="last">Xuất hiện ở CUỐI danh sách (Mặc định)</option>
                     <option value="custom">Tùy chỉnh vị trí cụ thể...</option>
                   </select>
                   {orderMode === "custom" && (
-                    <input
+                    <OperationsFilterField label="0"><input
                       type="number"
                       min={0}
                       step={1}
                       value={formDisplayOrder}
                       onChange={(e) => setFormDisplayOrder(e.target.value)}
-                      className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-400"
+                      className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-400"
                       placeholder="0"
-                    />
+                    /></OperationsFilterField>
                   )}
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-text-muted">
                     Chọn vị trí của bài viết trong nhóm: đầu danh sách sẽ hiện trước tiên, cuối danh sách sẽ hiện sau cùng. Số càng nhỏ hiện càng lên trước.
                   </p>
                 </>
               ) : (
                 <>
-                  <input
+                  <OperationsFilterField label="0"><input
                     type="number"
                     min={0}
                     step={1}
                     value={formDisplayOrder}
                     onChange={(e) => setFormDisplayOrder(e.target.value)}
-                    className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-brand-400"
+                    className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-400"
                     placeholder="0"
-                  />
-                  <p className="text-xs text-slate-400">Số càng nhỏ hiện càng lên trước trong menu.</p>
+                  /></OperationsFilterField>
+                  <p className="text-xs text-text-muted">Số càng nhỏ hiện càng lên trước trong menu.</p>
                 </>
               )}
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-slate-700">Mô tả ngắn</label>
+          <OperationsField className="space-y-1.5">
+            <label className="text-sm font-semibold text-text-secondary">Mô tả ngắn</label>
             <textarea
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
               rows={2}
               maxLength={500}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-400"
+              className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-400"
               placeholder="Mô tả ngắn hiển thị dưới tiêu đề"
             />
-          </div>
+          </OperationsField>
 
           <div className="space-y-1.5">
-            <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-              <ImagePlus className="h-4 w-4 text-slate-400" /> Banner
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+              <ImagePlus className="h-4 w-4 text-text-muted" /> Banner
             </label>
             {(pendingBanner?.previewUrl ?? (!bannerRemoved ? formBannerUrl : "")) ? (
               <div className="flex items-start gap-3">
-                <img src={pendingBanner?.previewUrl ?? formBannerUrl} alt="Banner" className="h-20 w-40 rounded-lg border border-slate-200 object-cover" />
+                <img src={pendingBanner?.previewUrl ?? formBannerUrl} alt="Banner" className="h-20 w-40 rounded-lg border border-ui-border object-cover" />
                 <div className="flex flex-col gap-2">
                   {pendingBanner && (
-                    <span className="rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-700">
+                    <span className="rounded-md bg-amber-50 px-2 py-1 text-caption font-medium text-amber-700">
                       Ảnh mới, sẽ tải lên khi bấm Lưu
                     </span>
                   )}
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-brand-400 hover:text-brand-600">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-secondary hover:border-brand-400 hover:text-brand-600">
                     Thay ảnh
                     <input
                       type="file"
@@ -926,7 +931,7 @@ export default function AdminCmsEditPage() {
                 </div>
               </div>
             ) : (
-              <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-4 py-2.5 text-xs font-semibold text-slate-500 hover:border-brand-400 hover:text-brand-600">
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-ui-border-strong px-4 py-2.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
                 <Upload className="h-3.5 w-3.5" />
                 Tải ảnh banner (JPG/PNG/WebP, tối đa 5MB) — chỉ tải lên khi bấm Lưu
                 <input
@@ -944,7 +949,7 @@ export default function AdminCmsEditPage() {
             )}
           </div>
 
-          <p className="border-b border-slate-200 pb-4 text-xs text-slate-400">
+          <p className="border-b border-ui-border pb-4 text-xs text-text-muted">
             Soạn thảo V2: gồm mục văn bản (tiêu đề + nội dung) và hộp đóng/mở (nhiều mục con, ngoài web khách bấm từng dòng để xem).
           </p>
 
@@ -966,35 +971,35 @@ export default function AdminCmsEditPage() {
           {editorMode === "v2" ? (
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                  <FileText className="h-4 w-4 text-slate-400" /> Nội dung (V2)
+                <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+                  <FileText className="h-4 w-4 text-text-muted" /> Nội dung (V2)
                 </label>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => addV2Section("richtext")} className="rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:border-brand-400 hover:text-brand-600">
+                  <button type="button" onClick={() => addV2Section("richtext")} className="rounded-lg border border-dashed border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
                     Thêm mục văn bản
                   </button>
-                  <button type="button" onClick={() => addV2Section("accordion")} className="rounded-lg border border-dashed border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:border-brand-400 hover:text-brand-600">
+                  <button type="button" onClick={() => addV2Section("accordion")} className="rounded-lg border border-dashed border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
                     Thêm hộp đóng/mở
                   </button>
                 </div>
               </div>
               {v2Sections.length === 0 && (
-                <p className="rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center text-xs text-slate-400">
+                <p className="rounded-lg border border-dashed border-ui-border-strong px-4 py-6 text-center text-xs text-text-muted">
                   Chưa có mục nào. Hãy thêm mục văn bản hoặc accordion.
                 </p>
               )}
               <div className="space-y-5">
                 {v2Sections.map((section, si) => (
-                  <div key={section.key} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div key={section.key} className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
                     <div className="mb-4 flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
                         Mục {si + 1} · {section.type === "accordion" ? "Hộp đóng/mở" : "Văn bản"}
                       </span>
                       <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => moveV2Section(section.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                        <button type="button" onClick={() => moveV2Section(section.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" onClick={() => moveV2Section(section.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                        <button type="button" onClick={() => moveV2Section(section.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
                         <button type="button" onClick={() => removeV2Section(section.key)} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">
@@ -1002,16 +1007,16 @@ export default function AdminCmsEditPage() {
                         </button>
                       </div>
                     </div>
-                    <div className="mb-4 space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500">Tiêu đề</label>
+                    <OperationsField className="mb-4 space-y-1.5">
+                      <label className="text-xs font-semibold text-text-muted">Tiêu đề</label>
                       <input
                         type="text"
                         value={section.title}
                         onChange={(e) => updateV2Section(section.key, { title: e.target.value })}
-                        className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
+                        className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
                         placeholder="Nhập tiêu đề mục"
                       />
-                    </div>
+                    </OperationsField>
                     {section.type === "richtext" ? (
                       <RichTextEditor
                         content={section.content}
@@ -1022,29 +1027,29 @@ export default function AdminCmsEditPage() {
                     ) : (
                       <div className="space-y-3">
                         {section.items.map((item, ii) => (
-                          <div key={item.key} className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                          <div key={item.key} className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
                             <div className="mb-3 flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Mục con {ii + 1}</span>
+                              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Mục con {ii + 1}</span>
                               <div className="flex items-center gap-1">
-                                <button type="button" onClick={() => moveV2Item(section.key, item.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-600">
+                                <button type="button" onClick={() => moveV2Item(section.key, item.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                                   <ArrowUp className="h-3.5 w-3.5" />
                                 </button>
-                                <button type="button" onClick={() => moveV2Item(section.key, item.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-600">
+                                <button type="button" onClick={() => moveV2Item(section.key, item.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                                   <ArrowDown className="h-3.5 w-3.5" />
                                 </button>
-                                <button type="button" onClick={() => removeV2Item(section.key, item.key)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50">
+                                <button aria-label="Đóng" type="button" onClick={() => removeV2Item(section.key, item.key)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50">
                                   <X className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             </div>
-                            <input
+                            <OperationsFilterField label="Tiêu đề mục con"><input
                               type="text"
                               value={item.title}
                               onChange={(e) => updateV2Item(section.key, item.key, { title: e.target.value })}
-                              className="mb-3 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-400"
+                              className="mb-3 h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
                               placeholder="Tiêu đề mục con"
-                            />
-                            <div className="bg-white">
+                            /></OperationsFilterField>
+                            <div className="bg-surface-card">
                               <RichTextEditor
                                 content={item.content}
                                 onChange={(html) => updateV2Item(section.key, item.key, { content: html })}
@@ -1054,7 +1059,7 @@ export default function AdminCmsEditPage() {
                             </div>
                           </div>
                         ))}
-                        <button type="button" onClick={() => addV2Item(section.key)} className="flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-4 py-2 text-xs font-semibold text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-600">
+                        <button type="button" onClick={() => addV2Item(section.key)} className="flex items-center gap-1 rounded-lg border border-dashed border-ui-border-strong px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
                           Thêm mục con
                         </button>
                       </div>
@@ -1065,33 +1070,33 @@ export default function AdminCmsEditPage() {
             </div>
           ) : editorMode === "sections" ? (
             <div>
-              <label className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                <FileText className="h-4 w-4 text-slate-400" /> Nội dung
+              <label className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+                <FileText className="h-4 w-4 text-text-muted" /> Nội dung
               </label>
               <div className="space-y-5">
                 {sections.map((section, si) => (
                   <Fragment key={section.id}>
-                  <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
                     <div className="mb-5 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">MỤC {si + 1}</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">MỤC {si + 1}</span>
                       <button type="button" onClick={() => removeSection(si)} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">
                         <Trash2 className="h-3.5 w-3.5" />
                         Xoá mục
                       </button>
                     </div>
-                    <div className="mb-5 space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500">Tiêu đề</label>
+                    <OperationsField className="mb-5 space-y-1.5">
+                      <label className="text-xs font-semibold text-text-muted">Tiêu đề</label>
                       <input
                         type="text"
                         value={section.title}
                         onChange={(e) => updateSectionTitle(si, e.target.value)}
-                        className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
+                        className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
                         placeholder="Nhập tiêu đề mục"
                       />
-                    </div>
+                    </OperationsField>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-slate-500">Nội dung</label>
+                        <label className="text-xs font-semibold text-text-muted">Nội dung</label>
                       </div>
                       <div className="space-y-4">
                         {section.content.map((text, ci) => (
@@ -1106,7 +1111,7 @@ export default function AdminCmsEditPage() {
                               <button
                                 type="button"
                                 onClick={() => removeContentItem(si, ci)}
-                                className="absolute -right-2 -top-2 hidden h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] text-white group-hover:flex"
+                                className="absolute -right-2 -top-2 hidden h-5 w-5 items-center justify-center rounded-full bg-red-500 text-caption text-white group-hover:flex"
                               >
                                 ×
                               </button>
@@ -1116,7 +1121,7 @@ export default function AdminCmsEditPage() {
                       </div>
                     </div>
                     <div className="mt-4">
-                      <button type="button" onClick={() => addContentItem(si)} className="flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-4 py-2 text-xs font-semibold text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-600">
+                      <button type="button" onClick={() => addContentItem(si)} className="flex items-center gap-1 rounded-lg border border-dashed border-ui-border-strong px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
                         <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
                         Thêm đoạn
                       </button>
@@ -1126,7 +1131,7 @@ export default function AdminCmsEditPage() {
                 ))}
               </div>
               <div className="mt-5">
-                <button type="button" onClick={addSection} className="flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-500 transition-colors hover:border-brand-400 hover:text-brand-600">
+                <button type="button" onClick={addSection} className="flex items-center gap-1.5 rounded-lg border border-dashed border-ui-border-strong px-5 py-2.5 text-sm font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
                   Thêm mục
                 </button>
@@ -1134,8 +1139,8 @@ export default function AdminCmsEditPage() {
             </div>
           ) : (
             <div className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
-                <FileText className="h-4 w-4 text-slate-400" /> Nội dung
+              <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
+                <FileText className="h-4 w-4 text-text-muted" /> Nội dung
               </label>
               <RichTextEditor
                 content={singleContent}
@@ -1147,7 +1152,7 @@ export default function AdminCmsEditPage() {
             </div>
           )}
 
-          <hr className="border-slate-200" />
+          <hr className="border-ui-border" />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <Button variant="ghost" onClick={handleImportFile}><Upload className="mr-1.5 h-4 w-4" /> Import file</Button>
             <div className="flex items-center gap-3">
@@ -1156,7 +1161,7 @@ export default function AdminCmsEditPage() {
                   href={`${formContentType === "GUIDE" ? "/huong-dan" : "/policies"}/${loadedSlug}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-500 hover:text-brand-600"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-text-muted hover:text-brand-600"
                 >
                   <Eye className="h-4 w-4" /> Xem trước
                 </a>
@@ -1164,7 +1169,7 @@ export default function AdminCmsEditPage() {
               <Button variant="ghost" onClick={() => navigate("/admin/cms-pages")}>Huỷ</Button>
               <div className="flex flex-col items-end gap-1">
                 {saving && uploadProgress && uploadProgress.total > 0 && (
-                  <span className="text-xs font-medium text-slate-500">
+                  <span className="text-xs font-medium text-text-muted">
                     Đang tải ảnh… {Math.round((uploadProgress.loaded / uploadProgress.total) * 100)}%
                     {uploadProgress.count > 0 ? ` (${uploadProgress.count} ảnh)` : ""}
                   </span>

@@ -1,5 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
+import { useMemberScope } from "@/components/dashboard/memberContext";
 import { cn } from "@/utils/cn";
+import { useOperationsScope } from "@/components/operations/operationsContext";
 
 type StatTone = "amber" | "blue" | "brand" | "emerald" | "rose" | "slate";
 
@@ -40,8 +42,8 @@ const toneClasses: Record<StatTone, { accent: string; icon: string; text: string
   },
   slate: {
     accent: "bg-slate-700",
-    icon: "bg-slate-100 text-slate-700 ring-slate-200 dark:bg-neutral-800 dark:text-gray-300 dark:ring-neutral-700",
-    text: "text-slate-600 dark:text-gray-400",
+    icon: "bg-surface-subtle text-text-secondary ring-slate-200 dark:bg-surface-elevated dark:text-text-secondary dark:ring-neutral-700",
+    text: "text-text-secondary dark:text-text-muted",
   },
 };
 
@@ -50,30 +52,32 @@ export default function StatCard({
   description,
   icon: Icon,
   label,
-  tone = "brand",
+  tone = "slate",
   value,
 }: StatCardProps) {
   const toneClass = toneClasses[tone];
+  const operationScope = useOperationsScope();
+  const memberScope = useMemberScope();
+  const operations = operationScope ?? memberScope;
 
   return (
     <article
       className={cn(
-        "group relative min-h-[132px] overflow-hidden rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition duration-fast ease-standard dark:border-ui-border dark:bg-surface-card dark:shadow-dark-card",
-        "hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md dark:hover:border-ui-border-strong dark:hover:bg-surface-elevated dark:hover:shadow-dark-elevated",
+        "min-w-0 rounded-lg border border-ui-border bg-surface-card p-5 shadow-xs",
+        operations && "ops-card",
         className,
       )}
     >
-      <div className={cn("absolute inset-x-0 top-0 h-0.5", toneClass.accent)} />
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-gray-400">{label}</p>
-          <div className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">{value}</div>
+          <p className="text-sm font-medium text-text-secondary">{label}</p>
+          <div className="ui-kpi-value mt-3 text-text-primary">{value}</div>
         </div>
-        <div className={cn("shrink-0 rounded-md p-3 ring-1", toneClass.icon)}>
+        <div className={cn("shrink-0 rounded-md p-2.5", toneClass.icon)}>
           <Icon className="h-5 w-5" />
         </div>
       </div>
-      {description ? <div className={cn("mt-3 text-sm leading-5", toneClass.text)}>{description}</div> : null}
+      {description ? <div className="mt-3 text-caption text-text-muted">{description}</div> : null}
     </article>
   );
 }

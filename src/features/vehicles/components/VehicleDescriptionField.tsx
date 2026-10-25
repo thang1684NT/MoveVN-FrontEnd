@@ -50,13 +50,13 @@ export default function VehicleDescriptionField({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="block text-sm font-semibold text-slate-800">{label}</label>
+        <label className="block text-sm font-semibold text-text-primary">{label}</label>
         <button
           type="button"
           onClick={handleGenerate}
           disabled={!request || isGenerating}
           title={!request ? "Chọn hãng, dòng xe, loại xe và năm sản xuất trước" : buttonLabel}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-100 disabled:cursor-not-allowed disabled:border-ui-border disabled:bg-surface-base disabled:text-text-muted"
         >
           {isGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
           {isGenerating ? "Đang tạo..." : buttonLabel}
@@ -71,7 +71,7 @@ export default function VehicleDescriptionField({
         rows={4}
         maxLength={1500}
         placeholder={placeholder}
-        className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-6 text-slate-700 outline-none transition-colors hover:border-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+        className="w-full resize-y rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm leading-6 text-text-secondary outline-none transition-colors hover:border-ui-border-strong focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
       />
       {error ? (
         <p className="flex items-center gap-1.5 text-sm text-red-600" role="alert">

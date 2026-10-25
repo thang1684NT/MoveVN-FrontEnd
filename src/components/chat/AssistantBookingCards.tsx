@@ -10,14 +10,14 @@ const date = (s: string) => new Date(s).toLocaleString("vi-VN", { timeZone: "Asi
 const button = "mt-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white disabled:opacity-40";
 
 export function QuoteCard({ quote }: { quote: AssistantQuote }) {
-  return <div className="space-y-1 rounded-lg border border-neutral-200 bg-white p-3 text-xs">
+  return <div className="space-y-1 rounded-lg border border-ui-border bg-surface-card p-3 text-xs">
     <p className="font-semibold">Báo giá chuyến đi</p><p>{date(quote.startAt)} → {date(quote.endAt)}</p>
     <p>Tiền thuê: {money(quote.rental)}</p>
     {quote.rentalDiscount > 0 && <p>Giảm theo thời gian thuê: −{money(quote.rentalDiscount)}</p>}
     {quote.promotionDiscount > 0 && <p>Khuyến mãi: −{money(quote.promotionDiscount)}</p>}
     <p className="font-semibold">Tổng tiền thuê: {money(quote.total)}</p>
     <p>Thanh toán trước: {money(quote.deposit)}</p><p>Tiền bảo đảm: {money(quote.securityDeposit)}</p>
-    <p className="text-neutral-500">Nhận xe tại địa chỉ của chủ xe. Giá được kiểm tra lại khi xác nhận.</p>
+    <p className="text-text-muted">Nhận xe tại địa chỉ của chủ xe. Giá được kiểm tra lại khi xác nhận.</p>
   </div>;
 }
 
@@ -82,7 +82,7 @@ export function ConfirmationCard({ conversationId, proposal, onChanged }: { conv
     catch (err) { setError(getApiErrorMessage(err, "Chưa thể báo giá lại.")); }
     finally { actionLock.current = false; setBusy(false); }
   }
-  return <div className="mt-3 rounded-lg border border-neutral-200 p-3 text-xs">
+  return <div className="mt-3 rounded-lg border border-ui-border p-3 text-xs">
     {cancel ? <><p className="font-semibold">Xác nhận hủy đơn #{current.bookingId}</p><p className="mt-1">{current.quote.policyMessage}</p>
       <p>Hoàn: {money(current.quote.refundAmount)} · Khấu trừ: {money(current.quote.forfeitedAmount)}</p></>
       : bookingDraft?.quote && <QuoteCard quote={bookingDraft.quote} />}
@@ -100,7 +100,7 @@ export function AgentBlocks({ blocks, conversationId, onChanged }: { blocks: Ass
   return <>{blocks.map((block, index) => {
     if (block.type === "confirmCard") return <ConfirmationCard key={index} conversationId={conversationId} proposal={block.data as unknown as BookingDraft | CancellationProposal} onChanged={onChanged} />;
     if (block.type === "quoteCard") return <div key={index} className="mt-3"><QuoteCard quote={block.data as unknown as AssistantQuote} /></div>;
-    if (block.type === "draftCard") return <p key={index} className="mt-2 text-xs text-neutral-500">Thông tin đặt xe đã lưu. Bạn có thể tiếp tục trong chat hoặc mở Đặt xe nhanh.</p>;
+    if (block.type === "draftCard") return <p key={index} className="mt-2 text-xs text-text-muted">Thông tin đặt xe đã lưu. Bạn có thể tiếp tục trong chat hoặc mở Đặt xe nhanh.</p>;
     return null; // Vehicle/booking/policy blocks share the existing accessible resource card renderer.
   })}</>;
 }

@@ -1,0 +1,25 @@
+.public-chat-dock {
+  top: max(8px, env(safe-area-inset-top));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 8px;
+  right: 8px;
+}
+@media (min-width: 640px) {
+  .public-chat-dock {
+    top: auto;
+    bottom: 88px;
+    left: auto;
+    right: 28px;
+    width: min(480px, calc(100vw - 48px));
+    height: min(760px, calc(100dvh - 112px));
+  }
+  .public-chat-dock--expanded {
+    top: 24px;
+    bottom: 24px;
+    left: 24px;
+    right: 24px;
+    width: min(960px, calc(100vw - 48px));
+    height: auto;
+    margin-inline: auto;
+  }
+}

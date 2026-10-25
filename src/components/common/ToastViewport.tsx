@@ -19,7 +19,7 @@ export default function ToastViewport() {
   const dismissToast = useToastStore((state) => state.dismissToast);
 
   return (
-    <div className="fixed right-4 top-4 z-toast grid w-[calc(100vw-2rem)] max-w-sm gap-3" role="status" aria-live="polite">
+    <div className="fixed left-4 top-4 z-toast grid w-[calc(100dvw-2rem)] max-w-sm gap-3 sm:left-auto sm:right-4" role="status" aria-live="polite">
       {toasts.map((toast) => {
         const Icon = icons[toast.type];
         return (

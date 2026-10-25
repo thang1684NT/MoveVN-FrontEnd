@@ -38,21 +38,21 @@ export default function BankInfoForm({
 
   return (
     <div>
-      <h2 className="mb-4 text-lg font-semibold text-zinc-900">Thông tin ngân hàng</h2>
-      <p className="mb-5 text-sm text-zinc-600">
+      <h2 className="mb-4 text-lg font-semibold text-text-primary">Thông tin ngân hàng</h2>
+      <p className="mb-5 text-sm text-text-secondary">
         Nhập thông tin tài khoản ngân hàng để nhận thanh toán.
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="bank" className="mb-1.5 block text-sm font-semibold text-zinc-800">
+          <label htmlFor="bank" className="mb-1.5 block text-sm font-semibold text-text-primary">
             Ngân hàng thụ hưởng
           </label>
           <select
             id="bank"
             value={selectedBank}
             onChange={(e) => setSelectedBank(e.target.value)}
-            className="h-11 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm text-zinc-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
+            className="h-11 w-full rounded-md border border-zinc-200 bg-surface-card px-3 text-sm text-text-primary outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
           >
             <option value="">-- Chọn ngân hàng --</option>
             {VIETNAM_BANKS.map((bank) => (

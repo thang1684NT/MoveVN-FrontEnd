@@ -129,20 +129,20 @@ export default function PinVerifyModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="w-full max-w-sm rounded-2xl border border-ui-border bg-surface-card p-6 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
         {isLocked ? (
           <div className="text-center">
             <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
               <Lock className="h-5 w-5" />
             </span>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-gray-100">
+            <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">
               PIN đã bị khóa
             </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">
+            <p className="mt-1 text-sm text-text-muted dark:text-text-muted">
               Bạn đã nhập sai PIN quá nhiều lần.
             </p>
-            <p className="mt-4 text-sm font-medium text-slate-700 dark:text-gray-300">Thử lại sau</p>
-            <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-slate-900 dark:text-gray-100">
+            <p className="mt-4 text-sm font-medium text-text-secondary dark:text-text-secondary">Thử lại sau</p>
+            <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-text-primary dark:text-text-primary">
               {formatCountdown(lockoutSeconds ?? 0)}
             </p>
             <div className="mt-6 flex justify-end">
@@ -155,9 +155,9 @@ export default function PinVerifyModal({
           <>
             <div className="mb-1 flex items-center justify-center gap-2">
               <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-gray-100">Nhập mã PIN</h2>
+              <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Nhập mã PIN</h2>
             </div>
-            <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
+            <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
               {description ?? <>Mã PIN dùng để hiển thị chi tiết giấy tờ {documentLabel} của bạn.</>}
             </p>
 
@@ -169,10 +169,10 @@ export default function PinVerifyModal({
                 hasError={errorMessage !== null}
                 autoFocusFirst={open}
                 disabled={isSubmitting}
-                boxClassName="h-11 w-9 shrink-0 rounded-lg border text-center text-lg font-semibold outline-none transition focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-neutral-950"
+                boxClassName="h-11 w-9 shrink-0 rounded-lg border text-center text-lg font-semibold outline-none transition focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-surface-base"
               />
 
-              <p className="text-center text-xs tabular-nums text-slate-500 dark:text-gray-400">
+              <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
                 {pin.length} / {PIN_DIGIT_COUNT}
               </p>
 
@@ -183,7 +183,7 @@ export default function PinVerifyModal({
               )}
 
               {attemptsLeft !== null && attemptsLeft > 0 && errorMessage === null && (
-                <p className="text-center text-xs text-slate-500 dark:text-gray-400">
+                <p className="text-center text-xs text-text-muted dark:text-text-muted">
                   Còn {attemptsLeft} lần thử.
                 </p>
               )}

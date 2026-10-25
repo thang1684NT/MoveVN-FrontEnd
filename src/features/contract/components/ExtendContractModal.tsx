@@ -49,14 +49,14 @@ export default function ExtendContractModal({ contract, onClose, onSubmit }: Ext
   return (
     <Modal isOpen={contract !== null} onClose={onClose} title="Gia hạn hợp đồng">
       <div className="space-y-4">
-        <p className="text-sm leading-relaxed text-slate-600">
+        <p className="text-sm leading-relaxed text-text-secondary">
           Gia hạn sẽ tạo phiên bản mới (v{contract ? Number(contract.version) + 0.1 : ""}) với ngày trả xe được kéo dài.
           Phiên bản mới ở trạng thái chờ ký và hai bên phải ký lại bằng OTP. Phí gia hạn được tính theo giá trung bình
           mỗi ngày của hợp đồng hiện tại, cộng vào tổng giá trị.
         </p>
 
         <div>
-          <label htmlFor="extend-days" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+          <label htmlFor="extend-days" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-text-muted">
             Số ngày gia hạn
           </label>
           <input
@@ -67,7 +67,7 @@ export default function ExtendContractModal({ contract, onClose, onSubmit }: Ext
             step={1}
             value={days}
             onChange={(e) => setDays(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
             placeholder="Ví dụ: 3"
             disabled={isSubmitting}
           />

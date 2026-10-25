@@ -66,7 +66,7 @@ export function formatAuthEvent(value?: string | null) {
 export function authEventTone(value?: string | null) {
   if (value && dangerEvents.has(value)) return "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300";
   if (value && successEvents.has(value)) return "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300";
-  return "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-gray-300";
+  return "bg-slate-200 text-text-secondary dark:bg-white/10 dark:text-text-secondary";
 }
 
 export async function getAuthActivities(params: AuthActivityListRequest): Promise<AuthActivityListResponse> {

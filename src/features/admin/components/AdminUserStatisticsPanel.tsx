@@ -9,7 +9,7 @@ type TrendPoint = AdminUserStatistics["trend"][number];
 type ChartMetric = "newUsers" | "activeUsers";
 
 const numberFormat = new Intl.NumberFormat("vi-VN");
-const controlClass = "h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500";
+const controlClass = "h-9 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500";
 
 function todayInVietnam() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -69,7 +69,7 @@ function Chart({ points, metric, granularity, expanded = false }: {
   }
 
   return (
-    <div className="overflow-x-auto" role="img" aria-label={metric === "newUsers" ? "Biểu đồ tài khoản mới" : "Biểu đồ tài khoản có hoạt động"}>
+    <div className="ops-table-scroll overflow-x-auto" role="img" aria-label={metric === "newUsers" ? "Biểu đồ tài khoản mới" : "Biểu đồ tài khoản có hoạt động"}>
       <svg viewBox={`0 0 ${width} ${expanded ? 490 : 236}`} style={{ minWidth: width }}
         className={expanded ? "h-[min(65vh,520px)] w-full" : "h-56 w-full"} aria-hidden="true">
         {[0, 1, 2, 3].map((index) => {
@@ -107,12 +107,12 @@ function Chart({ points, metric, granularity, expanded = false }: {
 function MetricCard({ label, value, description, icon: Icon }: {
   label: string; value: number | null; description: string; icon: typeof UsersRound;
 }) {
-  return <div className="rounded-lg border border-slate-200 bg-white p-4">
-    <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
+  return <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
+    <div className="flex items-center justify-between gap-2 text-sm text-text-muted">
       <span>{label}</span><Icon className="h-4 w-4 text-brand-700" aria-hidden="true" />
     </div>
-    <div className="mt-2 text-2xl font-semibold text-slate-950">{value === null ? "—" : numberFormat.format(value)}</div>
-    <p className="mt-1 text-xs text-slate-500">{description}</p>
+    <div className="mt-2 text-2xl font-semibold text-text-primary">{value === null ? "—" : numberFormat.format(value)}</div>
+    <p className="mt-1 text-xs text-text-muted">{description}</p>
   </div>;
 }
 
@@ -199,49 +199,49 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
   }
 
   return <section className="space-y-4" aria-label="Thống kê người dùng">
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="text-lg font-semibold text-slate-900">Tổng quan người dùng</h2>
-          <p className="mt-1 text-xs text-slate-500">Theo ngày Việt Nam (UTC+7) và vai trò hiện tại. Vai trò áp dụng cho cả bảng; thời gian chỉ lọc thống kê.</p></div>
+        <div><h2 className="text-lg font-semibold text-text-primary">Tổng quan người dùng</h2>
+          <p className="mt-1 text-xs text-text-muted">Theo ngày Việt Nam (UTC+7) và vai trò hiện tại. Vai trò áp dụng cho cả bảng; thời gian chỉ lọc thống kê.</p></div>
         <button type="button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-300 px-3 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border-strong px-3 text-sm text-text-secondary hover:bg-surface-base disabled:opacity-50">
           <RefreshCw className="h-4 w-4" /> Làm mới
         </button>
       </div>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-xs font-medium text-slate-600">Vai trò
+        <label className="grid gap-1 text-xs font-medium text-text-secondary">Vai trò
           <select value={roleFilter} onChange={(event) => onRoleChange(event.target.value)} className={controlClass}>
             <option value="">Tất cả</option><option value="Customer">Khách hàng</option>
             <option value="Owner">Chủ xe</option><option value="Staff">Nhân viên</option>
             <option value="Admin">Quản trị</option>
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-medium text-slate-600">Xem theo
+        <label className="grid gap-1 text-xs font-medium text-text-secondary">Xem theo
           <select value={mode} onChange={(event) => { setMode(event.target.value as RangeMode); setRangeError(null); }} className={controlClass}>
             <option value="day">Ngày</option><option value="month">Tháng</option>
             <option value="quarter">Quý</option><option value="year">Năm</option>
             <option value="custom">Khoảng ngày</option>
           </select>
         </label>
-        {mode === "day" && <label className="grid gap-1 text-xs font-medium text-slate-600">Ngày
+        {mode === "day" && <label className="grid gap-1 text-xs font-medium text-text-secondary">Ngày
           <input type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} className={controlClass} />
         </label>}
-        {mode === "month" && <label className="grid gap-1 text-xs font-medium text-slate-600">Tháng
+        {mode === "month" && <label className="grid gap-1 text-xs font-medium text-text-secondary">Tháng
           <input type="month" value={month} max={today.slice(0, 7)} onChange={(event) => setMonth(event.target.value)} className={controlClass} />
         </label>}
-        {(mode === "quarter" || mode === "year") && <label className="grid gap-1 text-xs font-medium text-slate-600">Năm
+        {(mode === "quarter" || mode === "year") && <label className="grid gap-1 text-xs font-medium text-text-secondary">Năm
           <input type="number" min={2000} max={currentYear} value={year} onChange={(event) => setYear(Number(event.target.value))} className={`${controlClass} w-28`} />
         </label>}
-        {mode === "quarter" && <label className="grid gap-1 text-xs font-medium text-slate-600">Quý
+        {mode === "quarter" && <label className="grid gap-1 text-xs font-medium text-text-secondary">Quý
           <select value={quarter} onChange={(event) => setQuarter(Number(event.target.value))} className={controlClass}>
             {[1, 2, 3, 4].map((value) => <option key={value} value={value}>Quý {value}</option>)}
           </select>
         </label>}
         {mode === "custom" && <>
-          <label className="grid gap-1 text-xs font-medium text-slate-600">Từ ngày
+          <label className="grid gap-1 text-xs font-medium text-text-secondary">Từ ngày
             <input type="date" value={customFrom} max={today} onChange={(event) => setCustomFrom(event.target.value)} className={controlClass} />
           </label>
-          <label className="grid gap-1 text-xs font-medium text-slate-600">Đến ngày
+          <label className="grid gap-1 text-xs font-medium text-text-secondary">Đến ngày
             <input type="date" value={customTo} max={today} onChange={(event) => setCustomTo(event.target.value)} className={controlClass} />
           </label>
         </>}
@@ -251,7 +251,7 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
         </button>
       </div>
       {rangeError && <p role="alert" className="mt-2 text-sm text-red-700">{rangeError}</p>}
-      {roleFilter === "Admin" && <p className="mt-2 text-xs text-slate-500">Tài khoản quản trị không nằm trong danh sách quản lý người dùng này.</p>}
+      {roleFilter === "Admin" && <p className="mt-2 text-xs text-text-muted">Tài khoản quản trị không nằm trong danh sách quản lý người dùng này.</p>}
     </div>
 
     {loadError && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{loadError}</div>}
@@ -270,28 +270,28 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
             : "Chưa thể đọc dữ liệu hoạt động. Thống kê tài khoản mới vẫn hiển thị bình thường."}</span>
         </div>}
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-slate-900">Tài khoản mới theo kỳ</h3>
+            <h3 className="font-semibold text-text-primary">Tài khoản mới theo kỳ</h3>
             <button type="button" onClick={() => setExpandedMetric("newUsers")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong px-2.5 text-xs font-medium text-text-secondary hover:bg-surface-base"
               aria-label="Mở rộng biểu đồ tài khoản mới">
               <Maximize2 className="h-3.5 w-3.5" /> Mở rộng
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Dựa trên ngày tạo tài khoản.</p>
+          <p className="mt-1 text-xs text-text-muted">Dựa trên ngày tạo tài khoản.</p>
           <Chart points={stats.trend} metric="newUsers" granularity={stats.granularity} />
         </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
+        <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-slate-900">Tài khoản có hoạt động theo kỳ</h3>
+            <h3 className="font-semibold text-text-primary">Tài khoản có hoạt động theo kỳ</h3>
             <button type="button" onClick={() => setExpandedMetric("activeUsers")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong px-2.5 text-xs font-medium text-text-secondary hover:bg-surface-base"
               aria-label="Mở rộng biểu đồ tài khoản có hoạt động">
               <Maximize2 className="h-3.5 w-3.5" /> Mở rộng
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Đăng nhập thành công; mỗi tài khoản được tính một lần trong từng kỳ.</p>
+          <p className="mt-1 text-xs text-text-muted">Đăng nhập thành công; mỗi tài khoản được tính một lần trong từng kỳ.</p>
           <Chart points={stats.trend} metric="activeUsers" granularity={stats.granularity} />
         </div>
       </div>
@@ -299,14 +299,14 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
         title={expandedMetric === "newUsers" ? "Tài khoản mới theo kỳ" : "Tài khoản có hoạt động theo kỳ"}
         className="max-w-7xl">
         {expandedMetric && <>
-          <p className="mb-3 text-sm text-slate-500">{dateLabel(stats.fromDate)} – {dateLabel(stats.toDate)}</p>
+          <p className="mb-3 text-sm text-text-muted">{dateLabel(stats.fromDate)} – {dateLabel(stats.toDate)}</p>
           <Chart points={stats.trend} metric={expandedMetric} granularity={stats.granularity} expanded />
-          <details className="mt-4 rounded-md border border-slate-200 p-3">
-            <summary className="cursor-pointer text-sm font-medium text-slate-700">Xem số liệu từng kỳ</summary>
+          <details className="mt-4 rounded-md border border-ui-border p-3">
+            <summary className="cursor-pointer text-sm font-medium text-text-secondary">Xem số liệu từng kỳ</summary>
             <div className="mt-3 max-h-56 overflow-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-200 text-slate-500"><tr><th className="py-2">Kỳ</th><th className="py-2">Số tài khoản</th></tr></thead>
-                <tbody>{stats.trend.map((point) => <tr key={point.period} className="border-b border-slate-100">
+              <table className="ops-data-table w-full text-left text-sm">
+                <thead className="border-b border-ui-border text-text-muted"><tr><th className="py-2">Kỳ</th><th className="py-2">Số tài khoản</th></tr></thead>
+                <tbody>{stats.trend.map((point) => <tr key={point.period} className="border-b border-ui-border">
                   <td className="py-2">{periodLabel(point.period, stats.granularity)}</td>
                   <td className="py-2">{point[expandedMetric] === null ? "—" : numberFormat.format(point[expandedMetric])}</td>
                 </tr>)}</tbody>
@@ -315,11 +315,11 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
           </details>
         </>}
       </Modal>
-      <details className="rounded-lg border border-slate-200 bg-white p-4">
-        <summary className="cursor-pointer text-sm font-medium text-slate-700">Xem bảng số liệu biểu đồ</summary>
-        <div className="mt-3 max-h-80 overflow-auto"><table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-slate-500"><tr><th className="py-2">Kỳ</th><th className="py-2">Tài khoản mới</th><th className="py-2">Có hoạt động</th></tr></thead>
-          <tbody>{stats.trend.map((point) => <tr key={point.period} className="border-b border-slate-100">
+      <details className="rounded-lg border border-ui-border bg-surface-card p-4">
+        <summary className="cursor-pointer text-sm font-medium text-text-secondary">Xem bảng số liệu biểu đồ</summary>
+        <div className="mt-3 max-h-80 overflow-auto"><table className="ops-data-table w-full text-left text-sm">
+          <thead className="border-b border-ui-border text-text-muted"><tr><th className="py-2">Kỳ</th><th className="py-2">Tài khoản mới</th><th className="py-2">Có hoạt động</th></tr></thead>
+          <tbody>{stats.trend.map((point) => <tr key={point.period} className="border-b border-ui-border">
             <td className="py-2">{periodLabel(point.period, stats.granularity)}</td>
             <td className="py-2">{numberFormat.format(point.newUsers)}</td>
             <td className="py-2">{point.activeUsers === null ? "—" : numberFormat.format(point.activeUsers)}</td>
@@ -327,6 +327,6 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
         </table></div>
       </details>
     </>}
-    {loading && !stats && <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">Đang tải thống kê người dùng...</div>}
+    {loading && !stats && <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-6 text-sm text-text-muted">Đang tải thống kê người dùng...</div>}
   </section>;
 }

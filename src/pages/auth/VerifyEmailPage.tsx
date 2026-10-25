@@ -95,9 +95,9 @@ export default function VerifyEmailPage() {
           Gửi lại OTP
         </Button>
 
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-center text-sm text-text-secondary">
           Đã xác thực?{" "}
-          <Link className="font-semibold text-brand-700 hover:text-brand-800" to="/login">
+          <Link className="font-semibold text-brand-700 hover:text-brand-800" replace to="/login">
             Đăng nhập
           </Link>
         </p>

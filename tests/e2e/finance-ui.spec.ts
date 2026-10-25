@@ -26,7 +26,8 @@ async function setup(page: Page, failOverview = false) {
     if (route.request().method() !== "GET") writes.push(path);
     let data: unknown = [];
     if (path.startsWith("/api/admin/finance/")) requests.push({ path, params: Object.fromEntries(url.searchParams.entries()) });
-    if (path.endsWith("/finance/overview")) {
+    if (path.endsWith("/finance/alerts")) data = { platformWalletConfigured: true, messages: [], completedMissingCheckoutCount: 0, completedMissingCheckoutAmount: 0, inProgressOverdueCount: 0, inProgressOverdueAmount: 0, returningStuckCount: 0, returningStuckAmount: 0, pendingPlatformFeeCount: 0 };
+    else if (path.endsWith("/finance/overview")) {
       if (failOverview) { await route.fulfill({ status: 500, json: { status: false, message: "Không tải được dữ liệu tài chính." } }); return; }
       data = { systemRevenue: 5000, cancellationFeeRevenue: 5000, heldAmount: 100000, heldCount: 1,
         allHeldAmount: 200000, paidOutAmount: 20000, transactionCount: 5, transactionVolume: 220000,

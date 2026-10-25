@@ -5,7 +5,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { BookingPaymentCard, ConfirmationCard } from "./AssistantBookingCards";
 
 const steps = ["Ngày thuê", "Chọn xe", "Khuyến mãi", "Nhận xe", "Xác nhận"];
-const inputClass = "mt-1 w-full rounded-lg border border-neutral-200 p-2 text-sm";
+const inputClass = "mt-1 w-full rounded-lg border border-ui-border p-2 text-sm";
 const localDate = (iso?: string | null) => {
   if (!iso) return "";
   const date = new Date(iso);
@@ -54,24 +54,24 @@ export default function BookingFunnel({ conversationId, vehicles, revision, onCl
       if (latest) { setDraft(latest); setSlots(latest.slots); dirty.current = false; }
     } finally { lock.current = false; setBusy(false); }
   }
-  return <section role="dialog" aria-label="Đặt xe nhanh" className="absolute bottom-[72px] right-0 flex h-[min(640px,calc(100dvh-116px))] w-[min(400px,calc(100vw-40px))] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 shadow-xl">
-    <header className="flex items-center justify-between border-b border-neutral-100 px-4 py-3"><h2 className="text-sm font-semibold">Đặt xe nhanh</h2><button onClick={onClose} className="px-2 py-1 text-sm text-neutral-500">Đóng</button></header>
-    <ol className="flex gap-1 overflow-x-auto border-b px-3 py-2">{steps.map((label, index) => <li key={label} className={"whitespace-nowrap rounded-full px-2 py-1 text-[11px] " + (step === index ? "bg-emerald-700 text-white" : "bg-neutral-100")}>{index + 1}. {label}</li>)}</ol>
+  return <section role="dialog" aria-label="Đặt xe nhanh" className="absolute bottom-[72px] right-0 flex h-[min(640px,calc(100dvh-116px))] w-[min(400px,calc(100vw-40px))] flex-col overflow-hidden rounded-lg border border-ui-border bg-surface-card text-text-primary shadow-xl">
+    <header className="flex items-center justify-between border-b border-ui-border px-4 py-3"><h2 className="text-sm font-semibold">Đặt xe nhanh</h2><button onClick={onClose} className="px-2 py-1 text-sm text-text-muted">Đóng</button></header>
+    <ol className="flex gap-1 overflow-x-auto border-b px-3 py-2">{steps.map((label, index) => <li key={label} className={"whitespace-nowrap rounded-full px-2 py-1 text-caption " + (step === index ? "bg-emerald-700 text-white" : "bg-surface-subtle")}>{index + 1}. {label}</li>)}</ol>
     <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-800">{error}</p>}
       {!loaded ? <Loader2 className="animate-spin text-emerald-700" /> : draft?.bookingId ? <BookingPaymentCard conversationId={conversationId} bookingId={draft.bookingId} /> : <>
         {step === 0 && <><label className="block text-sm">Ngày nhận<input type="datetime-local" value={localDate(slots.startAt)} onChange={e => edit({ startAt: e.target.value ? new Date(e.target.value).toISOString() : null })} className={inputClass} /></label>
           <label className="block text-sm">Ngày trả<input type="datetime-local" value={localDate(slots.endAt)} onChange={e => edit({ endAt: e.target.value ? new Date(e.target.value).toISOString() : null })} className={inputClass} /></label></>}
-        {step === 1 && <>{vehicles.length === 0 && <p className="text-sm text-neutral-500">Nhờ trợ lý tìm xe trong chat; xe tìm được sẽ xuất hiện ở đây.</p>}
-          {vehicles.map(vehicle => <button key={vehicle.id} onClick={() => edit({ vehicleId: vehicle.id })} className={"block w-full rounded-lg border p-3 text-left text-sm " + (slots.vehicleId === vehicle.id ? "border-emerald-600 bg-emerald-50" : "border-neutral-200")}>
-            <span className="font-semibold">{vehicle.brandName} {vehicle.modelName}</span><span className="mt-1 block text-xs text-neutral-500">{vehicle.areaName}</span></button>)}</>}
-        {step === 2 && <><label className="block text-sm">Mã khuyến mãi (nếu có)<input value={slots.promoCode ?? ""} onChange={e => edit({ promoCode: e.target.value.toUpperCase() || null })} maxLength={50} className={inputClass} /></label><p className="text-xs text-neutral-500">Mã sẽ được kiểm tra trên tổng tiền thuê ở bước báo giá.</p></>}
+        {step === 1 && <>{vehicles.length === 0 && <p className="text-sm text-text-muted">Nhờ trợ lý tìm xe trong chat; xe tìm được sẽ xuất hiện ở đây.</p>}
+          {vehicles.map(vehicle => <button key={vehicle.id} onClick={() => edit({ vehicleId: vehicle.id })} className={"block w-full rounded-lg border p-3 text-left text-sm " + (slots.vehicleId === vehicle.id ? "border-emerald-600 bg-emerald-50" : "border-ui-border")}>
+            <span className="font-semibold">{vehicle.brandName} {vehicle.modelName}</span><span className="mt-1 block text-xs text-text-muted">{vehicle.areaName}</span></button>)}</>}
+        {step === 2 && <><label className="block text-sm">Mã khuyến mãi (nếu có)<input value={slots.promoCode ?? ""} onChange={e => edit({ promoCode: e.target.value.toUpperCase() || null })} maxLength={50} className={inputClass} /></label><p className="text-xs text-text-muted">Mã sẽ được kiểm tra trên tổng tiền thuê ở bước báo giá.</p></>}
         {step === 3 && <><label className="block text-sm">Cách nhận xe<select value={slots.pickupMode ?? ""} onChange={e => edit({ pickupMode: e.target.value as DraftSlots["pickupMode"] })} className={inputClass}><option value="">Chọn cách nhận</option><option value="self_pickup">Tự đến nhận tại chủ xe</option><option value="delivery">Giao xe — cần nhân viên báo phí</option></select></label>
           {slots.pickupMode === "delivery" && <label className="block text-sm">Địa chỉ giao<input value={slots.pickupAddress ?? ""} onChange={e => edit({ pickupAddress: e.target.value })} maxLength={500} className={inputClass} /></label>}
           <label className="block text-sm">Ghi chú<input value={slots.customerNote ?? ""} onChange={e => edit({ customerNote: e.target.value })} maxLength={500} className={inputClass} /></label></>}
         {step === 4 && draft && <ConfirmationCard conversationId={conversationId} proposal={draft} />}
       </>}
     </div>
-    {loaded && !draft?.bookingId && <footer className="flex justify-between border-t p-4"><button disabled={step === 0 || busy} onClick={() => setStep(step - 1)} className="text-sm text-neutral-600 disabled:opacity-40">Quay lại</button>{step < 4 && <button disabled={busy} onClick={() => void next()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm text-white disabled:opacity-40">{busy ? "Đang lưu…" : "Tiếp tục"}</button>}</footer>}
+    {loaded && !draft?.bookingId && <footer className="flex justify-between border-t p-4"><button disabled={step === 0 || busy} onClick={() => setStep(step - 1)} className="text-sm text-text-secondary disabled:opacity-40">Quay lại</button>{step < 4 && <button disabled={busy} onClick={() => void next()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm text-white disabled:opacity-40">{busy ? "Đang lưu…" : "Tiếp tục"}</button>}</footer>}
   </section>;
 }

@@ -95,15 +95,15 @@ export default function StaffHomePage() {
           <Link
             key={item.href}
             to={item.href}
-            className="group flex min-h-[128px] flex-col justify-between rounded-md border border-slate-200 bg-slate-50/60 p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:bg-white hover:shadow-md hover:shadow-slate-950/10"
+            className="group flex min-h-[128px] flex-col justify-between rounded-md border border-ui-border bg-surface-base/60 p-4 transition hover:-translate-y-0.5 hover:border-brand-200 hover:bg-surface-card hover:shadow-md hover:shadow-slate-950/10"
           >
             <div className="flex items-start gap-3">
-              <span className="rounded-md bg-white p-2 text-brand-700 ring-1 ring-slate-200 transition group-hover:ring-brand-200">
+              <span className="rounded-md bg-surface-card p-2 text-brand-700 ring-1 ring-slate-200 transition group-hover:ring-brand-200">
                 <item.icon className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="font-semibold text-slate-950">{item.label}</h2>
-                <p className="mt-1 text-sm leading-5 text-slate-600">{item.description}</p>
+                <h2 className="font-semibold text-text-primary">{item.label}</h2>
+                <p className="mt-1 text-sm leading-5 text-text-secondary">{item.description}</p>
               </div>
             </div>
             <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">

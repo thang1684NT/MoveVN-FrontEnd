@@ -1,3 +1,6 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -34,15 +37,15 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base"
       >
-        <span className="text-xs text-slate-400">{label}:</span>
+        <span className="text-xs text-text-muted">{label}:</span>
         <span className="font-medium">{current?.label ?? "Tất cả"}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           {options.map((opt) => (
             <button
               key={opt.value}
@@ -54,7 +57,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
               className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${
                 opt.value === value
                   ? "bg-brand-100 text-brand-700 font-medium"
-                  : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+                  : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"
               }`}
             >
               {opt.label}
@@ -210,21 +213,24 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <OperationsHero>
+<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">Quản lý người dùng</h1>
-          <p className="mt-1 text-sm text-slate-500">Theo dõi tài khoản, vai trò và trạng thái hoạt động.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Quản lý người dùng</h1>
+          <p className="mt-1 text-sm text-text-muted">Theo dõi tài khoản, vai trò và trạng thái hoạt động.</p>
         </div>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
       <AdminUserStatisticsPanel roleFilter={roleFilter} onRoleChange={handleRoleFilter} />
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="relative flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex flex-wrap items-end gap-3  ">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               ref={searchRef}
               type="text"
@@ -232,9 +238,9 @@ export default function AdminUsersPage() {
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Tìm tên, email, SĐT..."
-              className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+              className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
-          </div>
+          </div></OperationsFilterField>
 
           <button
             type="button"
@@ -251,7 +257,7 @@ export default function AdminUsersPage() {
             className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${
               showFilters || hasActiveFilters
                 ? "border-brand-300 bg-brand-50 text-brand-700"
-                : "border-slate-300 text-slate-600 hover:bg-slate-50"
+                : "border-ui-border-strong text-text-secondary hover:bg-surface-base"
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
@@ -260,7 +266,7 @@ export default function AdminUsersPage() {
         </div>
 
         {showFilters && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
             <FilterDropdown
               label="Sắp xếp"
               value={sortBy}
@@ -304,18 +310,21 @@ export default function AdminUsersPage() {
             )}
           </div>
         )}
+      </OperationsFilterPanel>
+<div className="ops-card overflow-hidden rounded-md border border-ui-border bg-surface-card">
 
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-slate-700">
+
+        <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-text-secondary">
             <UsersRound className="h-4 w-4 text-brand-700" />
             {totalCount} người dùng
           </div>
           {isLoading && <LoadingSpinner className="h-4 w-4" />}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <div className="ops-table-scroll overflow-x-auto">
+          <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
                 <th className="px-4 py-3">Người dùng</th>
                 <th className="px-4 py-3">Vai trò</th>
@@ -325,18 +334,18 @@ export default function AdminUsersPage() {
                 <th className="px-4 py-3">Ngày tạo</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ui-border">
               {visibleUsers.map((user) => (
-                <tr key={user.userId} className="hover:bg-slate-50">
+                <tr key={user.userId} className="hover:bg-surface-base">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} />
                       <div className="min-w-0">
-                        <Link className="font-medium text-slate-900 hover:text-brand-700 hover:underline" to={`/admin/users/${user.userId}`}>
+                        <Link className="font-medium text-text-primary hover:text-brand-700 hover:underline" to={`/admin/users/${user.userId}`}>
                           {user.fullName}
                         </Link>
-                        <div className="truncate text-xs text-slate-500">{user.email}</div>
-                        {user.phone && <div className="text-xs text-slate-400">{user.phone}</div>}
+                        <div className="truncate text-xs text-text-muted">{user.email}</div>
+                        {user.phone && <div className="text-xs text-text-muted">{user.phone}</div>}
                       </div>
                     </div>
                   </td>
@@ -354,8 +363,8 @@ export default function AdminUsersPage() {
                       user.status === "Active" ? "bg-emerald-100 text-emerald-700" :
                       user.status === "Pending" ? "bg-amber-100 text-amber-700" :
                       user.status === "Suspended" ? "bg-red-100 text-red-700" :
-                      user.status === "Deleted" ? "bg-slate-200 text-slate-600" :
-                      "bg-slate-100 text-slate-700"
+                      user.status === "Deleted" ? "bg-surface-subtle text-text-secondary" :
+                      "bg-surface-subtle text-text-secondary"
                     }`}>
                       {user.status}
                     </span>
@@ -363,11 +372,11 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3">
                     {user.authProvider === "Google" ? (
                       <span className="inline-flex items-center gap-1.5 rounded bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700">
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-bold shadow-sm">G</span>
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-surface-card text-caption font-bold shadow-sm">G</span>
                         Google
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
+                      <span className="inline-flex items-center gap-1.5 rounded bg-surface-subtle px-2 py-1 text-xs font-medium text-text-secondary">
                         Email
                       </span>
                     )}
@@ -376,16 +385,16 @@ export default function AdminUsersPage() {
                     <div className="flex items-center gap-2">
                       <span className={`h-2.5 w-2.5 rounded-full ${user.isOnline ? "bg-emerald-500" : "bg-slate-300"}`} />
                       <div>
-                        <div className={`font-medium ${user.isOnline ? "text-emerald-700" : "text-slate-600"}`}>
+                        <div className={`font-medium ${user.isOnline ? "text-emerald-700" : "text-text-secondary"}`}>
                           {user.isOnline ? "Online" : "Offline"}
                         </div>
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-text-muted">
                           {user.isOnline ? "Đang hoạt động" : formatLastSeen(user.lastSeenAt)}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">
+                  <td className="px-4 py-3 text-text-secondary">
                     {new Date(user.createdAt).toLocaleDateString("vi-VN")}
                   </td>
                 </tr>
@@ -393,7 +402,7 @@ export default function AdminUsersPage() {
 
               {!isLoading && visibleUsers.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-text-muted">
                     Không có người dùng phù hợp.
                   </td>
                 </tr>
@@ -403,23 +412,23 @@ export default function AdminUsersPage() {
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <div className="text-sm text-slate-500">
+          <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+            <div className="text-sm text-text-muted">
               Trang {page} / {totalPages}
             </div>
             <div className="flex items-center gap-1">
-              <button
+              <button aria-label="Trang trước"
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
 
               {pageNumbers.map((p, i) =>
                 p === "..." ? (
-                  <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">
+                  <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">
                     ...
                   </span>
                 ) : (
@@ -430,7 +439,7 @@ export default function AdminUsersPage() {
                     className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
                       p === page
                         ? "bg-brand-700 text-white"
-                        : "text-slate-600 hover:bg-slate-100"
+                        : "text-text-secondary hover:bg-surface-subtle"
                     }`}
                   >
                     {p}
@@ -438,11 +447,11 @@ export default function AdminUsersPage() {
                 ),
               )}
 
-              <button
+              <button aria-label="Trang sau"
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -450,6 +459,7 @@ export default function AdminUsersPage() {
           </div>
         )}
       </div>
+      </>
     </div>
   );
 }

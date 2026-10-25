@@ -136,12 +136,12 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/60 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="w-full max-w-sm rounded-2xl border border-ui-border bg-surface-card p-6 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
         <div className="mb-1 flex items-center justify-center gap-2">
           <KeyRound className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-gray-100">Quên mã PIN</h2>
+          <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Quên mã PIN</h2>
         </div>
-        <p className="mb-4 text-center text-sm text-slate-500 dark:text-gray-400">
+        <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
           {step === "request-otp"
             ? "Mã OTP sẽ được gửi đến email của tài khoản của bạn."
             : "Nhập mã OTP và mã PIN mới bên dưới."}
@@ -149,7 +149,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
 
         {step === "request-otp" && (
           <div className="space-y-4">
-            <div className="rounded-lg bg-slate-50 px-3 py-2 text-center text-sm text-slate-700 dark:bg-neutral-800 dark:text-gray-300">
+            <div className="rounded-lg bg-surface-base px-3 py-2 text-center text-sm text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">
               {maskEmail(email)}
             </div>
 
@@ -181,7 +181,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
               autoFocusFirst={open}
               disabled={isSubmitting}
             />
-            <p className="-mt-2 text-center text-xs text-slate-500 dark:text-gray-400">
+            <p className="-mt-2 text-center text-xs text-text-muted dark:text-text-muted">
               Mã OTP có hiệu lực trong 10 phút.{" "}
               <button
                 type="button"
@@ -219,7 +219,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
                 </p>
               )}
             {infoMessage !== null && (
-              <p className="text-center text-sm text-slate-600 dark:text-gray-300">{infoMessage}</p>
+              <p className="text-center text-sm text-text-secondary dark:text-text-secondary">{infoMessage}</p>
             )}
             {errorMessage !== null && (
               <p className="text-center text-sm font-medium text-red-600" role="alert">
@@ -232,7 +232,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
               </p>
             )}
 
-            <p className="text-center text-xs tabular-nums text-slate-500 dark:text-gray-400">
+            <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
               {otp.length} / {PIN_DIGIT_COUNT} OTP · {newPin.length} / {PIN_DIGIT_COUNT} PIN mới ·{" "}
               {confirmPin.length} / {PIN_DIGIT_COUNT} xác nhận
             </p>

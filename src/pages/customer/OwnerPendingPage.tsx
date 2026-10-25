@@ -18,8 +18,8 @@ export default function OwnerPendingPage() {
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
             <AlertTriangle className="h-8 w-8 text-red-600" />
           </div>
-          <h2 className="text-xl font-bold text-zinc-900">Có lỗi xảy ra</h2>
-          <p className="text-zinc-500">{error}</p>
+          <h2 className="text-xl font-bold text-text-primary">Có lỗi xảy ra</h2>
+          <p className="text-text-muted">{error}</p>
           <Button variant="secondary" onClick={() => navigate("/account")}>
             Về trang tài khoản
           </Button>
@@ -29,8 +29,8 @@ export default function OwnerPendingPage() {
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-amber-100">
             <Clock className="h-10 w-10 text-amber-600" />
           </div>
-          <h1 className="text-2xl font-bold text-zinc-900">Hồ sơ đang chờ xét duyệt</h1>
-          <p className="max-w-sm text-zinc-500">
+          <h1 className="text-2xl font-bold text-text-primary">Hồ sơ đang chờ xét duyệt</h1>
+          <p className="max-w-sm text-text-muted">
             Thông tin của bạn đang được đội ngũ MoveVN xem xét. Quá trình này thường mất 1-2 ngày làm việc.
             Chúng tôi sẽ thông báo kết quả qua email khi có kết quả.
           </p>

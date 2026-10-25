@@ -39,12 +39,12 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="mb-2 text-2xl font-bold text-zinc-900">Tải ảnh CCCD</h1>
-      <p className="mb-6 text-zinc-600">Vui lòng tải lên ảnh chụp mặt trước và mặt sau của CCCD.</p>
+      <h1 className="mb-2 text-2xl font-bold text-text-primary">Tải ảnh CCCD</h1>
+      <p className="mb-6 text-text-secondary">Vui lòng tải lên ảnh chụp mặt trước và mặt sau của CCCD.</p>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="mb-2 text-sm font-semibold text-zinc-700">Mặt trước</p>
+          <p className="mb-2 text-sm font-semibold text-text-primary">Mặt trước</p>
           {frontPreview ? (
             <div className="relative overflow-hidden rounded-lg border border-zinc-200">
               <img src={frontPreview} alt="Mặt trước CCCD" className="h-48 w-full object-cover" />
@@ -62,8 +62,8 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
               className="flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-zinc-300 bg-zinc-50 transition hover:border-brand-400 hover:bg-brand-50"
               onClick={() => frontRef.current?.click()}
             >
-              <Upload className="mb-2 h-8 w-8 text-zinc-400" />
-              <p className="text-sm text-zinc-500">Nhấn để tải ảnh</p>
+              <Upload className="mb-2 h-8 w-8 text-text-muted" />
+              <p className="text-sm text-text-muted">Nhấn để tải ảnh</p>
             </button>
           )}
           <input
@@ -76,7 +76,7 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-semibold text-zinc-700">Mặt sau</p>
+          <p className="mb-2 text-sm font-semibold text-text-primary">Mặt sau</p>
           {backPreview ? (
             <div className="relative overflow-hidden rounded-lg border border-zinc-200">
               <img src={backPreview} alt="Mặt sau CCCD" className="h-48 w-full object-cover" />
@@ -94,8 +94,8 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
               className="flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-zinc-300 bg-zinc-50 transition hover:border-brand-400 hover:bg-brand-50"
               onClick={() => backRef.current?.click()}
             >
-              <Camera className="mb-2 h-8 w-8 text-zinc-400" />
-              <p className="text-sm text-zinc-500">Nhấn để tải ảnh</p>
+              <Camera className="mb-2 h-8 w-8 text-text-muted" />
+              <p className="text-sm text-text-muted">Nhấn để tải ảnh</p>
             </button>
           )}
           <input

@@ -56,7 +56,7 @@ export default function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-surface-base pb-16">
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-5 flex items-center gap-2 text-sm text-slate-500 dark:text-text-secondary">
+        <div className="mb-5 flex items-center gap-2 text-sm text-text-muted dark:text-text-secondary">
           <button
             type="button"
             onClick={() => navigate(-1)}
@@ -66,7 +66,7 @@ export default function PublicProfilePage() {
             Quay lại
           </button>
           <span className="text-slate-300 dark:text-text-disabled">/</span>
-          <span className="font-medium text-slate-800 dark:text-text-primary">Hồ sơ người dùng</span>
+          <span className="font-medium text-text-primary dark:text-text-primary">Hồ sơ người dùng</span>
           {profile ? (
             <ReportViolationButton targetType="User" targetId={profile.userId} targetLabel={profile.fullName} />
           ) : null}
@@ -77,8 +77,8 @@ export default function PublicProfilePage() {
         {status === "notfound" ? (
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
             <UserX className="h-12 w-12 text-slate-300 dark:text-text-disabled" aria-hidden />
-            <h1 className="mt-3 text-lg font-semibold text-slate-700 dark:text-text-primary">Không tìm thấy người dùng</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-text-secondary">
+            <h1 className="mt-3 text-lg font-semibold text-text-secondary dark:text-text-primary">Không tìm thấy người dùng</h1>
+            <p className="mt-1 text-sm text-text-muted dark:text-text-secondary">
               Người dùng không tồn tại hoặc đã bị vô hiệu hoá.
             </p>
             <Link to="/" className="mt-4 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
@@ -89,8 +89,8 @@ export default function PublicProfilePage() {
 
         {status === "error" ? (
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-            <h1 className="text-lg font-semibold text-slate-700 dark:text-text-primary">Chưa tải được hồ sơ</h1>
-            <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-text-secondary">{errorMessage}</p>
+            <h1 className="text-lg font-semibold text-text-secondary dark:text-text-primary">Chưa tải được hồ sơ</h1>
+            <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-secondary">{errorMessage}</p>
             <button
               type="button"
               onClick={() => void load()}

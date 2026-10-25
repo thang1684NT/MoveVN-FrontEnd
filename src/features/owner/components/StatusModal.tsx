@@ -45,7 +45,7 @@ export default function StatusModal({ isOpen, application, onGoCccd, onGoBank, o
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100">
           <AlertTriangle className="h-5 w-5 text-amber-600" />
         </div>
-        <p className="text-sm text-zinc-600">{message}</p>
+        <p className="text-sm text-text-secondary">{message}</p>
         <div className="mt-4 flex w-full flex-col gap-3">
           {actions.map((action) => (
             <Button key={action.label} className="w-full" size="md" onClick={action.onClick}>

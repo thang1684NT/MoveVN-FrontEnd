@@ -59,7 +59,7 @@ const statusConfig: Record<string, { label: string; bg: string; text: string; do
   Pending: { label: "Chờ duyệt", bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400" },
   Approved: { label: "Đã duyệt", bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400" },
   Rejected: { label: "Từ chối", bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
-  Hidden: { label: "Đã ẩn", bg: "bg-slate-50", text: "text-slate-500", dot: "bg-slate-400" },
+  Hidden: { label: "Đã ẩn", bg: "bg-surface-base", text: "text-text-muted", dot: "bg-slate-400" },
 };
 
 const docStatusConfig: Record<string, { label: string; bg: string; text: string; dot: string }> = {
@@ -68,13 +68,13 @@ const docStatusConfig: Record<string, { label: string; bg: string; text: string;
   NeedMoreInfo: { label: "Cần bổ sung", bg: "bg-orange-50", text: "text-orange-700", dot: "bg-orange-400" },
   ManualReview: { label: "Chờ nhân viên xem", bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400" },
   Rejected: { label: "Từ chối", bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
-  Failed: { label: "Lỗi xử lý", bg: "bg-slate-50", text: "text-slate-600", dot: "bg-slate-400" },
+  Failed: { label: "Lỗi xử lý", bg: "bg-surface-base", text: "text-text-secondary", dot: "bg-slate-400" },
 };
 
 function OwnerVehicleDetailSkeleton() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="flex items-center gap-3 rounded-xl border border-ui-border bg-surface-card px-4 py-3 shadow-sm">
         <Skeleton className="h-9 w-9 rounded-xl" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-5 w-52" />
@@ -86,7 +86,7 @@ function OwnerVehicleDetailSkeleton() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
               <Skeleton className="h-7 w-7 rounded-lg" />
               <Skeleton className="h-4 w-28" />
@@ -101,7 +101,7 @@ function OwnerVehicleDetailSkeleton() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
               <Skeleton className="h-7 w-7 rounded-lg" />
               <Skeleton className="h-4 w-24" />
@@ -110,7 +110,7 @@ function OwnerVehicleDetailSkeleton() {
             <Skeleton className="mt-2 h-4 w-3/4" />
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
               <Skeleton className="h-7 w-7 rounded-lg" />
               <Skeleton className="h-4 w-32" />
@@ -124,7 +124,7 @@ function OwnerVehicleDetailSkeleton() {
         </div>
 
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <Skeleton className="mb-3 h-4 w-24" />
             <Skeleton className="h-8 w-44" />
             <div className="mt-3 flex gap-2">
@@ -132,7 +132,7 @@ function OwnerVehicleDetailSkeleton() {
               <Skeleton className="h-7 w-16 rounded-full" />
             </div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="mb-3 flex items-center gap-2">
               <Skeleton className="h-7 w-7 rounded-lg" />
               <Skeleton className="h-4 w-28" />
@@ -306,19 +306,19 @@ export default function OwnerVehicleDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <button type="button" onClick={() => navigate("/owner/vehicles")} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition-all hover:bg-slate-100 hover:text-slate-700">
+      <div className="flex items-center gap-3 rounded-xl border border-ui-border bg-surface-card px-4 py-3 shadow-sm">
+        <button type="button" onClick={() => navigate("/owner/vehicles")} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ui-border text-text-muted transition-all hover:bg-surface-subtle hover:text-text-secondary">
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900 truncate">{vehicle.brandName} {vehicle.modelName}</h1>
+            <h1 className="text-lg font-bold text-text-primary truncate">{vehicle.brandName} {vehicle.modelName}</h1>
             <span className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${sc.bg} ${sc.text}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${sc.dot}`} />
               {sc.label}
             </span>
           </div>
-          <p className="text-xs text-slate-500">{vehicle.licensePlate}</p>
+          <p className="text-xs text-text-muted">{vehicle.licensePlate}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {!vehicle.isModerationHeld && (vehicle.status === "Approved" || vehicle.status === "Hidden") && (
@@ -328,7 +328,7 @@ export default function OwnerVehicleDetailPage() {
             <Pencil className="h-4 w-4" />
           </button>
           {vehicle.status !== "Approved" && (
-            <button type="button" onClick={() => setShowDeleteConfirm(true)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-400 shadow-sm transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500" title="Xóa xe">
+            <button type="button" onClick={() => setShowDeleteConfirm(true)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ui-border text-text-muted shadow-sm transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500" title="Xóa xe">
               <Trash2 className="h-4 w-4" />
             </button>
           )}
@@ -349,48 +349,48 @@ export default function OwnerVehicleDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
         <div className="space-y-5">
-          <div className="rounded-xl border border-brand-100 bg-white p-5 shadow-sm shadow-brand-900/5">
+          <div className="rounded-xl border border-brand-100 bg-surface-card p-5 shadow-sm ">
             <div className="flex items-center gap-2 mb-4">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50">
                   <Car className="h-3.5 w-3.5 text-brand-600" />
                 </div>
-                <h2 className="text-sm font-bold text-slate-900">Thông tin xe</h2>
+                <h2 className="text-sm font-bold text-text-primary">Thông tin xe</h2>
               </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
               <div className="col-span-2 sm:col-span-1">
-                <label className="block text-xs font-medium text-slate-400">Biển số</label>
-                <p className="mt-1 font-semibold text-slate-800">{vehicle.licensePlate}</p>
+                <label className="block text-xs font-medium text-text-muted">Biển số</label>
+                <p className="mt-1 font-semibold text-text-primary">{vehicle.licensePlate}</p>
               </div>
               <div className="col-span-2 sm:col-span-1">
-                <label className="block text-xs font-medium text-slate-400">Dòng xe</label>
-                <p className="mt-1 font-medium text-slate-800">{vehicle.brandName} {vehicle.modelName}</p>
-                {vehicle.variantName && <p className="text-xs text-slate-400">{vehicle.variantName}</p>}
+                <label className="block text-xs font-medium text-text-muted">Dòng xe</label>
+                <p className="mt-1 font-medium text-text-primary">{vehicle.brandName} {vehicle.modelName}</p>
+                {vehicle.variantName && <p className="text-xs text-text-muted">{vehicle.variantName}</p>}
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400">Năm sản xuất</label>
-                <p className="mt-1 font-medium text-slate-800">{vehicle.year}</p>
+                <label className="block text-xs font-medium text-text-muted">Năm sản xuất</label>
+                <p className="mt-1 font-medium text-text-primary">{vehicle.year}</p>
               </div>
               {vehicle.odometerKm != null && (
                 <div>
-                  <label className="flex items-center gap-1 text-xs font-medium text-slate-400"><Gauge className="h-3 w-3" /> Số km đã đi</label>
-                  <p className="mt-1 font-medium text-slate-800">{vehicle.odometerKm.toLocaleString("vi-VN")} km</p>
+                  <label className="flex items-center gap-1 text-xs font-medium text-text-muted"><Gauge className="h-3 w-3" /> Số km đã đi</label>
+                  <p className="mt-1 font-medium text-text-primary">{vehicle.odometerKm.toLocaleString("vi-VN")} km</p>
                 </div>
               )}
               {vehicle.description && (
                 <div className="col-span-2">
-                  <label className="block text-xs font-medium text-slate-400">Mô tả</label>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">{vehicle.description}</p>
+                  <label className="block text-xs font-medium text-text-muted">Mô tả</label>
+                  <p className="mt-1 text-sm leading-relaxed text-text-secondary">{vehicle.description}</p>
                 </div>
               )}
             </div>
             {vehicle.features.length > 0 && (
               <>
-                <hr className="my-4 border-slate-100" />
+                <hr className="my-4 border-ui-border" />
                 <div className="mb-3 flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100">
-                    <BadgeInfo className="h-3 w-3 text-slate-500" />
+                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-surface-subtle">
+                    <BadgeInfo className="h-3 w-3 text-text-muted" />
                   </div>
-                  <span className="text-xs font-semibold text-slate-900">Tính năng ({vehicle.features.length})</span>
+                  <span className="text-xs font-semibold text-text-primary">Tính năng ({vehicle.features.length})</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {vehicle.features.map((f) => (
@@ -405,28 +405,28 @@ export default function OwnerVehicleDetailPage() {
 
           <VehicleSurchargeSummary policies={vehicle.surchargePolicies} showInactive />
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-4">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                <MapPin className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                <MapPin className="h-3.5 w-3.5 text-text-muted" />
               </div>
-              <h2 className="text-sm font-semibold text-slate-900">Địa chỉ</h2>
+              <h2 className="text-sm font-semibold text-text-primary">Địa chỉ</h2>
             </div>
             <div className="space-y-3 text-sm">
-              <div className="flex items-center gap-2 text-slate-800">
-                <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
+              <div className="flex items-center gap-2 text-text-primary">
+                <MapPin className="h-4 w-4 shrink-0 text-text-muted" />
                 <span>{vehicle.address}</span>
               </div>
-              <div className="flex items-center gap-4 text-xs text-slate-500">
+              <div className="flex items-center gap-4 text-xs text-text-muted">
                 <span>{vehicleArea.province}</span>
                 {vehicleArea.ward !== "-" && <span>- {vehicleArea.ward}</span>}
-                {vehicle.pricingRegionCode && <span className="rounded bg-slate-100 px-2 py-0.5">Mã vùng: {vehicle.pricingRegionCode}</span>}
+                {vehicle.pricingRegionCode && <span className="rounded bg-surface-subtle px-2 py-0.5">Mã vùng: {vehicle.pricingRegionCode}</span>}
               </div>
               <a
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-base hover:text-text-primary"
               >
                 <MapPin className="h-3.5 w-3.5" />
                 Mở Google Maps
@@ -445,28 +445,28 @@ export default function OwnerVehicleDetailPage() {
           </div>
 
           {showAddBlocked && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50">
                   <Plus className="h-3.5 w-3.5 text-brand-600" />
                 </div>
-                <h2 className="text-sm font-semibold text-slate-900">Chặn ngày mới</h2>
-                <button type="button" onClick={() => { setShowAddBlocked(false); setNewDateFrom(""); setNewDateTo(""); setNewReason(""); }} className="ml-auto text-xs text-slate-400 hover:text-slate-600">✕</button>
+                <h2 className="text-sm font-semibold text-text-primary">Chặn ngày mới</h2>
+                <button type="button" onClick={() => { setShowAddBlocked(false); setNewDateFrom(""); setNewDateTo(""); setNewReason(""); }} className="ml-auto text-xs text-text-muted hover:text-text-secondary">✕</button>
               </div>
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-600">Từ</label>
-                    <input type="date" value={newDateFrom} onChange={(e) => setNewDateFrom(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+                    <label className="mb-1 block text-xs font-medium text-text-secondary">Từ</label>
+                    <input type="date" value={newDateFrom} onChange={(e) => setNewDateFrom(e.target.value)} className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-600">Đến</label>
-                    <input type="date" value={newDateTo} onChange={(e) => setNewDateTo(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+                    <label className="mb-1 block text-xs font-medium text-text-secondary">Đến</label>
+                    <input type="date" value={newDateTo} onChange={(e) => setNewDateTo(e.target.value)} className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Lý do (không bắt buộc)</label>
-                  <input type="text" value={newReason} onChange={(e) => setNewReason(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" placeholder="VD: Bảo dưỡng, đi chơi..." />
+                  <label className="mb-1 block text-xs font-medium text-text-secondary">Lý do (không bắt buộc)</label>
+                  <input type="text" value={newReason} onChange={(e) => setNewReason(e.target.value)} className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" placeholder="VD: Bảo dưỡng, đi chơi..." />
                 </div>
                 <div className="flex gap-2">
                   <Button type="button" variant="secondary" size="sm" onClick={() => { setShowAddBlocked(false); setNewDateFrom(""); setNewDateTo(""); setNewReason(""); }}>Hủy</Button>
@@ -478,30 +478,30 @@ export default function OwnerVehicleDetailPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                  <CalendarOff className="h-3.5 w-3.5 text-slate-500" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                  <CalendarOff className="h-3.5 w-3.5 text-text-muted" />
                 </div>
-                <h2 className="text-sm font-semibold text-slate-900">Các ngày đã chặn</h2>
+                <h2 className="text-sm font-semibold text-text-primary">Các ngày đã chặn</h2>
               </div>
               {!showAddBlocked && (
-                <button type="button" onClick={() => setShowAddBlocked(true)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                <button type="button" onClick={() => setShowAddBlocked(true)} className="inline-flex items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-base">
                   <Plus className="h-3.5 w-3.5" /> Thêm ngày
                 </button>
               )}
             </div>
 
-            <div className="mb-3 rounded-lg border border-slate-100 bg-slate-50 p-3">
+            <div className="mb-3 rounded-lg border border-ui-border bg-surface-base p-3">
               <div className="flex items-center justify-between mb-2">
-                <button type="button" onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear((y) => y - 1); } else setCalMonth((m) => m - 1); }} className="rounded p-0.5 text-slate-400 hover:bg-slate-200"><ChevronLeft className="h-3.5 w-3.5" /></button>
-                <span className="text-xs font-semibold text-slate-700">{MONTHS[calMonth]} {calYear}</span>
-                <button type="button" onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear((y) => y + 1); } else setCalMonth((m) => m + 1); }} className="rounded p-0.5 text-slate-400 hover:bg-slate-200"><ChevronRight className="h-3.5 w-3.5" /></button>
+                <button type="button" onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear((y) => y - 1); } else setCalMonth((m) => m - 1); }} className="rounded p-0.5 text-text-muted hover:bg-surface-subtle"><ChevronLeft className="h-3.5 w-3.5" /></button>
+                <span className="text-xs font-semibold text-text-secondary">{MONTHS[calMonth]} {calYear}</span>
+                <button type="button" onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear((y) => y + 1); } else setCalMonth((m) => m + 1); }} className="rounded p-0.5 text-text-muted hover:bg-surface-subtle"><ChevronRight className="h-3.5 w-3.5" /></button>
               </div>
               <div className="grid grid-cols-7 gap-0.5 text-center">
                 {["CN", "T2", "T3", "T4", "T5", "T6", "T7"].map((d) => (
-                  <div key={d} className="text-[10px] font-medium text-slate-400 py-1">{d}</div>
+                  <div key={d} className="text-caption font-medium text-text-muted py-1">{d}</div>
                 ))}
                 {(() => {
                   const firstDay = new Date(calYear, calMonth, 1).getDay();
@@ -547,12 +547,12 @@ export default function OwnerVehicleDetailPage() {
                     const isBlocked = blockedSet.has(dateStr);
                     const isBooked = bookedSet.has(dateStr);
                     const isPast = dateStr < todayStr;
-                    let cls = "text-slate-600";
+                    let cls = "text-text-secondary";
                     if (isBlocked) cls = "bg-red-100 text-red-700 font-semibold";
                     else if (isBooked) cls = "bg-amber-100 text-amber-700 font-semibold";
                     else if (isPast) cls = "text-slate-300";
                     cells.push(
-                      <div key={d} className={`flex items-center justify-center h-6 text-[11px] rounded ${cls}`}>
+                      <div key={d} className={`flex items-center justify-center h-6 text-caption rounded ${cls}`}>
                         {d}
                       </div>
                     );
@@ -560,13 +560,13 @@ export default function OwnerVehicleDetailPage() {
                   return cells;
                 })()}
               </div>
-              <div className="flex items-center gap-4 mt-2 pt-2 border-t border-slate-200 text-[10px] text-slate-500">
+              <div className="flex items-center gap-4 mt-2 pt-2 border-t border-ui-border text-caption text-text-muted">
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-red-100 border border-red-200" /> Đã chặn</span>
                 <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-amber-100 border border-amber-200" /> Đã đặt</span>
-                <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-slate-100 border border-slate-200" /> Còn trống</span>
+                <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-2.5 rounded bg-surface-subtle border border-ui-border" /> Còn trống</span>
               </div>
-              <p className="mt-3 text-xs text-slate-600">Mỗi chuyến có 60 phút chuẩn bị xe trước khi giao chuyến tiếp theo. Khoảng đệm không tính tiền thuê.</p>
-              <div className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-slate-500">
+              <p className="mt-3 text-xs text-text-secondary">Mỗi chuyến có 60 phút chuẩn bị xe trước khi giao chuyến tiếp theo. Khoảng đệm không tính tiền thuê.</p>
+              <div className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-text-muted">
                 {busyPeriods.filter(p => p.endAt && p.unavailableUntil).map((period, index) => <p key={index}>
                   Chuẩn bị xe: {new Date(period.endAt!).toLocaleString("vi-VN")} – {new Date(period.unavailableUntil!).toLocaleString("vi-VN")}
                 </p>)}
@@ -579,16 +579,16 @@ export default function OwnerVehicleDetailPage() {
                 <Skeleton className="h-10 w-full" />
               </div>
             ) : blockedDates.length === 0 ? (
-              <p className="text-sm text-slate-400">Chưa có ngày chặn nào.</p>
+              <p className="text-sm text-text-muted">Chưa có ngày chặn nào.</p>
             ) : (
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {blockedDates.map((bd) => (
-                  <div key={bd.id} className="relative flex items-start gap-3 rounded-lg border border-slate-100 bg-white p-3 pl-4 hover:border-slate-200 transition-colors">
+                  <div key={bd.id} className="relative flex items-start gap-3 rounded-lg border border-ui-border bg-surface-card p-3 pl-4 hover:border-ui-border transition-colors">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-slate-800">
+                      <p className="text-sm font-medium text-text-primary">
                         {new Date(bd.startDate).toLocaleDateString("vi-VN")} - {new Date(bd.endDate).toLocaleDateString("vi-VN")}
                       </p>
-                      {bd.reason && <p className="mt-0.5 text-xs text-slate-400">{bd.reason}</p>}
+                      {bd.reason && <p className="mt-0.5 text-xs text-text-muted">{bd.reason}</p>}
                     </div>
                     <button type="button" onClick={() => handleDeleteBlockedDate(bd.id)} className="shrink-0 rounded-lg p-1.5 text-slate-300 hover:bg-red-50 hover:text-red-500 transition-colors" title="Bỏ chặn">
                       <Trash2 className="h-4 w-4" />
@@ -600,12 +600,12 @@ export default function OwnerVehicleDetailPage() {
           </div>
 
           {vehicle.images.length > 0 && (
-            <div className="rounded-xl border border-slate-100 bg-app-canvas p-5 shadow-sm">
+            <div className="rounded-xl border border-ui-border bg-app-canvas p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                  <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                  <ImageIcon className="h-3.5 w-3.5 text-text-muted" />
                 </div>
-                <h2 className="text-sm font-semibold text-slate-800">Hình ảnh ({vehicle.images.length})</h2>
+                <h2 className="text-sm font-semibold text-text-primary">Hình ảnh ({vehicle.images.length})</h2>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {vehicle.images.map((img, index) => (
@@ -613,10 +613,10 @@ export default function OwnerVehicleDetailPage() {
                     key={img.id}
                     type="button"
                     onClick={() => openPreview(vehicleImages, index)}
-                    className={`group relative overflow-hidden rounded-xl border-2 text-left transition-all hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500 ${img.isPrimary ? "border-brand-500 ring-2 ring-brand-100" : "border-slate-200"}`}
+                    className={`group relative overflow-hidden rounded-xl border-2 text-left transition-all hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500 ${img.isPrimary ? "border-brand-500 ring-2 ring-brand-100" : "border-ui-border"}`}
                   >
                     <img src={img.imageUrl} alt="" className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-105" />
-                    {img.isPrimary && <span className="absolute left-2 top-2 rounded-lg bg-brand-600 px-2 py-1 text-[10px] font-semibold text-white shadow-sm">Ảnh chính</span>}
+                    {img.isPrimary && <span className="absolute left-2 top-2 rounded-lg bg-brand-600 px-2 py-1 text-caption font-semibold text-white shadow-sm">Ảnh chính</span>}
                     <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20">
                       <Eye className="h-6 w-6 text-white opacity-0 transition-opacity group-hover:opacity-100" />
                     </div>
@@ -628,18 +628,18 @@ export default function OwnerVehicleDetailPage() {
         </div>
 
         <div className="space-y-5 lg:sticky lg:top-5 lg:self-start">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm shadow-brand-900/5">
-            <h2 className="text-sm font-bold text-slate-900 mb-3">Giá thuê</h2>
-            <p className="text-2xl font-bold text-brand-700">{displayPrice.toLocaleString("vi-VN")}đ<span className="text-sm font-normal text-slate-400">/ngày</span></p>
-            <hr className="my-3 border-slate-100" />
+          <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm ">
+            <h2 className="text-sm font-bold text-text-primary mb-3">Giá thuê</h2>
+            <p className="text-2xl font-bold text-brand-700">{displayPrice.toLocaleString("vi-VN")}đ<span className="text-sm font-normal text-text-muted">/ngày</span></p>
+            <hr className="my-3 border-ui-border" />
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Tiền cọc</span>
-                <span className="font-medium text-slate-700">{vehicle.depositPercent > 0 ? `${vehicle.depositPercent}% tổng tiền thuê` : "Không yêu cầu"}</span>
+                <span className="text-text-muted">Tiền cọc</span>
+                <span className="font-medium text-text-secondary">{vehicle.depositPercent > 0 ? `${vehicle.depositPercent}% tổng tiền thuê` : "Không yêu cầu"}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500">Giao xe tận nơi</span>
-                <span className="text-right font-medium text-slate-700">
+                <span className="text-text-muted">Giao xe tận nơi</span>
+                <span className="text-right font-medium text-text-secondary">
                   {vehicle.deliveryMaxRadiusKm != null || vehicle.deliveryFreeRadiusKm != null || vehicle.deliveryFeePerKm != null ? (
                     <>Miễn phí {vehicle.deliveryFreeRadiusKm ?? "…"} km · {(vehicle.deliveryFeePerKm ?? 0).toLocaleString("vi-VN")}đ/km · tối đa {vehicle.deliveryMaxRadiusKm ?? "…"} km</>
                   ) : (
@@ -649,20 +649,20 @@ export default function OwnerVehicleDetailPage() {
               </div>
               {vehicle.securityRequiresDeposit && (
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Thế chấp</span>
-                  <span className="font-medium text-slate-700">{vehicle.securityDepositAmount > 0 ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} VNĐ` : "Không yêu cầu"}</span>
+                  <span className="text-text-muted">Thế chấp</span>
+                  <span className="font-medium text-text-secondary">{vehicle.securityDepositAmount > 0 ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} VNĐ` : "Không yêu cầu"}</span>
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Loại xe</span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                <span className="text-text-muted">Loại xe</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary">
                   {vehicle.vehicleType === "Car" ? <Car className="h-3 w-3" /> : <Bike className="h-3 w-3" />}
                   {vehicle.vehicleType === "Car" ? "Ô tô" : "Xe máy"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Năm sản xuất</span>
-                <span className="font-medium text-slate-700">{vehicle.year}</span>
+                <span className="text-text-muted">Năm sản xuất</span>
+                <span className="font-medium text-text-secondary">{vehicle.year}</span>
               </div>
             </div>
             {vehicle.pricingMode === "Auto" ? (
@@ -672,48 +672,48 @@ export default function OwnerVehicleDetailPage() {
                 <div className="mt-1 text-violet-600">Base gợi ý: {formatVnd(vehicle.suggestedBasePrice)} | Gợi ý: {formatVnd(vehicle.suggestedMinPrice)} - {formatVnd(vehicle.suggestedMaxPrice)}</div>
               </div>
             ) : (
-              <div className="mt-3 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+              <div className="mt-3 rounded-lg bg-surface-base p-3 text-xs text-text-secondary">
                 Giá cố định: {formatVnd(vehicle.fixedPricePerDay ?? vehicle.pricePerDay)}/ngày
               </div>
             )}
           </div>
 
           {currentDocument && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                  <FileText className="h-3.5 w-3.5 text-slate-500" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                  <FileText className="h-3.5 w-3.5 text-text-muted" />
                 </div>
-                <h2 className="text-sm font-semibold text-slate-900">Giấy tờ xe</h2>
+                <h2 className="text-sm font-semibold text-text-primary">Giấy tờ xe</h2>
               </div>
               <div className="flex items-center gap-2 mb-4">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${(docStatusConfig[currentDocument.verificationStatus] ?? docStatusConfig.Pending).bg} ${(docStatusConfig[currentDocument.verificationStatus] ?? docStatusConfig.Pending).text}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${(docStatusConfig[currentDocument.verificationStatus] ?? docStatusConfig.Pending).dot}`} />
                   {(docStatusConfig[currentDocument.verificationStatus] ?? docStatusConfig.Pending).label}
                 </span>
-                <button type="button" onClick={() => openPreview(documentImages, Math.max(0, documentImages.findIndex((image) => image.url === currentDocument.fileUrl)))} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50">
+                <button type="button" onClick={() => openPreview(documentImages, Math.max(0, documentImages.findIndex((image) => image.url === currentDocument.fileUrl)))} className="inline-flex items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-base">
                   <Eye className="h-3.5 w-3.5" /> Xem cavet
                 </button>
               </div>
-              <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-xs">
+              <div className="space-y-2 rounded-xl bg-surface-base p-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Biển số OCR</span>
-                  <span className="font-medium text-slate-800">{currentDocument.ocrLicensePlate ?? "-"}</span>
+                  <span className="text-text-muted">Biển số OCR</span>
+                  <span className="font-medium text-text-primary">{currentDocument.ocrLicensePlate ?? "-"}</span>
                 </div>
-                <hr className="border-slate-200" />
+                <hr className="border-ui-border" />
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Hãng</span>
-                  <span className="font-medium text-slate-800">{currentDocument.ocrBrand ?? "-"}</span>
+                  <span className="text-text-muted">Hãng</span>
+                  <span className="font-medium text-text-primary">{currentDocument.ocrBrand ?? "-"}</span>
                 </div>
-                <hr className="border-slate-200" />
+                <hr className="border-ui-border" />
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Dòng xe</span>
-                  <span className="font-medium text-slate-800">{currentDocument.ocrModel ?? "-"}</span>
+                  <span className="text-text-muted">Dòng xe</span>
+                  <span className="font-medium text-text-primary">{currentDocument.ocrModel ?? "-"}</span>
                 </div>
-                <hr className="border-slate-200" />
+                <hr className="border-ui-border" />
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Độ tin cậy</span>
-                  <span className="font-medium text-slate-800">{currentDocument.ocrConfidence ?? "-"}</span>
+                  <span className="text-text-muted">Độ tin cậy</span>
+                  <span className="font-medium text-text-primary">{currentDocument.ocrConfidence ?? "-"}</span>
                 </div>
               </div>
               {currentDocument.verificationStatus !== "Verified" && currentDocument.decisionReason && (
@@ -737,7 +737,7 @@ export default function OwnerVehicleDetailPage() {
                     Hồ sơ hiện tại cần bổ sung hoặc đã bị từ chối. Chọn ảnh cà vẹt mới để hệ thống xác thực lại.
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <label className="cursor-pointer rounded-lg border border-orange-200 bg-white px-3 py-2 text-xs font-medium text-orange-700 shadow-sm transition-colors hover:bg-orange-50">
+                    <label className="cursor-pointer rounded-lg border border-orange-200 bg-surface-card px-3 py-2 text-xs font-medium text-orange-700 shadow-sm transition-colors hover:bg-orange-50">
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
@@ -772,12 +772,12 @@ export default function OwnerVehicleDetailPage() {
           )}
 
           {vehicle.documents.length > 1 && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-sm">
+            <div className="rounded-xl border border-ui-border bg-surface-base p-4 shadow-sm">
               <div className="flex items-center gap-2 mb-3">
-                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-200">
-                  <Clock className="h-3 w-3 text-slate-500" />
+                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-surface-subtle">
+                  <Clock className="h-3 w-3 text-text-muted" />
                 </div>
-                <h2 className="text-xs font-semibold text-slate-700">Lịch sử giấy tờ</h2>
+                <h2 className="text-xs font-semibold text-text-secondary">Lịch sử giấy tờ</h2>
               </div>
               <div className="space-y-2">
                 {vehicle.documents
@@ -785,11 +785,11 @@ export default function OwnerVehicleDetailPage() {
                   .slice(1).map((doc, index) => {
                     const dc = docStatusConfig[doc.verificationStatus] ?? docStatusConfig.Pending;
                     return (
-                      <div key={doc.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2">
+                      <div key={doc.id} className="flex items-center justify-between rounded-lg border border-ui-border bg-surface-card px-3 py-2">
                         <div className="flex items-center gap-2">
-                          <FileText className="h-3.5 w-3.5 text-slate-400" />
-                          <span className="text-xs text-slate-600">Lần {index + 2}</span>
-                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${dc.bg} ${dc.text}`}>{dc.label}</span>
+                          <FileText className="h-3.5 w-3.5 text-text-muted" />
+                          <span className="text-xs text-text-secondary">Lần {index + 2}</span>
+                          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${dc.bg} ${dc.text}`}>{dc.label}</span>
                         </div>
                         <button type="button" onClick={() => openPreview(documentImages, Math.max(0, documentImages.findIndex((image) => image.url === doc.fileUrl)))} className="text-xs font-medium text-brand-700 hover:text-brand-800">
                           <Eye className="h-3.5 w-3.5" />
@@ -812,18 +812,18 @@ export default function OwnerVehicleDetailPage() {
 
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowDeleteConfirm(false)}>
-          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm rounded-xl bg-surface-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-3 mb-4">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-50">
                 <AlertCircle className="h-5 w-5 text-red-500" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Xóa xe</h3>
-                <p className="text-xs text-slate-500">Hành động này không thể hoàn tác.</p>
+                <h3 className="text-sm font-semibold text-text-primary">Xóa xe</h3>
+                <p className="text-xs text-text-muted">Hành động này không thể hoàn tác.</p>
               </div>
             </div>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setShowDeleteConfirm(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Hủy</button>
+              <button type="button" onClick={() => setShowDeleteConfirm(false)} className="rounded-lg border border-ui-border px-4 py-2 text-sm font-medium text-text-secondary hover:bg-surface-base">Hủy</button>
               <button type="button" onClick={handleDeleteDetail} disabled={deleting} className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60">
                 {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 {deleting ? "Đang xóa..." : "Xóa"}

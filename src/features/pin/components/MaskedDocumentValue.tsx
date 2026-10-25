@@ -47,7 +47,7 @@ export default function MaskedDocumentValue({
     <span className="inline-flex items-center gap-2">
       {isRevealed && plaintext !== null ? (
         <>
-          <span className="font-mono font-semibold text-slate-900 dark:text-gray-100">{plaintext}</span>
+          <span className="font-mono font-semibold text-text-primary dark:text-text-primary">{plaintext}</span>
           <span className="text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
             Đang hiển thị · {secondsLeft}s
           </span>
@@ -57,7 +57,7 @@ export default function MaskedDocumentValue({
         </>
       ) : (
         <>
-          <span className="font-mono text-slate-700 dark:text-gray-300">{value ?? "••••••"}</span>
+          <span className="font-mono text-text-secondary dark:text-text-secondary">{value ?? "••••••"}</span>
           <Button
             variant="ghost"
             size="sm"

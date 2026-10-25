@@ -70,14 +70,16 @@ export default function OwnerPromotionApprovalsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link to="/owner/dashboard" className="inline-block group mb-6">
-        <div className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700 transition-colors">
+        <div className="flex items-center gap-2 text-sm font-medium text-text-secondary hover:text-brand-700 transition-colors">
           <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
           Quay lại
         </div>
       </Link>
 
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">Duyệt mã khuyến mãi</h1>
-      <p className="text-sm text-slate-500 mb-6">Các mã khuyến mãi yêu cầu bạn duyệt trước khi áp dụng cho xe của bạn.</p>
+      <header className="member-page-banner member-page-banner--stacked">
+        <h1 className="mb-2 text-2xl font-bold text-text-primary">Duyệt mã khuyến mãi</h1>
+        <p className="text-sm text-text-secondary">Các mã khuyến mãi yêu cầu bạn duyệt trước khi áp dụng cho xe của bạn.</p>
+      </header>
 
       {loading ? (
         <LoadingSpinner />
@@ -88,7 +90,7 @@ export default function OwnerPromotionApprovalsPage() {
       ) : (
         <div className="space-y-4">
           {promotions.map((p) => (
-            <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div key={p.id} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-2">
@@ -96,16 +98,16 @@ export default function OwnerPromotionApprovalsPage() {
                       <Tag className="h-3 w-3" />
                       {p.code}
                     </span>
-                    <span className="font-semibold text-slate-900">{p.name}</span>
+                    <span className="font-semibold text-text-primary">{p.name}</span>
                   </div>
 
-                  {p.description && <p className="text-sm text-slate-500">{p.description}</p>}
+                  {p.description && <p className="text-sm text-text-muted">{p.description}</p>}
 
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
                     <span className="flex items-center gap-1">
                       <TicketPercent className="h-3.5 w-3.5 text-green-600" />
                       Giảm {formatDiscount(p)}
-                      {p.maxDiscountAmount && <span className="text-slate-400">(tối đa {formatCurrency(p.maxDiscountAmount)})</span>}
+                      {p.maxDiscountAmount && <span className="text-text-muted">(tối đa {formatCurrency(p.maxDiscountAmount)})</span>}
                     </span>
                     <span>Xe: {formatVehicleType(p.vehicleType)}</span>
                     {p.whoBears === "Shared" && p.ownerBearsPercent != null && (

@@ -1,3 +1,4 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -73,29 +74,29 @@ function ConfigRow({
       className={`grid scroll-mt-24 gap-4 rounded-lg border p-4 transition-colors md:grid-cols-[minmax(0,1fr)_220px] md:items-center ${
         isChanged
           ? "border-amber-300 bg-amber-50/60 dark:border-amber-900/40 dark:bg-amber-950/20"
-          : "border-transparent bg-transparent hover:border-slate-200 hover:bg-slate-50/60 dark:hover:border-ui-border dark:hover:bg-white/[0.03]"
+          : "border-transparent bg-transparent hover:border-ui-border hover:bg-surface-base/60 dark:hover:border-ui-border dark:hover:bg-surface-card/[0.03]"
       } target:bg-brand-50`}
     >
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-950 dark:text-white">{item.displayName}</h3>
+          <h3 className="text-sm font-semibold text-text-primary dark:text-white">{item.displayName}</h3>
           {isChanged ? (
-            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-caption font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
               Đã chỉnh
             </span>
           ) : null}
           {showCategory ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-white/10 dark:text-gray-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
               <CategoryIcon className="h-3 w-3" />
               {meta.label}
             </span>
           ) : null}
         </div>
-        <p className="mt-1 flex items-start gap-1.5 text-xs text-slate-600 dark:text-gray-300">
-          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
+        <p className="mt-1 flex items-start gap-1.5 text-xs text-text-secondary dark:text-text-secondary">
+          <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-slate-300 dark:bg-surface-subtle" aria-hidden="true" />
           {item.description}
         </p>
-        <p className="mt-2 font-mono text-[11px] text-slate-400 dark:text-gray-500">
+        <p className="mt-2 font-mono text-caption text-text-muted dark:text-text-muted">
           {item.configKey} · Cập nhật {formatDate(item.updatedAt)}
         </p>
       </div>
@@ -106,19 +107,19 @@ function ConfigRow({
             type="button"
             aria-checked={value === "true"}
             onClick={() => onChange(value === "true" ? "false" : "true")}
-            className={`group inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-[13px] font-semibold transition ${
+            className={`group inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-caption font-semibold transition ${
               value === "true"
                 ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                : "border-slate-200 bg-slate-50 text-slate-500 dark:border-ui-border dark:bg-white/5 dark:text-gray-400"
+                : "border-ui-border bg-surface-base text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-muted"
             }`}
           >
             <span
               className={`relative h-5 w-9 rounded-full transition ${
-                value === "true" ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"
+                value === "true" ? "bg-emerald-500" : "bg-slate-300 dark:bg-surface-subtle"
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-surface-card shadow-sm transition-transform ${
                   value === "true" ? "translate-x-4" : "translate-x-0"
                 }`}
               />
@@ -135,14 +136,14 @@ function ConfigRow({
               step={item.dataType === "decimal" ? "0.01" : "1"}
               value={value}
               onChange={(event) => onChange(event.target.value)}
-              className={`h-9 w-full rounded-md border bg-white px-2.5 text-[13px] font-semibold text-slate-950 shadow-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:bg-surface-card dark:text-gray-100 dark:focus:ring-brand-900/40 ${
+              className={`h-9 w-full rounded-md border bg-surface-card px-2.5 text-caption font-semibold text-text-primary shadow-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:bg-surface-card dark:text-text-primary dark:focus:ring-brand-900/40 ${
                 isChanged
                   ? "border-amber-300 dark:border-amber-700"
-                  : "border-slate-200 shadow-slate-950/5 dark:border-ui-border"
+                  : "border-ui-border shadow-slate-950/5 dark:border-ui-border"
               } ${unit ? "pr-12" : ""}`}
             />
             {unit ? (
-              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400 dark:text-gray-500">
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-caption font-medium text-text-muted dark:text-text-muted">
                 {unit}
               </span>
             ) : null}
@@ -292,12 +293,12 @@ export default function AdminSystemConfigPage() {
       />
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-gray-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1.5 text-caption font-semibold text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">
           <SlidersHorizontal className="h-3.5 w-3.5" />
           {configs.length} cấu hình
         </span>
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption font-semibold ${
             changedItems.length > 0
               ? "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
               : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
@@ -306,40 +307,40 @@ export default function AdminSystemConfigPage() {
           <span className={`h-1.5 w-1.5 rounded-full ${changedItems.length > 0 ? "bg-amber-500" : "bg-emerald-500"}`} />
           {changedItems.length > 0 ? `${changedItems.length} thay đổi chưa lưu` : "Mọi thứ đã được lưu"}
         </span>
-        <div className="relative ml-auto w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <OperationsFilterField label="Từ khóa"><div className="relative ml-auto w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Tìm cấu hình..."
-            className="h-9 w-full rounded-md border border-slate-200 bg-white pl-9 pr-9 text-[13px] text-slate-900 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:border-ui-border dark:bg-surface-card dark:text-gray-100 dark:focus:ring-brand-900/40"
+            className="h-9 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-9 text-caption text-text-primary outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:border-ui-border dark:bg-surface-card dark:text-text-primary dark:focus:ring-brand-900/40"
           />
           {query ? (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-gray-200"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted hover:text-text-secondary dark:hover:text-text-secondary"
               aria-label="Xóa tìm kiếm"
             >
               <X className="h-4 w-4" />
             </button>
           ) : null}
-        </div>
+        </div></OperationsFilterField>
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
+      <div className="ops-table-scroll flex gap-1.5 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => setActiveTab("all")}
-          className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-caption font-bold transition-colors ${
             activeTab === "all"
-              ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900"
-              : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15"
+              ? "bg-slate-900 text-white shadow-sm dark:bg-surface-card dark:text-text-muted"
+              : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
           }`}
         >
           Tất cả
-          <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${activeTab === "all" ? "bg-white/20" : "bg-slate-200 dark:bg-white/10"}`}>
+          <span className={`rounded-full px-1.5 text-caption font-semibold tabular-nums ${activeTab === "all" ? "bg-white/20" : "bg-surface-subtle dark:bg-surface-elevated"}`}>
             {configs.length}
           </span>
         </button>
@@ -354,17 +355,17 @@ export default function AdminSystemConfigPage() {
               key={category}
               type="button"
               onClick={() => setActiveTab(category)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold transition-colors ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-caption font-bold transition-colors ${
                 isActive
-                  ? "bg-slate-900 text-white shadow-sm dark:bg-white dark:text-slate-900"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/15"
+                  ? "bg-slate-900 text-white shadow-sm dark:bg-surface-card dark:text-text-muted"
+                  : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
               }`}
             >
               <Icon className="h-4 w-4" />
               {meta.label}
               <span
-                className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
-                  isActive ? "bg-white/20" : "bg-slate-200 dark:bg-white/10"
+                className={`rounded-full px-1.5 text-caption font-semibold tabular-nums ${
+                  isActive ? "bg-white/20" : "bg-surface-subtle dark:bg-surface-elevated"
                 }`}
               >
                 {count}
@@ -375,28 +376,28 @@ export default function AdminSystemConfigPage() {
         })}
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-ui-border">
+      <section className="ops-card overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ui-border px-5 py-4 dark:border-ui-border">
           <div className="flex items-center gap-2.5">
             <span className="rounded-md bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100 dark:bg-brand-950/40 dark:text-brand-300 dark:ring-brand-900">
               <ActiveIcon className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-semibold tracking-tight text-slate-950 dark:text-white">
+              <h2 className="text-sm font-semibold tracking-tight text-text-primary dark:text-white">
                 {activeMeta?.label ?? "Tất cả cấu hình"}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-gray-400">{visibleItems.length} cấu hình</p>
+              <p className="text-caption text-text-muted dark:text-text-muted">{visibleItems.length} cấu hình</p>
             </div>
           </div>
           {changedItems.length > 0 ? (
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-caption font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
               {changedItems.length} thay đổi chưa lưu
             </span>
           ) : null}
         </div>
         <div className="space-y-1 p-3">
           {visibleItems.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-500 dark:text-gray-400">Không có cấu hình phù hợp.</p>
+            <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">Không có cấu hình phù hợp.</p>
           ) : (
             visibleItems.map((item) => (
               <ConfigRow
@@ -417,8 +418,8 @@ export default function AdminSystemConfigPage() {
       </section>
 
       {changedItems.length > 0 ? (
-        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white/95 p-4 shadow-lg shadow-slate-950/10 backdrop-blur dark:border-amber-900/40 dark:bg-surface-card/95">
-          <p className="text-[13px] font-semibold text-slate-800 dark:text-gray-100">
+        <div className="ops-card sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-surface-card/95 p-4 shadow-lg shadow-slate-950/10 backdrop-blur dark:border-amber-900/40 dark:bg-surface-card/95">
+          <p className="text-caption font-semibold text-text-primary dark:text-text-primary">
             Có <span className="font-bold text-amber-600 dark:text-amber-400">{changedItems.length}</span> thay đổi chưa lưu
           </p>
           <div className="flex flex-wrap gap-2">

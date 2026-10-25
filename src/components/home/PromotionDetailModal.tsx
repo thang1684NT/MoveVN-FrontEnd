@@ -159,35 +159,35 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
       aria-label={effectiveTitle}
     >
       <div
-        className="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-surface-modal"
+        className="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-2xl dark:border-ui-border dark:bg-surface-modal"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start gap-3 border-b border-slate-100 bg-gradient-to-b from-brand-50/70 to-white px-4 py-3.5 dark:border-white/10 dark:from-neutral-900 dark:to-surface-modal">
+        <div className="flex items-start gap-3 border-b border-ui-border bg-gradient-to-b from-brand-50/70 to-white px-4 py-3.5 dark:border-ui-border dark:from-neutral-900 dark:to-surface-modal">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
             <TicketPercent className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Chi tiết ưu đãi</p>
-            <h2 className="mt-0.5 line-clamp-2 text-sm font-extrabold leading-snug text-slate-900 dark:text-white">{effectiveTitle}</h2>
+            <p className="text-caption font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Chi tiết ưu đãi</p>
+            <h2 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-text-primary dark:text-white">{effectiveTitle}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+            className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted transition hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-text-secondary"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="promotion-popup-scrollbar min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-          <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-brand-700 via-brand-600 to-indigo-600 p-3.5 text-white">
+          <div className="relative overflow-hidden rounded-xl p-3.5 ui-primary">
             <div className="relative">
               <div className="flex items-start justify-between gap-3">
                 {bannerHeadline ? (
-                  <p className="text-sm font-extrabold leading-snug text-white">{bannerHeadline}</p>
+                  <p className="text-sm font-bold leading-snug text-white">{bannerHeadline}</p>
                 ) : (
-                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">Ưu đãi MoveVN</span>
+                  <span className="text-caption font-bold uppercase tracking-[0.16em] text-amber-300">Ưu đãi MoveVN</span>
                 )}
                 {slide.image && (
                   <button
@@ -206,16 +206,16 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
 
               <div className="mt-2.5 flex items-start gap-2.5">
                 <div className="flex w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-lg border border-white/20 bg-white/15 px-1 py-1.5">
-                  <span className="text-[9px] font-bold uppercase leading-none text-amber-300">Giảm</span>
-                  <span className="mt-0.5 max-w-full truncate text-sm font-black leading-none">{formatStubDiscount(slide)}</span>
+                  <span className="text-caption font-bold uppercase leading-none text-amber-300">Giảm</span>
+                  <span className="mt-0.5 max-w-full truncate text-sm font-bold leading-none">{formatStubDiscount(slide)}</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   {slide.popupDescription ? (
-                    <p className="line-clamp-3 text-[11px] leading-4 text-white/85">{slide.popupDescription}</p>
+                    <p className="line-clamp-3 text-caption leading-4 text-white/85">{slide.popupDescription}</p>
                   ) : (
-                    <p className="text-[11px] leading-4 text-white/85">Ưu đãi MoveVN đang diễn ra.</p>
+                    <p className="text-caption leading-4 text-white/85">Ưu đãi MoveVN đang diễn ra.</p>
                   )}
-                  <p className="mt-1 text-[10px] font-semibold text-white/70">
+                  <p className="mt-1 text-caption font-semibold text-white/70">
                     Áp dụng cho {vehicleLabel ? vehicleLabel.toLocaleLowerCase("vi") : "tất cả xe"}.
                   </p>
                 </div>
@@ -226,13 +226,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           {code && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50/70 px-3 py-2 dark:border-brand-500/30 dark:bg-brand-500/10">
               <div className="min-w-0">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">Mã ưu đãi</p>
-                <p className="truncate font-mono text-sm font-extrabold tracking-[0.12em] text-slate-900 dark:text-white">{code}</p>
+                <p className="text-caption font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">Mã ưu đãi</p>
+                <p className="truncate font-mono text-sm font-bold tracking-[0.12em] text-text-primary dark:text-white">{code}</p>
               </div>
               <button
                 type="button"
                 onClick={copyCode}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-brand-700"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-caption font-bold text-white transition hover:bg-brand-700"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Đã sao chép" : "Sao chép"}
@@ -242,45 +242,45 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
 
           {usagePercent !== null && (
             <div>
-              <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-slate-500">
+              <div className="mb-1 flex items-center justify-between text-caption font-semibold text-text-muted">
                 <span>Đã dùng {Math.round(usagePercent)}%</span>
                 <span className="text-brand-700 dark:text-brand-300">
                   {slide.usageCount?.toLocaleString("vi-VN")}/{slide.maxUsageCount?.toLocaleString("vi-VN")} lượt
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-neutral-800">
+              <div className="h-1.5 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-elevated">
                 <div className="h-full rounded-full bg-gradient-to-r from-brand-500 to-indigo-500" style={{ width: `${usagePercent}%` }} />
               </div>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-              <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
+            <div className="rounded-lg border border-ui-border bg-surface-base p-2.5">
+              <span className="flex items-center gap-1 text-caption font-medium text-text-muted">
                 <CalendarDays className="h-3 w-3" /> Thời hạn
               </span>
-              <span className="mt-0.5 block text-[11px] font-bold leading-4 text-slate-800 dark:text-neutral-100">
+              <span className="mt-0.5 block text-caption font-bold leading-4 text-text-primary dark:text-text-primary">
                 {endLabel ? `Đến ${endLabel}` : startLabel ? `Từ ${startLabel}` : "Không giới hạn"}
               </span>
             </div>
-            <div className="rounded-lg border border-slate-100 bg-slate-50 p-2.5">
-              <span className="flex items-center gap-1 text-[10px] font-medium text-slate-400">
+            <div className="rounded-lg border border-ui-border bg-surface-base p-2.5">
+              <span className="flex items-center gap-1 text-caption font-medium text-text-muted">
                 <Car className="h-3 w-3" /> Phương tiện
               </span>
-              <span className="mt-0.5 block text-[11px] font-bold leading-4 text-slate-800 dark:text-neutral-100">
+              <span className="mt-0.5 block text-caption font-bold leading-4 text-text-primary dark:text-text-primary">
                 {vehicleLabel ?? "Tất cả xe"}
               </span>
             </div>
           </div>
 
           <div>
-            <h3 className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+            <h3 className="flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-text-primary dark:text-white">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> Điều kiện áp dụng
             </h3>
-            <ul className="mt-1.5 space-y-1 text-[11px] leading-4 text-slate-600 dark:text-neutral-300">
+            <ul className="mt-1.5 space-y-1 text-caption leading-4 text-text-secondary dark:text-text-secondary">
               {conditions.map((condition) => (
                 <li key={condition} className="flex gap-1.5">
-                  <span className="font-black text-brand-500">•</span>
+                  <span className="font-bold text-brand-500">•</span>
                   <span>{condition}</span>
                 </li>
               ))}
@@ -288,11 +288,11 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-surface-modal">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-ui-border bg-surface-base px-4 py-3 dark:border-ui-border dark:bg-surface-modal">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
+            className="rounded-lg border border-ui-border bg-surface-card px-3.5 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface-subtle dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
           >
             Đóng
           </button>

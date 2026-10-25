@@ -121,9 +121,9 @@ export default function AddressAutocomplete({
 
   return (
     <div ref={rootRef} className="relative space-y-1">
-      <label className="block text-sm font-medium text-slate-700">{label}</label>
+      <label className="block text-sm font-medium text-text-secondary">{label}</label>
       <div className="relative">
-        <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
         <input
           value={value}
           onChange={(event) => {
@@ -138,14 +138,14 @@ export default function AddressAutocomplete({
           }}
           disabled={disabled}
           placeholder={placeholder}
-          className="h-10 w-full rounded-lg border border-slate-300 px-9 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-slate-100"
+          className="h-10 w-full rounded-lg border border-ui-border-strong px-9 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-surface-subtle"
         />
         {(isLoading || isSelecting) && (
-          <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-slate-400" />
+          <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-text-muted" />
         )}
       </div>
       {isOpen && (predictions.length > 0 || error) && (
-        <div className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-ui-border bg-surface-card py-1 shadow-lg">
           {error ? (
             <div className="px-3 py-2 text-sm text-red-600">{error}</div>
           ) : predictions.map((prediction) => (
@@ -153,15 +153,15 @@ export default function AddressAutocomplete({
               key={prediction.placeId}
               type="button"
               onClick={() => void handleSelect(prediction)}
-              className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50"
+              className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-surface-base"
             >
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-text-muted" />
               <span>
-                <span className="block font-medium text-slate-800">
+                <span className="block font-medium text-text-primary">
                   {prediction.structuredFormatting?.mainText || prediction.description}
                 </span>
                 {prediction.structuredFormatting?.secondaryText && (
-                  <span className="block text-xs text-slate-500">{prediction.structuredFormatting.secondaryText}</span>
+                  <span className="block text-xs text-text-muted">{prediction.structuredFormatting.secondaryText}</span>
                 )}
               </span>
             </button>

@@ -116,21 +116,21 @@ export default function AccountPage() {
     <div className="space-y-6">
       {apiError ? <Alert variant="error">{apiError}</Alert> : null}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-ui-border bg-surface-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
           <div className="shrink-0">
-            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-slate-200 sm:h-20 sm:w-20">
+            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-ui-border sm:h-20 sm:w-20">
               {user?.avatarUrl ? (
                 <img src={user.avatarUrl} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-slate-100 text-2xl font-bold text-slate-400">
+                <div className="flex h-full w-full items-center justify-center bg-surface-subtle text-2xl font-bold text-text-muted">
                   {user?.fullName?.charAt(0)?.toUpperCase() || "?"}
                 </div>
               )}
             </div>
           </div>
           <div className="flex flex-1 flex-col gap-1.5">
-            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{user?.fullName || "-"}</h1>
+            <h1 className="text-xl font-bold text-text-primary sm:text-2xl">{user?.fullName || "-"}</h1>
             <div className="flex flex-wrap items-center gap-2">
               {user?.roles?.map((role) => {
                 const colorMap: Record<string, string> = {
@@ -140,26 +140,26 @@ export default function AccountPage() {
                   Admin: "bg-rose-50 text-rose-700 ring-rose-200",
                 };
                 return (
-                  <span key={role} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${colorMap[role] || "bg-slate-50 text-slate-600 ring-slate-200"}`}>
+                  <span key={role} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${colorMap[role] || "bg-surface-base text-text-secondary ring-slate-200"}`}>
                     {roleLabels[role] || role}
                   </span>
                 );
               })}
             </div>
-            <p className="text-sm text-slate-500">{user?.email || "-"}</p>
+            <p className="text-sm text-text-muted">{user?.email || "-"}</p>
           </div>
           <Link
             to="/account/profile"
-            className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-brand-700 sm:self-center"
+            className="inline-flex items-center gap-2 self-start rounded-lg border border-ui-border bg-surface-card px-4 py-2 text-sm font-semibold text-text-secondary transition hover:bg-surface-base hover:text-brand-700 sm:self-center"
           >
             Xem hồ sơ
           </Link>
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="rounded-xl border border-ui-border bg-surface-card p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">Xác minh danh tính</h2>
+          <h2 className="text-base font-semibold text-text-primary">Xác minh danh tính</h2>
           <Link to="/account/verification" className="text-sm font-medium text-brand-700 hover:text-brand-800">
             Chi tiết
           </Link>
@@ -171,12 +171,12 @@ export default function AccountPage() {
             { icon: FileBadge, label: "GPLX", verified: driverLicense?.verified ?? false },
             { icon: Landmark, label: "Ngân hàng", verified: ownerApp?.bankInfoCompleted ?? false },
           ].map((item) => (
-            <div key={item.label} className="flex items-center gap-3 rounded-lg border border-slate-100 bg-slate-50/50 p-3">
-              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.verified ? "bg-emerald-100" : "bg-slate-100"}`}>
-                <item.icon className={`h-4 w-4 ${item.verified ? "text-emerald-600" : "text-slate-400"}`} />
+            <div key={item.label} className="flex items-center gap-3 rounded-lg border border-ui-border bg-surface-base/50 p-3">
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.verified ? "bg-emerald-100" : "bg-surface-subtle"}`}>
+                <item.icon className={`h-4 w-4 ${item.verified ? "text-emerald-600" : "text-text-muted"}`} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500">{item.label}</p>
+                <p className="text-xs font-medium text-text-muted">{item.label}</p>
                 <VerifiedBadge verified={item.verified} />
               </div>
             </div>
@@ -239,22 +239,22 @@ function QuickLink({
     emerald: "bg-emerald-100 text-emerald-600",
   };
   const className =
-    "group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-brand-200 hover:shadow-sm";
+    "group flex items-center gap-4 rounded-xl border border-ui-border bg-surface-card p-4 text-left transition hover:border-brand-200 hover:shadow-sm";
   const content = (
     <>
       <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${colors[color]}`}>
         <Icon className="h-6 w-6" />
       </div>
       <div>
-        <p className="font-semibold text-slate-900 group-hover:text-brand-700">
+        <p className="font-semibold text-text-primary group-hover:text-brand-700">
           {title}
           {badge ? (
-            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 align-middle text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 align-middle text-caption font-semibold text-amber-700 ring-1 ring-amber-200">
               {badge}
             </span>
           ) : null}
         </p>
-        <p className="text-sm text-slate-500">{description}</p>
+        <p className="text-sm text-text-muted">{description}</p>
       </div>
     </>
   );

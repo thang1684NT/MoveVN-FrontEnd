@@ -1,3 +1,5 @@
+import OperationsHero from "@/components/operations/OperationsHero";
+import { useOperationsScope } from "@/components/operations/operationsContext";
 import { bookingActions } from "@/features/booking/bookingActions";
 import InspectionCamera from "@/features/booking/components/InspectionCamera";
 import { useInspectionPhotoUploads } from "@/features/booking/useInspectionPhotoUploads";
@@ -75,7 +77,7 @@ function BookingDetailSkeleton() {
         <Skeleton className="h-8 w-24" />
         <Skeleton className="h-6 w-32 rounded-full" />
       </div>
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
+      <div className="rounded-xl border border-ui-border bg-surface-card p-6 shadow-sm space-y-3">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-48" />
@@ -83,7 +85,7 @@ function BookingDetailSkeleton() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div key={i} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm space-y-3">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-3/4" />
@@ -93,7 +95,7 @@ function BookingDetailSkeleton() {
         </div>
         <div className="space-y-6">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div key={i} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm space-y-3">
               <Skeleton className="h-5 w-32" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-2/3" />
@@ -121,7 +123,7 @@ const statusColors: Record<string, string> = {
   Pending: "border-amber-200 bg-amber-50 text-amber-700",
   Approved: "border-blue-200 bg-blue-50 text-blue-700",
   Rejected: "border-rose-200 bg-rose-50 text-rose-750",
-  Cancelled: "border-slate-200 bg-slate-50 text-slate-655",
+  Cancelled: "border-ui-border bg-surface-base text-text-secondary",
   DepositPaid: "border-violet-200 bg-violet-50 text-violet-750",
   Confirmed: "border-emerald-250 bg-emerald-50 text-emerald-800",
   InProgress: "border-cyan-200 bg-cyan-50 text-cyan-755",
@@ -145,6 +147,7 @@ function formatCurrency(n: number) {
 }
 
 export default function BookingDetailPage() {
+  const operations = useOperationsScope();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -613,19 +616,19 @@ export default function BookingDetailPage() {
   const bookingPath = location.pathname.replace(/\/check-(in|out)$/, "");
   const checkInSection = <>
 {/* Inspection & Check-in Details */}
-          <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Biên bản bàn giao xe (Check-in)</h2>
+              <h2 className="text-base font-bold text-text-primary">Biên bản bàn giao xe (Check-in)</h2>
             </div>
 
               <div className="p-5 space-y-4">
                 {checkInReport ? (
-                  <div className="space-y-4 rounded-xl border border-slate-150 bg-slate-50/60 p-4">
-                    <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
+                  <div className="space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
+                    <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                       <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-sm font-bold text-slate-900">Biên bản check-in của xe</span>
+                        <span className="text-sm font-bold text-text-primary">Biên bản check-in của xe</span>
                       </div>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
                         {checkInReport.requiresRevision ? "Khách yêu cầu lập lại" : checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
@@ -633,16 +636,16 @@ export default function BookingDetailPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-3">
-                      <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Odometer</p>
-                        <p className="text-base font-bold text-slate-800 mt-0.5">{checkInReport.odometerKm !== undefined ? `${checkInReport.odometerKm} km` : "-"}</p>
+                      <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
+                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Odometer</p>
+                        <p className="text-base font-bold text-text-primary mt-0.5">{checkInReport.odometerKm !== undefined ? `${checkInReport.odometerKm} km` : "-"}</p>
                       </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Nhiên liệu</p>
-                        <p className="text-base font-bold text-slate-800 mt-0.5">{checkInReport.fuelLevel || "-"}</p>
+                      <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
+                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Nhiên liệu</p>
+                        <p className="text-base font-bold text-text-primary mt-0.5">{checkInReport.fuelLevel || "-"}</p>
                       </div>
-                      <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
+                      <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
+                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
                         <p className={`text-base font-bold mt-0.5 ${checkInReport.damageNoted ? "text-rose-600" : "text-emerald-600"}`}>
                           {checkInReport.damageNoted ? "Có ghi nhận" : "Không hư hại"}
                         </p>
@@ -652,15 +655,15 @@ export default function BookingDetailPage() {
                     <InspectionPdfButton booking={booking} report={checkInReport} />
                     <InspectionFinancialSummary booking={booking} report={checkInReport} />
                     {checkInReport.damageDescription && (
-                      <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
-                        <p className="text-sm text-slate-700">{checkInReport.damageDescription}</p>
+                      <div className="bg-surface-card p-3.5 rounded-lg border border-ui-border shadow-sm">
+                        <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Mô tả tình trạng</p>
+                        <p className="text-sm text-text-secondary">{checkInReport.damageDescription}</p>
                       </div>
                     )}
 
                     {checkInReport.images && checkInReport.images.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng bàn giao</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Ảnh hiện trạng bàn giao</p>
 <InspectionImageGallery images={checkInReport.images} />
                       </div>
                     )}
@@ -695,60 +698,60 @@ export default function BookingDetailPage() {
                     <div className="flex gap-2.5 items-start">
                       <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                       <div>
-                        <h4 className="text-sm font-bold text-slate-900">Tạo biên bản check-in xe</h4>
-                        <p className="text-xs text-slate-500 mt-0.5">Vui lòng cập nhật hình ảnh và các thông số hiện tại của phương tiện trước khi chính thức giao xe cho khách hàng.</p>
+                        <h4 className="text-sm font-bold text-text-primary">Tạo biên bản check-in xe</h4>
+                        <p className="text-xs text-text-muted mt-0.5">Vui lòng cập nhật hình ảnh và các thông số hiện tại của phương tiện trước khi chính thức giao xe cho khách hàng.</p>
                       </div>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-700">Chỉ số Odometer (Km)</label>
+                        <label className="text-xs font-bold text-text-secondary">Chỉ số Odometer (Km)</label>
                         <input
                           type="number"
                           min="0"
                           value={odometerKm}
                           onChange={(e) => setOdometerKm(e.target.value)}
                           placeholder="Ví dụ: 15400"
-                          className="h-10 w-full rounded-lg border border-slate-305 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                          className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-700">Mức nhiên liệu hiện tại</label>
+                        <label className="text-xs font-bold text-text-secondary">Mức nhiên liệu hiện tại</label>
                         <input
                           type="text"
                           value={fuelLevel}
                           onChange={(e) => setFuelLevel(e.target.value)}
                           placeholder="Ví dụ: Đầy bình, 4/5 vạch..."
-                          className="h-10 w-full rounded-lg border border-slate-305 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                          className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-3 pt-1">
-                      <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                      <label className="flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
                         <input
                           type="checkbox"
                           checked={damageNoted}
                           onChange={(e) => setDamageNoted(e.target.checked)}
-                          className="h-4.5 w-4.5 rounded border-slate-305 text-brand-600 focus:ring-brand-500"
+                          className="h-4.5 w-4.5 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500"
                         />
                         <span>Có trầy xước / vết móp méo bên ngoài cần ghi nhận</span>
                       </label>
 
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-slate-700">Chi tiết mô tả hiện trạng</label>
+                        <label className="text-xs font-bold text-text-secondary">Chi tiết mô tả hiện trạng</label>
                         <textarea
                           value={damageDescription}
                           onChange={(e) => setDamageDescription(e.target.value)}
                           rows={3}
                           placeholder="Mô tả cụ thể vị trí trầy xước hoặc các phụ kiện đi kèm để đối chiếu..."
-                          className="w-full rounded-lg border border-slate-305 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                          className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-700">Ảnh hiện trạng bàn bàn giao (Bắt buộc)</label>
+                      <label className="text-xs font-bold text-text-secondary">Ảnh hiện trạng bàn bàn giao (Bắt buộc)</label>
                       <InspectionCamera disabled={isProcessing || checkInUpload.preparing} remaining={12 - checkInUpload.photos.length} onCapture={checkInUpload.select} />
                       <InspectionUploadPreview photos={checkInUpload.photos} onRemove={checkInUpload.remove} disabled={isProcessing} />
                     {checkInImages.length > 0 && (
@@ -789,7 +792,7 @@ export default function BookingDetailPage() {
                     {isCustomer && !checkInReport && (
                   <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                     <Clock className="h-5 w-5 text-brand-600 shrink-0" />
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-text-secondary">
                       Chủ xe sẽ lập biên bản bàn giao xe (check-in). Bạn sẽ nhận biên bản để xác nhận sau khi thanh toán cọc thành công.
                     </p>
                   </div>
@@ -800,8 +803,8 @@ export default function BookingDetailPage() {
                       <div className="flex gap-2.5 items-start">
                         <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <p className="text-sm font-bold text-slate-900">Khách chưa xác nhận check-in</p>
-                          <p className="text-xs text-slate-600 mt-0.5">Nhân viên có thể xác nhận check-in thay khách (bắt buộc nhập lý do), dùng khi không có hợp đồng hiệu lực để bàn giao xe.</p>
+                          <p className="text-sm font-bold text-text-primary">Khách chưa xác nhận check-in</p>
+                          <p className="text-xs text-text-secondary mt-0.5">Nhân viên có thể xác nhận check-in thay khách (bắt buộc nhập lý do), dùng khi không có hợp đồng hiệu lực để bàn giao xe.</p>
                         </div>
                       </div>
                       <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!canCheckInNow} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
@@ -814,9 +817,9 @@ export default function BookingDetailPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="flex gap-2.5 items-center rounded-xl bg-slate-50 p-4 border border-slate-200">
-                      <Lock className="h-5 w-5 text-slate-400 shrink-0" />
-                      <p className="text-sm text-slate-500">
+                    <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
+                      <Lock className="h-5 w-5 text-text-muted shrink-0" />
+                      <p className="text-sm text-text-muted">
                         Chỉ có thể check-in sau khi khách thuê đã thanh toán đặt cọc thành công.
                       </p>
                     </div>
@@ -824,9 +827,9 @@ export default function BookingDetailPage() {
                 )}
                   </div>
                 ) : (
-                  <div className="flex gap-2.5 items-center rounded-xl bg-slate-50 p-4 border border-slate-200">
-                    <Lock className="h-5 w-5 text-slate-400 shrink-0" />
-                    <p className="text-sm text-slate-500">
+                  <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
+                    <Lock className="h-5 w-5 text-text-muted shrink-0" />
+                    <p className="text-sm text-text-muted">
                       Chỉ có thể check-in sau khi khách thuê đã thanh toán đặt cọc thành công.
                     </p>
                   </div>
@@ -836,34 +839,34 @@ export default function BookingDetailPage() {
   </>;
   const checkOutSection = <>
 {/* Inspection & Check-out Details */}
-          <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Biên bản trả xe (Check-out)</h2>
+              <h2 className="text-base font-bold text-text-primary">Biên bản trả xe (Check-out)</h2>
             </div>
             <div className="p-5 space-y-4">
               {checkOutReport ? (
-                <div className="space-y-4 rounded-xl border border-slate-150 bg-slate-50/60 p-4">
-                  <div className="flex items-center justify-between border-b border-slate-200/60 pb-3">
+                <div className="space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
+                  <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-sm font-bold text-slate-900">Biên bản check-out của xe</span>
+                      <span className="text-sm font-bold text-text-primary">Biên bản check-out của xe</span>
                     </div>
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkOutReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
                       {checkOutReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
                     </span>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Odometer</p>
-                      <p className="text-base font-bold text-slate-800 mt-0.5">{checkOutReport.odometerKm !== undefined ? `${checkOutReport.odometerKm} km` : "-"}</p>
+                    <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
+                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Odometer</p>
+                      <p className="text-base font-bold text-text-primary mt-0.5">{checkOutReport.odometerKm !== undefined ? `${checkOutReport.odometerKm} km` : "-"}</p>
                     </div>
-                    <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Nhiên liệu</p>
-                      <p className="text-base font-bold text-slate-800 mt-0.5">{checkOutReport.fuelLevel || "-"}</p>
+                    <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
+                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Nhiên liệu</p>
+                      <p className="text-base font-bold text-text-primary mt-0.5">{checkOutReport.fuelLevel || "-"}</p>
                     </div>
-                    <div className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
+                    <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
+                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
                       <p className={`text-base font-bold mt-0.5 ${checkOutReport.damageNoted ? "text-rose-600" : "text-emerald-600"}`}>
                         {checkOutReport.damageNoted ? "Có ghi nhận" : "Không hư hại"}
                       </p>
@@ -875,14 +878,14 @@ export default function BookingDetailPage() {
                   <CheckoutReportHistory report={checkOutReport} />
                   {isOwner && <CheckoutReportEditor booking={booking} report={checkOutReport} initialKm={checkInReport?.odometerKm} onSaved={load} />}
                   {checkOutReport.damageDescription && (
-                    <div className="bg-white p-3.5 rounded-lg border border-slate-100 shadow-sm">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Mô tả tình trạng</p>
-                      <p className="text-sm text-slate-700">{checkOutReport.damageDescription}</p>
+                    <div className="bg-surface-card p-3.5 rounded-lg border border-ui-border shadow-sm">
+                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Mô tả tình trạng</p>
+                      <p className="text-sm text-text-secondary">{checkOutReport.damageDescription}</p>
                     </div>
                   )}
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Ảnh hiện trạng trả xe</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Ảnh hiện trạng trả xe</p>
 <InspectionImageGallery images={checkOutReport.images} />
                     </div>
                   )}
@@ -912,35 +915,35 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-start">
                     <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900">Tạo biên bản check-out xe</h4>
+                      <h4 className="text-sm font-bold text-text-primary">Tạo biên bản check-out xe</h4>
                       <label className="block text-sm">Giờ thực tế nhận lại xe<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /><button type="button" onClick={() => setActualReturnAt(deviceHandoverTime())} className="mt-2 text-sm font-medium text-brand-700 underline">Lấy giờ hiện tại</button></label>
                       <MileageFeePreview booking={booking} initialKm={checkInReport?.odometerKm} finalKm={odometerOutKm} />
                       <CheckoutSurchargePicker booking={booking} value={additionalSurcharges} onChange={setAdditionalSurcharges} disabled={isProcessing} />
-                      <p className="text-xs text-slate-500 mt-0.5">Ghi nhận tình trạng xe tại thời điểm nhận lại từ khách hàng.</p>
+                      <p className="text-xs text-text-muted mt-0.5">Ghi nhận tình trạng xe tại thời điểm nhận lại từ khách hàng.</p>
                     </div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-700">Chỉ số Odometer (Km)</label>
-                      <input type="number" min="0" value={odometerOutKm} onChange={(e) => setOdometerOutKm(e.target.value)} placeholder="Ví dụ: 15800" className="h-10 w-full rounded-lg border border-slate-305 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label className="text-xs font-bold text-text-secondary">Chỉ số Odometer (Km)</label>
+                      <input type="number" min="0" value={odometerOutKm} onChange={(e) => setOdometerOutKm(e.target.value)} placeholder="Ví dụ: 15800" className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-700">Mức nhiên liệu hiện tại</label>
-                      <input type="text" value={fuelOutLevel} onChange={(e) => setFuelOutLevel(e.target.value)} placeholder="Ví dụ: Đầy bình, 4/5 vạch..." className="h-10 w-full rounded-lg border border-slate-305 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label className="text-xs font-bold text-text-secondary">Mức nhiên liệu hiện tại</label>
+                      <input type="text" value={fuelOutLevel} onChange={(e) => setFuelOutLevel(e.target.value)} placeholder="Ví dụ: Đầy bình, 4/5 vạch..." className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                   </div>
                   <div className="space-y-3 pt-1">
-                    <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-                      <input type="checkbox" checked={damageOutNoted} onChange={(e) => setDamageOutNoted(e.target.checked)} className="h-4.5 w-4.5 rounded border-slate-305 text-brand-600 focus:ring-brand-500" />
+                    <label className="flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
+                      <input type="checkbox" checked={damageOutNoted} onChange={(e) => setDamageOutNoted(e.target.checked)} className="h-4.5 w-4.5 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500" />
                       <span>Có trầy xước / hư hại phát sinh trong chuyến đi</span>
                     </label>
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-700">Chi tiết mô tả hiện trạng</label>
-                      <textarea value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder="Mô tả vị trí hư hại để đối chiếu với check-in..." className="w-full rounded-lg border border-slate-305 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label className="text-xs font-bold text-text-secondary">Chi tiết mô tả hiện trạng</label>
+                      <textarea value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder="Mô tả vị trí hư hại để đối chiếu với check-in..." className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-slate-700">Ảnh hiện trạng trả xe (Bắt buộc)</label>
+                    <label className="text-xs font-bold text-text-secondary">Ảnh hiện trạng trả xe (Bắt buộc)</label>
                     <InspectionCamera disabled={isProcessing || checkOutUpload.preparing} remaining={12 - checkOutUpload.photos.length} onCapture={checkOutUpload.select} />
                     <InspectionUploadPreview photos={checkOutUpload.photos} onRemove={checkOutUpload.remove} disabled={isProcessing} />
                     {checkOutImages.length > 0 && (
@@ -957,7 +960,7 @@ export default function BookingDetailPage() {
               ) : isCustomer && booking.status === "InProgress" && pickupReached ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                   <Check className="h-5 w-5 text-brand-600 shrink-0" />
-                  <div className="flex-1 text-sm text-slate-600">
+                  <div className="flex-1 text-sm text-text-secondary">
                     Bạn đã đưa xe về đúng điểm trả? Bấm để báo chủ xe đã trả xe.
                   </div>
                   <Button variant="primary" onClick={handleReportReturn} isLoading={isReportingReturn} className="font-bold shadow-md shrink-0">
@@ -967,21 +970,21 @@ export default function BookingDetailPage() {
               ) : isCustomer && booking.status === "Returning" ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-indigo-50 p-4 border border-indigo-200">
                   <Clock className="h-5 w-5 text-indigo-600 shrink-0" />
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-text-secondary">
                     Bạn đã báo trả xe. Chủ xe sẽ lập biên bản check-out và bạn xác nhận để hoàn tất.
                   </p>
                 </div>
               ) : isCustomer && booking.status === "InProgress" ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                   <Clock className="h-5 w-5 text-brand-600 shrink-0" />
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-text-secondary">
                     Chủ xe sẽ ghi nhận biên bản trả xe sau khi nhận lại phương tiện. Bạn sẽ xác nhận biên bản trước khi chuyến đi được hoàn tất.
                   </p>
                 </div>
               ) : (
-                <div className="flex gap-2.5 items-center rounded-xl bg-slate-50 p-4 border border-slate-200">
-                  <Lock className="h-5 w-5 text-slate-400 shrink-0" />
-                  <p className="text-sm text-slate-500">
+                <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
+                  <Lock className="h-5 w-5 text-text-muted shrink-0" />
+                  <p className="text-sm text-text-muted">
                     Biên bản trả xe sẽ được lập sau khi chuyến đi bắt đầu và phương tiện được trả về.
                   </p>
                 </div>
@@ -996,35 +999,35 @@ export default function BookingDetailPage() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Navigation Top */}
       <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-slate-100 text-slate-600 font-medium">
+        <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-surface-subtle text-text-secondary font-medium">
           <ArrowLeft className="h-4 w-4 mr-1.5" /> Quay lại
         </Button>
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full">
+        <span className="text-xs font-semibold uppercase tracking-wider text-text-muted bg-surface-subtle border border-ui-border px-3 py-1 rounded-full">
           Phân hệ: {primaryRole === "Owner" ? "Chủ xe" : primaryRole === "Customer" ? "Khách thuê" : "Nhân viên"}
         </span>
       </div>
 
       {handoverView ? <div className="mx-auto max-w-3xl space-y-5">
-        <div><h1 className="text-xl font-bold text-slate-900">{handoverView === "CheckIn" ? "Nhận xe · Check-in" : "Trả xe · Check-out"}</h1><p className="mt-1 text-sm text-slate-500">{booking.bookingCode} · Kiểm tra biên bản, ảnh xe và các khoản thanh toán trước khi xác nhận.</p></div>
+        <OperationsHero><div><h1 className={operations ? "ops-hero-content " : "text-xl font-bold text-text-primary"}>{handoverView === "CheckIn" ? "Nhận xe · Check-in" : "Trả xe · Check-out"}</h1><p className="mt-1 text-sm text-text-muted">{booking.bookingCode} · Kiểm tra biên bản, ảnh xe và các khoản thanh toán trước khi xác nhận.</p></div></OperationsHero>
         {handoverView === "CheckIn" ? checkInSection : checkOutSection}
       </div> : <>
       {/* Hero Header Card */}
-      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-6 shadow-sm shadow-slate-950/5">
+      <OperationsHero><div className={operations ? "ops-hero-content " : "relative overflow-hidden rounded-xl border border-ui-border bg-surface-card p-6 shadow-sm shadow-slate-950/5"}>
         <div className="absolute right-0 top-0 -mt-4 -mr-4 h-24 w-24 rounded-full bg-brand-50/50 blur-xl" />
         <div className="absolute left-1/3 bottom-0 -mb-6 h-16 w-16 rounded-full bg-violet-50/50 blur-lg" />
 
         <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">Chi tiết yêu cầu thuê xe</p>
-            <h1 className="mt-2 text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900 flex flex-wrap items-center gap-3">
+            <h1 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight text-text-primary flex flex-wrap items-center gap-3">
               Booking <span className="font-mono text-brand-600 select-all">{booking.bookingCode}</span>
             </h1>
-            <p className="mt-1.5 text-xs text-slate-400">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
+            <p className="mt-1.5 text-xs text-text-muted">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
             <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
             {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-teal-200 bg-teal-50 px-4 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">Yêu cầu hỗ trợ booking</Link>}
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-slate-200 bg-slate-50 text-slate-700"}`}>
+            <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-ui-border bg-surface-base text-text-secondary"}`}>
               <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
               {statusLabels[booking.status] ?? booking.status}
             </span>
@@ -1033,7 +1036,7 @@ export default function BookingDetailPage() {
             )}
           </div>
         </div>
-      </div>
+      </div></OperationsHero>
 
       {/* Cọc bổ sung khi gia hạn: đang chờ khách thanh toán qua PayOS */}
       {pendingTopUp && pendingTopUp.amount > 0 && (
@@ -1080,14 +1083,14 @@ export default function BookingDetailPage() {
         <div className="lg:col-span-2 space-y-6">
 
           {/* Vehicle Information */}
-          <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <Car className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Thông tin phương tiện</h2>
+              <h2 className="text-base font-bold text-text-primary">Thông tin phương tiện</h2>
             </div>
             <div className="p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
               {booking.vehicleImage ? (
-                <div className="relative group overflow-hidden rounded-lg border border-slate-200 bg-slate-50 shrink-0">
+                <div className="relative group overflow-hidden rounded-lg border border-ui-border bg-surface-base shrink-0">
                   <img
                     src={booking.vehicleImage}
                     alt={booking.vehicleName ?? "Phương tiện"}
@@ -1097,18 +1100,18 @@ export default function BookingDetailPage() {
               ) : (
                 <div className="h-24 w-36 rounded-lg bg-gradient-to-br from-brand-50 to-violet-50 border border-brand-100 flex flex-col items-center justify-center shrink-0 text-brand-400">
                   <Car className="h-8 w-8 mb-1" />
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-brand-600">MoveVN</span>
+                  <span className="text-caption font-medium uppercase tracking-wider text-brand-600">MoveVN</span>
                 </div>
               )}
               <div className="space-y-1.5">
-                <h3 className="text-lg font-bold text-slate-900 leading-tight">
+                <h3 className="text-lg font-bold text-text-primary leading-tight">
                   <Link to={`/vehicle/${booking.vehicleId}`} className="hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
                     {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
                   </Link>
                 </h3>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-text-muted">
                   <div className="flex items-center gap-1.5">
-                    <User className="h-4 w-4 text-slate-400" />
+                    <User className="h-4 w-4 text-text-muted" />
                     <span>Chủ xe: <Link to={userProfilePath(booking.ownerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.ownerName?.trim() || `Chủ xe #${booking.ownerId}`}</Link></span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -1121,10 +1124,10 @@ export default function BookingDetailPage() {
           </Card>
 
           {/* Schedule & Pickup/Return Address */}
-          <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Lịch trình & Địa điểm</h2>
+              <h2 className="text-base font-bold text-text-primary">Lịch trình & Địa điểm</h2>
             </div>
 
             <div className="p-5 space-y-5">
@@ -1133,13 +1136,13 @@ export default function BookingDetailPage() {
                 <div className="relative pl-5 border-l-2 border-brand-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-brand-100" />
                   <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Nhận xe</p>
-                  <p className="text-lg font-extrabold text-slate-900">{formatDateTime(booking.startDate)}</p>
+                  <p className="text-lg font-bold text-text-primary">{formatDateTime(booking.startDate)}</p>
                   <div className="flex items-center gap-1 text-sm font-semibold text-brand-700 pt-0.5">
                     <Clock className="h-4 w-4 shrink-0" />
                     <span>{formatTime(booking.startDate)}</span>
                   </div>
-                  <div className="flex items-start gap-1 text-sm text-slate-600 pt-0.5">
-                    <MapPin className="h-4.5 w-4.5 text-slate-400 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-1 text-sm text-text-secondary pt-0.5">
+                    <MapPin className="h-4.5 w-4.5 text-text-muted shrink-0 mt-0.5" />
                     <span>{booking.pickupAddress}</span>
                   </div>
                 </div>
@@ -1148,25 +1151,25 @@ export default function BookingDetailPage() {
                 <div className="relative pl-5 border-l-2 border-emerald-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100" />
                   <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">Trả xe</p>
-                  <p className="text-lg font-extrabold text-slate-900">{formatDateTime(booking.endDate)}</p>
+                  <p className="text-lg font-bold text-text-primary">{formatDateTime(booking.endDate)}</p>
                   <div className="flex items-center gap-1 text-sm font-semibold text-emerald-700 pt-0.5">
                     <Clock className="h-4 w-4 shrink-0" />
                     <span>{formatTime(booking.endDate)}</span>
                   </div>
-                  <div className="flex items-start gap-1 text-sm text-slate-600 pt-0.5">
-                    <MapPin className="h-4.5 w-4.5 text-slate-400 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-1 text-sm text-text-secondary pt-0.5">
+                    <MapPin className="h-4.5 w-4.5 text-text-muted shrink-0 mt-0.5" />
                     <span>{booking.returnAddress || booking.pickupAddress}</span>
                   </div>
                 </div>
               </div>
 
               {booking.customerNote && (
-                <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-4">
-                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-400 tracking-wider mb-1">
-                    <Info className="h-3.5 w-3.5 text-slate-400" />
+                <div className="rounded-lg border border-ui-border bg-surface-base/50 p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-text-muted tracking-wider mb-1">
+                    <Info className="h-3.5 w-3.5 text-text-muted" />
                     <span>Ghi chú thuê xe</span>
                   </div>
-                  <p className="text-sm text-slate-700 italic">"{booking.customerNote}"</p>
+                  <p className="text-sm text-text-secondary italic">"{booking.customerNote}"</p>
                 </div>
               )}
             </div>
@@ -1174,34 +1177,34 @@ export default function BookingDetailPage() {
 
           {/* Owner Risk Scoring detail */}
           {primaryRole === "Owner" && (
-            <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-              <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+              <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5 text-amber-500" />
-                  <h2 className="text-base font-bold text-slate-900">Đánh giá rủi ro</h2>
+                  <h2 className="text-base font-bold text-text-primary">Đánh giá rủi ro</h2>
                 </div>
                 <RiskScoreBadge score={booking.riskScore} />
               </div>
               <div className="p-5 space-y-4">
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-text-secondary">
                   Điểm đánh giá tự động dựa trên lịch sử thuê xe và hồ sơ của khách hàng để hỗ trợ chủ xe duyệt yêu cầu.
                 </p>
 
-                <div className="border-t border-slate-100 pt-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Các tín hiệu ghi nhận</p>
+                <div className="border-t border-ui-border pt-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Các tín hiệu ghi nhận</p>
                   {booking.riskFactors && booking.riskFactors.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {booking.riskFactors.map((factor) => (
                         <span
                           key={factor}
-                          className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm"
+                          className="rounded-lg bg-surface-base border border-ui-border px-3 py-1.5 text-xs font-medium text-text-secondary shadow-sm"
                         >
                           {factor}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-2 text-sm text-slate-500 italic">
+                    <p className="mt-2 text-sm text-text-muted italic">
                       Không phát hiện tín hiệu bất thường. Khách hàng có điểm tín nhiệm tốt.
                     </p>
                   )}
@@ -1210,11 +1213,11 @@ export default function BookingDetailPage() {
             </Card>
           )}
 
-          <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          <div className="divide-y divide-ui-border rounded-xl border border-ui-border bg-surface-card">
             {(["CheckIn", "CheckOut"] as const).map(type => {
               const report = type === "CheckIn" ? checkInReport : checkOutReport;
-              return <Link key={type} to={`${bookingPath}/${type === "CheckIn" ? "check-in" : "check-out"}`} className="flex items-center justify-between gap-4 p-5 hover:bg-slate-50">
-                <div><h2 className="font-semibold text-slate-900">{type === "CheckIn" ? "Nhận xe · Check-in" : "Trả xe · Check-out"}</h2><p className="mt-1 text-sm text-slate-500">{!report ? "Chưa có biên bản" : report.requiresRevision ? "Cần lập lại biên bản" : report.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}{report ? ` · Phiên bản ${report.version ?? 1}` : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">Xem biên bản và thao tác</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
+              return <Link key={type} to={`${bookingPath}/${type === "CheckIn" ? "check-in" : "check-out"}`} className="flex items-center justify-between gap-4 p-5 hover:bg-surface-base">
+                <div><h2 className="font-semibold text-text-primary">{type === "CheckIn" ? "Nhận xe · Check-in" : "Trả xe · Check-out"}</h2><p className="mt-1 text-sm text-text-muted">{!report ? "Chưa có biên bản" : report.requiresRevision ? "Cần lập lại biên bản" : report.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}{report ? ` · Phiên bản ${report.version ?? 1}` : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">Xem biên bản và thao tác</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
               </Link>;
             })}
           </div>
@@ -1222,10 +1225,10 @@ export default function BookingDetailPage() {
           <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={load} />
 
           {/* Surcharge Terms (snapshot tại thời điểm đặt xe) */}
-          <details className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <summary className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <details className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <summary className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <Tag className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Quy định phí phụ thu</h2>
+              <h2 className="text-base font-bold text-text-primary">Quy định phí phụ thu</h2>
             </summary>
             <div className="p-5">
               <div className="flex gap-2 items-start rounded-lg bg-brand-50/40 border border-brand-100 p-3 text-xs text-brand-800">
@@ -1239,7 +1242,7 @@ export default function BookingDetailPage() {
                 <div className="mt-4 overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-left text-xs font-bold uppercase tracking-wider text-slate-400">
+                      <tr className="border-b border-ui-border text-left text-xs font-bold uppercase tracking-wider text-text-muted">
                         <th className="px-3 py-2.5">Phí</th>
                         <th className="px-3 py-2.5">Cách tính</th>
                         <th className="px-3 py-2.5 text-right">Đơn giá</th>
@@ -1247,26 +1250,26 @@ export default function BookingDetailPage() {
                         <th className="px-3 py-2.5 text-right">Tối đa</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-ui-border">
                       {booking.surchargeTerms.map((term) => (
-                        <tr key={term.id} className="hover:bg-slate-50/60 transition">
+                        <tr key={term.id} className="hover:bg-surface-base/60 transition">
                           <td className="px-3 py-3">
-                            <p className="font-bold text-slate-900">{term.name}</p>
-                            <p className="text-xs text-slate-400 font-medium uppercase tracking-wide">{term.feeType}</p>
+                            <p className="font-bold text-text-primary">{term.name}</p>
+                            <p className="text-xs text-text-muted font-medium uppercase tracking-wide">{term.feeType}</p>
                           </td>
-                          <td className="px-3 py-3 text-slate-600">
+                          <td className="px-3 py-3 text-text-secondary">
                             {term.calculationMethod === "Fixed" ? "Cố định" : term.calculationMethod === "PerKm" ? "Theo km" : "Theo giờ"}
                           </td>
-                          <td className="px-3 py-3 text-right font-semibold text-slate-900 whitespace-nowrap">
+                          <td className="px-3 py-3 text-right font-semibold text-text-primary whitespace-nowrap">
                             {formatCurrency(term.unitPrice)}
                           </td>
-                          <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
+                          <td className="px-3 py-3 text-text-secondary whitespace-nowrap">
                             {term.includedKm ? `${term.includedKm} km` : "-"}
-                            <span className="text-xs text-slate-400 block">
+                            <span className="text-xs text-text-muted block">
                               {term.allowanceScope === "PerDay" ? "mỗi ngày" : term.allowanceScope === "PerBooking" ? "mỗi lần thuê" : ""}
                             </span>
                           </td>
-                          <td className="px-3 py-3 text-right text-slate-700 whitespace-nowrap">
+                          <td className="px-3 py-3 text-right text-text-secondary whitespace-nowrap">
                             {term.maxAmount ? formatCurrency(term.maxAmount) : "-"}
                           </td>
                         </tr>
@@ -1275,7 +1278,7 @@ export default function BookingDetailPage() {
                   </table>
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-slate-500 italic">Không có quy định phí phụ thu nào cho booking này.</p>
+                <p className="mt-4 text-sm text-text-muted italic">Không có quy định phí phụ thu nào cho booking này.</p>
               )}
             </div>
           </details>
@@ -1286,7 +1289,7 @@ export default function BookingDetailPage() {
           {booking.status === "Completed" && isOwner && (
             <Card className="space-y-4 rounded-xl p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-slate-950">Đánh giá khách hàng</h2>
+                <h2 className="text-lg font-bold text-text-primary">Đánh giá khách hàng</h2>
                 {!alreadyReviewed && !showReviewForm && (
                   <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
                     <Star className="h-4 w-4" /> Đánh giá khách
@@ -1295,12 +1298,12 @@ export default function BookingDetailPage() {
               </div>
 
               {showReviewForm && !alreadyReviewed && (
-                <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <h3 className="font-semibold text-slate-800">Đánh giá khách hàng</h3>
+                <div className="space-y-4 rounded-lg border border-ui-border bg-surface-base p-4">
+                  <h3 className="font-semibold text-text-primary">Đánh giá khách hàng</h3>
                   <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá" />
                   <div>
-                    <p className="mb-1 text-xs font-medium text-slate-500">Nhận xét</p>
-                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Nhận xét về khách hàng..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <p className="mb-1 text-xs font-medium text-text-muted">Nhận xét</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Nhận xét về khách hàng..." className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="flex gap-2">
                     <Button variant="primary" onClick={handleSubmitOwnerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
@@ -1312,7 +1315,7 @@ export default function BookingDetailPage() {
               )}
 
               {alreadyReviewed && reviews.filter((r) => r.reviewType === "Owner").length === 0 && (
-                <p className="text-sm text-slate-500">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+                <p className="text-sm text-text-muted">Bạn đã gửi đánh giá cho chuyến đi này.</p>
               )}
             </Card>
           )}
@@ -1320,7 +1323,7 @@ export default function BookingDetailPage() {
           {booking.status === "Completed" && isCustomer && (
             <Card className="space-y-4 rounded-xl p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-slate-950">Đánh giá chuyến đi</h2>
+                <h2 className="text-lg font-bold text-text-primary">Đánh giá chuyến đi</h2>
                 {!alreadyReviewed && !showReviewForm && (
                   <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
                     <Star className="h-4 w-4" /> Viết đánh giá
@@ -1329,8 +1332,8 @@ export default function BookingDetailPage() {
               </div>
 
               {showReviewForm && !alreadyReviewed && (
-                <div className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  <h3 className="font-semibold text-slate-800">Đánh giá xe và chủ xe</h3>
+                <div className="space-y-4 rounded-lg border border-ui-border bg-surface-base p-4">
+                  <h3 className="font-semibold text-text-primary">Đánh giá xe và chủ xe</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá tổng quan" />
                     <StarRatingInput value={reviewCleanliness} onChange={setReviewCleanliness} label="Vệ sinh" />
@@ -1338,8 +1341,8 @@ export default function BookingDetailPage() {
                     <StarRatingInput value={reviewSupport} onChange={setReviewSupport} label="Hỗ trợ" />
                   </div>
                   <div>
-                    <p className="mb-1 text-xs font-medium text-slate-500">Nhận xét</p>
-                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Chia sẻ trải nghiệm của bạn..." className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <p className="mb-1 text-xs font-medium text-text-muted">Nhận xét</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Chia sẻ trải nghiệm của bạn..." className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="flex gap-2">
                     <Button variant="primary" onClick={handleSubmitCustomerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
@@ -1351,20 +1354,20 @@ export default function BookingDetailPage() {
               )}
 
               {alreadyReviewed && reviews.filter((r) => r.reviewType === "Customer").length === 0 && (
-                <p className="text-sm text-slate-500">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+                <p className="text-sm text-text-muted">Bạn đã gửi đánh giá cho chuyến đi này.</p>
               )}
             </Card>
           )}
 
           {reviews.length > 0 && (
-            <Card className="border border-slate-200 shadow-sm rounded-xl">              <h2 className="mb-4 text-lg font-bold text-slate-900">Đánh giá booking</h2>
+            <Card className="border border-ui-border shadow-sm rounded-xl">              <h2 className="mb-4 text-lg font-bold text-text-primary">Đánh giá booking</h2>
               <div className="space-y-5">
                 {(["Customer", "Owner"] as const).map((type) => {
                   const group = reviews.filter((review) => review.reviewType === type);
                   if (group.length === 0) return null;
                   return (
                     <section key={type}>
-                      <h3 className="mb-3 text-sm font-semibold text-slate-600">
+                      <h3 className="mb-3 text-sm font-semibold text-text-secondary">
                         {type === "Customer" ? "Đánh giá của khách thuê" : "Đánh giá của chủ xe"}
                       </h3>
                       <div className="space-y-3">
@@ -1385,37 +1388,37 @@ export default function BookingDetailPage() {
           )}
 
           {/* Status Transitions Timeline */}
-          <details className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <summary className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <details className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <summary className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <History className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Lịch sử giao dịch & Trạng thái</h2>
+              <h2 className="text-base font-bold text-text-primary">Lịch sử giao dịch & Trạng thái</h2>
             </summary>
             <div className="p-5">
-              <div className="relative pl-6 border-l-2 border-slate-200 space-y-6 ml-2.5">
+              <div className="relative pl-6 border-l-2 border-ui-border space-y-6 ml-2.5">
                 {booking.statusHistory.map((h, i) => (
                   <div key={i} className="relative group">
                     {/* Circle dot timeline point */}
-                    <div className="absolute -left-[32.5px] top-1.5 h-3 w-3 rounded-full border-2 border-brand-500 bg-white ring-4 ring-white flex items-center justify-center">
+                    <div className="absolute -left-[32.5px] top-1.5 h-3 w-3 rounded-full border-2 border-brand-500 bg-surface-card ring-4 ring-white flex items-center justify-center">
                       <div className="h-1.5 w-1.5 rounded-full bg-brand-500 group-hover:scale-125 transition" />
                     </div>
 
                     <div className="space-y-1">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                        <p className="text-sm font-bold text-slate-800">
+                        <p className="text-sm font-bold text-text-primary">
                           {h.fromStatus ? (
                             <span className="flex items-center gap-2 flex-wrap">
-                              <span className="text-slate-400 font-medium text-xs">{statusLabels[h.fromStatus] ?? h.fromStatus}</span>
-                              <span className="text-slate-350 text-xs">→</span>
-                              <span className="text-brand-600 font-extrabold">{statusLabels[h.toStatus] ?? h.toStatus}</span>
+                              <span className="text-text-muted font-medium text-xs">{statusLabels[h.fromStatus] ?? h.fromStatus}</span>
+                              <span className="text-text-muted text-xs">→</span>
+                              <span className="text-brand-600 font-bold">{statusLabels[h.toStatus] ?? h.toStatus}</span>
                             </span>
                           ) : (
-                            <span className="text-brand-600 font-extrabold">{statusLabels[h.toStatus] ?? h.toStatus}</span>
+                            <span className="text-brand-600 font-bold">{statusLabels[h.toStatus] ?? h.toStatus}</span>
                           )}
                         </p>
-                        <p className="text-xs font-medium text-slate-400">{formatDateTime(h.createdAt)}</p>
+                        <p className="text-xs font-medium text-text-muted">{formatDateTime(h.createdAt)}</p>
                       </div>
                       {h.note && (
-                        <p className="text-xs text-slate-500 bg-slate-50 rounded-lg p-2.5 border border-slate-100/60 mt-1 italic leading-relaxed">
+                        <p className="text-xs text-text-muted bg-surface-base rounded-lg p-2.5 border border-ui-border/60 mt-1 italic leading-relaxed">
                           Nội dung: "{h.note}"
                         </p>
                       )}
@@ -1439,7 +1442,7 @@ export default function BookingDetailPage() {
             canCancelByOwner ||
             booking.cancelReason) && (
             <Card className="border border-brand-100 bg-brand-50/10 p-5 rounded-xl shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">Hành động khả dụng</h3>
+              <h3 className="text-base font-bold text-text-primary border-b border-ui-border pb-2">Hành động khả dụng</h3>
 
               {/* Owner decision form */}
               {isOwner && booking.status === "Pending" && (
@@ -1454,14 +1457,14 @@ export default function BookingDetailPage() {
                     <Check className="h-4.5 w-4.5 mr-1" /> Duyệt booking này
                   </Button>
 
-                  <div className="border-t border-slate-200/60 pt-3.5 space-y-2">
-                    <p className="text-xs font-bold text-slate-700">Từ chối yêu cầu thuê xe:</p>
+                  <div className="border-t border-ui-border/60 pt-3.5 space-y-2">
+                    <p className="text-xs font-bold text-text-secondary">Từ chối yêu cầu thuê xe:</p>
                     <textarea
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
                       placeholder="Ghi rõ lý do từ chối..."
                       rows={2.5}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+                      className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                     />
                     <Button
                       variant="danger"
@@ -1483,8 +1486,8 @@ export default function BookingDetailPage() {
                 const depositExpired = !dueAt || dueAt <= now;
                 return (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Chủ xe đã duyệt yêu cầu thuê xe. Bạn cần đặt cọc khoản tiền <span className="font-bold text-slate-900">{formatCurrency(booking.depositAmount)}</span> qua cổng PayOS hoặc trừ trực tiếp số dư ví MoveVN để xác nhận đặt xe.
+                  <p className="text-sm text-text-secondary leading-relaxed">
+                    Chủ xe đã duyệt yêu cầu thuê xe. Bạn cần đặt cọc khoản tiền <span className="font-bold text-text-primary">{formatCurrency(booking.depositAmount)}</span> qua cổng PayOS hoặc trừ trực tiếp số dư ví MoveVN để xác nhận đặt xe.
                   </p>
                   {booking.paymentDueAt && (
                     <div className="rounded-lg bg-amber-50 border border-amber-250 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
@@ -1513,7 +1516,7 @@ export default function BookingDetailPage() {
               {/* Owner Confirm Receipt */}
               {actions.confirmReceipt && (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-600 leading-relaxed">
+                  <p className="text-sm text-text-secondary leading-relaxed">
                     Khách đã trả xe. Kiểm tra phương tiện rồi xác nhận đã nhận để hoàn tất chuyến đi.
                   </p>
                   <Button variant="primary" onClick={handleOwnerConfirmReceipt} isLoading={isProcessing} className="w-full font-bold bg-cyan-700 hover:bg-cyan-800 border-none shadow-md">
@@ -1525,8 +1528,8 @@ export default function BookingDetailPage() {
               {/* Owner Settle Escrow Card */}
               {isOwner && escrowSettling && (
                 <div className="space-y-4">
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Khách đã đặt cọc <span className="font-semibold text-slate-900">{formatCurrency(booking.depositAmount)}</span> và khoản tiền đang được nhà xe (MoveVN) giữ an toàn. Xác nhận hoàn tất để giải ngân về ví của bạn.
+                  <p className="text-sm text-text-secondary leading-relaxed">
+                    Khách đã đặt cọc <span className="font-semibold text-text-primary">{formatCurrency(booking.depositAmount)}</span> và khoản tiền đang được nhà xe (MoveVN) giữ an toàn. Xác nhận hoàn tất để giải ngân về ví của bạn.
                   </p>
                   {withinHoldWindow ? (
                     <div className="rounded-lg bg-amber-50 border border-amber-250 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
@@ -1556,8 +1559,8 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-start">
                     <Ban className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-bold text-slate-900">Hủy booking & hoàn cọc</p>
-                      <p className="text-xs text-slate-600 leading-relaxed mt-0.5">
+                      <p className="text-sm font-bold text-text-primary">Hủy booking & hoàn cọc</p>
+                      <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
                         Chủ xe hủy: toàn bộ tiền cọc được hoàn <strong>100%</strong> vào ví khách hàng. Booking sẽ chuyển sang trạng thái Đã hủy.
                       </p>
                     </div>
@@ -1587,10 +1590,10 @@ export default function BookingDetailPage() {
           )}
 
           {/* Cost Details Breakdown */}
-          <Card className="overflow-hidden p-0 border border-slate-200 shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-slate-100 flex items-center gap-2">
+          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-slate-900">Chi tiết chi phí</h2>
+              <h2 className="text-base font-bold text-text-primary">Chi tiết chi phí</h2>
             </div>
 
             <div className="p-5 space-y-4">
@@ -1599,11 +1602,11 @@ export default function BookingDetailPage() {
                 <div className="flex items-center justify-between border-b border-brand-100 pb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-700">Lịch thanh toán thực tế</span>
                   {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status) ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
                       <CheckCircle2 className="h-3 w-3" /> Đã đặt cọc
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
                       Chờ thanh toán cọc
                     </span>
                   )}
@@ -1611,30 +1614,30 @@ export default function BookingDetailPage() {
 
                 <div className="space-y-3">
                   {/* Milestones */}
-                  <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-brand-100 shadow-sm relative overflow-hidden">
+                  <div className="flex items-center justify-between p-3 bg-surface-card rounded-lg border border-brand-100 shadow-sm relative overflow-hidden">
                     <div className="space-y-0.5">
-                      <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">
+                      <p className="text-xs text-text-muted font-bold uppercase tracking-wider">
                         {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
                           ? "Số tiền đã chuyển cọc"
                           : "Số tiền cần chuyển cọc"}
                       </p>
-                      <p className="text-[10px] text-slate-500 font-medium">Thanh toán đặt cọc qua cổng PayOS</p>
+                      <p className="text-caption text-text-muted font-medium">Thanh toán đặt cọc qua cổng PayOS</p>
                     </div>
                     <div className="text-right">
-                      <span className="text-lg font-extrabold text-brand-600 block leading-tight">
+                      <span className="text-lg font-bold text-brand-600 block leading-tight">
                         {formatCurrency(booking.depositAmount)}
                       </span>
                     </div>
                   </div>
 
                   {booking.totalAmount > booking.depositAmount && (
-                    <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200 shadow-sm">
+                    <div className="flex items-center justify-between p-3 bg-surface-base rounded-lg border border-ui-border shadow-sm">
                       <div className="space-y-0.5">
-                        <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Còn lại trả khi nhận xe</p>
-                        <p className="text-[10px] text-slate-400">Trả trực tiếp cho chủ xe khi nhận bàn giao</p>
+                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">Còn lại trả khi nhận xe</p>
+                        <p className="text-caption text-text-muted">Trả trực tiếp cho chủ xe khi nhận bàn giao</p>
                       </div>
                       <div className="text-right">
-                        <span className="text-base font-extrabold text-slate-800 block leading-tight">
+                        <span className="text-base font-bold text-text-primary block leading-tight">
                           {formatCurrency(booking.totalAmount - booking.depositAmount)}
                         </span>
                       </div>
@@ -1642,7 +1645,7 @@ export default function BookingDetailPage() {
                   )}
                 </div>
 
-                <div className="flex gap-2 items-start text-[10px] text-brand-700 leading-relaxed pt-2 border-t border-brand-100/50">
+                <div className="flex gap-2 items-start text-caption text-brand-700 leading-relaxed pt-2 border-t border-brand-100/50">
                   <Info className="h-3.5 w-3.5 shrink-0 text-brand-650 mt-0.5" />
                   <span>
                     {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
@@ -1652,28 +1655,28 @@ export default function BookingDetailPage() {
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 my-4" />
+              <div className="border-t border-ui-border my-4" />
 
               {/* Price details breakdown */}
               <div className="space-y-3 pt-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Chi tiết tính giá</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Chi tiết tính giá</h3>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-slate-500">Giá thuê xe</span>
-                  <span className="font-semibold text-slate-900">{formatCurrency(booking.basePrice)}</span>
+                  <span className="text-text-muted">Giá thuê xe</span>
+                  <span className="font-semibold text-text-primary">{formatCurrency(booking.basePrice)}</span>
                 </div>
                 {booking.pricingDetails?.map((day) => (
-                  <div key={day.rentalDate} className="flex justify-between items-center text-xs text-slate-500 pl-3">
+                  <div key={day.rentalDate} className="flex justify-between items-center text-xs text-text-muted pl-3">
                     <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
                     <span>{formatCurrency(day.finalDailyPrice)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-slate-500">Thời gian thuê</span>
-                  <span className="font-bold text-slate-800">{booking.totalDays} ngày</span>
+                  <span className="text-text-muted">Thời gian thuê</span>
+                  <span className="font-bold text-text-primary">{booking.totalDays} ngày</span>
                 </div>
                 {booking.discountPercent > 0 && (
                   <div className="flex justify-between items-center text-sm">
-                    <span className="flex items-center gap-1 text-slate-500">
+                    <span className="flex items-center gap-1 text-text-muted">
                       <TicketPercent className="h-4.5 w-4.5 text-emerald-650 animate-bounce" />
                       Giảm giá ({booking.discountPercent}%)
                     </span>
@@ -1691,31 +1694,31 @@ export default function BookingDetailPage() {
                 )}
                 {booking.deliveryFee > 0 && (
                   <div className="flex justify-between items-center text-sm">
-                    <span className="text-slate-500">
+                    <span className="text-text-muted">
                       Phí giao xe tận nơi{booking.deliveryDistanceKm != null ? ` (${booking.deliveryDistanceKm} km)` : ""}
                     </span>
-                    <span className="font-semibold text-slate-900">+{formatCurrency(booking.deliveryFee)}</span>
+                    <span className="font-semibold text-text-primary">+{formatCurrency(booking.deliveryFee)}</span>
                   </div>
                 )}
-                <div className="flex justify-between items-center text-sm border-t border-slate-100 pt-2.5">
-                  <span className="text-slate-400 text-xs">Phí nền tảng (Đã gồm trong tổng)</span>
-                  <span className="text-xs font-medium text-slate-500">{formatCurrency(booking.platformFee)}</span>
+                <div className="flex justify-between items-center text-sm border-t border-ui-border pt-2.5">
+                  <span className="text-text-muted text-xs">Phí nền tảng (Đã gồm trong tổng)</span>
+                  <span className="text-xs font-medium text-text-muted">{formatCurrency(booking.platformFee)}</span>
                 </div>
               </div>
 
               {/* Total amount bold row */}
-              <div className="border-t-2 border-dashed border-slate-200 pt-4 flex justify-between items-center">
-                <span className="text-sm font-bold text-slate-950">Tổng tiền booking (chưa gồm phụ thu trả xe)</span>
-                <span className="text-lg font-extrabold text-slate-950">{formatCurrency(booking.totalAmount)}</span>
+              <div className="border-t-2 border-dashed border-ui-border pt-4 flex justify-between items-center">
+                <span className="text-sm font-bold text-text-primary">Tổng tiền booking (chưa gồm phụ thu trả xe)</span>
+                <span className="text-lg font-bold text-text-primary">{formatCurrency(booking.totalAmount)}</span>
               </div>
 
               {(booking.securityDepositAmount ?? 0) > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Thế chấp với chủ xe</span>
-                    <span className="text-base font-extrabold text-amber-800">{formatCurrency(booking.securityDepositAmount)}</span>
+                    <span className="text-base font-bold text-amber-800">{formatCurrency(booking.securityDepositAmount)}</span>
                   </div>
-                  <p className="text-[10px] text-amber-600 leading-relaxed">
+                  <p className="text-caption text-amber-600 leading-relaxed">
                     Số tiền này được thỏa thuận trực tiếp giữa khách thuê và chủ xe. MoveVN không thu giữ tiền thế chấp.
                   </p>
                 </div>
@@ -1736,9 +1739,9 @@ export default function BookingDetailPage() {
       <CheckoutConfirmation booking={booking} report={checkoutToConfirm} busy={isConfirmingCheckOut} onClose={() => setCheckoutToConfirm(null)} onConfirm={(report, method) => void handleConfirmCheckOut(report, method)} />
       <Modal isOpen={revisionReport !== null} title="Không đồng ý biên bản nhận xe" onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">Ghi rõ số km, nhiên liệu, ảnh hoặc tình trạng xe cần sửa. Chuyến chỉ bắt đầu khi bạn đồng ý biên bản mới.</p>
+          <p className="text-sm text-text-secondary">Ghi rõ số km, nhiên liệu, ảnh hoặc tình trạng xe cần sửa. Chuyến chỉ bắt đầu khi bạn đồng ý biên bản mới.</p>
           <label className="block text-sm font-semibold" htmlFor="checkin-revision-reason">Lý do không đồng ý</label>
-          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-slate-300 p-3 text-sm" placeholder="Nội dung cần điều chỉnh..." />
+          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-ui-border-strong p-3 text-sm" placeholder="Nội dung cần điều chỉnh..." />
           {revisionError && <Alert variant="error">{revisionError}</Alert>}
           <Button className="w-full" onClick={handleRequestCheckInRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>Gửi yêu cầu lập lại</Button>
         </div>
@@ -1750,15 +1753,15 @@ export default function BookingDetailPage() {
       >
         {booking && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-slate-700">
-              <p className="font-semibold text-slate-900">Bạn có chắc muốn hủy booking này?</p>
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-text-secondary">
+              <p className="font-semibold text-text-primary">Bạn có chắc muốn hủy booking này?</p>
               <p className="mt-1">
                 Toàn bộ tiền cọc {booking.depositAmount > 0 ? `(${formatCurrency(booking.depositAmount)})` : ""} sẽ được hoàn <strong>100%</strong> vào ví khách hàng. Hợp đồng (nếu có) sẽ bị hủy và lịch xe của bạn được mở lại.
               </p>
             </div>
             <label className="block">
-              <span className="mb-1 block text-sm font-medium text-slate-700">
-                Lý do hủy <span className="font-normal text-slate-400">(không bắt buộc)</span>
+              <span className="mb-1 block text-sm font-medium text-text-secondary">
+                Lý do hủy <span className="font-normal text-text-muted">(không bắt buộc)</span>
               </span>
               <textarea
                 value={ownerCancelReason}
@@ -1766,7 +1769,7 @@ export default function BookingDetailPage() {
                 rows={3}
                 maxLength={500}
                 placeholder="Nhập lý do để khách hàng và bộ phận hỗ trợ nắm được..."
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
             </label>
             <div className="flex justify-end gap-2">
@@ -1784,14 +1787,14 @@ export default function BookingDetailPage() {
         title="Nhân viên xác nhận check-in"
       >
         <div className="space-y-4">
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-slate-700">
-            <p className="font-semibold text-slate-900">Xác nhận check-in thay khách hàng?</p>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-text-secondary">
+            <p className="font-semibold text-text-primary">Xác nhận check-in thay khách hàng?</p>
             <p className="mt-1">
               Booking sẽ chuyển sang trạng thái <strong>Đang nhận xe</strong>. Chỉ sử dụng khi khách/khâu xác nhận bị kẹt (ví dụ chưa có hợp đồng hiệu lực). Hành động được ghi lại từ lịch để đối soát.
             </p>
           </div>
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-slate-700">
+            <span className="mb-1 block text-sm font-medium text-text-secondary">
               Lý do xác nhận <span className="text-red-500">*</span>
             </span>
             <textarea
@@ -1800,7 +1803,7 @@ export default function BookingDetailPage() {
               rows={3}
               maxLength={500}
               placeholder="Nhập lý do để lưu vào lịch sử booking..."
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+              className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </label>
           <div className="flex justify-end gap-2">

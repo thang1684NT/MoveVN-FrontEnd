@@ -107,9 +107,7 @@ test("legacy cases expose lack of payment evidence; list supports dedicated fine
   await expect(page.getByRole("heading", { name: "Hồ sơ phạt nguội cũ" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Đóng hồ sơ", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  // Filters are on the list underneath the modal; close with its header button.
-  const close = page.locator('button').filter({ has: page.locator('svg.lucide-x') }).first();
-  await close.click();
+  await expect(page.getByRole("dialog", { name: "Chi ti?t tranh ch?p" })).toHaveCount(0);
   await page.getByLabel("Lọc loại vấn đề").selectOption("TrafficFine");
   await page.getByLabel("Lọc trạng thái phạt nguội").selectOption("AwaitingPayment");
   await expect.poll(() => queries.at(-1)).toMatchObject({ reportType: "TrafficFine", trafficFineStatus: "AwaitingPayment" });

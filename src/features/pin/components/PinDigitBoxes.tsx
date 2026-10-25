@@ -22,7 +22,7 @@ const DEFAULT_BOX_CLASS =
   "h-12 w-10 shrink-0 rounded-lg border text-center text-lg font-semibold outline-none transition " +
   "focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500/25 " +
   "disabled:cursor-not-allowed disabled:opacity-60 " +
-  "dark:bg-neutral-950";
+  "dark:bg-surface-base";
 
 const PinDigitBoxes = forwardRef<PinDigitBoxesHandle, PinDigitBoxesProps>(function PinDigitBoxes(
   {
@@ -98,7 +98,7 @@ const PinDigitBoxes = forwardRef<PinDigitBoxesHandle, PinDigitBoxesProps>(functi
 
   return (
     <div>
-      <p className="mb-2 text-sm font-medium text-slate-700 dark:text-gray-300">{label}</p>
+      <p className="mb-2 text-sm font-medium text-text-secondary dark:text-text-secondary">{label}</p>
       <div className="flex justify-center gap-2">
         {Array.from({ length: PIN_DIGIT_COUNT }).map((_, index) => (
           <input
@@ -119,7 +119,7 @@ const PinDigitBoxes = forwardRef<PinDigitBoxesHandle, PinDigitBoxesProps>(functi
               boxClassName ?? DEFAULT_BOX_CLASS,
               hasError
                 ? "border-red-500 bg-red-50 ring-2 ring-red-500/20 dark:bg-red-950/20"
-                : "border-slate-300 dark:border-neutral-700",
+                : "border-ui-border-strong dark:border-ui-border",
             )}
             aria-label={`${label} ô ${index + 1}`}
           />

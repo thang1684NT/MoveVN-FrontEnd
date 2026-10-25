@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, type Location } from "react-router-dom";
+import { AuthModalContext } from "@/features/auth/components/AuthModalContext";
 import MainLayout from "@/components/layout/MainLayout";
 import { reportSections } from "@/features/reporting/reportNavigation";
 import PublicLayout from "@/components/layout/PublicLayout";
@@ -86,6 +87,7 @@ const DisputePage = lazy(() => import("@/pages/disputes/DisputePage"));
 const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const OwnerHomePage = lazy(() => import("@/pages/owner/OwnerHomePage"));
+const OwnerAnalyticsPage = lazy(() => import("@/features/ownerAnalytics/OwnerAnalyticsPage"));
 const OwnerBookingListPage = lazy(() => import("@/pages/owner/OwnerBookingListPage"));
 const OwnerSupportTicketListPage = lazy(() => import("@/pages/owner/OwnerSupportTicketListPage"));
 const OwnerCalendarPage = lazy(() => import("@/features/ownerCalendar/OwnerCalendarPage"));
@@ -135,9 +137,17 @@ function BookingNewRedirect() {
 }
 
 export default function AppRoutes() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const authOpen = /^\/(login|register|register-owner|verify-email|forgot-password|reset-password)\/?$/.test(location.pathname);
+  const publicPage = location.pathname === "/" || /^\/(vehicle|how-it-works|for-owners|faq|about|blog|policies|huong-dan|users)(\/|$)/.test(location.pathname);
+  const [background, setBackground] = useState<Location | null>(publicPage ? location : null);
+  useEffect(() => { if (!authOpen && publicPage) setBackground(location); }, [authOpen, publicPage, location]);
+  const returnTo = background ? background.pathname + background.search + background.hash : null;
   return (
-    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">Đang tải trang...</div>}>
-    <Routes>
+    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">Đang tải trang...</div>}>
+    <div {...(authOpen ? { inert: "" } : {})}>
+    <Routes location={authOpen ? background ?? "/" : location}>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/vehicle" element={<VehicleListPage />} />
@@ -222,7 +232,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
-            <Route path="/owner/statistics" element={<OwnerHomePage />} />
+            <Route path="/owner/statistics" element={<OwnerAnalyticsPage />} />
             <Route path="/owner/calendar" element={<OwnerCalendarPage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
             <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
@@ -336,6 +346,21 @@ export default function AppRoutes() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </div>
+    {authOpen && <AuthModalContext.Provider value={{ onClose: () => navigate(returnTo ?? "/", { replace: true }), returnTo }}>
+      <Suspense fallback={<div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/45 backdrop-blur-sm" role="status"><span className="rounded-xl bg-surface-card px-6 py-4 text-sm text-text-primary">Đang mở...</span></div>}>
+        <Routes location={location}>
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/register-owner" element={<OwnerRegisterPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </AuthModalContext.Provider>}
     </Suspense>
   );
 }

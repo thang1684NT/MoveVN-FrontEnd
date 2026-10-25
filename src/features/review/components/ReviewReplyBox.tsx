@@ -61,7 +61,7 @@ export default function ReviewReplyBox({ reply, canReply = false, onSubmit }: Pr
       </div>
       {editing && editable ? (
         <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-          <label htmlFor={inputId} className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-text-secondary">Nội dung phản hồi</label>
+          <label htmlFor={inputId} className="mb-1.5 block text-xs font-medium text-text-secondary dark:text-text-secondary">Nội dung phản hồi</label>
           <textarea
             id={inputId}
             value={draft}
@@ -73,11 +73,11 @@ export default function ReviewReplyBox({ reply, canReply = false, onSubmit }: Pr
             aria-invalid={Boolean(error)}
             aria-describedby={`${inputId}-hint${error ? ` ${inputId}-error` : ""}`}
             placeholder="Chia sẻ phản hồi lịch sự, rõ ràng…"
-            className="w-full resize-y rounded-lg border border-brand-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:opacity-60 dark:border-brand-800 dark:bg-surface-card dark:text-text-primary dark:focus:ring-brand-950"
+            className="w-full resize-y rounded-lg border border-brand-200 bg-surface-card px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:opacity-60 dark:border-brand-800 dark:bg-surface-card dark:text-text-primary dark:focus:ring-brand-950"
           />
-          <p id={`${inputId}-hint`} className="mt-1 text-[11px] leading-relaxed text-slate-500 dark:text-text-muted">Phản hồi hiển thị công khai. Không chia sẻ số điện thoại hoặc thông tin thanh toán.</p>
+          <p id={`${inputId}-hint`} className="mt-1 text-caption leading-relaxed text-text-muted dark:text-text-muted">Phản hồi hiển thị công khai. Không chia sẻ số điện thoại hoặc thông tin thanh toán.</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] text-slate-500 dark:text-text-muted">{draft.length}/1000 ký tự</span>
+            <span className="text-caption text-text-muted dark:text-text-muted">{draft.length}/1000 ký tự</span>
             <div className="flex gap-2">
               <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => { setDraft(reply?.comment ?? ""); setEditing(false); setError(""); }}><X className="h-3.5 w-3.5" /> Hủy</Button>
               <Button type="submit" size="sm" isLoading={saving} disabled={!draft.trim() || draft.trim().length > 1000}>
@@ -91,10 +91,10 @@ export default function ReviewReplyBox({ reply, canReply = false, onSubmit }: Pr
         <>
           <div className="mb-2 flex items-center gap-2">
             <UserAvatar fullName={reply.replierName} avatarUrl={reply.replierAvatar} className="h-7 w-7 shrink-0 text-xs" alt="" />
-            <Link to={`/users/${reply.replierId}`} className="min-w-0 break-words text-xs font-semibold text-slate-800 hover:text-brand-700 dark:text-text-primary">{reply.replierName}</Link>
+            <Link to={`/users/${reply.replierId}`} className="min-w-0 break-words text-xs font-semibold text-text-primary hover:text-brand-700 dark:text-text-primary">{reply.replierName}</Link>
           </div>
-          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-text-secondary">{reply.comment}</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-text-muted">
+          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-secondary dark:text-text-secondary">{reply.comment}</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-text-muted dark:text-text-muted">
             <time dateTime={reply.updatedAt}>{new Date(reply.updatedAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}{reply.version > 1 ? " · Đã chỉnh sửa" : ""}</time>
             {editable ? <button type="button" onClick={openEditor} className="inline-flex min-h-8 items-center gap-1 font-semibold text-brand-700 hover:text-brand-900 dark:text-brand-300"><Pencil className="h-3 w-3" /> Chỉnh sửa phản hồi</button> : null}
           </div>

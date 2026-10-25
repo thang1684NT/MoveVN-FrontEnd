@@ -26,7 +26,7 @@ export default function ProfileReviewCard({ review, canReply = false, onReply }:
           <div className="min-w-0">
             <Link
               to={`/users/${review.reviewerId}`}
-              className="block truncate text-sm font-semibold text-slate-900 transition-colors hover:text-brand-700 dark:text-text-primary dark:hover:text-brand-300"
+              className="block truncate text-sm font-semibold text-text-primary transition-colors hover:text-brand-700 dark:text-text-primary dark:hover:text-brand-300"
             >
               {review.reviewerName}
             </Link>
@@ -37,16 +37,16 @@ export default function ProfileReviewCard({ review, canReply = false, onReply }:
           </div>
         </div>
         {when ? (
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-surface-subtle dark:text-text-muted">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-medium text-text-muted dark:bg-surface-subtle dark:text-text-muted">
             {when}
           </span>
         ) : null}
       </div>
 
       {review.comment ? (
-        <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-ui-border dark:bg-surface-subtle">
+        <div className="mt-3 rounded-xl border border-ui-border bg-surface-base/70 p-3 dark:border-ui-border dark:bg-surface-subtle">
           <p
-            className={`whitespace-pre-line text-sm leading-relaxed text-slate-700 transition-all duration-300 dark:text-text-secondary ${
+            className={`whitespace-pre-line text-sm leading-relaxed text-text-secondary transition-all duration-300 dark:text-text-secondary ${
               isLong && !expanded ? "line-clamp-3" : ""
             }`}
           >
@@ -64,7 +64,7 @@ export default function ProfileReviewCard({ review, canReply = false, onReply }:
           ) : null}
         </div>
       ) : (
-        <p className="mt-2 text-xs italic text-slate-400 dark:text-text-disabled">Không có bình luận.</p>
+        <p className="mt-2 text-xs italic text-text-muted dark:text-text-disabled">Không có bình luận.</p>
       )}
       <ReviewReplyBox reply={review.reply} canReply={canReply} onSubmit={onReply} />
     </article>

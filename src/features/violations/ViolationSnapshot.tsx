@@ -6,8 +6,8 @@ const statuses: Record<string, string> = { Active: "Hoạt động", Suspended: 
   InProgress: "Đang thuê", Returning: "Đang trả xe", Completed: "Hoàn tất", Cancelled: "Đã hủy" };
 export default function ViolationSnapshot({ json }: { json: string }) {
   let entries: [string, unknown][];
-  try { entries = Object.entries(JSON.parse(json)); } catch { return <p className="text-sm text-slate-500">Không đọc được thông tin lưu tại thời điểm báo cáo.</p>; }
+  try { entries = Object.entries(JSON.parse(json)); } catch { return <p className="text-sm text-text-muted">Không đọc được thông tin lưu tại thời điểm báo cáo.</p>; }
   return <dl className="mt-3 space-y-2 text-sm">{entries.filter(([key]) => labels[key]).map(([key, value]) => <div key={key} className="grid gap-1 sm:grid-cols-[190px_minmax(0,1fr)]">
-    <dt className="text-slate-500">{labels[key]}</dt><dd className="whitespace-pre-wrap break-words">{value == null ? "Không có thông tin" : key === "Status" ? statuses[String(value)] ?? String(value)
+    <dt className="text-text-muted">{labels[key]}</dt><dd className="whitespace-pre-wrap break-words">{value == null ? "Không có thông tin" : key === "Status" ? statuses[String(value)] ?? String(value)
       : key === "StartDate" || key === "EndDate" ? new Date(String(value)).toLocaleString("vi-VN") : String(value)}</dd></div>)}</dl>;
 }

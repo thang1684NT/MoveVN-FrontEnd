@@ -1,3 +1,7 @@
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import OperationsField from "@/components/operations/OperationsField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Pencil, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ActiveToggle from "@/components/common/ActiveToggle";
@@ -436,22 +440,25 @@ export default function AdminBannersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
+      <OperationsHero>
+<div className="flex w-full flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">Banners</h1>
-          <p className="mt-1 text-sm text-slate-500">Quản lý banner quảng bá trên trang chủ.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Banners</h1>
+          <p className="mt-1 text-sm text-text-muted">Quản lý banner quảng bá trên trang chủ.</p>
         </div>
         <Button onClick={openCreate}>
           <Plus className="h-4 w-4" /> Thêm banner
         </Button>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <section className="rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex flex-wrap items-end gap-3  p-4">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
@@ -459,9 +466,9 @@ export default function AdminBannersPage() {
                 if (e.key === "Enter") void load(1);
               }}
               placeholder="Tìm tiêu đề, target URL..."
-              className="h-9 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-500"
+              className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500"
             />
-          </div>
+          </div></OperationsFilterField>
           <Button onClick={() => setShowFilters((p) => !p)} variant="secondary">
             <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
           </Button>
@@ -471,9 +478,9 @@ export default function AdminBannersPage() {
         </div>
 
         {showFilters && (
-          <div className="relative z-20 flex flex-wrap items-end gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="w-44">
-              <label className="mb-1 block text-xs font-medium text-slate-600">Trạng thái</label>
+          <div className="relative z-20 flex flex-wrap items-end gap-4  bg-surface-base ">
+            <OperationsField className="w-44">
+              <label className="mb-1 block text-xs font-medium text-text-secondary">Trạng thái</label>
               <FormDropdown
                 value={filterActive}
                 onChange={setFilterActive}
@@ -484,16 +491,19 @@ export default function AdminBannersPage() {
                   { value: "false", label: "Đã tắt" },
                 ]}
               />
-            </div>
+            </OperationsField>
             <Button variant="secondary" onClick={resetFilters}>
               Đặt lại
             </Button>
           </div>
         )}
+      </OperationsFilterPanel>
+<section className="ops-card rounded-md border border-ui-border bg-surface-card">
 
-        <div className="overflow-x-hidden">
-          <table className="w-full table-fixed divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+
+        <div className="ops-table-scroll overflow-x-auto">
+          <table className="ops-data-table min-w-[1000px] w-full table-fixed divide-y divide-ui-border text-sm">
+            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
                 <th className="w-16 px-3 py-3">Ảnh</th>
                 <th className="w-1/6 px-3 py-3">Tiêu đề</th>
@@ -502,18 +512,18 @@ export default function AdminBannersPage() {
                 <th className="w-14 px-2 py-3 text-center">Thứ tự</th>
                 <th className="w-36 px-3 py-3">Lịch hiển thị</th>
                 <th className="w-20 px-2 py-3">Trạng thái</th>
-                <th className="w-20 px-2 py-3">Thao tác</th>
+                <th className="w-20 px-2 py-3 text-center">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ui-border">
               {items.map((item) => {
                 const startLabel = formatDateTime(item.startAt);
                 const endLabel = formatDateTime(item.endAt);
                 return (
-                <tr key={item.id} className="hover:bg-slate-50">
+                <tr key={item.id} className="hover:bg-surface-base">
                   <td className="px-3 py-3">
                     <button type="button" onClick={() => setPreviewSrc(item.imageUrl)} title="Xem ảnh">
-                      <img src={item.imageUrl} alt={item.title} loading="lazy" className="h-12 w-12 rounded-lg border border-slate-200 object-cover" />
+                      <img src={item.imageUrl} alt={item.title} loading="lazy" className="h-12 w-12 rounded-lg border border-ui-border object-cover" />
                     </button>
                   </td>
                   <td className="px-3 py-3 font-medium">
@@ -522,25 +532,25 @@ export default function AdminBannersPage() {
                   <td className="px-3 py-3">
                     {item.promotionCode
                       ? <span className="inline-block max-w-full truncate rounded-md bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700" title={item.promotionCode}>{item.promotionCode}</span>
-                      : <span className="text-slate-400">—</span>}
+                      : <span className="text-text-muted">—</span>}
                   </td>
                   <td className="px-3 py-3">
                     <span className="block truncate font-medium" title={item.popupTitle}>{item.popupTitle}</span>
-                    <span className="mt-0.5 block truncate text-xs text-slate-500" title={item.popupDescription ?? undefined}>
-                      {item.popupDescription || <span className="text-slate-400">—</span>}
+                    <span className="mt-0.5 block truncate text-xs text-text-muted" title={item.popupDescription ?? undefined}>
+                      {item.popupDescription || <span className="text-text-muted">—</span>}
                     </span>
                   </td>
                   <td className="px-2 py-3 text-center tabular-nums">{item.displayOrder}</td>
-                  <td className="px-3 py-3 text-xs leading-5 text-slate-600">
+                  <td className="px-3 py-3 text-xs leading-5 text-text-secondary">
                     {startLabel ? <span className="block truncate" title={`Từ ${startLabel}`}>Từ: {startLabel}</span> : null}
                     {endLabel ? <span className="block truncate" title={`Đến ${endLabel}`}>Đến: {endLabel}</span> : null}
-                    {!startLabel && !endLabel && <span className="text-slate-400">Luôn hiển thị</span>}
+                    {!startLabel && !endLabel && <span className="text-text-muted">Luôn hiển thị</span>}
                   </td>
                   <td className="px-2 py-3">
                     <ActiveToggle isActive={item.isActive} itemName={item.title} onToggle={() => handleToggle(item)} />
                   </td>
-                  <td className="px-2 py-3">
-                    <div className="flex items-center gap-1">
+                  <td className="px-2 py-3 text-center">
+                    <div className="flex items-center gap-1 justify-center">
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
@@ -564,7 +574,7 @@ export default function AdminBannersPage() {
               })}
               {!isLoading && items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-text-muted">
                     Không có dữ liệu.
                   </td>
                 </tr>
@@ -574,28 +584,28 @@ export default function AdminBannersPage() {
         </div>
 
         {isLoading && (
-          <div className="flex justify-center border-t border-slate-200 py-4">
+          <div className="flex justify-center border-t border-ui-border py-4">
             <LoadingSpinner className="h-5 w-5" />
           </div>
         )}
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <div className="text-sm text-slate-500">
+          <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+            <div className="text-sm text-text-muted">
               Trang {page} / {totalPages}
             </div>
             <div className="flex items-center gap-1">
-              <button
+              <button aria-label="Trang trước"
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               {pageNumbers.map((p, i) =>
                 p === "..." ? (
-                  <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">
+                  <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">
                     ...
                   </span>
                 ) : (
@@ -603,17 +613,17 @@ export default function AdminBannersPage() {
                     key={p}
                     type="button"
                     onClick={() => goToPage(p as number)}
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}
                   >
                     {p}
                   </button>
                 ),
               )}
-              <button
+              <button aria-label="Trang sau"
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -621,6 +631,7 @@ export default function AdminBannersPage() {
           </div>
         )}
       </section>
+      </>
 
       <Modal
         isOpen={modalOpen}
@@ -628,8 +639,8 @@ export default function AdminBannersPage() {
         title={editItem ? "Sửa banner" : "Thêm banner"}
       >
         <div className="hide-scrollbar max-h-[70vh] space-y-4 overflow-y-auto">
-          <div>
-            <label className="block text-sm font-medium text-slate-700">
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">
               Tiêu đề <span className="text-red-500">*</span>
             </label>
             <input
@@ -638,12 +649,12 @@ export default function AdminBannersPage() {
               onChange={(e) => setTitle(e.target.value)}
               placeholder="VD: Ưu đãi hè 2026"
               maxLength={200}
-              className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500"
+              className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500"
             />
-          </div>
+          </OperationsField>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700">
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">
               Ảnh banner {!editItem && <span className="text-red-500">*</span>}
             </label>
             <input
@@ -659,7 +670,7 @@ export default function AdminBannersPage() {
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               className={`mt-1 flex items-start gap-3 rounded-md border border-dashed p-3 transition-colors ${
-                dragActive ? "border-brand-500 bg-brand-50" : "border-slate-300 bg-slate-50/50"
+                dragActive ? "border-brand-500 bg-brand-50" : "border-ui-border-strong bg-surface-base/50"
               }`}
             >
               {imageUrl || localPreview ? (
@@ -669,15 +680,15 @@ export default function AdminBannersPage() {
                   title={imageUrl ? "Xem ảnh" : "Đang tải lên..."}
                   className="relative"
                 >
-                  <img src={imageUrl || localPreview!} alt="Banner preview" className="h-20 w-36 rounded-md border border-slate-200 bg-white object-cover" />
+                  <img src={imageUrl || localPreview!} alt="Banner preview" className="h-20 w-36 rounded-md border border-ui-border bg-surface-card object-cover" />
                   {uploading && (
-                    <span className="absolute inset-0 flex items-center justify-center rounded-md bg-white/60 text-xs font-semibold text-slate-600">
+                    <span className="absolute inset-0 flex items-center justify-center rounded-md bg-surface-card/60 text-xs font-semibold text-text-secondary">
                       Đang tải...
                     </span>
                   )}
                 </button>
               ) : (
-                <div className="flex h-20 w-36 items-center justify-center rounded-md border border-dashed border-slate-300 bg-white px-2 text-center text-xs text-slate-400">
+                <div className="ops-card flex h-20 w-36 items-center justify-center rounded-md border border-dashed border-ui-border-strong bg-surface-card px-2 text-center text-xs text-text-muted">
                   {dragActive ? "Thả ảnh vào đây" : "Chưa có ảnh"}
                 </div>
               )}
@@ -686,15 +697,15 @@ export default function AdminBannersPage() {
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                   {uploading ? "Đang tải..." : imageUrl ? "Đổi ảnh" : "Tải ảnh"}
                 </Button>
-                <p className="mt-1.5 text-xs text-slate-500">hoặc kéo-thả ảnh vào khung này</p>
+                <p className="mt-1.5 text-xs text-text-muted">hoặc kéo-thả ảnh vào khung này</p>
               </div>
             </div>
-            <p className="mt-1 text-xs text-slate-500">JPG/PNG/WebP, tối đa 5MB.</p>
+            <p className="mt-1 text-xs text-text-muted">JPG/PNG/WebP, tối đa 5MB.</p>
             {uploadError && <p className="mt-1 text-xs font-medium text-rose-600">{uploadError}</p>}
-          </div>
+          </OperationsField>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Promotion (tùy chọn)</label>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">Promotion (tùy chọn)</label>
             <FormDropdown
               value={promotionId}
               onChange={handlePromotionChange}
@@ -705,7 +716,7 @@ export default function AdminBannersPage() {
                 ...approvedPromos.map((p) => ({ value: String(p.id), label: `${p.code} — ${p.name}` })),
               ]}
             />
-            <p className="mt-1 text-xs text-slate-500">Chỉ hiển thị promotion đã được duyệt.</p>
+            <p className="mt-1 text-xs text-text-muted">Chỉ hiển thị promotion đã được duyệt.</p>
             {selectedPromo && (
               <div className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
                 <p className="font-bold">✓ Đã gắn promotion</p>
@@ -719,11 +730,11 @@ export default function AdminBannersPage() {
                 </p>
               </div>
             )}
-          </div>
+          </OperationsField>
 
-          <div className="rounded-md border border-slate-200 bg-slate-50/60 p-4">
-            <p className="text-sm font-semibold text-slate-800">Nội dung popup</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-md border border-ui-border bg-surface-base/60 p-4">
+            <p className="text-sm font-semibold text-text-primary">Nội dung popup</p>
+            <p className="mt-1 text-xs text-text-muted">
               Khi khách hàng bấm vào banner, hệ thống sẽ hiển thị popup này.
             </p>
             {selectedPromo ? (
@@ -732,20 +743,20 @@ export default function AdminBannersPage() {
                   Nội dung popup được lấy tự động từ Promotion đã chọn.
                 </p>
                 <div>
-                  <p className="text-xs font-medium text-slate-500">Tiêu đề:</p>
-                  <p className="mt-0.5 text-sm font-bold text-slate-800">{selectedPromo.name}</p>
+                  <p className="text-xs font-medium text-text-muted">Tiêu đề:</p>
+                  <p className="mt-0.5 text-sm font-bold text-text-primary">{selectedPromo.name}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-slate-500">Nội dung:</p>
-                  <p className="mt-0.5 whitespace-pre-line text-sm text-slate-700">
+                  <p className="text-xs font-medium text-text-muted">Nội dung:</p>
+                  <p className="mt-0.5 whitespace-pre-line text-sm text-text-secondary">
                     {selectedPromo.description?.trim() || selectedPromo.name}
                   </p>
                 </div>
               </div>
             ) : (
             <div className="mt-3 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
+              <OperationsField>
+                <label className="block text-sm font-medium text-text-secondary">
                   Tiêu đề popup <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -754,11 +765,11 @@ export default function AdminBannersPage() {
                   onChange={(e) => setPopupTitle(e.target.value)}
                   placeholder="VD: FPT Student Deal - Giảm 50%"
                   maxLength={200}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-500"
+                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500"
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700">
+              </OperationsField>
+              <OperationsField>
+                <label className="block text-sm font-medium text-text-secondary">
                   Nội dung popup <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -767,14 +778,14 @@ export default function AdminBannersPage() {
                   placeholder={"VD:\nƯu đãi đặc biệt dành cho sinh viên FPT.\nGiảm 50% khi sử dụng dịch vụ Ride và Rent."}
                   rows={5}
                   maxLength={2000}
-                  className="mt-1 min-h-28 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500"
+                  className="mt-1 min-h-28 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500"
                 />
-                <p className="mt-1 text-xs text-slate-500">Văn bản thường, xuống dòng được giữ nguyên khi hiển thị.</p>
-              </div>
+                <p className="mt-1 text-xs text-text-muted">Văn bản thường, xuống dòng được giữ nguyên khi hiển thị.</p>
+              </OperationsField>
             </div>
             )}
-              <div className="mt-3">
-                <label className="block text-sm font-medium text-slate-700">
+              <OperationsField className="mt-3">
+                <label className="block text-sm font-medium text-text-secondary">
                   Tên nút <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -783,26 +794,26 @@ export default function AdminBannersPage() {
                   onChange={(e) => setPopupCtaLabel(e.target.value)}
                   placeholder="VD: Nhận voucher"
                   maxLength={100}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-500"
+                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500"
                 />
-                <p className="mt-1 text-xs text-slate-500">Nút này sẽ đưa khách hàng đến khu vực săn voucher.</p>
-              </div>
+                <p className="mt-1 text-xs text-text-muted">Nút này sẽ đưa khách hàng đến khu vực săn voucher.</p>
+              </OperationsField>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Thứ tự hiển thị</label>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Thứ tự hiển thị</label>
               <input
                 type="number"
                 min={0}
                 step={1}
                 value={displayOrder}
                 onChange={(e) => setDisplayOrder(e.target.value)}
-                className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500"
+                className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500"
               />
-            </div>
+            </OperationsField>
             <div className="flex items-end pb-2">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-text-secondary">
                 <input
                   type="checkbox"
                   checked={isActive}
@@ -815,26 +826,26 @@ export default function AdminBannersPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Bắt đầu hiển thị</label>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Bắt đầu hiển thị</label>
               <input
                 type="datetime-local"
                 value={startAt}
                 onChange={(e) => setStartAt(e.target.value)}
-                className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500"
+                className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500"
               />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Kết thúc hiển thị</label>
+            </OperationsField>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Kết thúc hiển thị</label>
               <input
                 type="datetime-local"
                 value={endAt}
                 onChange={(e) => setEndAt(e.target.value)}
-                className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500"
+                className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500"
               />
-            </div>
+            </OperationsField>
           </div>
-          <p className="text-xs text-slate-500">Bỏ trống cả hai để banner luôn hiển thị khi đang hoạt động.</p>
+          <p className="text-xs text-text-muted">Bỏ trống cả hai để banner luôn hiển thị khi đang hoạt động.</p>
 
           {formError && <Alert variant="error">{formError}</Alert>}
 
@@ -854,7 +865,7 @@ export default function AdminBannersPage() {
         onClose={() => setDeleteTarget(null)}
         title="Xóa banner"
       >
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-text-secondary">
           Bạn có chắc muốn xóa banner <strong>"{deleteTarget?.title}"</strong>? Ảnh trên Cloudinary cũng sẽ được dọn dẹp.
         </p>
         {deleteError && (

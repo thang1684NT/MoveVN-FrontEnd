@@ -39,7 +39,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm dark:border-ui-border dark:bg-surface-card">
+    <div className="relative overflow-hidden rounded-2xl border border-ui-border/80 bg-surface-card p-6 shadow-sm dark:border-ui-border dark:bg-surface-card">
       <div className="absolute inset-x-0 top-0 h-1.5 bg-brand-600" aria-hidden />
 
       <div className="flex flex-col items-center text-center">
@@ -55,7 +55,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           ) : null}
         </div>
 
-        <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900 dark:text-text-primary">{profile.fullName}</h1>
+        <h1 className="mt-4 text-xl font-bold tracking-tight text-text-primary dark:text-text-primary">{profile.fullName}</h1>
 
         <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
           <Badge variant={profile.isOwner ? "primary" : "default"}>{roleLabel}</Badge>
@@ -67,7 +67,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           ) : null}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-slate-500 dark:text-text-secondary">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-text-muted dark:text-text-secondary">
           {presence ? (
             <span className="inline-flex items-center gap-1">
               {profile.isOnline ? <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" /> : null}
@@ -81,14 +81,14 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
         <button
           type="button"
           onClick={handleShare}
-          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-100 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 dark:bg-surface-subtle dark:text-text-secondary dark:hover:bg-surface-hover"
+          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-surface-subtle text-sm font-semibold text-text-secondary transition-colors hover:bg-surface-subtle dark:bg-surface-subtle dark:text-text-secondary dark:hover:bg-surface-hover"
         >
-          <Share2 className="h-4 w-4 text-slate-500 dark:text-text-muted" />
+          <Share2 className="h-4 w-4 text-text-muted dark:text-text-muted" />
           {shareState === "copied" ? "Đã sao chép liên kết" : "Chia sẻ hồ sơ"}
         </button>
       </div>
 
-      <hr className="my-5 border-slate-100 dark:border-ui-border" />
+      <hr className="my-5 border-ui-border dark:border-ui-border" />
 
       <dl className="grid grid-cols-2 gap-3">
         {stats.map((stat, index) => {
@@ -96,15 +96,15 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           return (
             <div
               key={stat.label}
-              className={`rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-center dark:border-ui-border dark:bg-surface-subtle ${
+              className={`rounded-xl border border-ui-border bg-surface-base/80 p-3 text-center dark:border-ui-border dark:bg-surface-subtle ${
                 isLonelyLast ? "col-span-2" : ""
               }`}
             >
-              <dd className="flex items-center justify-center gap-1 text-xl font-bold tracking-tight text-slate-900 dark:text-text-primary">
+              <dd className="flex items-center justify-center gap-1 text-xl font-bold tracking-tight text-text-primary dark:text-text-primary">
                 {stat.value}
                 {stat.star ? <span className="text-sm text-amber-400">★</span> : null}
               </dd>
-              <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-text-muted">{stat.label}</dt>
+              <dt className="text-caption font-semibold uppercase tracking-wider text-text-muted dark:text-text-muted">{stat.label}</dt>
             </div>
           );
         })}

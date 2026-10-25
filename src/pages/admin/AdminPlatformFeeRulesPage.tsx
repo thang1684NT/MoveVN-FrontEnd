@@ -1,3 +1,7 @@
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import OperationsField from "@/components/operations/OperationsField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertCircle, CheckCircle, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal, Trash2, UsersRound, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ActiveToggle from "@/components/common/ActiveToggle";
@@ -384,44 +388,50 @@ export default function AdminPlatformFeeRulesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
+      <OperationsHero>
+<div className="flex flex-wrap items-center gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">Phí nền tảng</h1>
-          <p className="mt-1 text-sm text-slate-500">Set phí chung, phí theo chủ xe và theo dõi mức phí đang áp dụng.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Phí nền tảng</h1>
+          <p className="mt-1 text-sm text-text-muted">Set phí chung, phí theo chủ xe và theo dõi mức phí đang áp dụng.</p>
         </div>
         <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm phí</Button>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
-        <section className="rounded-md border border-slate-200 bg-white">
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-4">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder="Tìm tên phí..." className="h-9 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-500" />
-            </div>
+        <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex flex-wrap items-end gap-3  p-4">
+            <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+              <input value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder="Tìm tên phí..." className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500" />
+            </div></OperationsFilterField>
             <Button onClick={() => { setShowFilters((p) => !p); }} variant="secondary"><SlidersHorizontal className="h-4 w-4" /> Bộ lọc</Button>
             <Button onClick={() => void load(1)}><Search className="h-4 w-4" /> Tìm</Button>
           </div>
 
           {showFilters && (
-            <div className="relative z-20 flex flex-wrap items-end gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3">
-              <div className="w-48">
-                <label className="mb-1 block text-xs font-medium text-slate-600">Loại áp dụng</label>
+            <div className="relative z-20 flex flex-wrap items-end gap-4  bg-surface-base ">
+              <OperationsField className="w-48">
+                <label className="mb-1 block text-xs font-medium text-text-secondary">Loại áp dụng</label>
                 <FormDropdown value={filterTargetType} onChange={setFilterTargetType} placeholder="Tất cả" options={[{ value: "", label: "Tất cả" }, ...TARGET_TYPE_OPTIONS]} />
-              </div>
-              <div className="w-44">
-                <label className="mb-1 block text-xs font-medium text-slate-600">Trạng thái</label>
+              </OperationsField>
+              <OperationsField className="w-44">
+                <label className="mb-1 block text-xs font-medium text-text-secondary">Trạng thái</label>
                 <FormDropdown value={filterActive} onChange={setFilterActive} placeholder="Tất cả" options={[{ value: "", label: "Tất cả" }, { value: "true", label: "Hoạt động" }, { value: "false", label: "Đã tắt" }]} />
-              </div>
+              </OperationsField>
               <Button variant="secondary" onClick={resetFilters}>Đặt lại</Button>
             </div>
           )}
+      </OperationsFilterPanel>
+<section className="ops-card rounded-md border border-ui-border bg-surface-card">
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-sm">
-              <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+
+          <div className="ops-table-scroll overflow-x-auto">
+            <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+              <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
                 <tr>
                   <th className="px-4 py-3">Tên phí</th>
                   <th className="px-4 py-3">Loại áp dụng</th>
@@ -429,57 +439,58 @@ export default function AdminPlatformFeeRulesPage() {
                   <th className="px-4 py-3">Loại phí</th>
                   <th className="px-4 py-3">Giá trị</th>
                   <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3">Thao tác</th>
+                  <th className="px-4 py-3 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ui-border">
                 {items.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50">
+                  <tr key={item.id} className="hover:bg-surface-base">
                     <td className="px-4 py-3 font-medium">{item.name}</td>
                     <td className="px-4 py-3">{targetTypeLabel(item.targetType)}</td>
-                    <td className="px-4 py-3 text-slate-600">{item.targetId ?? "*"}</td>
+                    <td className="px-4 py-3 text-text-secondary">{item.targetId ?? "*"}</td>
                     <td className="px-4 py-3">{feeTypeLabel(item.feeType)}</td>
                     <td className="px-4 py-3">{formatFee(item)}</td>
                     <td className="px-4 py-3">
                       <ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggleActive(item)} />
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => openEdit(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50">
+                    <td className="px-4 py-3 text-center">
+                      <div className="flex items-center gap-1 justify-center">
+                        <button aria-label="Chỉnh sửa" type="button" onClick={() => openEdit(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50">
                           <Pencil className="h-4 w-4" />
                         </button>
-                        <button type="button" onClick={() => openDeleteConfirm(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50">
+                        <button aria-label="Xóa" type="button" onClick={() => openDeleteConfirm(item)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50">
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     </td>
                   </tr>
                 ))}
-                {!isLoading && items.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-500">Không có dữ liệu.</td></tr>}
+                {!isLoading && items.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-text-muted">Không có dữ liệu.</td></tr>}
               </tbody>
             </table>
           </div>
 
-          {isLoading && <div className="flex justify-center border-t border-slate-200 py-4"><LoadingSpinner className="h-5 w-5" /></div>}
+          {isLoading && <div className="flex justify-center border-t border-ui-border py-4"><LoadingSpinner className="h-5 w-5" /></div>}
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-              <div className="text-sm text-slate-500">Trang {page} / {totalPages}</div>
+            <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+              <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
               <div className="flex items-center gap-1">
-                <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-                {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">...</span> : (
-                  <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{p}</button>
+                <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+                {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
+                  <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
                 ))}
-                <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+                <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
               </div>
             </div>
           )}
         </section>
+      </>
 
-        <section className="rounded-md border border-slate-200 bg-white">
-          <div className="border-b border-slate-200 p-4">
+        <section className="ops-card rounded-md border border-ui-border bg-surface-card">
+          <div className="border-b border-ui-border p-4">
             <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                 <UsersRound className="h-4 w-4 text-brand-700" />
                 Danh sách chủ xe
               </div>
@@ -487,41 +498,41 @@ export default function AdminPlatformFeeRulesPage() {
                 Set chung ({selectedOwnerIds.length})
               </Button>
             </div>
-            <div className="relative mt-3">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={ownerKeyword} onChange={(e) => setOwnerKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void loadOwners(); }} placeholder="Tìm chủ xe..." className="h-9 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-500" />
-            </div>
+            <OperationsFilterField label="Từ khóa"><div className="relative mt-3">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+              <input value={ownerKeyword} onChange={(e) => setOwnerKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void loadOwners(); }} placeholder="Tìm chủ xe..." className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500" />
+            </div></OperationsFilterField>
           </div>
 
-          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 px-4 py-2">
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <div className="flex items-center justify-between border-b border-ui-border bg-surface-base px-4 py-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
               <input type="checkbox" checked={owners.length > 0 && selectedOwnerIds.length === owners.length} onChange={toggleAllOwners} />
               Chọn tất cả
             </label>
             <button type="button" onClick={() => void loadOwners()} className="text-sm font-medium text-brand-700 hover:text-brand-800">Tải lại</button>
           </div>
 
-          <div className="max-h-[620px] divide-y divide-slate-100 overflow-y-auto">
+          <div className="max-h-[620px] divide-y divide-ui-border overflow-y-auto">
             {owners.map((owner) => {
               const effectiveFee = ownerRuleById.get(owner.userId);
               const rule = effectiveFee?.rule;
               return (
-                <div key={owner.userId} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+                <div key={owner.userId} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-base">
                   <input type="checkbox" checked={selectedOwnerIds.includes(owner.userId)} onChange={() => toggleOwner(owner.userId)} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-slate-900">{owner.fullName}</div>
-                    <div className="truncate text-xs text-slate-500">{owner.email}</div>
-                    <div className="mt-1 text-xs text-slate-500">
-                      Phí hiện tại: <span className={rule ? "font-medium text-brand-700" : "font-medium text-slate-500"}>{formatFee(rule)}</span>
-                      {effectiveFee?.inherited && <span className="text-slate-400"> mặc định</span>}
+                    <div className="truncate text-sm font-medium text-text-primary">{owner.fullName}</div>
+                    <div className="truncate text-xs text-text-muted">{owner.email}</div>
+                    <div className="mt-1 text-xs text-text-muted">
+                      Phí hiện tại: <span className={rule ? "font-medium text-brand-700" : "font-medium text-text-muted"}>{formatFee(rule)}</span>
+                      {effectiveFee?.inherited && <span className="text-text-muted"> mặc định</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => openOwnerEdit(owner)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50">
+                    <button aria-label="Chỉnh sửa" type="button" onClick={() => openOwnerEdit(owner)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50">
                       <Pencil className="h-4 w-4" />
                     </button>
                     {rule && !effectiveFee?.inherited && (
-                      <button type="button" onClick={() => openDeleteConfirm(rule)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50">
+                      <button aria-label="Xóa" type="button" onClick={() => openDeleteConfirm(rule)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     )}
@@ -529,7 +540,7 @@ export default function AdminPlatformFeeRulesPage() {
                 </div>
               );
             })}
-            {!ownersLoading && owners.length === 0 && <div className="px-4 py-8 text-center text-sm text-slate-500">Không có chủ xe phù hợp.</div>}
+            {!ownersLoading && owners.length === 0 && <div className="px-4 py-8 text-center text-sm text-text-muted">Không có chủ xe phù hợp.</div>}
             {ownersLoading && <div className="flex justify-center px-4 py-6"><LoadingSpinner className="h-5 w-5" /></div>}
           </div>
         </section>
@@ -538,10 +549,10 @@ export default function AdminPlatformFeeRulesPage() {
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={selectedOwnerIds.length > 0 ? "Set phí cho nhiều chủ xe" : editItem ? "Sửa phí nền tảng" : "Thêm phí nền tảng"}>
         <div className="hide-scrollbar max-h-[70vh] space-y-4 overflow-y-auto">
           {selectedOwnerIds.length === 0 && (
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Tên phí</label>
-              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Phí dịch vụ cơ bản" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Tên phí</label>
+              <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Phí dịch vụ cơ bản" className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            </OperationsField>
           )}
 
           {selectedOwnerIds.length > 0 && (
@@ -552,58 +563,58 @@ export default function AdminPlatformFeeRulesPage() {
 
           {selectedOwnerIds.length === 0 && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Loại áp dụng</label>
+              <OperationsField>
+                <label className="block text-sm font-medium text-text-secondary">Loại áp dụng</label>
                 <FormDropdown value={targetType} onChange={(value) => { setTargetType(value); setTargetId(""); }} options={TARGET_TYPE_OPTIONS} />
-              </div>
+              </OperationsField>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Đối tượng</label>
+                <label className="block text-sm font-medium text-text-secondary">Đối tượng</label>
                 {targetType === "Owner" ? (
-                  <FormDropdown value={targetId} onChange={setTargetId} placeholder="Chọn chủ xe" options={ownerOptions} />
+                  <OperationsFilterField label="Chọn chủ xe"><FormDropdown value={targetId} onChange={setTargetId} placeholder="Chọn chủ xe" options={ownerOptions} /></OperationsFilterField>
                 ) : (
-                  <input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} disabled={targetType === "All" || targetType === "Global"} placeholder="Để trống nếu áp dụng toàn bộ" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:bg-slate-50 disabled:text-slate-400" />
+                  <OperationsFilterField label="Để trống nếu áp dụng toàn bộ"><input type="number" value={targetId} onChange={(e) => setTargetId(e.target.value)} disabled={targetType === "All" || targetType === "Global"} placeholder="Để trống nếu áp dụng toàn bộ" className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:bg-surface-base disabled:text-text-muted" /></OperationsFilterField>
                 )}
               </div>
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Loại phí</label>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Loại phí</label>
               <FormDropdown value={feeType} onChange={setFeeType} options={FEE_TYPE_OPTIONS} />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Giá trị {feeType === "Percentage" ? "(%)" : "(VNĐ)"}</label>
-              <input type="number" step="any" value={feeValue} onChange={(e) => setFeeValue(e.target.value)} placeholder={feeType === "Percentage" ? "VD: 10" : "VD: 50000"} className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
+            </OperationsField>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Giá trị {feeType === "Percentage" ? "(%)" : "(VNĐ)"}</label>
+              <input type="number" step="any" value={feeValue} onChange={(e) => setFeeValue(e.target.value)} placeholder={feeType === "Percentage" ? "VD: 10" : "VD: 50000"} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            </OperationsField>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Phí tối thiểu (VNĐ)</label>
-              <input type="number" value={minFee} onChange={(e) => setMinFee(e.target.value)} placeholder="Không bắt buộc" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Phí tối đa (VNĐ)</label>
-              <input type="number" value={maxFee} onChange={(e) => setMaxFee(e.target.value)} placeholder="Không bắt buộc" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Phí tối thiểu (VNĐ)</label>
+              <input type="number" value={minFee} onChange={(e) => setMinFee(e.target.value)} placeholder="Không bắt buộc" className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            </OperationsField>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Phí tối đa (VNĐ)</label>
+              <input type="number" value={maxFee} onChange={(e) => setMaxFee(e.target.value)} placeholder="Không bắt buộc" className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            </OperationsField>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700">Độ ưu tiên</label>
-            <input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} placeholder="VD: 100" className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            <span className="mt-1 block text-xs text-slate-500">Số nhỏ hơn sẽ được áp dụng trước.</span>
-          </div>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">Độ ưu tiên</label>
+            <input type="number" value={priority} onChange={(e) => setPriority(e.target.value)} placeholder="VD: 100" className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            <span className="mt-1 block text-xs text-text-muted">Số nhỏ hơn sẽ được áp dụng trước.</span>
+          </OperationsField>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Từ ngày</label>
-              <input type="date" value={startAt} onChange={(e) => setStartAt(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">Đến ngày</label>
-              <input type="date" value={endAt} onChange={(e) => setEndAt(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </div>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Từ ngày</label>
+              <input type="date" value={startAt} onChange={(e) => setStartAt(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            </OperationsField>
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">Đến ngày</label>
+              <input type="date" value={endAt} onChange={(e) => setEndAt(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            </OperationsField>
           </div>
 
           {editItem && selectedOwnerIds.length === 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Hoạt động</label>}
@@ -618,22 +629,22 @@ export default function AdminPlatformFeeRulesPage() {
             <Trash2 className="h-5 w-5 text-red-600" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-slate-900">Xóa phí nền tảng</p>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="text-sm font-medium text-text-primary">Xóa phí nền tảng</p>
+            <p className="mt-1 text-sm text-text-muted">
               Bạn có chắc muốn xóa <strong>"{deleteTarget?.name}"</strong>? Hành động này không thể hoàn tác.
             </p>
             {deleteError && (
               <div className="mt-2 flex items-start gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span className="flex-1">{deleteError}</span>
-                <button type="button" onClick={() => setDeleteError(null)} className="shrink-0 text-red-400 hover:text-red-600"><X className="h-4 w-4" /></button>
+                <button aria-label="Đóng" type="button" onClick={() => setDeleteError(null)} className="shrink-0 text-red-400 hover:text-red-600"><X className="h-4 w-4" /></button>
               </div>
             )}
           </div>
         </div>
-        <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-5 flex justify-end gap-2 border-t border-ui-border pt-4">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>Hủy</Button>
-          <Button onClick={() => void handleConfirmDelete()} isLoading={deleting} className="bg-red-600 hover:bg-red-700">
+            <Button variant="danger" onClick={() => void handleConfirmDelete()} isLoading={deleting}>
             <CheckCircle className="h-4 w-4" />
             Xác nhận xóa
           </Button>
