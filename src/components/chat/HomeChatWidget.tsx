@@ -16,7 +16,7 @@ import { usePresenceStore } from "@/features/presence/usePresence";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getFavoriteVehicles } from "@/features/vehicles/services/favoriteVehicleService";
 import type { VehicleListItemResponse } from "@/features/vehicles/types";
-import { hasPublicQuickActions, type EmbeddedChat } from "./publicQuickActions";
+import { hasConversationDockAccess, type EmbeddedChat } from "./publicQuickActions";
 
 function formatTime(value: string) {
   return new Intl.DateTimeFormat("vi-VN", {
@@ -51,7 +51,7 @@ export default function HomeChatWidget({ embedded }: { embedded?: EmbeddedChat }
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const { pathname } = useLocation();
-  if (!user || !token?.accessToken || !hasPublicQuickActions(pathname) || !user.roles.some(role => role === "Customer" || role === "Owner")) return null;
+  if (!user || !token?.accessToken || !hasConversationDockAccess(user.roles, pathname)) return null;
   return <HomeChatPanel key={user.userId} embedded={embedded} />;
 }
 

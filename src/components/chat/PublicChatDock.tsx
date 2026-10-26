@@ -4,14 +4,14 @@ import { useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import AssistantWidget from "./AssistantWidget";
 import HomeChatWidget from "./HomeChatWidget";
-import { hasPublicQuickActions } from "./publicQuickActions";
+import { hasConversationDockAccess } from "./publicQuickActions";
 import "./publicChatDock.css";
 
 export default function PublicChatDock() {
   const user = useAuthStore(state => state.user);
   const token = useAuthStore(state => state.token);
   const { pathname } = useLocation();
-  if (!user || !token?.accessToken || !hasPublicQuickActions(pathname) || !user.roles.some(role => role === "Customer" || role === "Owner")) return null;
+  if (!user || !token?.accessToken || !hasConversationDockAccess(user.roles, pathname)) return null;
   return <ChatDockPanel key={user.userId} />;
 }
 
@@ -74,16 +74,11 @@ function ChatDockPanel() {
     <AssistantWidget embedded={{ container, active: open && tab === "ai", onClose: close }} />
     {chooserOpen && <div ref={chooser} id={chooserId} role="dialog" aria-label="Chọn loại trò chuyện"
       onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); close(); } }}
-      className="public-chat-chooser fixed bottom-20 right-5 z-[60] w-72 max-w-[calc(100vw-2.5rem)] rounded-2xl border border-ui-border bg-surface-card p-2 text-text-primary shadow-xl sm:bottom-[88px] sm:right-7">
-      <p className="px-3 pb-2 pt-2 text-sm font-semibold">Bạn muốn trò chuyện với ai?</p>
-      <button ref={firstChoice} type="button" onClick={() => selectChat("ai")} className="public-chat-choice group flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-brand-50 dark:hover:bg-brand-950/40">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-950 dark:text-brand-300"><Bot size={26} aria-hidden="true" /></span>
-        <span><span className="block text-sm font-semibold">Trợ lý AI</span><span className="mt-0.5 block text-xs text-text-secondary">Tìm xe, tư vấn và hỗ trợ đặt xe</span></span>
-      </button>
-      <button type="button" onClick={() => selectChat("messages")} className="public-chat-choice group flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-brand-50 dark:hover:bg-brand-950/40">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-subtle text-text-secondary"><MessageCircle size={25} aria-hidden="true" /></span>
-        <span><span className="block text-sm font-semibold">Tin nhắn</span><span className="mt-0.5 block text-xs text-text-secondary">Trò chuyện với chủ xe, khách thuê</span></span>
-      </button>
+      className="public-chat-radial fixed bottom-5 right-5 z-[60] h-11 w-11 sm:bottom-7 sm:right-7">
+      <button ref={firstChoice} type="button" onClick={() => selectChat("ai")} aria-label="Mở trợ lý AI MoveVN" title="Trợ lý AI"
+        className="public-chat-radial-orb public-chat-radial-orb--ai"><Bot size={21} aria-hidden="true" /></button>
+      <button type="button" onClick={() => selectChat("messages")} aria-label="Mở tin nhắn MoveVN" title="Tin nhắn"
+        className="public-chat-radial-orb public-chat-radial-orb--messages"><MessageCircle size={21} aria-hidden="true" /></button>
     </div>}
     <button ref={launcher} type="button" aria-label={open || chooserOpen ? "Đóng trò chuyện MoveVN" : "Mở trò chuyện MoveVN"} aria-expanded={open || chooserOpen} aria-controls={open ? panelId : chooserId} aria-haspopup="dialog" title="Tin nhắn & trợ lý AI"
       onClick={() => { if (open || chooserOpen) close(); else showChooser(); }}

@@ -11,7 +11,7 @@ import BookingFunnel from "./BookingFunnel";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { supportTicketRoot } from "@/features/supportTickets/supportTicketNavigation";
 import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
-import { hasPublicQuickActions, type EmbeddedChat } from "./publicQuickActions";
+import { hasConversationDockAccess, hasPublicQuickActions, type EmbeddedChat } from "./publicQuickActions";
 
 const statusText = { BotActive: "Tư vấn cùng AI", WaitingForStaff: "Đang chờ nhân viên", StaffActive: "Nhân viên đang hỗ trợ", Closed: "Cuộc trò chuyện đã kết thúc" };
 const prompts = ["Thuê xe cần giấy tờ gì?", "Tìm xe phù hợp với tôi", "Tôi muốn xem booking của mình"];
@@ -21,8 +21,10 @@ export default function AssistantWidget({ embedded }: { embedded?: EmbeddedChat 
   const user = useAuthStore((state) => state.user);
   const token = useAuthStore((state) => state.token);
   const location = useLocation();
-  if (!user || !token?.accessToken || /^\/(admin|staff|chat)(\/|$)/.test(location.pathname) || /\/check-(in|out)$/.test(location.pathname)) return null;
-  if (!embedded && hasPublicQuickActions(location.pathname) && user.roles.some(role => role === "Customer" || role === "Owner")) return null;
+  if (!user || !token?.accessToken) return null;
+  const dockAccess = hasConversationDockAccess(user.roles, location.pathname);
+  if (embedded) { if (!dockAccess) return null; }
+  else if (/^\/(admin|staff|chat)(\/|$)/.test(location.pathname) || /\/check-(in|out)$/.test(location.pathname) || dockAccess) return null;
   return <AssistantPanel key={user?.userId ?? "guest"} embedded={embedded} />;
 }
 
