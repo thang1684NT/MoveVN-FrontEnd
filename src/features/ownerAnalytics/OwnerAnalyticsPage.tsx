@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CarFront, CircleHelp, Coins, Plus, RefreshCw, Star, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
 import Button from "@/components/common/Button";
@@ -10,23 +10,27 @@ import { BookingPagination } from "@/features/booking/components/BookingListCont
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getOwnerAnalytics, getOwnerWorkbook } from "./service";
 import { comparison, datePreset, defaultFilters, money, number, percent, presetLabels, shortDate, validateDates, vietnamToday, type AnalyticsFilters, type OwnerAnalytics, type VehicleAnalytics } from "./types";
+import VehicleAnalyticsDetails from "./VehicleAnalyticsDetails";
+import VehicleAnalyticsTable from "./VehicleAnalyticsTable";
 import OwnerTrendChart from "./OwnerTrendChart";
 
 const panel = "rounded-2xl border border-ui-border bg-surface-card p-5 shadow-sm";
 const field = "mt-2 w-full min-w-0 rounded-xl border border-ui-border bg-surface-card px-3 py-2.5 text-sm focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/10 dark:border-ui-border dark:bg-surface-base";
 const message = (e: unknown) => axios.isAxiosError(e) ? String(e.response?.data?.message || "Không kết nối được máy chủ. Vui lòng thử lại.") : e instanceof Error ? e.message : "Chưa thể thực hiện thao tác.";
 
-export default function OwnerAnalyticsPage() {
+export default function OwnerAnalyticsPage({ system = false }: { system?: boolean }) {
   const userId = useAuthStore(s => s.user?.userId);
-  return <OwnerAnalyticsContent key={userId} />;
+  return <OwnerAnalyticsContent key={`${userId}-${system}`} system={system} />;
 }
 
-function OwnerAnalyticsContent() {
+function OwnerAnalyticsContent({ system }: { system: boolean }) {
+  const location = useLocation();
+  const basePath = system ? (location.pathname.startsWith("/staff/") ? "/staff" : "/admin") : "/owner";
   const [params, setParams] = useSearchParams();
   const defaults = useMemo(defaultFilters, []);
   const filters: AnalyticsFilters = useMemo(() => ({ fromDate: params.get("fromDate") ?? defaults.fromDate, toDate: params.get("toDate") ?? defaults.toDate,
     granularity: (params.get("granularity") ?? defaults.granularity) as AnalyticsFilters["granularity"], vehicleId: params.get("vehicleId") ? Number(params.get("vehicleId")) : undefined,
-    sort: (params.get("sort") ?? "income") as AnalyticsFilters["sort"], page: Math.max(1, Number(params.get("page")) || 1), pageSize: 10 }), [params, defaults]);
+    sort: (params.get("sort") ?? "income") as AnalyticsFilters["sort"], page: Math.max(1, Number(params.get("page")) || 1), pageSize: 10, bookingPage: Math.max(1, Number(params.get("bookingPage")) || 1), disputePage: Math.max(1, Number(params.get("disputePage")) || 1) }), [params, defaults]);
   const [draft, setDraft] = useState(filters);
   const [data, setData] = useState<OwnerAnalytics | null>(null);
   const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [formError, setFormError] = useState("");
@@ -34,15 +38,18 @@ function OwnerAnalyticsContent() {
   useEffect(() => { setDraft(filters); setFormError(""); setExportError(""); }, [filters]);
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setData(null); setError("");
-    getOwnerAnalytics(filters, controller.signal).then(result => { if (!controller.signal.aborted) setData(result); }).catch(e => { if (!controller.signal.aborted) setError(message(e)); })
+    getOwnerAnalytics(filters, controller.signal, system).then(result => { if (!controller.signal.aborted) setData(result); }).catch(e => { if (!controller.signal.aborted) setError(message(e)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filters, reload]);
+  }, [filters, reload, system]);
   function update(values: Partial<AnalyticsFilters>) {
-    const next = { ...filters, ...values }; const query = new URLSearchParams();
+    const resetDetails = ["vehicleId", "fromDate", "toDate"].some(key => key in values);
+    const next = { ...filters, ...values, ...(resetDetails ? { bookingPage: 1, disputePage: 1 } : {}) }; const query = new URLSearchParams();
     query.set("fromDate", next.fromDate); query.set("toDate", next.toDate); query.set("granularity", next.granularity); query.set("sort", next.sort);
     if (next.vehicleId) query.set("vehicleId", String(next.vehicleId));
     if (next.page > 1) query.set("page", String(next.page));
+    if ((next.bookingPage ?? 1) > 1) query.set("bookingPage", String(next.bookingPage));
+    if ((next.disputePage ?? 1) > 1) query.set("disputePage", String(next.disputePage));
     setParams(query);
   }
   function apply(e: FormEvent) {
@@ -52,8 +59,8 @@ function OwnerAnalyticsContent() {
   async function download() {
     if (exporting || !data) return; setExporting(true); setExportError("");
     try {
-      const bytes = await getOwnerWorkbook(filters); const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-      const link = document.createElement("a"); link.href = url; link.download = `movevn-chu-xe-${filters.fromDate}-${filters.toDate}.xlsx`;
+      const bytes = await getOwnerWorkbook(filters, system); const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const link = document.createElement("a"); link.href = url; link.download = `movevn-${system ? "he-thong" : "chu-xe"}-${filters.fromDate}-${filters.toDate}.xlsx`;
       document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setExportError(message(e)); } finally { setExporting(false); }
   }
@@ -61,17 +68,19 @@ function OwnerAnalyticsContent() {
   return <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 text-text-primary dark:text-text-primary">
     <DashboardHeader
       eyebrow=""
-      title="Thống kê hiệu quả đội xe"
-      description="Biết xe nào được đặt nhiều, xe nào mang lại thu nhập và đâu là cơ hội cải thiện."
+      title={system ? "Thống kê chi tiết từng xe" : "Thống kê hiệu quả đội xe"}
+      description="Theo dõi đơn thuê, thu nhập, đánh giá và tranh chấp theo từng xe. Chọn xe để mở hồ sơ chi tiết."
       actions={<>
+        {system ? <Link to={`${basePath}/reports`} className="text-sm font-semibold text-brand-700">Báo cáo tổng quan</Link> : <>
         <Link to="/owner/vehicles/add" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300"><Plus size={16} />Thêm xe</Link>
         <Link to="/owner/bookings" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300">Đơn thuê<ArrowRight size={16} /></Link>
+        </>}
         <Button variant="secondary" disabled={loading} onClick={() => setReload(x => x + 1)} aria-label="Làm mới thống kê"><RefreshCw size={16} className={loading ? "animate-spin" : ""} />Làm mới</Button>
         <Button disabled={!data || loading} isLoading={exporting} onClick={() => { void download(); }}><ArrowDownToLine size={16} />Xuất Excel</Button>
       </>}
     />
 
-    <SectionPanel title="Kỳ thống kê" description="Dữ liệu của bạn · Giờ Việt Nam (UTC+7)." action={<div className="flex flex-wrap gap-1.5">{presetLabels.map(p => { const dates = datePreset(p.key); const active = dates.fromDate === filters.fromDate && dates.toDate === filters.toDate; return <button key={p.key} type="button" aria-pressed={active} onClick={() => update({ ...dates, page: 1 })} className={"rounded-lg px-3 py-1.5 text-xs font-medium transition " + (active ? "bg-brand-600 text-white" : "bg-surface-base text-text-muted hover:bg-brand-50 dark:bg-surface-elevated dark:text-text-secondary")}>{p.label}</button>; })}</div>}>
+    <SectionPanel title="Kỳ thống kê" description={`${system ? "Toàn hệ thống" : "Đội xe của bạn"} · Giờ Việt Nam (UTC+7).`} action={<div className="flex flex-wrap gap-1.5">{presetLabels.map(p => { const dates = datePreset(p.key); const active = dates.fromDate === filters.fromDate && dates.toDate === filters.toDate; return <button key={p.key} type="button" aria-pressed={active} onClick={() => update({ ...dates, page: 1 })} className={"rounded-lg px-3 py-1.5 text-xs font-medium transition " + (active ? "bg-brand-600 text-white" : "bg-surface-base text-text-muted hover:bg-brand-50 dark:bg-surface-elevated dark:text-text-secondary")}>{p.label}</button>; })}</div>}>
       <form onSubmit={apply} className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.4fr_auto]">
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">Từ ngày<input aria-label="Từ ngày" type="date" required min="2000-01-01" max={vietnamToday()} className={field} value={draft.fromDate} onChange={e => setDraft(d => ({ ...d, fromDate: e.target.value }))} /></label>
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">Đến ngày<input aria-label="Đến ngày" type="date" required min="2000-01-01" max={vietnamToday()} className={field} value={draft.toDate} onChange={e => setDraft(d => ({ ...d, toDate: e.target.value }))} /></label>
@@ -101,7 +110,7 @@ function OwnerAnalyticsContent() {
         </dl>
       </section>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Metric icon={Coins} title="Thu nhập qua ví" value={money(data.summary.walletIncome)} comparisonText={comparison(data.summary.walletIncome, data.previousSummary.walletIncome)} detail="Giao dịch đã ghi nhận, không phải lợi nhuận" highlight />
+        <Metric icon={Coins} title={system ? "Thu nhập chủ xe qua ví" : "Thu nhập qua ví"} value={money(data.summary.walletIncome)} comparisonText={comparison(data.summary.walletIncome, data.previousSummary.walletIncome)} detail="Giao dịch đã ghi nhận, không phải lợi nhuận" highlight />
         <Metric icon={CalendarCheck} title="Đơn hợp lệ" value={number(data.summary.confirmedBookings)} comparisonText={comparison(data.summary.confirmedBookings, data.previousSummary.confirmedBookings)} detail={`${data.summary.bookingsCreated} yêu cầu mới trong kỳ`} />
         <Metric icon={Activity} title="Chuyến hoàn tất" value={number(data.summary.completedTrips)} comparisonText={comparison(data.summary.completedTrips, data.previousSummary.completedTrips)} detail="Theo thời điểm hoàn tất chuyến" />
         <Metric icon={BarChart3} title="Ngày có lịch thuê" value={percent(data.summary.utilizationRate)} comparisonText={`${data.summary.bookedDays} / ${data.summary.fleetDays} ngày đội xe`} detail="Mỗi xe chỉ tính một lần trong mỗi ngày" />
@@ -111,12 +120,17 @@ function OwnerAnalyticsContent() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
         ["Giá trị chuyến hoàn tất", data.summary.completedTripValue], ["Thu nhập booking", data.summary.bookingEarnings], ["Tài trợ voucher đã nhận", data.summary.sponsorIncome], ["Điều chỉnh thu nhập", data.summary.incomeReversals],
       ].map(([label, value]) => <div key={label} className="rounded-xl border border-ui-border bg-surface-base/50 p-4 dark:border-ui-border dark:bg-surface-card/[0.02]"><p className="text-xs text-text-muted dark:text-text-muted">{label}</p><p className="mt-2 break-words text-base font-bold tabular-nums">{money(Number(value))}</p></div>)}</div>
+      <SectionPanel title="Tranh chấp liên quan đến xe" description="Hồ sơ tạo trong kỳ; đang xử lý và đã xử lý là trạng thái hiện tại của nhóm này.">
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[["Tạo trong kỳ", data.summary.disputesCreated], ["Đang xử lý", data.summary.openDisputes], ["Đã xử lý", data.summary.resolvedDisputes], ["Lũy kế đến cuối kỳ", data.summary.lifetimeDisputes]].map(([label, value]) => <div key={label} className="rounded-xl border border-rose-100 bg-rose-50/40 p-4"><dt className="text-xs font-medium text-text-secondary">{label}</dt><dd className="mt-2 text-2xl font-bold tabular-nums text-rose-700">{value}</dd></div>)}</dl>
+        {!filters.vehicleId && <p className="mt-3 text-xs text-text-secondary">Chọn một xe ở bộ lọc hoặc bảng bên dưới để xem từng hồ sơ.</p>}
+      </SectionPanel>
+      {system && <Metric icon={Coins} title="Phí nền tảng đã ghi nhận" value={money(data.summary.platformRevenue)} comparisonText={comparison(data.summary.platformRevenue, data.previousSummary.platformRevenue)} detail="Tách riêng khỏi thu nhập của chủ xe" />}
+      {filters.vehicleId && <VehicleAnalyticsDetails data={data} basePath={basePath} onBookingPage={bookingPage => update({ bookingPage })} onDisputePage={disputePage => update({ disputePage })} />}
       <OwnerTrendChart points={data.trend} />
       <div className="grid gap-6 xl:grid-cols-2"><Ranking title="Xe được đặt nhiều nhất" description="Xếp theo đơn hợp lệ thuộc nhóm yêu cầu mới trong kỳ." items={data.topBookedVehicles} metric="bookings" onSelect={id => update({ vehicleId: id, page: 1 })} /><Ranking title="Xe có thu nhập cao nhất" description="Xếp theo thu nhập thực ghi nhận qua ví trong kỳ." items={data.topIncomeVehicles} metric="income" onSelect={id => update({ vehicleId: id, page: 1 })} /></div>
-      <SectionPanel title="Hiệu quả từng xe" description={`${data.vehicles.totalCount} xe · Bao gồm xe chưa phát sinh đơn.`} action={<select aria-label="Sắp xếp xe" value={filters.sort} onChange={e => update({ sort: e.target.value as AnalyticsFilters["sort"], page: 1 })} className="max-w-full rounded-xl border border-ui-border bg-surface-card px-3 py-2 text-xs dark:border-ui-border dark:bg-surface-base"><option value="income">Thu nhập cao nhất</option><option value="bookings">Được đặt nhiều nhất</option><option value="utilization">Tỷ lệ lịch thuê cao nhất</option></select>}>
-        {data.vehicles.items.length === 0 ? <div className="py-10 text-center"><CarFront size={36} className="mx-auto mb-4 text-brand-400" /><p className="text-sm text-text-muted dark:text-text-muted">Không có xe trong trang hoặc khoảng thời gian này.</p><Link to="/owner/vehicles/add" className="mt-3 inline-flex text-sm font-semibold text-brand-600 dark:text-brand-300">Thêm xe của bạn<ArrowRight size={16} /></Link></div> : <>
-          <div className="mt-5 hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead><tr className="border-b border-ui-border text-xs text-text-muted dark:border-ui-border">{["Xe", "Đơn hợp lệ", "Hoàn tất", "Thu nhập qua ví", "Ngày có lịch", "Đánh giá"].map(h => <th key={h} className={`whitespace-nowrap px-3 py-3 font-medium first:pl-0 ${h === "Thu nhập qua ví" ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead><tbody className="divide-y divide-ui-border dark:divide-ui-border">{data.vehicles.items.map(v => <tr key={v.vehicleId}><td className="min-w-44 py-4 pr-3"><Link to={`/owner/vehicles/${v.vehicleId}`} className="font-semibold hover:text-brand-600 dark:hover:text-brand-300">{v.name}</Link><p className="mt-1 text-xs text-text-muted">{v.licensePlate}</p></td><td className="px-3 py-4">{v.confirmedBookings}<span className="mt-1 block text-xs text-text-muted">{v.bookingsCreated} yêu cầu</span></td><td className="px-3 py-4">{v.completedTrips}</td><td className="whitespace-nowrap px-3 py-4 text-right font-semibold tabular-nums text-brand-700 dark:text-brand-300">{money(v.walletIncome)}</td><td className="px-3 py-4">{percent(v.utilizationRate)}<span className="mt-1 block text-xs text-text-muted">{v.bookedDays}/{v.fleetDays} ngày</span></td><td className="px-3 py-4">{v.averageRating === null ? "—" : number(v.averageRating) + " ★"}<span className="mt-1 block text-xs text-text-muted">{v.reviewCount} đánh giá</span></td></tr>)}</tbody></table></div>
-          <div className="mt-4 space-y-3 md:hidden">{data.vehicles.items.map(v => <div key={v.vehicleId} className="rounded-xl border border-ui-border p-4 dark:border-ui-border"><Link to={`/owner/vehicles/${v.vehicleId}`} className="text-sm font-bold">{v.name}<span className="mt-1 block text-xs font-normal text-text-muted">{v.licensePlate}</span></Link><div className="mt-4 grid grid-cols-2 gap-3 text-xs"><div className="text-text-muted dark:text-text-muted">Thu nhập qua ví<strong className="mt-1 block text-brand-700 dark:text-brand-300">{money(v.walletIncome)}</strong></div><div className="text-text-muted dark:text-text-muted">Đơn hợp lệ<strong className="mt-1 block text-text-primary dark:text-text-primary">{v.confirmedBookings} / {v.bookingsCreated} yêu cầu</strong></div><div className="text-text-muted dark:text-text-muted">Lịch thuê<strong className="mt-1 block text-text-primary dark:text-text-primary">{v.bookedDays}/{v.fleetDays} ngày · {percent(v.utilizationRate)}</strong></div><div className="text-text-muted dark:text-text-muted">Đánh giá<strong className="mt-1 block text-text-primary dark:text-text-primary">{v.averageRating === null ? "Chưa có" : number(v.averageRating) + " / 5"}</strong></div></div></div>)}</div>
+      <SectionPanel title="Hiệu quả từng xe" description={`${data.vehicles.totalCount} xe · Bao gồm xe chưa phát sinh đơn.`} action={<select aria-label="Sắp xếp xe" value={filters.sort} onChange={e => update({ sort: e.target.value as AnalyticsFilters["sort"], page: 1 })} className="max-w-full rounded-xl border border-ui-border bg-surface-card px-3 py-2 text-xs dark:border-ui-border dark:bg-surface-base"><option value="income">Thu nhập cao nhất</option><option value="bookings">Được đặt nhiều nhất</option><option value="disputes">Tranh chấp nhiều nhất</option>{system && <option value="platformRevenue">Phí nền tảng cao nhất</option>}<option value="utilization">Tỷ lệ lịch thuê cao nhất</option></select>}>
+        {data.vehicles.items.length === 0 ? <div className="py-10 text-center"><CarFront size={36} className="mx-auto mb-4 text-brand-400" /><p className="text-sm text-text-muted dark:text-text-muted">Không có xe trong trang hoặc khoảng thời gian này.</p>{!system && <Link to="/owner/vehicles/add" className="mt-3 inline-flex text-sm font-semibold text-brand-600 dark:text-brand-300">Thêm xe của bạn<ArrowRight size={16} /></Link>}</div> : <>
+          <VehicleAnalyticsTable items={data.vehicles.items} system={system} onSelect={vehicleId => update({ vehicleId, page: 1 })} />
         </>}
         <div className="mt-5"><BookingPagination page={data.vehicles.page} totalPages={data.vehicles.totalPages} onPageChange={page => update({ page })} /></div>
       </SectionPanel>
