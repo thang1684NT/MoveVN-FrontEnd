@@ -876,7 +876,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
         const Icon = tm.icon;
         return (
           <div>
-            <OperationsHero>
+            <OperationsHero showIcon={false}>
               <div className="flex flex-wrap items-center gap-4">
               <div className={"flex h-10 w-10 items-center justify-center rounded-xl " + tm.iconBg}>
                 <Icon className={"h-5 w-5 " + tm.iconColor} />

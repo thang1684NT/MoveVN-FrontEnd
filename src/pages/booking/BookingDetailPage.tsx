@@ -1012,21 +1012,14 @@ export default function BookingDetailPage() {
         {handoverView === "CheckIn" ? checkInSection : checkOutSection}
       </div> : <>
       {/* Hero Header Card */}
-      <OperationsHero><div className={operations ? "ops-hero-content " : "relative overflow-hidden rounded-xl border border-ui-border bg-surface-card p-6 shadow-sm shadow-slate-950/5"}>
-        <div className="absolute right-0 top-0 -mt-4 -mr-4 h-24 w-24 rounded-full bg-brand-50/50 blur-xl" />
-        <div className="absolute left-1/3 bottom-0 -mb-6 h-16 w-16 rounded-full bg-violet-50/50 blur-lg" />
-
-        <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600">Chi tiết yêu cầu thuê xe</p>
-            <h1 className="mt-2 text-2xl md:text-3xl font-bold tracking-tight text-text-primary flex flex-wrap items-center gap-3">
-              Booking <span className="font-mono text-brand-600 select-all">{booking.bookingCode}</span>
+      <OperationsHero><div className="ops-page-heading-row">
+          <div className="ops-page-heading-copy">
+            <h1 className="flex flex-wrap items-center gap-2">
+              Đơn thuê <span className="font-mono select-all">{booking.bookingCode}</span>
             </h1>
             <p className="mt-1.5 text-xs text-text-muted">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
-            <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
-            {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-teal-200 bg-teal-50 px-4 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">Yêu cầu hỗ trợ booking</Link>}
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="ops-page-heading-actions">
             <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-ui-border bg-surface-base text-text-secondary"}`}>
               <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
               {statusLabels[booking.status] ?? booking.status}
@@ -1034,8 +1027,9 @@ export default function BookingDetailPage() {
             {primaryRole === "Owner" && (
               <RiskScoreBadge score={booking.riskScore} />
             )}
+            {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="inline-flex min-h-10 items-center rounded-xl border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">Yêu cầu hỗ trợ</Link>}
+            <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
           </div>
-        </div>
       </div></OperationsHero>
 
       {/* Cọc bổ sung khi gia hạn: đang chờ khách thanh toán qua PayOS */}

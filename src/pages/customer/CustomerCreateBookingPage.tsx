@@ -281,7 +281,6 @@ export default function CustomerCreateBookingPage() {
       </div>
 
       <section className="member-page-banner member-page-banner--stacked">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-700">Chuyến đi của bạn</p>
         <h1 className="mt-2 text-3xl font-bold text-text-primary">Đặt xe</h1>
         <p className="mt-2 max-w-2xl text-sm text-text-secondary">Điền thông tin để gửi yêu cầu thuê xe.</p>
       </section>

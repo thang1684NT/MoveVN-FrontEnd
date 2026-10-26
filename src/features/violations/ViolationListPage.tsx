@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight, Clock3, Inbox, RefreshCw, Search, ShieldCheck, SlidersHorizontal, UserRound, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Clock3, Inbox, RefreshCw, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import Button from "@/components/common/Button";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { fieldClass, listViolations, panelClass, reasons, statusLabels, targetLabels, violationError, type ViolationPage, type ViolationReason } from "./violationService";
 import { LoadingCards, StatusBadge, TargetIcon } from "./ViolationUI";
 
@@ -25,11 +26,12 @@ export default function ViolationListPage({ staff = false }: { staff?: boolean }
   }, [staff, page, status, targetType, keyword, assigned, reload]);
   function filter(key: string, value: string) { const next = new URLSearchParams(params); next.delete("page"); if (value) next.set(key, value); else next.delete(key); setParams(next); }
   return <div className="min-w-0 space-y-6 text-text-primary dark:text-text-primary">
-    <header className="relative overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-violet-50 p-5 sm:p-7 dark:border-brand-500/20 dark:from-brand-950/50 dark:via-surface-elevated dark:to-surface-elevated">
-      <ShieldCheck size={190} strokeWidth={0.8} aria-hidden="true" className="pointer-events-none absolute -right-7 -top-8 rotate-12 text-brand-500/[0.06] dark:text-brand-400/10" />
-      <div className="relative flex flex-wrap items-start justify-between gap-4"><div className="max-w-2xl"><p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300"><ShieldCheck size={15} />An toàn & tin cậy</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{staff ? "Xử lý báo cáo vi phạm" : "Báo cáo vi phạm của tôi"}</h1><p className="mt-3 max-w-xl text-sm leading-6 text-text-muted dark:text-text-secondary">{staff ? "Tiếp nhận phản ánh, xác minh căn cứ và xử lý minh bạch. Mỗi quyết định góp phần giữ MoveVN an toàn hơn." : "Mọi phản ánh đều được ghi nhận. Theo dõi tiến trình xác minh và kết quả xử lý ngay tại đây."}</p></div><Button variant="secondary" className="!rounded-xl" disabled={loading} onClick={() => setReload(x => x + 1)}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Làm mới</Button></div>
-      <div className="relative mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t border-brand-100/80 pt-4 text-xs text-text-muted dark:border-ui-border dark:text-text-muted">{["Tài khoản", "Tin đăng xe", "Booking"].map(label => <span key={label} className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-brand-400" />{label}</span>)}</div>
-    </header>
+    <DashboardHeader
+      eyebrow=""
+      title={staff ? "Xử lý báo cáo vi phạm" : "Báo cáo vi phạm của tôi"}
+      description={staff ? "Tiếp nhận, xác minh và theo dõi kết quả xử lý báo cáo vi phạm." : "Theo dõi tiến trình xác minh và kết quả xử lý các phản ánh đã gửi."}
+      actions={<Button variant="secondary" className="!rounded-xl" disabled={loading} onClick={() => setReload(x => x + 1)}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />Làm mới</Button>}
+    />
     <section className={panelClass + " !p-0"} aria-label="Bộ lọc báo cáo"><div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-border px-5 py-4 dark:border-ui-border"><h2 className="flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal size={16} className="text-brand-500" />Bộ lọc báo cáo</h2>{filtered && <button type="button" onClick={() => { setSearch(""); setParams({}); }} className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"><X size={13} />Xóa bộ lọc</button>}</div>
       <form className={"grid items-end gap-4 p-5 sm:grid-cols-2 " + (staff ? "xl:grid-cols-[1fr_1fr_1fr_1.5fr_auto]" : "xl:grid-cols-[1fr_1fr_1.5fr_auto]")} onSubmit={e => { e.preventDefault(); filter("keyword", search.trim()); }}>
         <label className="min-w-0 text-xs font-medium text-text-muted dark:text-text-secondary">Đối tượng<select aria-label="Đối tượng" className={fieldClass} value={targetType} onChange={e => filter("targetType", e.target.value)}><option value="">Tất cả đối tượng</option>{Object.entries(targetLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>

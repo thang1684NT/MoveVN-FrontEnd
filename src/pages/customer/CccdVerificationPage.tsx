@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   BadgeCheck,
   Calendar,
   CheckCircle,
@@ -153,11 +152,6 @@ export default function CccdVerificationPage() {
           </div>
         </SectionPanel>
 
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => navigate("/account")}>
-            Quay lại tổng quan
-          </Button>
-        </div>
       </div>
     );
   }
@@ -181,26 +175,12 @@ export default function CccdVerificationPage() {
           </div>
         </SectionPanel>
 
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => navigate("/account")}>
-            Quay lại tổng quan
-          </Button>
-        </div>
       </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <button
-        type="button"
-        onClick={() => navigate("/account")}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-text-secondary transition hover:text-text-primary"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Quay lại
-      </button>
-
       <DashboardHeader
         eyebrow="Identity check"
         title="Tải lên CCCD / CMND"
@@ -314,10 +294,7 @@ export default function CccdVerificationPage() {
         </SectionPanel>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-ui-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="secondary" onClick={() => navigate("/account")}>
-          Quay lại
-        </Button>
+      <div className="flex flex-col gap-3 border-t border-ui-border pt-5 sm:flex-row sm:items-center sm:justify-end">
         {rejected ? (
           <Button onClick={resetUploads}>
             <Shield className="h-4 w-4" />

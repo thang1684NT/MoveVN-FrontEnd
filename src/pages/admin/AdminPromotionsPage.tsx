@@ -50,16 +50,14 @@ function formatDiscount(item: Promotion) {
     item.discountType === "Fixed"
       ? `${item.discountValue.toLocaleString("vi-VN")}đ`
       : `${item.discountValue}%`;
-  return `${value} (${item.discountType})`;
+  return value;
 }
 
 function formatWhoBears(item: Promotion) {
   if (item.whoBears === "System") return "Hệ thống";
   if (item.whoBears === "Owner") return "Chủ xe";
   if (item.whoBears === "Shared" && item.ownerBearsPercent != null) {
-    const owner = item.ownerBearsPercent;
-    const sys = 100 - owner;
-    return `Chia sẻ · Chủ xe ${owner}% · MoveVN ${sys}%`;
+    return "Chia sẻ";
   }
   return "Chia sẻ";
 }
@@ -432,61 +430,63 @@ export default function AdminPromotionsPage() {
 
 
         <div className="ops-table-scroll overflow-x-auto">
-          <table className="min-w-[880px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
-            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
+          <table className="min-w-[1200px] ops-data-table w-full table-fixed divide-y divide-ui-border text-center text-sm">
+            <caption className="sr-only">Danh sách khuyến mãi, mức giảm và trạng thái phê duyệt</caption>
+            <colgroup><col className="w-[11%]" /><col className="w-[21%]" /><col className="w-[10%]" /><col className="w-[13%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[8%]" /><col className="w-[14%]" /><col className="w-[9%]" /></colgroup>
+            <thead className="bg-surface-base text-xs font-semibold text-text-muted">
               <tr>
-                <th className="px-4 py-3">Mã</th>
-                <th className="px-4 py-3">Tên</th>
-                <th className="px-4 py-3">Giảm giá</th>
-                <th className="px-4 py-3">Ai chịu</th>
-                <th className="px-4 py-3">Loại xe</th>
-                <th className="px-4 py-3">Sử dụng</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3">Duyệt</th>
-                <th className="px-4 py-3 text-center">Thao tác</th>
+                <th scope="col" className="px-3 py-3 text-left">Mã</th>
+                <th scope="col" className="px-3 py-3 text-left">Tên khuyến mãi</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">Giảm giá</th>
+                <th scope="col" className="px-3 py-3">Bên chịu phí</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">Loại xe</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">Sử dụng</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">Trạng thái</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">Phê duyệt</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ui-border">
               {items.map((item) => (
                 <tr key={item.id} className="hover:bg-surface-base">
-                  <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-700">{item.code}</td>
-                  <td className="px-4 py-3 font-medium">{item.name}</td>
-                  <td className="px-4 py-3">{formatDiscount(item)}</td>
-                  <td className="px-4 py-3">{formatWhoBears(item)}</td>
-                  <td className="px-4 py-3">{formatVehicleType(item.vehicleType)}</td>
-                  <td className="px-4 py-3 tabular-nums">
+                  <td className="px-3 py-3 text-left font-mono text-xs font-semibold text-brand-700 dark:text-brand-300"><span className="block truncate" title={item.code}>{item.code}</span></td>
+                  <td className="px-3 py-3 text-left font-semibold text-text-primary"><span className="line-clamp-2 leading-6" title={item.name}>{item.name}</span></td>
+                  <td className="px-3 py-3"><p className="whitespace-nowrap font-semibold tabular-nums text-brand-700 dark:text-brand-300">{formatDiscount(item)}</p><p className="mt-1 text-xs text-text-secondary">{DISCOUNT_TYPE_OPTIONS.find(option => option.value === item.discountType)?.label ?? "Khác"}</p></td>
+                  <td className="px-3 py-3"><p className="font-medium">{formatWhoBears(item)}</p>{item.whoBears === "Shared" && item.ownerBearsPercent != null && <p className="mt-1 text-xs leading-5 text-text-secondary">Chủ xe {item.ownerBearsPercent}%<br />MoveVN {100 - item.ownerBearsPercent}%</p>}</td>
+                  <td className="px-3 py-3 whitespace-nowrap">{formatVehicleType(item.vehicleType)}</td>
+                  <td className="px-3 py-3 whitespace-nowrap tabular-nums">
                     {item.usageCount}/{item.maxUsageCount}
                   </td>
-                  <td className="px-4 py-3">
-                    <ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggle(item)} />
+                  <td className="px-3 py-3">
+                    <div className="flex justify-center"><ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggle(item)} /></div>
                   </td>
-                  <td className="px-4 py-3">
-                    {item.approvalStatus === "Approved" && <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"><CheckCircle className="h-3 w-3" />Đã duyệt</span>}
+                  <td className="px-3 py-3">
+                    {item.approvalStatus === "Approved" && <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"><CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Đã duyệt</span>}
                     {item.approvalStatus === "Pending" && item.createdByRole === "Owner" && (
-                      <div className="flex items-center gap-1">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Chờ duyệt</span>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ duyệt</span>
                         <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
                         <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
                       </div>
                     )}
                     {item.approvalStatus === "Pending" && item.createdByRole !== "Owner" && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Chờ chủ xe duyệt</span>
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ chủ xe duyệt</span>
                     )}
-                    {item.approvalStatus === "Rejected" && <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Từ chối</span>}
+                    {item.approvalStatus === "Rejected" && <span className="inline-flex items-center whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300">Từ chối</span>}
                   </td>
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-3 py-3 text-center">
                     <div className="flex items-center gap-1 justify-center">
                       <button aria-label="Chỉnh sửa"
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/30 dark:text-brand-300"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       <button aria-label="Xóa"
                         type="button"
                         onClick={() => openDeleteConfirm(item)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -496,7 +496,7 @@ export default function AdminPromotionsPage() {
               ))}
               {!isLoading && items.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-text-muted">
+                  <td colSpan={9} className="px-4 py-8 text-center text-text-muted">
                     Không có dữ liệu.
                   </td>
                 </tr>

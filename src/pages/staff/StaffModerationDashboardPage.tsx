@@ -205,7 +205,7 @@ export default function StaffModerationDashboardPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <OperationsHero>
+      <OperationsHero showIcon={false}>
 <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-50 to-brand-100 shadow-sm">

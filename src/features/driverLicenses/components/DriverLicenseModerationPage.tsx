@@ -387,7 +387,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
   return (
     <div className="space-y-6">
       {/* Header */}
-      <OperationsHero>
+      <OperationsHero showIcon={false}>
 <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">

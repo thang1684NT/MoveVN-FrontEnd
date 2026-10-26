@@ -392,7 +392,7 @@ export default function AdminPlatformFeeRulesPage() {
 <div className="flex flex-wrap items-center gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-text-primary">Phí nền tảng</h1>
-          <p className="mt-1 text-sm text-text-muted">Set phí chung, phí theo chủ xe và theo dõi mức phí đang áp dụng.</p>
+          <p className="mt-1 text-sm text-text-muted">Thiết lập phí chung, phí theo chủ xe và theo dõi mức phí đang áp dụng.</p>
         </div>
         <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm phí</Button>
       </div>
@@ -400,20 +400,18 @@ export default function AdminPlatformFeeRulesPage() {
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]">
-        <>
       <OperationsFilterPanel title="Bộ lọc danh sách">
-<div className="flex flex-wrap items-end gap-3  p-4">
+          <div className="flex flex-wrap items-end gap-3">
             <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <input value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder="Tìm tên phí..." className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500" />
             </div></OperationsFilterField>
-            <Button onClick={() => { setShowFilters((p) => !p); }} variant="secondary"><SlidersHorizontal className="h-4 w-4" /> Bộ lọc</Button>
+            <Button onClick={() => { setShowFilters((p) => !p); }} variant="secondary" aria-expanded={showFilters} aria-controls={showFilters ? "platform-fee-filters" : undefined}><SlidersHorizontal className="h-4 w-4" /> Bộ lọc</Button>
             <Button onClick={() => void load(1)}><Search className="h-4 w-4" /> Tìm</Button>
           </div>
 
           {showFilters && (
-            <div className="relative z-20 flex flex-wrap items-end gap-4  bg-surface-base ">
+            <div id="platform-fee-filters" className="relative z-20 mt-4 flex flex-wrap items-end gap-4 rounded-xl border border-ui-border bg-surface-base p-4">
               <OperationsField className="w-48">
                 <label className="mb-1 block text-xs font-medium text-text-secondary">Loại áp dụng</label>
                 <FormDropdown value={filterTargetType} onChange={setFilterTargetType} placeholder="Tất cả" options={[{ value: "", label: "Tất cả" }, ...TARGET_TYPE_OPTIONS]} />
@@ -426,32 +424,33 @@ export default function AdminPlatformFeeRulesPage() {
             </div>
           )}
       </OperationsFilterPanel>
-<section className="ops-card rounded-md border border-ui-border bg-surface-card">
-
+      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_360px]">
+        <section className="ops-card min-w-0 rounded-2xl border border-ui-border bg-surface-card shadow-sm" aria-label="Danh sách phí nền tảng">
+          <div className="border-b border-ui-border px-4 py-4"><h2 className="text-sm font-semibold text-text-primary">Danh sách phí</h2></div>
 
           <div className="ops-table-scroll overflow-x-auto">
-            <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+            <table className="min-w-[760px] ops-data-table w-full divide-y divide-ui-border text-sm">
               <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
                 <tr>
                   <th className="px-4 py-3">Tên phí</th>
-                  <th className="px-4 py-3">Loại áp dụng</th>
-                  <th className="px-4 py-3">Đối tượng</th>
-                  <th className="px-4 py-3">Loại phí</th>
-                  <th className="px-4 py-3">Giá trị</th>
-                  <th className="px-4 py-3">Trạng thái</th>
+                  <th className="px-3 py-3 text-center">Áp dụng</th>
+                  <th className="px-3 py-3 text-center">Đối tượng</th>
+                  <th className="px-3 py-3 text-center">Loại phí</th>
+                  <th className="px-3 py-3 text-center">Giá trị</th>
+                  <th className="px-3 py-3 text-center">Trạng thái</th>
                   <th className="px-4 py-3 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
                 {items.map((item) => (
                   <tr key={item.id} className="hover:bg-surface-base">
-                    <td className="px-4 py-3 font-medium">{item.name}</td>
-                    <td className="px-4 py-3">{targetTypeLabel(item.targetType)}</td>
-                    <td className="px-4 py-3 text-text-secondary">{item.targetId ?? "*"}</td>
-                    <td className="px-4 py-3">{feeTypeLabel(item.feeType)}</td>
-                    <td className="px-4 py-3">{formatFee(item)}</td>
-                    <td className="px-4 py-3">
-                      <ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggleActive(item)} />
+                    <td className="px-4 py-3 font-semibold text-text-primary">{item.name}</td>
+                    <td className="px-3 py-3 text-center whitespace-nowrap">{targetTypeLabel(item.targetType)}</td>
+                    <td className="px-3 py-3 text-center text-text-secondary">{item.targetId ?? "Tất cả"}</td>
+                    <td className="px-3 py-3 text-center whitespace-nowrap">{feeTypeLabel(item.feeType)}</td>
+                    <td className="px-3 py-3 text-center font-semibold tabular-nums whitespace-nowrap text-brand-700 dark:text-brand-300">{formatFee(item)}</td>
+                    <td className="px-3 py-3 text-center">
+                      <div className="flex justify-center"><ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggleActive(item)} /></div>
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex items-center gap-1 justify-center">
@@ -485,20 +484,18 @@ export default function AdminPlatformFeeRulesPage() {
             </div>
           )}
         </section>
-      </>
-
-        <section className="ops-card rounded-md border border-ui-border bg-surface-card">
+        <section className="ops-card min-w-0 rounded-2xl border border-ui-border bg-surface-card shadow-sm" aria-label="Thiết lập phí theo chủ xe">
           <div className="border-b border-ui-border p-4">
-            <div className="flex items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                 <UsersRound className="h-4 w-4 text-brand-700" />
                 Danh sách chủ xe
               </div>
-              <Button variant="secondary" onClick={openBulkOwnerFee} disabled={selectedOwnerIds.length === 0}>
-                Set chung ({selectedOwnerIds.length})
+              <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={openBulkOwnerFee} disabled={selectedOwnerIds.length === 0}>
+                Áp dụng chung ({selectedOwnerIds.length})
               </Button>
             </div>
-            <OperationsFilterField label="Từ khóa"><div className="relative mt-3">
+            <OperationsFilterField label="Tìm chủ xe"><div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <input value={ownerKeyword} onChange={(e) => setOwnerKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void loadOwners(); }} placeholder="Tìm chủ xe..." className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500" />
             </div></OperationsFilterField>
@@ -506,22 +503,22 @@ export default function AdminPlatformFeeRulesPage() {
 
           <div className="flex items-center justify-between border-b border-ui-border bg-surface-base px-4 py-2">
             <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
-              <input type="checkbox" checked={owners.length > 0 && selectedOwnerIds.length === owners.length} onChange={toggleAllOwners} />
+              <input type="checkbox" className="h-4 w-4 shrink-0 accent-brand-600" checked={owners.length > 0 && selectedOwnerIds.length === owners.length} onChange={toggleAllOwners} />
               Chọn tất cả
             </label>
             <button type="button" onClick={() => void loadOwners()} className="text-sm font-medium text-brand-700 hover:text-brand-800">Tải lại</button>
           </div>
 
-          <div className="max-h-[620px] divide-y divide-ui-border overflow-y-auto">
+          <div className="max-h-[620px] divide-y divide-ui-border overflow-y-auto overscroll-contain">
             {owners.map((owner) => {
               const effectiveFee = ownerRuleById.get(owner.userId);
               const rule = effectiveFee?.rule;
               return (
                 <div key={owner.userId} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-base">
-                  <input type="checkbox" checked={selectedOwnerIds.includes(owner.userId)} onChange={() => toggleOwner(owner.userId)} />
+                  <input type="checkbox" aria-label={`Chọn ${owner.fullName}`} className="h-4 w-4 shrink-0 accent-brand-600" checked={selectedOwnerIds.includes(owner.userId)} onChange={() => toggleOwner(owner.userId)} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-text-primary">{owner.fullName}</div>
-                    <div className="truncate text-xs text-text-muted">{owner.email}</div>
+                    <div className="truncate text-sm font-semibold text-text-primary" title={owner.fullName}>{owner.fullName}</div>
+                    <div className="mt-1 truncate text-xs text-text-secondary" title={owner.email}>{owner.email}</div>
                     <div className="mt-1 text-xs text-text-muted">
                       Phí hiện tại: <span className={rule ? "font-medium text-brand-700" : "font-medium text-text-muted"}>{formatFee(rule)}</span>
                       {effectiveFee?.inherited && <span className="text-text-muted"> mặc định</span>}

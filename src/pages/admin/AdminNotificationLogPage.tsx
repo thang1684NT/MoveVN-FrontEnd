@@ -262,14 +262,14 @@ export default function AdminNotificationLogPage() {
           </span>
         </div>
 
-        <form onSubmit={applyFilters} className="grid gap-3 border-b border-ui-border p-4 dark:border-ui-border md:grid-cols-2 xl:grid-cols-6">
+        <form onSubmit={applyFilters} className="grid items-end gap-3 border-b border-ui-border p-4 dark:border-ui-border md:grid-cols-2 xl:grid-cols-6">
           <OperationsFilterField className="xl:col-span-2" label="Từ khóa"><div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keywordDraft}
               onChange={(event) => setKeywordDraft(event.target.value)}
               placeholder={tab === "email" ? "Tiêu đề, người nhận, loại email..." : "Tiêu đề, nội dung, người nhận..."}
-              className="h-10 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
+              className="h-11 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
               aria-label="Từ khóa"
             />
           </div></OperationsFilterField>
@@ -280,22 +280,22 @@ export default function AdminNotificationLogPage() {
                 value={emailStatus}
                 onChange={(value) => { setEmailStatus(value); setPage(1); }}
                 className="!mt-0 min-w-0"
-                triggerClassName="h-10 !min-h-10"
+                triggerClassName="h-11 !min-h-11"
                 options={[
                   { value: "", label: "Tất cả trạng thái" },
                   ...Object.entries(emailStatusLabels).map(([value, label]) => ({ value, label })),
                 ]}
               /></OperationsFilterField>
-              <FormDropdown
+              <OperationsFilterField label="Loại email"><FormDropdown
                 value={emailType}
                 onChange={(value) => { setEmailType(value); setPage(1); }}
                 className="!mt-0 min-w-0"
-                triggerClassName="h-10 !min-h-10"
+                triggerClassName="h-11 !min-h-11"
                 options={[
                   { value: "", label: "Tất cả loại email" },
                   ...Object.entries(emailTypeLabels).map(([value, label]) => ({ value, label })),
                 ]}
-              />
+              /></OperationsFilterField>
             </>
           ) : (
             <>
@@ -303,21 +303,21 @@ export default function AdminNotificationLogPage() {
                 value={inAppType}
                 onChange={(event) => setInAppType(event.target.value)}
                 placeholder="Loại thông báo"
-                className="h-10 min-w-0 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
+                className="h-11 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
                 aria-label="Loại thông báo"
               /></OperationsFilterField>
-              <FormDropdown
+              <OperationsFilterField label="Kênh gửi"><FormDropdown
                 value={inAppChannel}
                 onChange={(value) => { setInAppChannel(value); setPage(1); }}
                 className="!mt-0 min-w-0"
-                triggerClassName="h-10 !min-h-10"
+                triggerClassName="h-11 !min-h-11"
                 options={[
                   { value: "", label: "Tất cả kênh" },
                   { value: "InApp", label: "In-app" },
                   { value: "Email", label: "Email" },
                   { value: "Both", label: "Cả hai" },
                 ]}
-              />
+              /></OperationsFilterField>
             </>
           )}
 
@@ -326,7 +326,7 @@ export default function AdminNotificationLogPage() {
             value={fromDate}
             max={toDate || undefined}
             onChange={(event) => { setFromDate(event.target.value); setPage(1); }}
-            className="h-10 min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-primary dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
+            className="h-11 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-primary dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             aria-label="Từ ngày"
           /></OperationsFilterField>
           <OperationsFilterField label="Đến ngày"><input
@@ -334,25 +334,25 @@ export default function AdminNotificationLogPage() {
             value={toDate}
             min={fromDate || undefined}
             onChange={(event) => { setToDate(event.target.value); setPage(1); }}
-            className="h-10 min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-primary dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
+            className="h-11 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-primary dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             aria-label="Đến ngày"
           /></OperationsFilterField>
 
           {tab === "in-app" && (
-            <FormDropdown
+            <OperationsFilterField className="xl:col-span-2" label="Trạng thái đọc"><FormDropdown
               value={readFilter}
               onChange={(value) => { setReadFilter(value); setPage(1); }}
               className="!mt-0 min-w-0"
-              triggerClassName="h-10 !min-h-10"
+              triggerClassName="h-11 !min-h-11"
               options={[
                 { value: "", label: "Tất cả trạng thái đọc" },
                 { value: "false", label: "Chưa đọc" },
                 { value: "true", label: "Đã đọc" },
               ]}
-            />
+            /></OperationsFilterField>
           )}
 
-          <Button type="submit" variant="primary" size="sm" className="h-10" isLoading={isLoading}>
+          <Button type="submit" variant="primary" size="sm" className="h-11 min-w-24 md:col-start-2 md:justify-self-end md:px-6 xl:col-start-6" isLoading={isLoading}>
             <Search className="h-4 w-4" />
             Lọc
           </Button>

@@ -19,15 +19,16 @@ import Button from "@/components/common/Button";
 import Pagination from "@/components/common/Pagination";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
+import StatusBadge from "@/components/dashboard/StatusBadge";
+import TableNote from "@/components/common/TableNote";
+import TableTimestamp from "@/components/common/TableTimestamp";
 import { showToast } from "@/components/common/toastStore";
 import { formatAuditRole, formatAuditStatus } from "@/features/admin/auditLogLabels";
 import { makeVietQRContent } from "@/lib/vietqr";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  Clock,
   CheckCircle,
   XCircle,
-  Filter,
   AlertCircle,
   History
 } from "lucide-react";
@@ -209,17 +210,17 @@ export default function AdminWithdrawalsPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "NeedsManualReview":
-        return <span className="text-amber-700 font-semibold text-xs">Đang đối soát</span>;
+        return <StatusBadge tone="amber">Đang đối soát</StatusBadge>;
       case "Pending":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300 flex items-center gap-1 w-max"><Clock className="w-3.5 h-3.5" /> Chờ xử lý</span>;
+        return <StatusBadge tone="amber">Chờ xử lý</StatusBadge>;
       case "Approved":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/30 dark:text-blue-300 flex items-center gap-1 w-max"><CheckCircle className="w-3.5 h-3.5" /> Đã duyệt</span>;
+        return <StatusBadge tone="blue">Đã duyệt</StatusBadge>;
       case "Completed":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 flex items-center gap-1 w-max"><CheckCircle className="w-3.5 h-3.5" /> Thành công</span>;
+        return <StatusBadge tone="emerald">Thành công</StatusBadge>;
       case "Rejected":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/30 dark:text-rose-300 flex items-center gap-1 w-max"><XCircle className="w-3.5 h-3.5" /> Bị từ chối</span>;
+        return <StatusBadge tone="rose">Bị từ chối</StatusBadge>;
       default:
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-surface-subtle text-text-primary dark:bg-surface-elevated dark:text-text-secondary w-max">{status}</span>;
+        return <StatusBadge>{status}</StatusBadge>;
     }
   };
 
@@ -242,12 +243,8 @@ export default function AdminWithdrawalsPage() {
       </div>
       </OperationsHero>
 
-      <OperationsFilterPanel title="Bộ lọc rút tiền">
-        <div className="flex items-center gap-2 text-text-secondary dark:text-text-secondary font-medium">
-          <Filter className="w-4 h-4" />
-          <span>Bộ lọc trạng thái:</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <OperationsFilterPanel title="Trạng thái yêu cầu" action={<span role="status" className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">{loading ? "Đang tải..." : `${totalCount.toLocaleString("vi-VN")} yêu cầu`}</span>}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái rút tiền">
           {[
             { value: "", label: "Tất cả" },
             { value: "Pending", label: "Chờ xử lý" },
@@ -258,8 +255,10 @@ export default function AdminWithdrawalsPage() {
           ].map(f => (
             <button
               key={f.value}
+              type="button"
+              aria-pressed={status === f.value}
               onClick={() => { setStatus(f.value); setPage(1); }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${status === f.value ? 'bg-brand-600 text-white' : 'bg-surface-base hover:bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:hover:bg-surface-subtle dark:text-text-secondary'}`}
+              className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${status === f.value ? 'border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-700 dark:bg-brand-950/50 dark:text-brand-200' : 'border-ui-border bg-surface-card text-text-secondary hover:border-brand-200 hover:bg-brand-50 dark:hover:border-brand-800 dark:hover:bg-brand-950/30'}`}
             >
               {f.label}
             </button>
@@ -274,16 +273,18 @@ export default function AdminWithdrawalsPage() {
       ) : (
         <Card className="bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border overflow-hidden !p-0">
           <div className="ops-table-scroll overflow-x-auto">
-            <table className="min-w-[640px] ops-data-table w-full text-left border-collapse">
+            <table className="min-w-[1160px] ops-data-table w-full table-fixed text-left border-collapse">
+              <caption className="sr-only">Danh sách yêu cầu rút tiền và trạng thái xử lý</caption>
+              <colgroup><col className="w-[10%]" /><col className="w-[17%]" /><col className="w-[10%]" /><col className="w-[20%]" /><col className="w-[12%]" /><col className="w-[11%]" /><col className="w-[20%]" /></colgroup>
               <thead>
                 <tr className="border-b border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated/20 text-text-muted dark:text-text-muted text-xs font-bold uppercase tracking-wider">
-                  <th className="p-4">Yêu cầu</th>
-                  <th className="p-4">Chủ xe</th>
-                  <th className="p-4 text-right">Số tiền</th>
-                  <th className="p-4">Tài khoản nhận</th>
-                  <th className="p-4">Trạng thái</th>
-                  <th className="p-4">Người xử lý</th>
-                  <th className="p-4 text-center">Thao tác</th>
+                  <th scope="col" className="p-4 text-center">Yêu cầu</th>
+                  <th scope="col" className="p-4">Người yêu cầu</th>
+                  <th scope="col" className="p-4 text-right">Số tiền</th>
+                  <th scope="col" className="p-4">Tài khoản nhận</th>
+                  <th scope="col" className="p-4 text-center">Trạng thái</th>
+                  <th scope="col" className="p-4 text-center">Xử lý / ghi chú</th>
+                  <th scope="col" className="p-4 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-ui-border text-text-secondary dark:text-text-secondary text-sm">
@@ -297,42 +298,42 @@ export default function AdminWithdrawalsPage() {
                   withdrawals.map((w) => (
                     <Fragment key={w.id}>
                     <tr className="hover:bg-surface-base/50 dark:hover:bg-surface-elevated/30 transition-colors">
-                      <td className="p-4">
+                      <td className="p-4 text-center">
                         <span className="font-bold text-text-primary dark:text-white">#{w.id}</span>
-                        <div className="text-xs text-text-muted mt-0.5">
-                          {new Date(w.createdAt).toLocaleString('vi-VN')}
-                        </div>
+                        <div className="mt-2 text-xs"><TableTimestamp value={w.createdAt} /></div>
                       </td>
                       <td className="p-4">
-                        <p className="font-semibold text-text-primary dark:text-white">{w.userFullName || "N/A"}</p>
-                        <p className="text-xs text-text-muted">{w.userEmail}</p>
+                        <p className="truncate font-semibold text-text-primary dark:text-white" title={w.userFullName || undefined}>{w.userFullName || "Chưa có tên"}</p>
+                        <p className="mt-1 truncate text-xs text-text-secondary" title={w.userEmail}>{w.userEmail}</p>
                       </td>
                       <td className="p-4 font-bold text-text-primary dark:text-white text-right tabular-nums whitespace-nowrap">
                         {formatCurrency(w.amount)}
                       </td>
-                      <td className="p-4 text-xs space-y-0.5">
-                        <p className="font-bold uppercase text-text-primary dark:text-text-secondary">{w.bankName}</p>
-                        <p className="font-mono text-text-primary dark:text-white">{w.bankAccountNumber}</p>
-                        <p className="uppercase text-text-muted">{w.bankAccountHolderName}</p>
+                      <td className="p-4 text-xs space-y-1.5">
+                        <p className="font-semibold text-text-primary dark:text-text-primary">{w.bankName}</p>
+                        <p className="font-mono tracking-wide text-text-primary dark:text-white">{w.bankAccountNumber}</p>
+                        <p className="uppercase text-text-secondary">{w.bankAccountHolderName}</p>
                       </td>
-                      <td className="p-4">{getStatusBadge(w.status)}</td>
-                      <td className="p-4 text-xs">
+                      <td className="p-4 text-center">{getStatusBadge(w.status)}</td>
+                      <td className="p-4 text-center text-xs">
                         {w.processedByName ? (
                           <>
-                            <p className="font-semibold">{w.processedByName}</p>
+                            <p className="truncate font-semibold" title={w.processedByName}>{w.processedByName}</p>
                             {w.processedAt && (
-                              <p className="text-text-muted mt-0.5">{new Date(w.processedAt).toLocaleString('vi-VN')}</p>
+                              <div className="mt-2"><TableTimestamp value={w.processedAt} /></div>
                             )}
                           </>
                         ) : (
-                          <span className="text-text-muted">-</span>
+                          <span className="text-text-muted">Chưa xử lý</span>
                         )}
+                        {w.processNote && <div className="mt-3 rounded-lg bg-surface-base p-2 text-left"><TableNote text={w.processNote} /></div>}
                       </td>
                       <td className="p-4 text-center">
-                        <div className="flex gap-2 justify-center">
+                        <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:inline-flex [&>button]:min-h-9 [&>button]:items-center [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:border [&>button]:border-ui-border [&>button]:font-semibold">
                           <button
                             onClick={() => void toggleAudit(w)}
-                            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary transition-colors inline-flex items-center gap-1"
+                            aria-expanded={expandedAuditId === w.id}
+                            className="gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs text-brand-800 transition-colors hover:bg-brand-100 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-900/40"
                           >
                             <History className="h-3.5 w-3.5" />
                             {expandedAuditId === w.id ? "Ẩn lịch sử" : "Lịch sử"}
@@ -368,11 +369,6 @@ export default function AdminWithdrawalsPage() {
                                 {w.isPayoutAutomated === false ? "Từ chối & hoàn ví" : "Hoàn ví nếu thất bại"}
                               </button>
                             </>
-                          )}
-                          {(w.status === "Completed" || w.status === "Rejected") && (
-                            <div className="text-xs text-text-muted italic">
-                              {w.processNote ? `"${w.processNote}"` : "Không có ghi chú"}
-                            </div>
                           )}
                         </div>
                       </td>

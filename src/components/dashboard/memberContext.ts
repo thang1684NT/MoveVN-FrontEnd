@@ -1,11 +1,12 @@
 import { createContext, useContext } from "react";
-import { BarChart3, CalendarCheck, Car, Headphones, Heart, IdCard, Scale, TicketPercent, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, Car, Headphones, Heart, IdCard, Scale, ShieldCheck, TicketPercent, UserRound, Wallet, type LucideIcon } from "lucide-react";
 
 type MemberScope = { role: "Customer" | "Owner"; icon: LucideIcon; label: string; topics: string[] };
 export const MemberContext = createContext<MemberScope | null>(null);
 export const useMemberScope = () => useContext(MemberContext);
 
 export function memberDomain(path: string): Omit<MemberScope, "role"> {
+  if (/violations/.test(path)) return { icon: ShieldCheck, label: "An toàn & tin cậy", topics: ["Tài khoản", "Tin đăng xe", "Đơn thuê"] };
   if (/support-ticket/.test(path)) return { icon: Headphones, label: "Trung tâm hỗ trợ", topics: ["Yêu cầu hỗ trợ", "Trao đổi", "Tiến trình xử lý"] };
   if (/dispute/.test(path)) return { icon: Scale, label: "Hỗ trợ chuyến thuê", topics: ["Hồ sơ tranh chấp", "Bằng chứng", "Kết quả xử lý"] };
   if (/wallet|bank/.test(path)) return { icon: Wallet, label: "Ví & thanh toán", topics: ["Tài khoản", "Giao dịch", "Thông tin thanh toán"] };
