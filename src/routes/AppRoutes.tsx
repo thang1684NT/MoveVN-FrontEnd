@@ -10,6 +10,7 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
 
 const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
+const AvailabilityAlertsPage = lazy(() => import("@/features/availabilityAlerts/AvailabilityAlertsPage"));
 const ReportCenterPage = lazy(() => import("@/pages/reports/ReportCenterPage"));
 const ViolationListPage = lazy(() => import("@/features/violations/ViolationListPage"));
 const ViolationDetailPage = lazy(() => import("@/features/violations/ViolationDetailPage"));
@@ -207,6 +208,7 @@ export default function AppRoutes() {
           </Route>
 
           <Route element={<RoleRoute roles={["Customer", "Owner"]} />}>
+            <Route path="/availability-alerts" element={<AvailabilityAlertsPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/chat/booking/:bookingId" element={<ChatPage />} />
           </Route>
