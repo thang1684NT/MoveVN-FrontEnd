@@ -3,6 +3,7 @@ import { GroupedNavigation } from "./OperationsNavigation";
 import type { OperationsNavItem, OperationsNavSection } from "./operationsNavigationConfig";
 
 const tones: Record<string, OperationsNavItem["tone"]> = {
+  "/availability-alerts": "violet",
   "/customer": "violet", "/owner": "violet",
   "/customer/bookings": "sky", "/owner/bookings": "sky",
   "/customer/favorites": "rose", "/owner/statistics": "emerald",
@@ -33,9 +34,9 @@ export default function MemberNavigation({ role, items, collapsed }: { role: "Cu
       ...select("/owner/calendar", "/owner/bookings"),
     ] },
     connections,
-    { label: "Ưu đãi & tiện ích", items: select("/owner/promotions", "/") },
+    { label: "Ưu đãi & tiện ích", items: select("/availability-alerts", "/owner/promotions", "/") },
   ] : [
-    { label: "Chuyến đi của bạn", items: select(root, "/customer/bookings", "/customer/favorites") },
+    { label: "Chuyến đi của bạn", items: select(root, "/customer/bookings", "/customer/favorites", "/availability-alerts") },
     { label: "Ưu đãi & voucher", items: select("/customer/voucher-hunt", "/customer/voucher-wallet", "/customer/promotions") },
     connections,
     { label: "Khám phá", items: select("/become-owner", "/") },

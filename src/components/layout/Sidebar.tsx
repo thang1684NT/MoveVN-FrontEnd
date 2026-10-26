@@ -1,6 +1,7 @@
 import {
   ArrowLeftFromLine,
   BarChart3,
+  BellRing,
   CalendarCheck,
   ChevronDown,
   ChevronLeft,
@@ -106,6 +107,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     mainItems.push({ to: "/customer/voucher-wallet", label: "Ví voucher", icon: Wallet });
     mainItems.push({ to: "/customer/promotions", label: "Khuyến mãi", icon: TicketPercent });
     mainItems.push({ to: "/customer/favorites", label: "Xe yêu thích", icon: Heart });
+    mainItems.push({ to: "/availability-alerts", label: "Thông báo xe trống", icon: BellRing });
     mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
     if (!user?.roles?.includes("Owner")) {
       mainItems.push({ to: "/become-owner", label: "Đăng ký làm chủ xe", icon: UserPlus });
@@ -125,6 +127,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });
     mainItems.push({ to: "/owner/promotions", label: "Khuyến mãi", icon: TicketPercent });
     mainItems.push({ to: "/owner/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
+    mainItems.push({ to: "/availability-alerts", label: "Thông báo xe trống", icon: BellRing });
     mainItems.push({ to: "/", label: "Về trang chủ", icon: Home });
   }
 

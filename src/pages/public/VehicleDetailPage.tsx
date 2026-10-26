@@ -1,7 +1,8 @@
+import AvailabilityAlertForm from "@/features/availabilityAlerts/AvailabilityAlertForm";
 import { isWholeDayUnavailable, isPickupUnavailable, rentalAvailabilityError, rentalTimestamp, TURNAROUND_MESSAGE } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, Car, Bike, AlertCircle, MapPin, Gauge, BadgeInfo, Image as ImageIcon, CheckCircle, Phone, CalendarCheck, Star, CalendarDays, ChevronLeft, ChevronRight, User, Clock, ExternalLink, TicketPercent, Tag, X, Wallet, PenLine, CreditCard, DollarSign, Settings, Info } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, useLocation, Link } from "react-router-dom";
 import { createPricingQuote, getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
 import type { PricingQuoteResponse } from "@/features/vehicles/types";
 import type { VehicleResponse, VehicleImageResponse, BusyPeriod } from "@/features/vehicles/types";
@@ -53,11 +54,11 @@ function parseRentalDateTimeParam(value: string) {
     return { date: new Date(Number(year), Number(month) - 1, Number(day)), hour: null as string | null };
   }
 
-  const parsed = new Date(value);
+  const parsed = new Date(rentalTimestamp(value) + 7 * 3600000);
   if (Number.isNaN(parsed.getTime())) return null;
   return {
-    date: new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()),
-    hour: `${String(parsed.getHours()).padStart(2, "0")}:${String(parsed.getMinutes()).padStart(2, "0")}`,
+    date: new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()),
+    hour: `${String(parsed.getUTCHours()).padStart(2, "0")}:${String(parsed.getUTCMinutes()).padStart(2, "0")}`,
   };
 }
 
@@ -217,6 +218,7 @@ export default function VehicleDetailPage() {
   const vehicleListQuery = searchParams.toString();
   const vehicleListTarget = `/vehicle${vehicleListQuery ? `?${vehicleListQuery}` : ""}`;
   const token = useAuthStore((state) => state.token);
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const [vehicle, setVehicle] = useState<VehicleResponse | null>(null);
   const [vehicleLoadError, setVehicleLoadError] = useState<string | null>(null);
@@ -271,7 +273,7 @@ export default function VehicleDetailPage() {
     setAvailabilityLoading(true);
     setAvailabilityError(false);
     getVehicleAvailability(Number(id)).then((d) => { if (!d) throw new Error("Missing availability"); setBusyPeriods(d.busyPeriods); }).catch(() => setAvailabilityError(true)).finally(() => setAvailabilityLoading(false));
-  }, [id]);
+  }, [id, location.key]);
 
   async function handleReplyReview(reviewId: number, comment: string, version?: number) {
     const updated = await replyReview(reviewId, comment, version);
@@ -755,6 +757,7 @@ export default function VehicleDetailPage() {
 
             <p className="mt-3 text-xs text-text-muted">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến. Khoảng này không tính vào tiền thuê.</p>
             {dateError && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{dateError}</p>}
+            <div className="mt-4"><AvailabilityAlertForm key={id} vehicleId={Number(id)} ownerId={vehicle.ownerId} startDate={startDateISO} endDate={endDateISO} /></div>
             <hr className="my-4 border-ui-border dark:border-ui-border" />
 
             {(selection.start || selection.end) && (
