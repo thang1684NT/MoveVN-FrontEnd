@@ -59,6 +59,23 @@
   .text-body-large { font-size: var(--font-size-body-lg); line-height: var(--line-height-body); }
   .text-small { font-size: var(--font-size-small); }
   .text-caption { font-size: var(--font-size-caption); line-height: 1.5; }
+  .booking-detail-compact {
+    --font-size-caption: .75rem;
+    --font-size-small: .8125rem;
+    --font-size-body: .875rem;
+    --font-size-body-lg: .9375rem;
+    --font-size-section: 1rem;
+    --font-size-h3: 1.25rem;
+    --font-size-h2: 1.5rem;
+    --font-size-h1: 2rem;
+    --font-size-display: 2.75rem;
+    font-size: var(--font-size-body);
+  }
+  .booking-detail-compact .ops-hero h1 { font-size: 1.25rem; }
+  .booking-detail-compact .ops-hero h1 + p { font-size: .75rem; }
+  @media (max-width: 639px) {
+    .booking-detail-compact .ops-hero h1 { font-size: 1.125rem; }
+  }
   .text-gradient { color: var(--color-primary); }
 }
 

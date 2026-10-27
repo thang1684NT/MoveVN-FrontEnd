@@ -72,7 +72,7 @@ import { usePendingAutoCancelHours } from "@/features/systemConfig/configService
 
 function BookingDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="booking-detail-compact mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div className="flex items-center justify-between">
         <Skeleton className="h-8 w-24" />
         <Skeleton className="h-6 w-32 rounded-full" />
@@ -996,7 +996,7 @@ export default function BookingDetailPage() {
   </>;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="booking-detail-compact mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Navigation Top */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-surface-subtle text-text-secondary font-medium">
@@ -1164,6 +1164,16 @@ export default function BookingDetailPage() {
                 >
                   <MapPin className="h-4 w-4" />
                   Xem vị trí xe theo thời gian thực (GPS)
+                </Link>
+              )}
+
+              {isOwner && booking.status === "Completed" && (
+                <Link
+                  to={`/owner/bookings/${booking.id}/playback`}
+                  className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
+                >
+                  <MapPin className="h-4 w-4" />
+                  Xem hành trình chuyến đi
                 </Link>
               )}
 

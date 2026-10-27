@@ -6,11 +6,11 @@ import Card from "@/components/ui/Card";
 import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getBookingById } from "@/features/booking/bookingService";
-import { getGpsAddress, getGpsLivePosition, requestGpsEnable } from "@/features/tracking/trackingService";
+import { getGpsAddress, getGpsLivePosition, getGpsRoute, requestGpsEnable } from "@/features/tracking/trackingService";
 import { useTrackingStore } from "@/features/tracking/trackingStore";
 import { useTrackingConnection } from "@/features/tracking/useTrackingConnection";
 import VehicleTrackingMap from "@/features/tracking/components/VehicleTrackingMap";
-import type { GpsLivePositionResponse, GpsLiveState } from "@/features/tracking/types";
+import type { GpsLiveState, GpsRoutePointResponse } from "@/features/tracking/types";
 
 const STATE_BADGE: Record<GpsLiveState, { label: string; className: string }> = {
   live: { label: "Đang cập nhật", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
@@ -27,6 +27,8 @@ export default function OwnerBookingTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [trackingActive, setTrackingActive] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const [trail, setTrail] = useState<[number, number][]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   // Vị trí + trạng thái realtime qua SignalR; REST chỉ dùng cho lần đầu và fallback.
   const { position, status, connectionStatus } = useTrackingConnection(Number.isFinite(bookingId) ? bookingId : null);
@@ -36,12 +38,14 @@ export default function OwnerBookingTrackingPage() {
     let active = true;
     void (async () => {
       try {
-        const [booking, live] = await Promise.all([
+        const [booking, live, routePoints] = await Promise.all([
           getBookingById(bookingId),
           getGpsLivePosition(bookingId).catch(() => null),
+          getGpsRoute(bookingId).catch(() => [] as GpsRoutePointResponse[]),
         ]);
         if (!active) return;
         setBookingName(booking.vehicleName || `Xe #${booking.vehicleId}`);
+        setTrail(routePoints.map((point) => [point.latitude, point.longitude] as [number, number]));
         if (live) {
           setTrackingActive(live.trackingActive);
           const store = useTrackingStore.getState();
@@ -64,13 +68,28 @@ export default function OwnerBookingTrackingPage() {
       } catch {
         // Booking load lỗi: vẫn để map hiển thị trạng thái none.
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+          setHistoryLoaded(true);
+        }
       }
     })();
     return () => {
       active = false;
     };
   }, [bookingId]);
+
+  // Nối điểm realtime vào vệt lịch sử; chờ history xong để điểm đến sớm không bị ghi đè.
+  useEffect(() => {
+    if (!historyLoaded || !position) return;
+    setTrail((previous) => {
+      const last = previous[previous.length - 1];
+      if (last && Math.abs(last[0] - position.latitude) < 1e-6 && Math.abs(last[1] - position.longitude) < 1e-6) {
+        return previous;
+      }
+      return [...previous, [position.latitude, position.longitude] as [number, number]];
+    });
+  }, [historyLoaded, position?.latitude, position?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const state: GpsLiveState = status ?? (position ? "live" : "none");
   const badge = STATE_BADGE[state];
@@ -136,6 +155,7 @@ export default function OwnerBookingTrackingPage() {
           <VehicleTrackingMap
             position={position ? { latitude: position.latitude, longitude: position.longitude } : null}
             state={state}
+            path={trail}
             className="h-full w-full"
           />
           {loading && (
