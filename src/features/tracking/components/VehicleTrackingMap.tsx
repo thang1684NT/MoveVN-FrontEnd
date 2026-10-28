@@ -1,6 +1,6 @@
 import L from "leaflet";
 import { useEffect, useMemo } from "react";
-import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { MapContainer, Marker, Polyline, TileLayer, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import {
   CARTO_BASEMAP_ATTRIBUTION,
@@ -57,13 +57,27 @@ function FollowVehicle({ position, state }: { position: [number, number] | null;
   return null;
 }
 
+/** Vẽ polyline lộ trình (phát lại chuyến đi) và fitBounds lần đầu. */
+function RouteLine({ path }: { path: [number, number][] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (path.length < 2) return;
+    map.fitBounds(L.latLngBounds(path), { padding: [32, 32] });
+  }, [map, path.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (path.length < 2) return null;
+  return <Polyline positions={path} pathOptions={{ color: "#7c3aed", weight: 4, opacity: 0.85 }} />;
+}
+
 export default function VehicleTrackingMap({
   position,
   state,
+  path,
   className = "",
 }: {
   position: { latitude: number; longitude: number } | null;
   state: GpsLiveState;
+  /** Polyline lộ trình phát lại (tùy chọn) — dùng cho trang playback. */
+  path?: [number, number][];
   className?: string;
 }) {
   const center = useMemo<[number, number]>(
@@ -90,6 +104,7 @@ export default function VehicleTrackingMap({
         maxZoom={CARTO_BASEMAP_MAX_ZOOM}
       />
       <FollowVehicle position={markerPosition} state={state} />
+      {path && path.length >= 2 && <RouteLine path={path} />}
       {markerPosition && <Marker position={markerPosition} icon={vehicleIcon(state)} />}
     </MapContainer>
   );
