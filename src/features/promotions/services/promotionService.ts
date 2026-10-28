@@ -34,8 +34,22 @@ export async function togglePromotion(id: number) {
   return res.data.data as { isActive: boolean };
 }
 
-export async function validatePromotion(code: string, vehicleId: number, totalAmount: number) {
-  const res = await apiClient.post<any>(`${BASE}/validate`, { code, vehicleId, totalAmount });
+export async function validatePromotion(
+  code: string,
+  vehicleId: number,
+  totalAmount: number,
+  startDate?: string,
+  endDate?: string,
+) {
+  // When a rental window is supplied the backend ignores `totalAmount` and prices
+  // the order itself, so the preview matches what checkout will charge.
+  const res = await apiClient.post<any>(`${BASE}/validate`, {
+    code,
+    vehicleId,
+    totalAmount,
+    startDate,
+    endDate,
+  });
   return res.data.data as ApplyPromotionResponse;
 }
 

@@ -21,6 +21,17 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { getSystemConfigs, updateSystemConfigs, type SystemConfigItem } from "@/features/admin/services/systemConfigService";
+import { getApiErrorMessage } from "@/services/apiClient";
+
+const SPONSOR_FLAG_KEY = "sponsor_system_shared_enabled";
+const SPONSOR_BUDGET_KEY = "sponsor_budget_total";
+const SPONSOR_MAX_PER_VOUCHER_KEY = "sponsor_max_per_voucher";
+
+function parseAmount(value: string | undefined) {
+  if (value === undefined || value.trim() === "") return 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
 
 const categoryMeta: Record<string, { label: string; icon: typeof Timer }> = {
   "Background jobs": { label: "Công việc nền", icon: Timer },
@@ -56,11 +67,13 @@ function ConfigRow({
   item,
   value,
   showCategory,
+  error,
   onChange,
 }: {
   item: SystemConfigItem;
   value: string;
   showCategory: boolean;
+  error?: string;
   onChange: (next: string) => void;
 }) {
   const isChanged = value !== item.configValue;
@@ -148,6 +161,9 @@ function ConfigRow({
               </span>
             ) : null}
           </div>
+          {error ? (
+            <p className="mt-2 text-caption font-medium text-red-600 dark:text-red-400">{error}</p>
+          ) : null}
         </div>
       )}
     </div>
@@ -172,11 +188,11 @@ export default function AdminSystemConfigPage() {
       const data = await getSystemConfigs();
       setConfigs(data);
       setDraft(Object.fromEntries(data.map((item) => [item.configKey, item.configValue])));
-    } catch {
+    } catch (error) {
       showToast({
         type: "error",
         title: "Không thể tải cấu hình",
-        message: "Vui lòng kiểm tra backend hoặc quyền Admin.",
+        message: getApiErrorMessage(error, "Vui lòng kiểm tra backend hoặc quyền Admin."),
       });
     } finally {
       setLoading(false);
@@ -194,6 +210,25 @@ export default function AdminSystemConfigPage() {
     () => configs.filter((item) => draft[item.configKey] !== item.configValue),
     [configs, draft],
   );
+
+  // Sponsor budget/limit must be strictly positive whenever the feature is ON.
+  // 0 is never rendered or treated as "unlimited".
+  const sponsorErrors = useMemo(() => {
+    const effectiveValue = (key: string) =>
+      draft[key] ?? configs.find((item) => item.configKey === key)?.configValue ?? "";
+    if (effectiveValue(SPONSOR_FLAG_KEY) !== "true") return {} as Record<string, string>;
+
+    const errors: Record<string, string> = {};
+    if (parseAmount(effectiveValue(SPONSOR_BUDGET_KEY)) <= 0) {
+      errors[SPONSOR_BUDGET_KEY] =
+        "Khi bật tài trợ, ngân sách mỗi kỳ phải lớn hơn 0. Giá trị 0 không phải là không giới hạn.";
+    }
+    if (parseAmount(effectiveValue(SPONSOR_MAX_PER_VOUCHER_KEY)) <= 0) {
+      errors[SPONSOR_MAX_PER_VOUCHER_KEY] =
+        "Khi bật tài trợ, trần mỗi voucher phải lớn hơn 0. Giá trị 0 không phải là không giới hạn.";
+    }
+    return errors;
+  }, [configs, draft]);
 
   const visibleItems = useMemo(() => {
     const base = activeTab === "all" ? configs : configs.filter((item) => item.category === activeTab);
@@ -222,6 +257,17 @@ export default function AdminSystemConfigPage() {
       return;
     }
 
+    // Match backend: only block saves that touch sponsor keys, so a legacy invalid
+    // state cannot lock unrelated admin edits.
+    const sponsorKeys = new Set([SPONSOR_FLAG_KEY, SPONSOR_BUDGET_KEY, SPONSOR_MAX_PER_VOUCHER_KEY]);
+    if (changedItems.some((item) => sponsorKeys.has(item.configKey))) {
+      const sponsorError = Object.values(sponsorErrors)[0];
+      if (sponsorError) {
+        showToast({ type: "error", title: "Cấu hình tài trợ chưa hợp lệ", message: sponsorError });
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const updated = await updateSystemConfigs({
@@ -233,11 +279,11 @@ export default function AdminSystemConfigPage() {
       setConfigs(updated);
       setDraft(Object.fromEntries(updated.map((item) => [item.configKey, item.configValue])));
       showToast({ type: "success", title: "Đã lưu cấu hình", message: `${changedItems.length} mục đã được cập nhật.` });
-    } catch {
+    } catch (error) {
       showToast({
         type: "error",
         title: "Không thể lưu cấu hình",
-        message: "Kiểm tra lại kiểu dữ liệu hoặc thử lại sau.",
+        message: getApiErrorMessage(error, "Kiểm tra lại kiểu dữ liệu hoặc thử lại sau."),
       });
     } finally {
       setSaving(false);
@@ -404,6 +450,7 @@ export default function AdminSystemConfigPage() {
                 key={item.configKey}
                 item={item}
                 showCategory={activeTab === "all"}
+                error={sponsorErrors[item.configKey]}
                 value={draft[item.configKey] ?? item.configValue}
                 onChange={(next) =>
                   setDraft((prev) => ({
