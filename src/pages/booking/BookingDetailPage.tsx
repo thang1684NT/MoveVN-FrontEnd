@@ -1625,7 +1625,13 @@ export default function BookingDetailPage() {
                           ? "Số tiền đã chuyển cọc"
                           : "Số tiền cần chuyển cọc"}
                       </p>
-                      <p className="text-caption text-text-muted font-medium">Thanh toán đặt cọc qua cổng PayOS</p>
+                      <p className="text-caption text-text-muted font-medium">
+                        {booking.depositPaymentMethod === "Wallet"
+                          ? "Thanh toán đặt cọc qua ví MoveVN"
+                          : booking.depositPaymentMethod === "PayOS"
+                            ? "Thanh toán đặt cọc qua cổng PayOS"
+                            : "Thanh toán đặt cọc qua cổng PayOS hoặc ví MoveVN"}
+                      </p>
                     </div>
                     <div className="text-right">
                       <span className="text-lg font-bold text-brand-600 block leading-tight">
@@ -1653,7 +1659,11 @@ export default function BookingDetailPage() {
                   <Info className="h-3.5 w-3.5 shrink-0 text-brand-650 mt-0.5" />
                   <span>
                     {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
-                      ? "Khách thuê đã thanh toán cọc thành công qua cổng PayOS. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe."
+                      ? (booking.depositPaymentMethod === "Wallet"
+                        ? "Khách thuê đã thanh toán cọc thành công qua ví MoveVN. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe."
+                        : booking.depositPaymentMethod === "PayOS"
+                          ? "Khách thuê đã thanh toán cọc thành công qua cổng PayOS. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe."
+                          : "Khách thuê đã thanh toán cọc thành công. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe.")
                       : "Khách thuê thanh toán khoản cọc trực tuyến ở trên để hoàn tất giữ xe. Số còn lại sẽ trả trực tiếp cho chủ xe."}
                   </span>
                 </div>

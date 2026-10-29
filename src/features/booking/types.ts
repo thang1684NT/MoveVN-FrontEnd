@@ -26,6 +26,8 @@ export interface BookingResponse {
   platformFeeType?: string;
   platformFeeValue?: number;
   depositAmount: number;
+  /** Phương thức đã thanh toán cọc: "PayOS" | "Wallet"; null nếu chưa thanh toán. */
+  depositPaymentMethod?: "PayOS" | "Wallet" | null;
   totalAmount: number;
   escrowAmount: number;
   escrowStatus: string;
