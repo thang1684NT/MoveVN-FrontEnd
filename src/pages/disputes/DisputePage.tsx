@@ -1,3 +1,6 @@
+import { createPortal } from "react-dom";
+import useDialogFocus from "@/hooks/useDialogFocus";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
@@ -8,6 +11,7 @@ import { useSearchParams, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import TableTimestamp from "@/components/common/TableTimestamp";
 import { showToast } from "@/components/common/toastStore";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
@@ -124,6 +128,7 @@ export default function DisputePage() {
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [selected, setSelected] = useState<DisputeDetailResponse | null>(null);
+  const detailRef = useDialogFocus(!!selected, () => setSelected(null));
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [page, setPage] = useState(1);
@@ -170,11 +175,11 @@ export default function DisputePage() {
   });
 
   useEffect(() => {
-    if (!selected && !showCreateFormModal) return;
+    if (!showCreateFormModal) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
-  }, [selected, showCreateFormModal]);
+  }, [showCreateFormModal]);
 
   const title = useMemo(() => {
     if (isAdmin) return "Quản lý tranh chấp";
@@ -525,11 +530,10 @@ export default function DisputePage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-0 sm:px-6" style={{ contain: "inline-size" }}>
-      <section className="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <OperationsHero><section className="ops-hero-content flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand-700">{role}</p>
-          <h1 className="mt-1 max-w-full truncate bg-gradient-to-r from-slate-950 via-brand-800 to-fuchsia-700 bg-clip-text text-3xl font-bold text-transparent">{title}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-700">
+          <h1 className="mt-1 max-w-full truncate text-3xl font-bold text-primary">{title}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-text-secondary">
             MoveVN hỗ trợ đối chiếu bằng chứng. Hai bên tự thỏa thuận và thanh toán trực tiếp ngoài nền tảng.
           </p>
         </div>
@@ -538,7 +542,7 @@ export default function DisputePage() {
             <ShieldAlert className="h-4 w-4" /> Tạo tranh chấp
           </Button>
         )}
-      </section>
+      </section></OperationsHero>
 
       <div className="space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -549,14 +553,14 @@ export default function DisputePage() {
                 setStatusFilter(event.target.value);
                 setPage(1);
               }}
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700"
+              className="h-9 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary"
             >
               <option value="">Tất cả trạng thái</option>
               {Object.entries(statusLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
-            <span className="text-sm text-slate-500">{totalCount} tranh chấp</span>
+            <span className="text-sm text-text-muted">{totalCount} tranh chấp</span>
             <select aria-label="Lọc loại vấn đề" value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setFineStatusFilter(""); }} className="h-9 rounded-md border px-3 text-sm">
               <option value="">Tất cả loại vấn đề</option>{Object.entries(problemLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
@@ -567,12 +571,12 @@ export default function DisputePage() {
 
           <form onSubmit={submitSearch} className="flex w-full gap-2 lg:w-auto">
             <div className="relative min-w-0 flex-1 lg:w-72">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <input
                 value={keywordDraft}
                 onChange={(event) => setKeywordDraft(event.target.value)}
                 placeholder="Tìm booking, khách, chủ xe"
-                className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
             </div>
             <Button type="submit" size="sm" variant="secondary">
@@ -586,47 +590,52 @@ export default function DisputePage() {
         ) : items.length === 0 ? (
           <EmptyState title="Chưa có tranh chấp" description="Các hồ sơ phù hợp bộ lọc sẽ xuất hiện tại đây." />
         ) : (
-          <div className="overflow-x-auto rounded-md border border-slate-200 bg-white">
-            <table className="w-full min-w-[800px] table-fixed text-left text-sm">
+          <div className="relative overflow-x-auto rounded-md border border-ui-border bg-surface-card">
+            <table className="w-full min-w-[1040px] table-fixed text-left text-sm">
               <colgroup>
-                <col className="w-[20%]" />
-                <col className="w-[16%]" />
-                <col className="w-[34%]" />
-                <col className="w-[16%]" />
+                <col className="w-[17%]" />
+                <col className="w-[14%]" />
+                <col className="w-[28%]" />
+                <col className="w-[13%]" />
+                <col className="w-[14%]" />
                 <col className="w-[10%]" />
                 <col className="w-[4%]" />
               </colgroup>
-              <thead className="border-b border-slate-200 bg-gradient-to-r from-brand-50 via-white to-sky-50 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+              <thead className="border-b border-ui-border bg-gradient-to-r from-brand-50 via-white to-sky-50 text-caption font-bold uppercase tracking-[0.08em] text-text-secondary">
                 <tr>
-                  <th className="whitespace-nowrap px-3 py-3">Booking</th>
+                  <th className="whitespace-nowrap px-3 py-3">Mã đặt xe</th>
                   <th className="whitespace-nowrap px-3 py-3">Người mở</th>
                   <th className="whitespace-nowrap px-3 py-3">Nội dung</th>
+                  <th className="whitespace-nowrap px-3 py-3">Ngày, giờ tạo</th>
                   <th className="whitespace-nowrap px-3 py-3">Trạng thái</th>
-                  <th className="whitespace-nowrap px-3 py-3">Staff</th>
+                  <th className="whitespace-nowrap px-3 py-3">Nhân viên</th>
                   <th className="whitespace-nowrap px-3 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ui-border">
                 {items.map((item) => (
-                  <tr key={item.id} className="transition-colors hover:bg-slate-50">
+                  <tr key={item.id} className="transition-colors hover:bg-surface-base">
                     <td className="px-3 py-3 align-top">
-                      <p className="truncate font-medium text-slate-950">{item.bookingCode}</p>
-                      <p className="truncate text-xs text-slate-500">#{item.id} · {formatDateTime(item.createdAt)}</p>
+                      <p className="truncate font-medium text-text-primary">{item.bookingCode}</p>
+                      <p className="truncate text-xs text-text-muted">#{item.id}</p>
                     </td>
-                    <td className="px-3 py-3 align-top text-slate-700">
+                    <td className="px-3 py-3 align-top text-text-secondary">
                       <p className="line-clamp-2">{item.openedByName}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
                       <p className="font-medium">{problemLabels[item.reportType] ?? item.reportType}</p>
-                      <p className="line-clamp-2 text-slate-700">{item.description}</p>
-                      {item.trafficFineAmount != null && <p className="mt-1 text-xs text-slate-500">{formatCurrency(item.trafficFineAmount)} · Hạn {formatDateTime(item.trafficFineDueAt)}</p>}
+                      <p className="line-clamp-2 text-text-secondary">{item.description}</p>
+                      {item.trafficFineAmount != null && <p className="mt-1 text-xs text-text-muted">{formatCurrency(item.trafficFineAmount)} · Hạn {formatDateTime(item.trafficFineDueAt)}</p>}
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-slate-50 text-slate-600 ring-slate-200"}`}>
+                      <TableTimestamp value={item.createdAt} />
+                    </td>
+                    <td className="px-3 py-3 align-top">
+                      <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-surface-base text-text-secondary ring-slate-200"}`}>
                         {item.trafficFineStatus ? trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus : statusLabels[item.status] ?? item.status}
                       </span>
                     </td>
-                    <td className="px-3 py-3 align-top text-slate-700">
+                    <td className="px-3 py-3 align-top text-text-secondary">
                       <p className="line-clamp-2">{item.assignedStaffName ?? "Chưa nhận"}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
@@ -644,11 +653,11 @@ export default function DisputePage() {
 
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-2">
-            <button type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40">
+            <button type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition-colors hover:bg-surface-base disabled:opacity-40">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="min-w-24 text-center text-sm font-medium text-slate-700">{page}/{totalPages}</span>
-            <button type="button" onClick={() => goToPage(page + 1)} disabled={page >= totalPages} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40">
+            <span className="min-w-24 text-center text-sm font-medium text-text-secondary">{page}/{totalPages}</span>
+            <button type="button" onClick={() => goToPage(page + 1)} disabled={page >= totalPages} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition-colors hover:bg-surface-base disabled:opacity-40">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
@@ -657,65 +666,65 @@ export default function DisputePage() {
 
       {/* Right Drawer for Dispute Details */}
       {selected && (
-        <div role="dialog" aria-modal="true" aria-label="Chi tiết tranh chấp" className="fixed inset-0 z-50 overflow-hidden">
+        createPortal(<div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Chi tiết tranh chấp" className="fixed left-0 top-0 z-[100] h-dvh w-dvw overflow-hidden">
           {/* Overlay */}
           <div
             className="absolute inset-0 bg-slate-900/40 transition-opacity"
             onClick={() => setSelected(null)}
           />
 
-          <div className="fixed inset-y-0 right-0 w-full max-w-2xl flex">
-            <div className="w-screen max-w-2xl bg-white shadow-2xl flex flex-col h-full">
+          <div className="absolute inset-y-0 right-0 flex w-full max-w-2xl">
+            <div className="w-full min-w-0 max-w-2xl bg-surface-card shadow-2xl flex min-h-0 flex-col h-full">
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-4">
+              <div className="flex shrink-0 items-center justify-between border-b border-ui-border bg-surface-base px-6 py-4">
                 <div className="flex items-center gap-3">
                   <FileText className="h-5 w-5 text-brand-700" />
-                  <h2 className="text-lg font-bold text-slate-950">Chi tiết tranh chấp</h2>
+                  <h2 className="text-lg font-bold text-text-primary">Chi tiết tranh chấp</h2>
                 </div>
                 <button
                   type="button"
                   aria-label="Đóng chi tiết"
                   onClick={() => setSelected(null)}
-                  className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition"
+                  className="rounded-md p-1.5 text-text-muted hover:bg-surface-subtle hover:text-text-secondary transition"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
               {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
                 {selected.adminManaged && <p className="text-sm font-medium text-rose-700">Do Admin xử lý</p>}
                 <p className="text-sm font-medium">{problemLabels[selected.reportType] ?? selected.reportType}</p>
                 <div className="space-y-2">
                   {/* --- Thông tin cơ bản --- */}
-                  <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-                    <button type="button" onClick={() => toggleSection("info")} className="flex w-full flex-wrap items-center justify-between gap-2 bg-slate-50 px-4 py-3 text-left transition hover:bg-slate-100">
+                  <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
+                    <button type="button" onClick={() => toggleSection("info")} className="flex w-full flex-wrap items-center justify-between gap-2 bg-surface-base px-4 py-3 text-left transition hover:bg-surface-subtle">
                       <div className="flex items-center gap-3">
-                        <span className="text-sm font-bold text-slate-950">{selected.bookingCode}</span>
+                        <span className="text-sm font-bold text-text-primary">{selected.bookingCode}</span>
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[selected.status] ?? ""}`}>
                           {statusLabels[selected.status] ?? selected.status}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-xs text-slate-400">#{selected.id} · {formatDateTime(selected.createdAt)}</span>
-                        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openSections.has("info") ? "rotate-180" : ""}`} />
+                        <span className="text-xs text-text-muted">#{selected.id} · {formatDateTime(selected.createdAt)}</span>
+                        <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("info") ? "rotate-180" : ""}`} />
                       </div>
                     </button>
                     {openSections.has("info") && (
-                      <div className="border-t border-slate-100 p-5 space-y-4">
+                      <div className="border-t border-ui-border p-5 space-y-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Khách hàng</p>
-                            <p className="mt-1 text-sm font-medium text-slate-900">{selected.customerName}</p>
+                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">Khách hàng</p>
+                            <p className="mt-1 text-sm font-medium text-text-primary">{selected.customerName}</p>
                           </div>
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Chủ xe</p>
-                            <p className="mt-1 text-sm font-medium text-slate-900">{selected.ownerName}</p>
+                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">Chủ xe</p>
+                            <p className="mt-1 text-sm font-medium text-text-primary">{selected.ownerName}</p>
                           </div>
                         </div>
-                        <div className="border-t border-slate-100 pt-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">Mô tả</p>
-                          <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{selected.description}</p>
+                        <div className="border-t border-ui-border pt-3">
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">Mô tả</p>
+                          <p className="mt-1 whitespace-pre-line text-sm text-text-secondary">{selected.description}</p>
                         </div>
                       </div>
                     )}
@@ -723,16 +732,16 @@ export default function DisputePage() {
 
             {/* --- Bằng chứng ban đầu --- */}
             {evidenceList(selected.evidenceUrls).length > 0 && (
-              <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-                <button type="button" onClick={() => toggleSection("evidence")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-slate-100">
-                  <h3 className="text-sm font-bold text-slate-900">Bằng chứng ban đầu</h3>
-                  <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openSections.has("evidence") ? "rotate-180" : ""}`} />
+              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
+                <button type="button" onClick={() => toggleSection("evidence")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
+                  <h3 className="text-sm font-bold text-text-primary">Bằng chứng ban đầu</h3>
+                  <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("evidence") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("evidence") && (
-                  <div className="border-t border-slate-100 p-5">
+                  <div className="border-t border-ui-border p-5">
                     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                       {evidenceList(selected.evidenceUrls).map((url) => (
-                        <a key={url} href={url} target="_blank" rel="noreferrer" className="group block overflow-hidden rounded-lg border border-slate-200">
+                        <a key={url} href={url} target="_blank" rel="noreferrer" className="group block overflow-hidden rounded-lg border border-ui-border">
                           <img src={url} alt="Evidence" className="h-28 w-full object-cover transition group-hover:scale-105" />
                         </a>
                       ))}
@@ -743,32 +752,32 @@ export default function DisputePage() {
             )}
 
             {/* --- Biên bản giao/nhận xe --- */}
-            <section className="border-t border-slate-200 py-4">
+            <section className="border-t border-ui-border py-4">
               <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" /> Hợp đồng điện tử</h3>
-              <p className="mt-2 text-sm text-slate-500">Chưa có hợp đồng đính kèm.</p>
+              <p className="mt-2 text-sm text-text-muted">Chưa có hợp đồng đính kèm.</p>
             </section>
             {selected.inspectionReports.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-                <button type="button" onClick={() => toggleSection("reports")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-slate-100">
-                  <h3 className="text-sm font-bold text-slate-900">Biên bản giao/nhận xe</h3>
-                  <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openSections.has("reports") ? "rotate-180" : ""}`} />
+              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
+                <button type="button" onClick={() => toggleSection("reports")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
+                  <h3 className="text-sm font-bold text-text-primary">Biên bản giao/nhận xe</h3>
+                  <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("reports") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("reports") && (
-                  <div className="border-t border-slate-100 p-5 space-y-4">
+                  <div className="border-t border-ui-border p-5 space-y-4">
                     {selected.inspectionReports.map((report) => (
-                      <div key={report.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
+                      <div key={report.id} className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-semibold text-slate-900">{report.type === "CheckIn" ? "Trước khi giao xe" : "Sau khi nhận/trả xe"}</p>
-                          <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
+                          <p className="font-semibold text-text-primary">{report.type === "CheckIn" ? "Trước khi giao xe" : "Sau khi nhận/trả xe"}</p>
+                          <span className="rounded-full bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text-secondary ring-1 ring-slate-200">
                             {report.type === "CheckIn" ? "Check-in" : "Check-out"}
                           </span>
                         </div>
                         <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                          <p><span className="font-semibold text-slate-700">Km:</span> {report.odometerKm ?? "-"}</p>
-                          <p><span className="font-semibold text-slate-700">Nhiên liệu:</span> {report.fuelLevel || "-"}</p>
-                          <p><span className="font-semibold text-slate-700">Tình trạng:</span> {report.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-                          <p><span className="font-semibold text-slate-700">Ngày lập:</span> {formatDateTime(report.createdAt)}</p>
-                          {report.actualReturnAt && <p><span className="font-semibold text-slate-700">Giờ bàn giao thực tế:</span> {formatDateTime(report.actualReturnAt)}</p>}
+                          <p><span className="font-semibold text-text-secondary">Km:</span> {report.odometerKm ?? "-"}</p>
+                          <p><span className="font-semibold text-text-secondary">Nhiên liệu:</span> {report.fuelLevel || "-"}</p>
+                          <p><span className="font-semibold text-text-secondary">Tình trạng:</span> {report.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
+                          <p><span className="font-semibold text-text-secondary">Ngày lập:</span> {formatDateTime(report.createdAt)}</p>
+                          {report.actualReturnAt && <p><span className="font-semibold text-text-secondary">Giờ bàn giao thực tế:</span> {formatDateTime(report.actualReturnAt)}</p>}
                         </div>
                         {report.type === "CheckOut" && <div className="mt-3 space-y-1 text-sm">
                           <p>Trả trễ: {formatCurrency(report.lateReturnFee ?? 0)} · Vượt km: {formatCurrency(report.excessMileageFee ?? 0)}</p>
@@ -776,11 +785,11 @@ export default function DisputePage() {
                           <p>Chờ đồng ý: {formatCurrency(report.pendingSurchargeAmount ?? 0)} · Đã trả: {formatCurrency(report.paidSurchargeAmount ?? 0)} · Còn thiếu: {formatCurrency(report.outstandingSurchargeAmount ?? 0)}</p>
                           <p>{report.isCustomerConfirmed ? "Khách đã xác nhận biên bản" : "Khách chưa xác nhận biên bản"}</p>
                         </div>}
-                        {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{report.damageDescription}</p>}
+                        {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-text-secondary">{report.damageDescription}</p>}
                         {report.images.length > 0 && (
                           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                             {report.images.map((image) => (
-                              <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="overflow-hidden rounded-md border border-slate-200 bg-white">
+                              <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
                                 <img src={image.imageUrl} alt={report.type} className="h-24 w-full object-cover" />
                               </a>
                             ))}
@@ -796,17 +805,17 @@ export default function DisputePage() {
             {selected.reportType === "TrafficFine" && <TrafficFinePanel key={selected.id} dispute={selected} userId={user?.userId} role={role} onChange={detail => { setSelected(detail); void load(page, statusFilter, keyword); }} />}
             {/* --- Phán quyết --- */}
             {selected.resolution && (
-              <div className="overflow-hidden rounded-md border border-emerald-200 bg-white">
+              <div className="overflow-hidden rounded-md border border-emerald-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("resolution")} className="flex w-full items-center justify-between bg-gradient-to-r from-emerald-50 to-emerald-100/50 px-5 py-3 text-left transition hover:bg-emerald-100/50">
                   <h3 className="text-sm font-bold text-emerald-900">Kết quả xử lý</h3>
                   <ChevronDown className={`h-4 w-4 text-emerald-400 transition-transform duration-200 ${openSections.has("resolution") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("resolution") && (
                   <div className="border-t border-emerald-100 p-5 space-y-2 text-sm">
-                    <p className="whitespace-pre-line text-slate-700">{selected.resolution}</p>
+                    <p className="whitespace-pre-line text-text-secondary">{selected.resolution}</p>
                     <CheckoutDecisionSummary json={selected.checkoutAdjustmentJson} appliedAt={selected.checkoutAdjustmentAppliedAt} />
                     {selected.reportType === "Payment" ? (
-                      <p className="whitespace-pre-line text-slate-700">Ghi chú đề xuất điều chỉnh thanh toán: {selected.paymentAdjustmentNote}</p>
+                      <p className="whitespace-pre-line text-text-secondary">Ghi chú đề xuất điều chỉnh thanh toán: {selected.paymentAdjustmentNote}</p>
                     ) : selected.reportType === "TrafficFine" ? (
                       <p>Trạng thái thanh toán được theo dõi trong hồ sơ phạt nguội và lịch sử chứng từ.</p>
                     ) : restrictedCompensation ? (
@@ -821,27 +830,27 @@ export default function DisputePage() {
               </div>
             )}
 
-            {selected.followUpDueAt && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-slate-600"}>Hạn phản hồi/theo dõi: {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? " · Quá hạn, cần Admin theo dõi. Không tự chấp nhận hoặc ghi đã thanh toán." : ""}</p>}
+            {selected.followUpDueAt && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-text-secondary"}>Hạn phản hồi/theo dõi: {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? " · Quá hạn, cần Admin theo dõi. Không tự chấp nhận hoặc ghi đã thanh toán." : ""}</p>}
             {/* --- Phản hồi bằng chứng --- */}
             {selected.evidenceSubmissions.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-                <button type="button" onClick={() => toggleSection("submissions")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-slate-100">
-                  <h3 className="text-sm font-bold text-slate-900">Phản hồi bằng chứng</h3>
-                  <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openSections.has("submissions") ? "rotate-180" : ""}`} />
+              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
+                <button type="button" onClick={() => toggleSection("submissions")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
+                  <h3 className="text-sm font-bold text-text-primary">Phản hồi bằng chứng</h3>
+                  <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("submissions") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("submissions") && (
-                  <div className="border-t border-slate-100 p-5 space-y-3">
+                  <div className="border-t border-ui-border p-5 space-y-3">
                     {selected.evidenceSubmissions.map((submission) => (
-                      <div key={submission.id} className="rounded-lg bg-slate-50 p-3 text-sm">
+                      <div key={submission.id} className="rounded-lg bg-surface-base p-3 text-sm">
                         <div className="flex items-center justify-between">
-                          <p className="font-semibold text-slate-900">{submission.submittedByName}</p>
-                          <span className="text-xs text-slate-400">{submission.submittedRole}</span>
+                          <p className="font-semibold text-text-primary">{submission.submittedByName}</p>
+                          <span className="text-xs text-text-muted">{submission.submittedRole}</span>
                         </div>
-                        <p className="mt-1 whitespace-pre-line text-slate-700">{submission.message}</p>
+                        <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>
                         <div className="mt-2 grid grid-cols-3 gap-2">
                           {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt="Bằng chứng bổ sung" className="aspect-square w-full rounded-md object-cover" /></a>)}
                         </div>
-                        <p className="mt-1 text-xs text-slate-400">{formatDateTime(submission.createdAt)}</p>
+                        <p className="mt-1 text-xs text-text-muted">{formatDateTime(submission.createdAt)}</p>
                       </div>
                     ))}
                   </div>
@@ -851,20 +860,20 @@ export default function DisputePage() {
 
             {/* --- Thao tác xử lý (Staff/Admin) --- */}
             {canHandle && (isAdmin || ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status)) && (
-              <div className="overflow-hidden rounded-md border border-amber-200 bg-white">
+              <div className="overflow-hidden rounded-md border border-amber-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("actions")} className="flex w-full items-center justify-between bg-gradient-to-r from-amber-50 to-amber-100/50 px-5 py-3 text-left transition hover:bg-amber-100/50">
                   <h3 className="text-sm font-bold text-amber-900">Thao tác xử lý</h3>
                   <ChevronDown className={`h-4 w-4 text-amber-400 transition-transform duration-200 ${openSections.has("actions") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("actions") && (
                   <div className="border-t border-amber-100 p-5 space-y-4">
-                  <label className="block text-sm font-medium text-slate-700">
+                  <label className="block text-sm font-medium text-text-secondary">
                     Ghi chú / kết quả xử lý
                     <textarea
                       rows={4}
                       value={actionForm.resolution}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, resolution: event.target.value }))}
-                      className="mt-1 w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                      className="mt-1 w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                     />
                   </label>
                   {selected.inspectionReports.some(r => r.type === "CheckOut") && <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
@@ -879,44 +888,44 @@ export default function DisputePage() {
                     </>}
                   </div>}
                   {actionForm.compensationDirection !== "NoCompensation" && (
-                    <p className="text-sm text-slate-600">
+                    <p className="text-sm text-text-secondary">
                       {actionForm.settlementMethod === "DepositThenExternal"
                         ? "Phần bồi thường được chuyển từ ví bên phải trả; phần thiếu tiếp tục xử lý bên ngoài."
                         : "Hai bên tự thanh toán bên ngoài hệ thống."}
                     </p>
                   )}
-                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">Ghi chú đề xuất điều chỉnh thanh toán<textarea aria-label="Ghi chú đề xuất điều chỉnh thanh toán" rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>}
+                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">Ghi chú đề xuất điều chỉnh thanh toán<textarea aria-label="Ghi chú đề xuất điều chỉnh thanh toán" rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>}
                   {restrictedCompensation && selected.reportType !== "Payment" && <p className="text-sm">Không phát sinh bồi thường qua nền tảng.</p>}
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-sm font-medium text-text-secondary">
                       Hướng bồi thường
                       <select
                         aria-label="Hướng bồi thường"
                         disabled={restrictedCompensation || actionForm.adjustCheckout}
                         value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "NoCompensation" ? "ExternalOnly" : prev.settlementMethod, compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
-                        className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                        className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(compensationDirectionLabels).map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-sm font-medium text-text-secondary">
                       Phương thức thanh toán
                       <select
                         aria-label="Phương thức thanh toán"
                         disabled={restrictedCompensation || actionForm.adjustCheckout || actionForm.compensationDirection === "NoCompensation"}
                         value={actionForm.settlementMethod}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, settlementMethod: event.target.value as DisputeSettlementMethod }))}
-                        className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                        className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(settlementMethodLabels).map(([value, label]) => (
                           <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
                     </label>
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-sm font-medium text-text-secondary">
                       Số tiền bồi thường tham khảo
                       <input
                         aria-label="Số tiền bồi thường tham khảo"
@@ -925,16 +934,16 @@ export default function DisputePage() {
                         disabled={restrictedCompensation || actionForm.compensationDirection === "NoCompensation"}
                         value={restrictedCompensation ? "" : actionForm.compensationAmount}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, compensationAmount: event.target.value }))}
-                        className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm text-slate-700 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                        className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       />
                     </label>
                   </div>
-                  {(isAdmin || selected.status !== "DecisionIssued") && <div className="space-y-2 border-t border-slate-200 py-3">
-                    <p className="text-sm font-semibold text-slate-800">Yêu cầu bổ sung bằng chứng</p>
+                  {(isAdmin || selected.status !== "DecisionIssued") && <div className="space-y-2 border-t border-ui-border py-3">
+                    <p className="text-sm font-semibold text-text-primary">Yêu cầu bổ sung bằng chứng</p>
                     <select
                       value={actionForm.evidenceRequestedFrom}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceRequestedFrom: event.target.value as EvidenceRequestedFrom }))}
-                      className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                      className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm"
                     >
                       {Object.entries(evidenceTargetLabels).map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
@@ -945,7 +954,7 @@ export default function DisputePage() {
                       value={actionForm.evidenceRequestMessage}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceRequestMessage: event.target.value }))}
                       placeholder="Cần bổ sung ảnh, hóa đơn hoặc giải trình..."
-                      className="w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm"
                     />
                     <Button type="button" variant="secondary" size="sm" onClick={() => void requestEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceRequestMessage.trim()}>
                       Yêu cầu bổ sung
@@ -979,19 +988,19 @@ export default function DisputePage() {
             )}
 
             {canCreate && partyRole && !selected.adminManaged && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
-              <section className="space-y-3 border-t border-slate-200 py-4">
+              <section className="space-y-3 border-t border-ui-border py-4">
                 {selected.reportType !== "TrafficFine" && selected.status === "DecisionIssued" && <>
                   <h3 className="font-semibold">Chờ xác nhận kết quả</h3>
                   <p className="text-sm">Khách: {selected.customerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"} · Chủ xe: {selected.ownerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"}</p>
                   <Button onClick={() => void acceptResult()} isLoading={isSubmitting} disabled={partyRole === "Customer" ? selected.customerAccepted : selected.ownerAccepted}>Chấp nhận kết quả xử lý</Button>
                 </>}
-                <label className="block text-sm">Lý do chuyển Admin<textarea value={escalationReason} onChange={event => setEscalationReason(event.target.value)} className="mt-1 w-full rounded-md border border-slate-300 p-2" /></label>
+                <label className="block text-sm">Lý do chuyển Admin<textarea value={escalationReason} onChange={event => setEscalationReason(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>
                 <Button variant="secondary" onClick={() => void runAction("escalate")} isLoading={isSubmitting} disabled={!escalationReason.trim()}>Chuyển Admin (không đồng ý)</Button>
               </section>
             )}
             {/* --- Khách: Xác nhận quyết toán --- */}
             {canCreate && selected.reportType !== "TrafficFine" && selected.status === "AwaitingExternalSettlement" && (
-              <div className="overflow-hidden rounded-md border border-fuchsia-200 bg-white">
+              <div className="overflow-hidden rounded-md border border-fuchsia-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("settlement")} className="flex w-full items-center justify-between bg-gradient-to-r from-fuchsia-50 to-fuchsia-100/50 px-5 py-3 text-left transition hover:bg-fuchsia-100/50">
                   <h3 className="text-sm font-bold text-fuchsia-900">Chờ xác nhận quyết toán</h3>
                   <ChevronDown className={`h-4 w-4 text-fuchsia-400 transition-transform duration-200 ${openSections.has("settlement") ? "rotate-180" : ""}`} />
@@ -1019,7 +1028,7 @@ export default function DisputePage() {
 
             {/* --- Khách: Bổ sung bằng chứng --- */}
             {canCreate && requestedParty && selected.status === "NeedMoreEvidence" && (
-              <div className="overflow-hidden rounded-md border border-orange-200 bg-white">
+              <div className="overflow-hidden rounded-md border border-orange-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("evidenceRequest")} className="flex w-full items-center justify-between bg-gradient-to-r from-orange-50 to-orange-100/50 px-5 py-3 text-left transition hover:bg-orange-100/50">
                   <h3 className="text-sm font-bold text-orange-900">Cần bổ sung bằng chứng</h3>
                   <ChevronDown className={`h-4 w-4 text-orange-400 transition-transform duration-200 ${openSections.has("evidenceRequest") ? "rotate-180" : ""}`} />
@@ -1030,7 +1039,7 @@ export default function DisputePage() {
                     {selected.inspectionReports.length > 0 && <label className="block text-sm">Tham chiếu biên bản<select value="" onChange={event => {
                       const report = selected.inspectionReports.find(item => String(item.id) === event.target.value);
                       if (report) setActionForm(prev => ({ ...prev, evidenceMessage: `${prev.evidenceMessage}${prev.evidenceMessage ? "\n" : ""}Tham chiếu biên bản ${report.type === "CheckIn" ? "nhận xe" : "trả xe"} #${report.id}, ngày ${formatDateTime(report.createdAt)}.` }));
-                    }} className="mt-1 w-full rounded-md border border-slate-300 p-2"><option value="">Chọn biên bản giao/nhận xe</option>{selected.inspectionReports.map(report => <option key={report.id} value={report.id}>{report.type === "CheckIn" ? "Nhận xe" : "Trả xe"} #{report.id}</option>)}</select></label>}
+                    }} className="mt-1 w-full rounded-md border border-ui-border-strong p-2"><option value="">Chọn biên bản giao/nhận xe</option>{selected.inspectionReports.map(report => <option key={report.id} value={report.id}>{report.type === "CheckIn" ? "Nhận xe" : "Trả xe"} #{report.id}</option>)}</select></label>}
                     <textarea
                       rows={3}
                       value={actionForm.evidenceMessage}
@@ -1056,7 +1065,7 @@ export default function DisputePage() {
 
             {/* --- Admin: Cưỡng chế đóng --- */}
             {isAdmin && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (
-              <div className="overflow-hidden rounded-md border border-red-200 bg-white">
+              <div className="overflow-hidden rounded-md border border-red-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("adminClose")} className="flex w-full items-center justify-between bg-gradient-to-r from-red-50 to-red-100/50 px-5 py-3 text-left transition hover:bg-red-100/50">
                   <h3 className="text-sm font-bold text-red-900">Đóng hồ sơ</h3>
                   <ChevronDown className={`h-4 w-4 text-red-400 transition-transform duration-200 ${openSections.has("adminClose") ? "rotate-180" : ""}`} />
@@ -1074,20 +1083,20 @@ export default function DisputePage() {
 
             {/* --- Audit log --- */}
             {selected.auditLogs.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-                <button type="button" onClick={() => toggleSection("audit")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-slate-100">
-                  <h3 className="text-sm font-bold text-slate-900">Lịch sử thao tác</h3>
-                  <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${openSections.has("audit") ? "rotate-180" : ""}`} />
+              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
+                <button type="button" onClick={() => toggleSection("audit")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
+                  <h3 className="text-sm font-bold text-text-primary">Lịch sử thao tác</h3>
+                  <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("audit") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("audit") && (
-                  <div className="border-t border-slate-100 p-5">
-                    <div className="relative pl-6 border-l-2 border-slate-200 space-y-4 ml-1">
+                  <div className="border-t border-ui-border p-5">
+                    <div className="relative pl-6 border-l-2 border-ui-border space-y-4 ml-1">
                       {selected.auditLogs.map((log) => (
                         <div key={log.id} className="relative group">
-                          <div className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-white" />
-                          <p className="text-sm font-medium text-slate-800">{auditActionLabels[log.action] ?? log.action}</p>
-                          <p className="text-xs text-slate-500">{log.actorName} · {formatAuditRole(log.actorRole)} · {formatDateTime(log.createdAt)}</p>
-                          {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-600">{formatAuditDetail(log.newValue, "Dispute")}</p>}
+                          <div className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-surface-card" />
+                          <p className="text-sm font-medium text-text-primary">{auditActionLabels[log.action] ?? log.action}</p>
+                          <p className="text-xs text-text-muted">{log.actorName} · {formatAuditRole(log.actorRole)} · {formatDateTime(log.createdAt)}</p>
+                          {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">{formatAuditDetail(log.newValue, "Dispute")}</p>}
                         </div>
                       ))}
                     </div>
@@ -1099,39 +1108,39 @@ export default function DisputePage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>, document.body)
       )}
 
       {showCreateFormModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-lg bg-surface-card p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-950">Tạo tranh chấp mới</h3>
-              <button type="button" onClick={() => setShowCreateFormModal(false)} className="text-slate-400 hover:text-slate-600">
+              <h3 className="text-lg font-bold text-text-primary">Tạo tranh chấp mới</h3>
+              <button type="button" onClick={() => setShowCreateFormModal(false)} className="text-text-muted hover:text-text-secondary">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCreateClick} className="mt-4 space-y-4">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-text-secondary">
                 Mã booking
                 <select
                   required
                   disabled={bookingsLoading}
                   value={createForm.bookingId}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, bookingId: event.target.value }))}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
                   <option value="">{bookingsLoading ? "Đang tải booking..." : "Chọn booking đã hoàn tất"}</option>
                   {bookings.map(booking => <option key={booking.id} value={booking.id}>{booking.bookingCode}</option>)}
                 </select>
               </label>
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-text-secondary">
                 Loại vấn đề
                 <select
                   value={createForm.reportType}
                   aria-label="Loại vấn đề"
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, reportType: event.target.value }))}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
                   {Object.entries(problemLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
@@ -1140,7 +1149,7 @@ export default function DisputePage() {
               {createForm.reportType === "Accident" && <p className="text-sm">Không giới hạn 48 giờ. Không phát sinh bồi thường qua nền tảng.</p>}
               {createForm.reportType === "TrafficFine" && <TrafficFineCreateFields value={fineForm} onChange={setFineForm} owner={role === "Owner"} receipts={ownerReceiptFiles} onReceipts={setOwnerReceiptFiles} />}
               {createForm.reportType === "Payment" && <label className="block text-sm">Khoản thanh toán<select value={paymentScope} onChange={event => setPaymentScope(event.target.value)} className="mt-1 w-full rounded-md border p-2"><option value="BookingDeposit">Tiền cọc booking qua nền tảng</option><option value="PlatformCommission">Phí nền tảng</option></select><span className="mt-1 block text-sm text-amber-800">Không tiếp nhận tiền thế chấp và tiền thuê còn lại thanh toán trực tiếp.</span></label>}
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-text-secondary">
                 Mô tả sự việc
                 <textarea
                   required
@@ -1148,14 +1157,14 @@ export default function DisputePage() {
                   value={createForm.description}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, description: event.target.value }))}
                   placeholder="Mô tả chi tiết sự việc..."
-                  className="mt-1 w-full resize-y rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                  className="mt-1 w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 />
               </label>
               <div className="space-y-2">
-                <p className="text-sm font-medium text-slate-700">Ảnh bằng chứng ({createEvidenceImages.length}/{MAX_EVIDENCE_IMAGES})</p>
+                <p className="text-sm font-medium text-text-secondary">Ảnh bằng chứng ({createEvidenceImages.length}/{MAX_EVIDENCE_IMAGES})</p>
                 <div className="flex flex-wrap gap-2">
                   {createEvidenceImages.map((image) => (
-                    <div key={image.id} className="group relative h-20 w-20 overflow-hidden rounded-md border border-slate-200">
+                    <div key={image.id} className="group relative h-20 w-20 overflow-hidden rounded-md border border-ui-border">
                       <img src={image.previewUrl} alt="Evidence" className="h-full w-full object-cover" />
                       <button
                         type="button"
@@ -1167,7 +1176,7 @@ export default function DisputePage() {
                     </div>
                   ))}
                   {createEvidenceImages.length < MAX_EVIDENCE_IMAGES && (
-                    <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-slate-300 text-slate-400 transition-colors hover:border-brand-400 hover:text-brand-500">
+                    <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-ui-border-strong text-text-muted transition-colors hover:border-brand-400 hover:text-brand-500">
                       <FileImage className="h-5 w-5" />
                       <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => selectCreateEvidenceImages(event.target.files)} />
                     </label>
@@ -1189,12 +1198,12 @@ export default function DisputePage() {
 
       {showCreateConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-lg bg-surface-card p-6 shadow-xl">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-6 w-6 text-amber-500" />
-              <h3 className="text-lg font-bold text-slate-950">Trước khi tạo tranh chấp</h3>
+              <h3 className="text-lg font-bold text-text-primary">Trước khi tạo tranh chấp</h3>
             </div>
-            <p className="mt-3 text-sm text-slate-700">
+            <p className="mt-3 text-sm text-text-secondary">
               {createForm.reportType === "TrafficFine"
                 ? "Kiểm tra thông báo, biển số, thời điểm vi phạm và ảnh chứng từ. Hồ sơ được gửi để xác minh, chưa ghi nhận trách nhiệm hoặc đã nộp phạt."
                 : "Vui lòng liên hệ trực tiếp với bên kia để giải quyết vấn đề. Nếu không thể thống nhất, hãy tiếp tục tạo tranh chấp trên hệ thống."}

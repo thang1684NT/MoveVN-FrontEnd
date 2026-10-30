@@ -15,6 +15,10 @@ function ownerProfile(overrides: Partial<Profile> = {}): Profile {
     isOwner: true,
     isVerified: true,
     averageRating: 4.8,
+    ownerReviewCount: 34,
+    ownerAverageRating: 4.8,
+    customerReviewCount: 0,
+    customerAverageRating: null,
     completedTripsAsOwner: 12,
     completedTripsAsCustomer: 0,
     totalReviewsReceived: 34,
@@ -24,7 +28,7 @@ function ownerProfile(overrides: Partial<Profile> = {}): Profile {
       { id: 2, brandName: "Honda", modelName: "City", variantName: null, vehicleType: "Car", year: 2022, pricePerDay: 600000, primaryImage: null, address: "Hà Nội" },
     ],
     reviews: [
-      { id: 10, reviewerId: 200, reviewerName: "Nguyễn Văn A", reviewerAvatar: null, rating: 5, comment: "Xe sạch, chủ thân thiện", createdAt: "2026-10-19T00:00:00Z" },
+      { id: 10, reviewerId: 200, reviewerName: "Nguyễn Văn A", reviewerAvatar: null, rating: 5, comment: "Xe sạch, chủ thân thiện", createdAt: "2026-10-19T00:00:00Z", revieweeRole: "Owner", vehicleId: 1, vehicleName: "Toyota Vios 1.5G" },
     ],
     ...overrides,
   };
@@ -37,6 +41,10 @@ function customerProfile(overrides: Partial<Profile> = {}): Profile {
     isOwner: false,
     isVerified: false,
     averageRating: null,
+    ownerReviewCount: 0,
+    ownerAverageRating: null,
+    customerReviewCount: 0,
+    customerAverageRating: null,
     completedTripsAsOwner: 0,
     completedTripsAsCustomer: 5,
     totalReviewsReceived: 0,
@@ -51,15 +59,40 @@ type ProfileOutcome = { status?: number; body?: unknown } | { profile: Profile }
 
 async function mockApi(page: Page, resolve: (pathname: string) => ProfileOutcome | null) {
   const requested: string[] = [];
+  let activeProfile: Profile | null = null;
   await page.route("**/api/**", async (route) => {
-    const pathname = new URL(route.request().url()).pathname;
+    const requestUrl = new URL(route.request().url());
+    const pathname = requestUrl.pathname;
     requested.push(pathname);
+    if (pathname.endsWith("/profile/reviews")) {
+      const role = requestUrl.searchParams.get("role") === "owner" ? "Owner" : "Customer";
+      const allReviews = Array.isArray(activeProfile?.reviews) ? activeProfile.reviews as Record<string, unknown>[] : [];
+      const roleReviews = allReviews.filter((review) => (review.revieweeRole ?? (activeProfile?.isOwner ? "Owner" : "Customer")) === role);
+      const ratingCounts = roleReviews.reduce<Record<string, number>>((counts, review) => {
+        const key = String(review.rating);
+        counts[key] = (counts[key] ?? 0) + 1;
+        return counts;
+      }, {});
+      const selectedRating = requestUrl.searchParams.get("rating");
+      const filtered = roleReviews.filter((review) => !selectedRating || String(review.rating) === selectedRating);
+      const requestedPage = Number(requestUrl.searchParams.get("page") ?? 1);
+      const pageSize = Number(requestUrl.searchParams.get("pageSize") ?? 5);
+      await route.fulfill({ json: { status: true, data: {
+        reviews: filtered.slice((requestedPage - 1) * pageSize, requestedPage * pageSize),
+        total: filtered.length,
+        page: requestedPage,
+        pageSize,
+        ratingCounts,
+      } } });
+      return;
+    }
     const outcome = resolve(pathname);
     if (!outcome) {
       await route.fulfill({ json: { status: true, data: [] } });
       return;
     }
     if ("profile" in outcome) {
+      activeProfile = outcome.profile;
       await route.fulfill({ json: { status: true, data: outcome.profile } });
       return;
     }
@@ -110,7 +143,7 @@ test("customer-only profile hides the vehicle section and shows rental stats", a
   await expect(trips).toContainText("5");
   await expect(page.locator("dl > div", { hasText: "Xe đang cho thuê" })).toHaveCount(0);
 
-  await expect(page.getByText("Chưa có đánh giá công khai", { exact: true })).toBeVisible();
+  await expect(page.getByText("Chưa có đánh giá với vai trò khách thuê", { exact: true })).toBeVisible();
 });
 
 test("customer profile shows received reviews in the shared two-column layout", async ({ page }) => {
@@ -119,6 +152,8 @@ test("customer profile shows received reviews in the shared two-column layout", 
         profile: customerProfile({
           averageRating: 4.7,
           totalReviewsReceived: 3,
+          customerReviewCount: 3,
+          customerAverageRating: 4.7,
           reviews: [
             {
               id: 31,
@@ -128,6 +163,9 @@ test("customer profile shows received reviews in the shared two-column layout", 
               rating: 5,
               comment: "Khách cẩn thận, trả xe đúng giờ",
               createdAt: "2026-10-20T00:00:00Z",
+              revieweeRole: "Customer",
+              vehicleId: null,
+              vehicleName: null,
             },
           ],
         }),
@@ -142,7 +180,7 @@ test("customer profile shows received reviews in the shared two-column layout", 
   await expect(page.getByRole("heading", { name: "Đánh giá nhận được" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Phạm Quốc Bảo" })).toBeVisible();
   await expect(page.getByText("Khách cẩn thận, trả xe đúng giờ", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Đang hiển thị 1 đánh giá gần nhất trong tổng 3/)).toBeVisible();
+  await expect(page.getByText("Chủ xe đánh giá sau chuyến thuê.", { exact: true })).toBeVisible();
 });
 
 test("owner UI follows the backend isOwner flag, not the locally active role", async ({ page }) => {
@@ -162,7 +200,7 @@ test("owner UI follows the backend isOwner flag, not the locally active role", a
 test("verified badge only appears for a verified owner profile", async ({ page }) => {
   await mockApi(page, (pathname) => (pathname === `/api/users/${PROFILE_ID}/profile` ? { profile: ownerProfile({ isVerified: false }) } : null));
 
-  await page.goto(`/users/${PROFILE_ID}`);
+  await page.goto(`/users/${PROFILE_ID}`, { waitUntil: "domcontentloaded" });
 
   await expect(page.getByRole("main").getByText("Chủ xe", { exact: true })).toBeVisible();
   await expect(page.getByText("Đã xác minh", { exact: true })).toHaveCount(0);
@@ -170,14 +208,14 @@ test("verified badge only appears for a verified owner profile", async ({ page }
 
 test("owner with no public vehicles or reviews shows explicit empty states", async ({ page }) => {
   await mockApi(page, (pathname) => (pathname === `/api/users/${PROFILE_ID}/profile`
-    ? { profile: ownerProfile({ vehicles: [], reviews: [], totalVehicles: 0, totalReviewsReceived: 0, averageRating: null }) }
+    ? { profile: ownerProfile({ vehicles: [], reviews: [], totalVehicles: 0, totalReviewsReceived: 0, averageRating: null, ownerReviewCount: 0, ownerAverageRating: null }) }
     : null));
 
   await page.goto(`/users/${PROFILE_ID}`);
 
   await expect(page.getByText("Chưa có xe được công khai", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: /Đánh giá nhận được/ }).click();
-  await expect(page.getByText("Chưa có đánh giá công khai", { exact: true })).toBeVisible();
+  await expect(page.getByText("Chưa có đánh giá với vai trò chủ xe", { exact: true })).toBeVisible();
   await expect(page.locator("dl > div", { hasText: "Điểm đánh giá" })).toHaveCount(0);
 });
 
@@ -242,6 +280,9 @@ test("owner reviews can be filtered by rating and loaded in pages", async ({ pag
       rating: 5,
       comment: "Rất tốt",
       createdAt: "2026-10-19T00:00:00Z",
+      revieweeRole: "Owner",
+      vehicleId: null,
+      vehicleName: null,
     })),
     ...Array.from({ length: 2 }, (_, index) => ({
       id: 200 + index,
@@ -251,10 +292,13 @@ test("owner reviews can be filtered by rating and loaded in pages", async ({ pag
       rating: 4,
       comment: "Tốt",
       createdAt: "2026-10-18T00:00:00Z",
+      revieweeRole: "Owner",
+      vehicleId: null,
+      vehicleName: null,
     })),
   ];
   await mockApi(page, (pathname) => (pathname === `/api/users/${PROFILE_ID}/profile`
-    ? { profile: ownerProfile({ reviews, totalReviewsReceived: reviews.length }) }
+    ? { profile: ownerProfile({ reviews, totalReviewsReceived: reviews.length, ownerReviewCount: reviews.length, ownerAverageRating: 4.7 }) }
     : null));
 
   await page.goto(`/users/${PROFILE_ID}`);
@@ -273,6 +317,58 @@ test("owner reviews can be filtered by rating and loaded in pages", async ({ pag
   await expect(region.locator("article")).toHaveCount(2);
   await expect(region.getByRole("link", { name: "Bốn sao 1" })).toBeVisible();
   await expect(region.getByRole("link", { name: "Năm sao 1" })).toHaveCount(0);
+});
+
+test("profile separates owner and customer ratings, pages all reviews and links the related vehicle", async ({ page }) => {
+  const ownerReviews = Array.from({ length: 6 }, (_, index) => ({
+    id: 300 + index,
+    reviewerId: 600 + index,
+    reviewerName: `Khách thuê ${index + 1}`,
+    reviewerAvatar: null,
+    rating: 5,
+    comment: `Đánh giá xe số ${index + 1}`,
+    createdAt: `2026-10-${String(20 - index).padStart(2, "0")}T00:00:00Z`,
+    revieweeRole: "Owner",
+    vehicleId: 1,
+    vehicleName: "Toyota Vios 1.5G",
+  }));
+  const customerReviews = Array.from({ length: 2 }, (_, index) => ({
+    id: 400 + index,
+    reviewerId: 700 + index,
+    reviewerName: `Chủ xe ${index + 1}`,
+    reviewerAvatar: null,
+    rating: 4,
+    comment: "Khách thuê giữ xe tốt",
+    createdAt: "2026-10-18T00:00:00Z",
+    revieweeRole: "Customer",
+    vehicleId: null,
+    vehicleName: null,
+  }));
+  const allReviews = [...ownerReviews, ...customerReviews];
+  await mockApi(page, (pathname) => (pathname === `/api/users/${PROFILE_ID}/profile`
+    ? { profile: ownerProfile({
+        reviews: allReviews,
+        ownerReviewCount: ownerReviews.length,
+        ownerAverageRating: 5,
+        customerReviewCount: customerReviews.length,
+        customerAverageRating: 4,
+        totalReviewsReceived: allReviews.length,
+      }) }
+    : null));
+
+  await page.goto(`/users/${PROFILE_ID}`);
+  await page.getByRole("tab", { name: /Đánh giá nhận được/ }).click();
+
+  const region = page.getByRole("region", { name: "Đánh giá nhận được" });
+  await expect(region.locator("article")).toHaveCount(5);
+  await expect(region.getByRole("link", { name: "Toyota Vios 1.5G" }).first()).toHaveAttribute("href", "/vehicle/1");
+  await region.getByRole("button", { name: /Xem thêm đánh giá/ }).click();
+  await expect(region.locator("article")).toHaveCount(6);
+
+  await region.getByRole("button", { name: /Khách thuê/ }).click();
+  await expect(region.locator("article")).toHaveCount(2);
+  await expect(region.getByRole("link", { name: "Chủ xe 1" })).toBeVisible();
+  await expect(region.getByRole("link", { name: "Toyota Vios 1.5G" })).toHaveCount(0);
 });
 
 test("a missing user renders a not-found state", async ({ page }) => {

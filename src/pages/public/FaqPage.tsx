@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
-import PromoTrapezoids from "@/components/home/PromoTrapezoids";
+import PublicPageCallout from "@/components/home/PublicPageCallout";
 import { setCmsPageMeta } from "@/features/cms/utils/seo";
 import { getCmsPageNavigation } from "@/features/cms/services/cmsService";
 import type { CmsPageNavigationItem } from "@/features/cms/types";
@@ -87,7 +87,7 @@ function TopicIcon({ slug }: { slug: string }) {
   }
   const Icon = TOPIC_ICONS[slug] ?? CircleHelp;
   return (
-    <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">
+    <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-[color:var(--color-action)] dark:bg-brand-900/30 dark:text-brand-300">
       <Icon className="h-8 w-8" />
     </span>
   );
@@ -97,10 +97,10 @@ function TopicSkeleton() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="animate-pulse rounded-xl border border-slate-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950/70">
-          <div className="h-11 w-11 rounded-xl bg-slate-200 dark:bg-neutral-800" />
-          <div className="mt-4 h-5 w-2/3 rounded bg-slate-200 dark:bg-neutral-800" />
-          <div className="mt-2 h-4 w-full rounded bg-slate-200 dark:bg-neutral-800" />
+        <div key={i} className="animate-pulse rounded-xl border border-ui-border bg-surface-card p-6 dark:border-ui-border dark:bg-surface-base/70">
+          <div className="h-11 w-11 rounded-xl bg-surface-subtle dark:bg-surface-elevated" />
+          <div className="mt-4 h-5 w-2/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
+          <div className="mt-2 h-4 w-full rounded bg-surface-subtle dark:bg-surface-elevated" />
         </div>
       ))}
     </div>
@@ -140,27 +140,27 @@ export default function FaqPage() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white transition-colors duration-300">
+    <div className="min-h-screen overflow-x-clip bg-gradient-to-br from-app-page-start via-white to-app-page-end text-text-primary dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white transition-colors duration-300">
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-10 pb-16">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-brand-600 dark:text-brand-400">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[color:var(--color-action)] dark:text-brand-300">
             Trung tâm trợ giúp
           </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Hỏi và trả lời</h1>
-          <p className="mt-4 text-base leading-8 text-slate-600 dark:text-gray-300">
+          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Hỏi và trả lời</h1>
+          <p className="mt-4 text-base leading-8 text-text-secondary dark:text-text-secondary">
             Giải đáp cách MoveVN hoạt động và hướng dẫn sử dụng cho khách thuê và chủ xe.
           </p>
-          <div className="mt-6 inline-flex rounded-xl border border-slate-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-950/70">
+          <div className="mt-6 inline-flex rounded-xl border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-base/70">
             {TABS.map((t) => (
               <button
                 key={t.value}
                 type="button"
                 onClick={() => switchTab(t.value)}
                 aria-pressed={tab === t.value}
-                className={`rounded-lg px-6 py-2 text-sm font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center justify-center !rounded-lg px-6 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                   tab === t.value
-                    ? "bg-brand-600 text-white shadow-sm"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-neutral-800"
+                    ? "ui-primary"
+                    : "text-text-secondary hover:bg-surface-subtle dark:text-text-muted dark:hover:bg-surface-elevated"
                 }`}
               >
                 {t.label}
@@ -174,7 +174,7 @@ export default function FaqPage() {
             <TopicSkeleton />
           ) : status === "error" ? (
             <div className="py-10 text-center">
-              <p className="text-slate-500">Không thể tải danh mục hỏi đáp. Vui lòng thử lại.</p>
+              <p className="text-text-muted">Không thể tải danh mục hỏi đáp. Vui lòng thử lại.</p>
               <div className="mt-4">
                 <Button onClick={() => load(tab)}>Thử lại</Button>
               </div>
@@ -188,15 +188,15 @@ export default function FaqPage() {
             <div className="relative left-1/2 mt-10 w-screen max-w-none -translate-x-1/2 px-4 sm:px-8">
               <div className="mx-auto grid w-full max-w-[1600px] gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 {topics.map((topic) => (
-                  <Link key={topic.slug} to={`/faq/${topic.slug}`} className="group block h-full rounded-2xl px-6 py-8 transition-colors duration-200 hover:bg-white/70 dark:hover:bg-white/5">
+                  <Link key={topic.slug} to={`/faq/${topic.slug}`} className="group block h-full rounded-2xl px-6 py-8 transition-colors duration-200 hover:bg-surface-card/70 dark:hover:bg-surface-elevated">
                     <TopicIcon slug={topic.slug} />
-                    <h2 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">{topic.title}</h2>
+                    <h2 className="mt-5 text-xl font-bold text-text-primary dark:text-white">{topic.title}</h2>
                     {topic.description ? (
-                      <p className="mt-3 line-clamp-3 text-sm leading-7 text-slate-600 dark:text-gray-400">
+                      <p className="mt-3 line-clamp-3 text-sm leading-7 text-text-secondary dark:text-text-muted">
                         {topic.description}
                       </p>
                     ) : null}
-                    <span className="mt-4 block text-sm font-semibold text-brand-600 dark:text-brand-400">
+                    <span className="mt-4 block text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">
                       Xem các câu hỏi →
                     </span>
                   </Link>
@@ -206,8 +206,7 @@ export default function FaqPage() {
           )}
         </div>
 
-        {/* Promo + support: shared trapezoid cards */}
-        <PromoTrapezoids />
+        <PublicPageCallout variant="support" />
       </div>
     </div>
   );

@@ -31,7 +31,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 const inputClassName =
-  "mt-1 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-400";
+  "mt-1 h-11 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-surface-base disabled:text-text-muted";
 
 export default function BankInfoPage() {
   const navigate = useNavigate();
@@ -174,7 +174,7 @@ export default function BankInfoPage() {
       <button
         type="button"
         onClick={() => navigate("/account")}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-950"
+        className="inline-flex items-center gap-2 text-sm font-semibold text-text-secondary transition hover:text-text-primary"
       >
         <ArrowLeft className="h-4 w-4" />
         Quay lại
@@ -192,14 +192,14 @@ export default function BankInfoPage() {
           { desc: "Nhập đúng số tài khoản", icon: CreditCard, label: "Số tài khoản" },
           { desc: "Trùng tên chủ tài khoản", icon: User, label: "Chủ tài khoản" },
         ].map((step) => (
-          <div key={step.label} className="rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5">
+          <div key={step.label} className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
             <div className="flex items-center gap-3">
               <span className="rounded-md bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100">
                 <step.icon className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-semibold text-slate-950">{step.label}</p>
-                <p className="mt-1 text-sm text-slate-500">{step.desc}</p>
+                <p className="font-semibold text-text-primary">{step.label}</p>
+                <p className="mt-1 text-sm text-text-muted">{step.desc}</p>
               </div>
             </div>
           </div>
@@ -221,15 +221,15 @@ export default function BankInfoPage() {
         action={<Landmark className="h-5 w-5 text-brand-700" />}
       >
         <form onSubmit={handleSubmit} className="space-y-5">
-          <label htmlFor="bank" className="block text-sm font-semibold text-slate-700">
+          <label htmlFor="bank" className="block text-sm font-semibold text-text-secondary">
             Ngân hàng thụ hưởng
             <div className="relative">
-              <Building className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Building className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <select
                 id="bank"
                 value={selectedBank}
                 onChange={(event) => setSelectedBank(event.target.value)}
-                className="mt-1 h-11 w-full rounded-md border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                className="mt-1 h-11 w-full rounded-md border border-ui-border-strong bg-surface-card pl-10 pr-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               >
                 <option value="">-- Chọn ngân hàng --</option>
                 {VIETNAM_BANKS.map((bank) => (
@@ -262,21 +262,21 @@ export default function BankInfoPage() {
           </div>
 
           {isOwner ? (
-            <div className="rounded-md border border-slate-200 bg-slate-50/70 p-4">
+            <div className="rounded-md border border-ui-border bg-surface-base/70 p-4">
               <div className="mb-3 flex items-start gap-3">
-                <span className="rounded-md bg-white p-2 text-brand-700 ring-1 ring-slate-200">
+                <span className="rounded-md bg-surface-card p-2 text-brand-700 ring-1 ring-slate-200">
                   <ShieldCheck className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-semibold text-slate-950">Xác thực thay đổi bằng OTP</p>
-                  <p className="mt-1 text-sm leading-5 text-slate-600">
+                  <p className="font-semibold text-text-primary">Xác thực thay đổi bằng OTP</p>
+                  <p className="mt-1 text-sm leading-5 text-text-secondary">
                     Mã OTP sẽ được gửi tới email liên kết với tài khoản để bảo vệ tài khoản nhận tiền.
                   </p>
                 </div>
               </div>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <div className="relative flex-1">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                   <input
                     type="text"
                     placeholder="Nhập mã OTP từ email"

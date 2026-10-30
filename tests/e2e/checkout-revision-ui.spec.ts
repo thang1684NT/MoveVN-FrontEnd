@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }, permissions: ["camera"] });
+
 async function setup(page: Page, role: "Owner" | "Customer", completed = false, options: { booking?: Record<string, unknown>; reports?: unknown[] } = {}) {
   await page.addInitScript(({ role }) => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "checkout-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
@@ -30,7 +32,8 @@ async function setup(page: Page, role: "Owner" | "Customer", completed = false, 
     else if (path.includes("config")) data = { items: [] };
     await route.fulfill({ json: { success: true, data } });
   });
-  await page.goto(`/${role === "Owner" ? "owner" : "customer"}/bookings/51`);
+  const view = completed || ["Pending", "Approved", "Cancelled", "Rejected"].includes(String(booking.status)) ? "" : booking.status === "DepositPaid" ? "/check-in" : "/check-out";
+  await page.goto(`/${role === "Owner" ? "owner" : "customer"}/bookings/51${view}`);
   return edits;
 }
 
@@ -112,12 +115,14 @@ test("customer confirmation sends the displayed checkout version", async ({ page
     body = route.request().postDataJSON();
     await route.fulfill({ json: { success: true, data: { id: 51, status: "Returned", statusHistory: [] } } });
   });
-  await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Kiểm tra biên bản và xác nhận trả xe", exact: true }).click();
+  await page.getByRole("button", { name: "Tôi đã bàn giao xe · Tiếp tục", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true })).toBeDisabled();
   await expect(page.getByRole("radio", { name: "Qua ví MoveVN trên web/app", exact: true })).not.toBeChecked();
   await expect(page.getByRole("radio", { name: /Trả trực tiếp cho chủ xe/ })).not.toBeChecked();
   expect(body).toBeUndefined();
   await page.getByRole("radio", { name: "Qua ví MoveVN trên web/app", exact: true }).check();
-  await page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true }).click();
+  await page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true }).click();
   await expect.poll(() => body).toEqual({ expectedVersion: 2, paymentMethod: "Wallet" });
 });
 
@@ -128,7 +133,7 @@ test("owner can confirm receipt when the returned trip has no other sidebar acti
     expect(route.request().method()).toBe("POST"); calls++;
     await route.fulfill({ json: { success: true, data: { id: 51, ownerId: 2, customerId: 1, status: "Completed", escrowStatus: "Held", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
   });
-  await expect(page.getByText("Hành động khả dụng", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Trả xe · Check-out", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true }).click();
   await expect.poll(() => calls).toBe(1);
   await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toHaveCount(0);
@@ -163,9 +168,11 @@ test("owner sees mileage fee update while editing and both parties can download 
   await dialog.getByLabel("Kilomet trả xe sửa").fill("1200");
   await expect(dialog.getByText("Phí vượt km dự tính: 0đ", { exact: false })).toBeVisible();
   await setup(page, "Customer", false, { booking, reports });
+  await page.goto("/customer/bookings/51/check-in");
   await expect(page.getByRole("button", { name: "Tải PDF check-in", exact: true })).toBeVisible();
+  await page.goto("/customer/bookings/51/check-out");
   await expect(page.getByRole("button", { name: "Tải PDF check-out", exact: true })).toBeVisible();
-  await expect(page.getByText("650.000đ", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tổng phụ thu còn lại", { exact: true }).locator("..").getByText("250.000đ", { exact: true })).toBeVisible();
   await page.route("**/api/bookings/51/inspection-reports/60/pdf", route => {
     expect(new URL(route.request().url()).pathname).toBe("/api/bookings/51/inspection-reports/60/pdf");
     return route.fulfill({ contentType: "application/pdf", body: "%PDF-1.7\n%%EOF" });
@@ -226,7 +233,7 @@ test("customer can confirm checkout before scheduled pickup after early handover
     status: "Returning", startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString(),
     statusHistory: [{ toStatus: "InProgress", createdAt: new Date(now - 1000).toISOString() }],
   }});
-  await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kiểm tra biên bản và xác nhận trả xe", exact: true })).toBeVisible();
 });
 
 
@@ -260,8 +267,8 @@ test("customer sees selected fees, reasons and odometer comparison before consen
   }] });
   await expect(page.getByText(/Đối chiếu công-tơ-mét: nhận 1.000 km/)).toBeVisible();
   await expect(page.getByText(/Vệ sinh xe .*Bùn đất trong xe/)).toBeVisible();
-  await expect(page.getByText("850.000đ", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true })).toBeVisible();
+  await expect(page.getByText("Tổng phụ thu còn lại", { exact: true }).locator("..").getByText("850.000đ", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kiểm tra biên bản và xác nhận trả xe", exact: true })).toBeVisible();
 });
 
 
@@ -280,7 +287,11 @@ test("owner submits selected fees alongside checkout odometer readings", async (
   await expect(page.getByText("Đồng hồ nhận xe: 1.000 km · Đồng hồ trả xe: 1.250 km", { exact: true })).toBeVisible();
   await expect(page.getByText("Phí vượt km dự tính: 750.000đ (5.000đ/km)", { exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: /Vệ sinh xe/ }).check();
-  await page.locator('input[type="file"]').setInputFiles({ name: "return.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") });
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+  await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+  await page.getByRole("button", { name: "Xem ảnh đã chụp", exact: true }).click();
+
   await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
   await expect(page.getByText("Phụ thu cần số lượng hợp lệ và lý do phát sinh (tối đa 1000 ký tự).", { exact: true })).toBeVisible();
   expect(upload).toBe("");
@@ -301,25 +312,25 @@ test("shared booking page allows the customer to confirm pickup inside the early
     startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString(),
     checkInOpensAt: new Date(now - 3600000).toISOString(),
   }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now).toISOString(), odometerKm: 15000, fuelLevel: "50%", isCustomerConfirmed: false, images: [] }] });
-  await page.goto("/booking/51");
-  await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toBeVisible();
+  await page.goto("/booking/51/check-in");
+  await expect(page.getByRole("button", { name: "Đồng ý biên bản và nhận xe", exact: true })).toBeVisible();
   await expect(page.getByText(/Nút xác nhận sẽ mở sau thời điểm nhận xe/)).toHaveCount(0);
   let confirmed = false;
-  await page.route("**/api/bookings/51/check-in/confirm", async route => {
+  await page.route("**/api/bookings/51/check-in/confirm-version", async route => {
     confirmed = true;
     await route.fulfill({ json: { success: true, data: { id: 51, status: "InProgress", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [], startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString() } } });
   });
-  await page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true }).click();
+  await page.getByRole("button", { name: "Đồng ý biên bản và nhận xe", exact: true }).click();
   await expect.poll(() => confirmed).toBe(true);
 });
 
 test("shared booking page lets the owner create an early check-in and respects server rejection", async ({ page }) => {
   const startDate = new Date(Date.now() + 3600000).toISOString();
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: true }, reports: [] });
-  await page.goto("/booking/51");
+  await page.goto("/booking/51/check-in");
   await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toBeVisible();
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: false, checkInUnavailableReason: "Xe chưa trống" }, reports: [] });
-  await page.goto("/booking/51");
+  await page.goto("/booking/51/check-in");
   await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toHaveCount(0);
   await expect(page.getByText("Xe chưa trống", { exact: false })).toBeVisible();
 });
@@ -330,7 +341,7 @@ test("shared checkout defaults to device time and supports multiple helmets", as
   await setup(page, "Owner", false, { booking: { status: "InProgress", surchargeTerms: [
     { id: 401, feeType: "Custom", name: "Mất mũ bảo hiểm", calculationMethod: "Fixed", unitPrice: 100000 },
   ] }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now - 86400000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
-  await page.goto("/booking/51");
+  await page.goto("/booking/51/check-out");
   const time = page.locator('input[type="datetime-local"]');
   const defaultTime = await time.inputValue();
   expect(defaultTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
@@ -347,7 +358,9 @@ test("shared checkout defaults to device time and supports multiple helmets", as
 
 
 test("customer can choose external checkout payment on the shared booking page", async ({ page }) => {
-  await setup(page, "Customer"); await page.goto("/booking/51");
+  await setup(page, "Customer"); await page.goto("/booking/51/check-out");
+  await page.getByRole("button", { name: "Kiểm tra biên bản và xác nhận trả xe", exact: true }).click();
+  await page.getByRole("button", { name: "Tôi đã bàn giao xe · Tiếp tục", exact: true }).click();
   await page.getByRole("radio", { name: /Trả trực tiếp cho chủ xe/ }).check();
   await expect(page.getByText(/Không trừ ví MoveVN/)).toBeVisible();
   let body: unknown;
@@ -355,7 +368,7 @@ test("customer can choose external checkout payment on the shared booking page",
     body = route.request().postDataJSON();
     await route.fulfill({ json: { success: true, data: { id: 51, status: "Returned", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
   });
-  await page.getByRole("button", { name: "Đồng ý biên bản và phụ phí", exact: true }).click();
+  await page.getByRole("button", { name: "Đồng ý và xác nhận trả xe", exact: true }).click();
   await expect.poll(() => body).toEqual({ expectedVersion: 1, paymentMethod: "External" });
 });
 
@@ -481,33 +494,45 @@ for (const type of ["CheckIn", "CheckOut"] as const) {
       status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true,
       startDate: new Date(now - 3600000).toISOString(), endDate: new Date(now + 86400000).toISOString(),
     }, reports: type === "CheckIn" ? [] : [{ id: 12, type: "CheckIn", createdAt: new Date(now - 3600000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
-    const bytes = await page.evaluate(() => {
-      const canvas = document.createElement("canvas"); canvas.width = 800; canvas.height = 600;
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = "#7092b4"; ctx.fillRect(0, 0, 800, 600);
-      return canvas.toDataURL("image/png").split(",")[1]!;
-    });
-    const fileInput = page.locator('input[type="file"]');
-    await fileInput.setInputFiles({ name: "car-preview.png", mimeType: "image/png", buffer: Buffer.from(bytes, "base64") });
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+    await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+    await page.getByRole("button", { name: "Xem ảnh đã chụp", exact: true }).click();
     const previews = page.getByLabel("Ảnh đã chọn", { exact: true });
     await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
     const image = previews.getByRole("img", { name: "Ảnh đã chọn 1", exact: true });
-    await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(800);
+    await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await previews.screenshot({ path: `test-results/${type}-selected-preview.png` });
-    const upload = (name: string) => ({ name, mimeType: "image/png", buffer: Buffer.from(bytes, "base64") });
-    await fileInput.setInputFiles([upload("second.png"), upload("third.png")]);
-    await expect(previews.getByRole("img")).toHaveCount(3);
-    await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toHaveCount(3);
-    await expect(image).toBeVisible();
-    await previews.getByRole("button", { name: "Xóa ảnh đã chọn 1", exact: true }).click();
-    await expect(previews.getByRole("img")).toHaveCount(2);
-    await fileInput.setInputFiles(Array.from({ length: 12 }, (_, i) => upload(`extra-${i}.png`)));
-    await expect(previews.getByRole("img")).toHaveCount(12);
+    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+    for (let count = 2; count <= 12; count++) {
+      await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+      await expect(previews.getByRole("img")).toHaveCount(count);
+    }
+    await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Xem ảnh đã chụp", exact: true }).click();
     await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toHaveCount(12);
     for (let remaining = 12; remaining > 0; remaining--) {
       await previews.getByRole("button", { name: "Xóa ảnh đã chọn 1", exact: true }).click();
     }
     await expect(previews).toHaveCount(0);
     await expect(page.getByRole("button", { name: `Xác nhận tạo biên bản ${type === "CheckIn" ? "Check-in" : "Check-out"}`, exact: true })).toBeDisabled();
+  });
+}
+
+for (const role of ["Owner", "Customer"] as const) {
+  test(`${role} overview keeps handover compact and opens a dedicated report page`, async ({ page }) => {
+    await setup(page, role);
+    await page.goto(`/${role === "Owner" ? "owner" : "customer"}/bookings/51`);
+    await expect(page.getByRole("heading", { name: "Biên bản trả xe (Check-out)", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Tải PDF check-out", exact: true })).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath("booking-overview.png"), fullPage: true });
+    await page.getByRole("link").filter({ has: page.getByRole("heading", { name: "Trả xe · Check-out", exact: true }) }).click();
+    await expect(page).toHaveURL(/\/check-out$/);
+    await expect(page.getByRole("region", { name: "Tiền thuê và thanh toán booking", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Phụ thu trả xe", exact: true })).toBeVisible();
+    await expect(page.getByText("Tổng phụ thu còn lại", { exact: true }).locator("..").getByText("20.000đ", { exact: true })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("booking-checkout.png"), fullPage: true });
+    await page.getByRole("button", { name: "Quay lại", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/${role === "Owner" ? "owner" : "customer"}/bookings/51$`));
   });
 }

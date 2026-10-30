@@ -2,7 +2,7 @@ import type { BookingResponse } from "../types";
 
 export default function MileageFeePreview({ booking, initialKm, finalKm }: { booking: BookingResponse; initialKm?: number; finalKm: string }) {
   const term = booking.surchargeTerms.find(t => t.feeType === "ExcessMileage");
-  if (!term) return <p className="text-xs text-slate-500">Đơn này không có điều khoản thu phí vượt km.</p>;
+  if (!term) return <p className="text-xs text-text-muted">Đơn này không có điều khoản thu phí vượt km.</p>;
   const included = (term.includedKm ?? 0) * (term.allowanceScope === "PerDay" ? Math.max(booking.totalDays, 1) : 1);
   if (initialKm == null || !/^\d+$/.test(finalKm) || Number(finalKm) < initialKm)
     return <p className="text-sm text-amber-700">Cần số km nhận và trả xe hợp lệ để tính phí vượt km.</p>;

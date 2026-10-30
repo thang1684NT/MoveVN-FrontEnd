@@ -1,5 +1,5 @@
 import { Eye, EyeOff } from "lucide-react";
-import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 
 type PasswordFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
@@ -20,13 +20,14 @@ export default function PasswordField({
   ...props
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
-  const inputId = id ?? props.name;
+  const generatedId = useId();
+  const inputId = id ?? props.name ?? generatedId;
   const errorId = error ? `${inputId}-error` : undefined;
   const helperId = helperText ? `${inputId}-helper` : undefined;
 
   return (
     <div className="grid gap-1.5">
-      <label className={labelHidden ? "sr-only" : "text-sm font-semibold text-slate-800"} htmlFor={inputId}>
+      <label className={labelHidden ? "sr-only" : "text-sm font-semibold text-text-primary"} htmlFor={inputId}>
         {label}
       </label>
       <div className="relative">
@@ -37,11 +38,11 @@ export default function PasswordField({
           aria-describedby={[errorId, helperId].filter(Boolean).join(" ") || undefined}
           aria-invalid={Boolean(error)}
           className={[
-            "h-11 w-full rounded-md border bg-white px-3 pr-11 text-sm text-slate-950 outline-none transition",
+            "h-11 w-full rounded-md border bg-surface-card px-3 pr-11 text-sm text-text-primary outline-none transition",
             leftIcon ? "pl-10" : "",
-            "placeholder:text-slate-400 disabled:cursor-not-allowed disabled:bg-slate-100",
+            "placeholder:text-text-muted disabled:cursor-not-allowed disabled:bg-surface-subtle",
             "focus:border-brand-500 focus:ring-4 focus:ring-brand-100",
-            error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-slate-200",
+            error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-ui-border",
             className,
           ].join(" ")}
           {...props}
@@ -49,14 +50,14 @@ export default function PasswordField({
         <button
           type="button"
           aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-          className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-text-muted transition hover:bg-surface-subtle hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           onClick={() => setVisible((current) => !current)}
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
       </div>
       {helperText ? (
-        <p id={helperId} className="text-xs text-slate-500">
+        <p id={helperId} className="text-xs text-text-muted">
           {helperText}
         </p>
       ) : null}

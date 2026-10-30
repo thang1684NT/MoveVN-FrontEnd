@@ -22,20 +22,20 @@ const values = [
 
 export default function AboutPage() {
   return (
-    <div className="bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white min-h-screen overflow-x-clip transition-colors duration-300">
+    <div className="bg-gradient-to-br from-app-page-start via-white to-app-page-end text-text-primary dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white min-h-screen overflow-x-clip transition-colors duration-300">
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="max-w-3xl">
-          <p className="text-sm sm:text-base font-black uppercase tracking-[0.25em] text-brand-600 dark:text-brand-400">
+          <p className="text-sm sm:text-base font-bold uppercase tracking-[0.25em] text-brand-600 dark:text-brand-400">
             Về MoveVN
           </p>
-          <h1 className="mt-4 text-4xl font-black uppercase tracking-tight sm:text-5xl">
+          <h1 className="mt-4 text-4xl font-bold uppercase tracking-tight sm:text-5xl">
             Nền tảng thuê xe{" "}
             <span className="text-brand-600 dark:text-brand-400">
               minh bạch
             </span>{" "}
             cho mọi hành trình
           </h1>
-          <p className="mt-6 text-base leading-8 text-slate-600 dark:text-gray-300">
+          <p className="mt-6 text-base leading-8 text-text-secondary dark:text-text-secondary">
             MoveVN kết nối khách hàng cần thuê xe với chủ xe uy tín, giúp quá trình tìm xe, xem giá,
             đặt lịch và nhận hỗ trợ trở nên rõ ràng hơn.
           </p>
@@ -48,7 +48,7 @@ export default function AboutPage() {
             </Link>
             <Link
               to="/for-owners"
-              className="inline-flex h-12 items-center rounded border border-slate-300 px-6 text-sm font-bold text-slate-800 transition hover:border-brand-300 hover:text-brand-700 dark:border-neutral-800 dark:text-gray-100"
+              className="inline-flex h-12 items-center rounded border border-ui-border-strong px-6 text-sm font-bold text-text-primary transition hover:border-brand-300 hover:text-brand-700 dark:border-ui-border dark:text-text-primary"
             >
               Dành cho chủ xe
             </Link>
@@ -59,10 +59,10 @@ export default function AboutPage() {
           {values.map((item) => {
             const Icon = item.icon;
             return (
-              <article key={item.title} className="rounded border border-slate-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-950/70 shadow-[0_12px_40px_-4px_rgba(124,58,237,0.18)] dark:shadow-[0_12px_40px_-4px_rgba(139,92,246,0.25)] transition hover:scale-[1.02] duration-300">
+              <article key={item.title} className="rounded border border-ui-border bg-surface-card p-6 dark:border-ui-border dark:bg-surface-base/70 shadow-[0_12px_40px_-4px_rgba(124,58,237,0.18)] dark:shadow-[0_12px_40px_-4px_rgba(139,92,246,0.25)] transition hover:scale-[1.02] duration-300">
                 <Icon className="h-8 w-8 text-brand-600 dark:text-brand-400" />
-                <h2 className="mt-5 text-sm font-black uppercase tracking-wider">{item.title}</h2>
-                <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-gray-400">{item.text}</p>
+                <h2 className="mt-5 text-sm font-bold uppercase tracking-wider">{item.title}</h2>
+                <p className="mt-3 text-sm leading-7 text-text-secondary dark:text-text-muted">{item.text}</p>
               </article>
             );
           })}

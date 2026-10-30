@@ -157,6 +157,16 @@ export const endpoints = {
     cancellationQuote: (id: number) => `/api/bookings/${id}/cancellation-quote`,
     cancel: (id: number) => `/api/bookings/${id}/cancel`,
   },
+  tracking: {
+    postLocation: (bookingId: number) => `/api/tracking/${bookingId}/location`,
+    live: (bookingId: number) => `/api/tracking/${bookingId}/live`,
+    route: (bookingId: number) => `/api/tracking/${bookingId}/route`,
+    routeRoad: (bookingId: number) => `/api/tracking/${bookingId}/route/road`,
+    summary: (bookingId: number) => `/api/tracking/${bookingId}/summary`,
+    session: (bookingId: number) => `/api/tracking/${bookingId}/session`,
+    requestGps: (bookingId: number) => `/api/tracking/${bookingId}/request-gps`,
+    address: (bookingId: number) => `/api/tracking/${bookingId}/address`,
+  },
   contracts: {
     base: "/api/contracts",
     byId: (id: number) => `/api/contracts/${id}`,
@@ -180,6 +190,7 @@ export const endpoints = {
     byBooking: (id: number) => `/api/reviews/booking/${id}`,
     byVehicle: (id: number) => `/api/reviews/vehicle/${id}`,
     hasReviewed: (id: number) => `/api/reviews/booking/${id}/has-reviewed`,
+    reply: (id: number) => `/api/reviews/${id}/reply`,
   },
   supportTickets: {
     base: "/api/support-tickets",
@@ -217,6 +228,7 @@ export const endpoints = {
     updateProfile: "/api/users/me/profile",
     uploadAvatar: "/api/users/me/avatar",
     profile: (id: number) => `/api/users/${id}/profile`,
+    profileReviews: (id: number) => `/api/users/${id}/profile/reviews`,
   },
   notifications: {
     base: "/api/notifications",

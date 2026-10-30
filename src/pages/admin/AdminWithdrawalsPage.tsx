@@ -1,3 +1,7 @@
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import useDialogFocus from "@/hooks/useDialogFocus";
+import OperationsField from "@/components/operations/OperationsField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
@@ -15,15 +19,16 @@ import Button from "@/components/common/Button";
 import Pagination from "@/components/common/Pagination";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
+import StatusBadge from "@/components/dashboard/StatusBadge";
+import TableNote from "@/components/common/TableNote";
+import TableTimestamp from "@/components/common/TableTimestamp";
 import { showToast } from "@/components/common/toastStore";
 import { formatAuditRole, formatAuditStatus } from "@/features/admin/auditLogLabels";
 import { makeVietQRContent } from "@/lib/vietqr";
 import { QRCodeSVG } from "qrcode.react";
 import {
-  Clock,
   CheckCircle,
   XCircle,
-  Filter,
   AlertCircle,
   History
 } from "lucide-react";
@@ -99,6 +104,7 @@ export default function AdminWithdrawalsPage() {
   // Actions state
   const [selectedRequest, setSelectedRequest] = useState<WithdrawalRequestDto | null>(null);
   const [actionType, setActionType] = useState<"approve" | "complete" | "reject" | null>(null);
+  const actionRef = useDialogFocus(!!selectedRequest && !!actionType, () => { setSelectedRequest(null); setActionType(null); });
   const [note, setNote] = useState("");
   const [externalRef, setExternalRef] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -204,17 +210,17 @@ export default function AdminWithdrawalsPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "NeedsManualReview":
-        return <span className="text-amber-700 font-semibold text-xs">Đang đối soát</span>;
+        return <StatusBadge tone="amber">Đang đối soát</StatusBadge>;
       case "Pending":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300 flex items-center gap-1 w-max"><Clock className="w-3.5 h-3.5" /> Chờ xử lý</span>;
+        return <StatusBadge tone="amber">Chờ xử lý</StatusBadge>;
       case "Approved":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950/30 dark:text-blue-300 flex items-center gap-1 w-max"><CheckCircle className="w-3.5 h-3.5" /> Đã duyệt</span>;
+        return <StatusBadge tone="blue">Đã duyệt</StatusBadge>;
       case "Completed":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300 flex items-center gap-1 w-max"><CheckCircle className="w-3.5 h-3.5" /> Thành công</span>;
+        return <StatusBadge tone="emerald">Thành công</StatusBadge>;
       case "Rejected":
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-rose-100 text-rose-800 dark:bg-rose-950/30 dark:text-rose-300 flex items-center gap-1 w-max"><XCircle className="w-3.5 h-3.5" /> Bị từ chối</span>;
+        return <StatusBadge tone="rose">Bị từ chối</StatusBadge>;
       default:
-        return <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300 w-max">{status}</span>;
+        return <StatusBadge>{status}</StatusBadge>;
     }
   };
 
@@ -222,10 +228,11 @@ export default function AdminWithdrawalsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <OperationsHero>
+<div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Yêu cầu rút tiền</h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-1">Duyệt, chi trả (QR thủ công hoặc PayOS) và đối soát các yêu cầu rút tiền.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">Yêu cầu rút tiền</h1>
+          <p className="text-text-muted dark:text-text-muted mt-1">Duyệt, chi trả (QR thủ công hoặc PayOS) và đối soát các yêu cầu rút tiền.</p>
         </div>
         {linkedWithdrawalId > 0 && (
           <Button variant="secondary" onClick={() => {
@@ -234,13 +241,10 @@ export default function AdminWithdrawalsPage() {
           }}>Xem tất cả yêu cầu</Button>
         )}
       </div>
+      </OperationsHero>
 
-      <Card className="p-4 bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300 font-medium">
-          <Filter className="w-4 h-4" />
-          <span>Bộ lọc trạng thái:</span>
-        </div>
-        <div className="flex gap-2">
+      <OperationsFilterPanel title="Trạng thái yêu cầu" action={<span role="status" className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">{loading ? "Đang tải..." : `${totalCount.toLocaleString("vi-VN")} yêu cầu`}</span>}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái rút tiền">
           {[
             { value: "", label: "Tất cả" },
             { value: "Pending", label: "Chờ xử lý" },
@@ -251,81 +255,85 @@ export default function AdminWithdrawalsPage() {
           ].map(f => (
             <button
               key={f.value}
+              type="button"
+              aria-pressed={status === f.value}
               onClick={() => { setStatus(f.value); setPage(1); }}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${status === f.value ? 'bg-brand-600 text-white' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300'}`}
+              className={`inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${status === f.value ? 'border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-700 dark:bg-brand-950/50 dark:text-brand-200' : 'border-ui-border bg-surface-card text-text-secondary hover:border-brand-200 hover:bg-brand-50 dark:hover:border-brand-800 dark:hover:bg-brand-950/30'}`}
             >
               {f.label}
             </button>
           ))}
         </div>
-      </Card>
+      </OperationsFilterPanel>
 
       {error && <Alert variant="error" title="Lỗi">{error}</Alert>}
 
       {loading ? (
         <LoadingSpinner />
       ) : (
-        <Card className="bg-white dark:bg-slate-900 shadow-sm border-slate-100 dark:border-slate-800 overflow-hidden !p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+        <Card className="bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border overflow-hidden !p-0">
+          <div className="ops-table-scroll overflow-x-auto">
+            <table className="min-w-[1160px] ops-data-table w-full table-fixed text-left border-collapse">
+              <caption className="sr-only">Danh sách yêu cầu rút tiền và trạng thái xử lý</caption>
+              <colgroup><col className="w-[10%]" /><col className="w-[17%]" /><col className="w-[10%]" /><col className="w-[20%]" /><col className="w-[12%]" /><col className="w-[11%]" /><col className="w-[20%]" /></colgroup>
               <thead>
-                <tr className="border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/20 text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
-                  <th className="p-4">Yêu cầu</th>
-                  <th className="p-4">Chủ xe</th>
-                  <th className="p-4">Số tiền</th>
-                  <th className="p-4">Tài khoản nhận</th>
-                  <th className="p-4">Trạng thái</th>
-                  <th className="p-4">Người xử lý</th>
-                  <th className="p-4 text-right">Thao tác</th>
+                <tr className="border-b border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated/20 text-text-muted dark:text-text-muted text-xs font-bold uppercase tracking-wider">
+                  <th scope="col" className="p-4 text-center">Yêu cầu</th>
+                  <th scope="col" className="p-4">Người yêu cầu</th>
+                  <th scope="col" className="p-4 text-right">Số tiền</th>
+                  <th scope="col" className="p-4">Tài khoản nhận</th>
+                  <th scope="col" className="p-4 text-center">Trạng thái</th>
+                  <th scope="col" className="p-4 text-center">Xử lý / ghi chú</th>
+                  <th scope="col" className="p-4 text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300 text-sm">
+              <tbody className="divide-y divide-ui-border dark:divide-ui-border text-text-secondary dark:text-text-secondary text-sm">
                 {withdrawals.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-12 text-center text-slate-400">
+                    <td colSpan={7} className="p-12 text-center text-text-muted">
                       Chưa có yêu cầu rút tiền nào phù hợp bộ lọc.
                     </td>
                   </tr>
                 ) : (
                   withdrawals.map((w) => (
                     <Fragment key={w.id}>
-                    <tr className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                      <td className="p-4">
-                        <span className="font-bold text-slate-900 dark:text-white">#{w.id}</span>
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          {new Date(w.createdAt).toLocaleString('vi-VN')}
-                        </div>
+                    <tr className="hover:bg-surface-base/50 dark:hover:bg-surface-elevated/30 transition-colors">
+                      <td className="p-4 text-center">
+                        <span className="font-bold text-text-primary dark:text-white">#{w.id}</span>
+                        <div className="mt-2 text-xs"><TableTimestamp value={w.createdAt} /></div>
                       </td>
                       <td className="p-4">
-                        <p className="font-semibold text-slate-900 dark:text-white">{w.userFullName || "N/A"}</p>
-                        <p className="text-xs text-slate-400">{w.userEmail}</p>
+                        <p className="truncate font-semibold text-text-primary dark:text-white" title={w.userFullName || undefined}>{w.userFullName || "Chưa có tên"}</p>
+                        <p className="mt-1 truncate text-xs text-text-secondary" title={w.userEmail}>{w.userEmail}</p>
                       </td>
-                      <td className="p-4 font-bold text-slate-900 dark:text-white">
+                      <td className="p-4 font-bold text-text-primary dark:text-white text-right tabular-nums whitespace-nowrap">
                         {formatCurrency(w.amount)}
                       </td>
-                      <td className="p-4 text-xs space-y-0.5">
-                        <p className="font-bold uppercase text-slate-800 dark:text-slate-200">{w.bankName}</p>
-                        <p className="font-mono text-slate-900 dark:text-white">{w.bankAccountNumber}</p>
-                        <p className="uppercase text-slate-500">{w.bankAccountHolderName}</p>
+                      <td className="p-4 text-xs space-y-1.5">
+                        <p className="font-semibold text-text-primary dark:text-text-primary">{w.bankName}</p>
+                        <p className="font-mono tracking-wide text-text-primary dark:text-white">{w.bankAccountNumber}</p>
+                        <p className="uppercase text-text-secondary">{w.bankAccountHolderName}</p>
                       </td>
-                      <td className="p-4">{getStatusBadge(w.status)}</td>
-                      <td className="p-4 text-xs">
+                      <td className="p-4 text-center">{getStatusBadge(w.status)}</td>
+                      <td className="p-4 text-center text-xs">
                         {w.processedByName ? (
                           <>
-                            <p className="font-semibold">{w.processedByName}</p>
+                            <p className="truncate font-semibold" title={w.processedByName}>{w.processedByName}</p>
                             {w.processedAt && (
-                              <p className="text-slate-400 mt-0.5">{new Date(w.processedAt).toLocaleString('vi-VN')}</p>
+                              <div className="mt-2"><TableTimestamp value={w.processedAt} /></div>
                             )}
                           </>
                         ) : (
-                          <span className="text-slate-400">-</span>
+                          <span className="text-text-muted">Chưa xử lý</span>
                         )}
+                        {w.processNote && <div className="mt-3 rounded-lg bg-surface-base p-2 text-left"><TableNote text={w.processNote} /></div>}
                       </td>
-                      <td className="p-4 text-right">
-                        <div className="flex justify-end gap-2">
+                      <td className="p-4 text-center">
+                        <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:inline-flex [&>button]:min-h-9 [&>button]:items-center [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:border [&>button]:border-ui-border [&>button]:font-semibold">
                           <button
                             onClick={() => void toggleAudit(w)}
-                            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition-colors inline-flex items-center gap-1"
+                            aria-expanded={expandedAuditId === w.id}
+                            className="gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs text-brand-800 transition-colors hover:bg-brand-100 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-900/40"
                           >
                             <History className="h-3.5 w-3.5" />
                             {expandedAuditId === w.id ? "Ẩn lịch sử" : "Lịch sử"}
@@ -362,38 +370,33 @@ export default function AdminWithdrawalsPage() {
                               </button>
                             </>
                           )}
-                          {(w.status === "Completed" || w.status === "Rejected") && (
-                            <div className="text-xs text-slate-400 italic">
-                              {w.processNote ? `"${w.processNote}"` : "Không có ghi chú"}
-                            </div>
-                          )}
                         </div>
                       </td>
                     </tr>
                     {expandedAuditId === w.id && (
-                      <tr className="bg-slate-50/70 dark:bg-slate-800/20">
+                      <tr className="bg-surface-base/70 dark:bg-surface-elevated/20">
                         <td colSpan={7} className="p-4">
-                          <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                          <p className="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted mb-2">
                             Lịch sử xử lý (ai đã xử lý yêu cầu này)
                           </p>
                           {loadingAuditId === w.id ? (
-                            <p className="text-xs text-slate-400">Đang tải...</p>
+                            <p className="text-xs text-text-muted">Đang tải...</p>
                           ) : (auditItems[w.id] ?? []).length === 0 ? (
-                            <p className="text-xs text-slate-400">Chưa có lịch sử xử lý.</p>
+                            <p className="text-xs text-text-muted">Chưa có lịch sử xử lý.</p>
                           ) : (
                             <div className="space-y-2">
                               {(auditItems[w.id] ?? []).map((item, index) => (
                                 <div key={`${item.timestamp}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                                  <span className="font-bold text-slate-900 dark:text-white">{item.actorName}</span>
+                                  <span className="font-bold text-text-primary dark:text-white">{item.actorName}</span>
                                   <span className="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
                                     {formatAuditRole(item.actorRole)}
                                   </span>
-                                  <span className="text-slate-600 dark:text-slate-300">
+                                  <span className="text-text-secondary dark:text-text-secondary">
                                     {item.action === "Approve" ? "đã duyệt" : item.action === "Complete" ? "đã hoàn tất" : item.action === "Reject" ? "đã từ chối" : item.action}
                                     {item.oldStatus && item.newStatus ? ` (${formatAuditStatus(item.oldStatus)} → ${formatAuditStatus(item.newStatus)})` : ""}
                                   </span>
-                                  {item.note && <span className="italic text-slate-500">“{item.note}”</span>}
-                                  <span className="ml-auto text-slate-400">{new Date(item.timestamp).toLocaleString("vi-VN")}</span>
+                                  {item.note && <span className="italic text-text-muted">“{item.note}”</span>}
+                                  <span className="ml-auto text-text-muted">{new Date(item.timestamp).toLocaleString("vi-VN")}</span>
                                 </div>
                               ))}
                             </div>
@@ -415,11 +418,11 @@ export default function AdminWithdrawalsPage() {
 
       {/* Action modal */}
       {selectedRequest && actionType && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
-          <Card className="w-full max-w-md bg-white dark:bg-slate-900 shadow-xl border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] !p-0 overflow-hidden">
+        <div ref={actionRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="withdrawal-action-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4">
+          <Card className="ops-dialog w-full max-w-md bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border flex flex-col max-h-[90vh] !p-0 overflow-hidden">
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <div className="flex items-center justify-between p-5 border-b border-ui-border dark:border-ui-border shrink-0">
+              <h3 id="withdrawal-action-title" className="text-lg font-bold text-text-primary dark:text-white flex items-center gap-2">
                 {actionType === "approve" && <CheckCircle className="w-5 h-5 text-blue-600" />}
                 {actionType === "complete" && <CheckCircle className="w-5 h-5 text-emerald-600" />}
                 {actionType === "reject" && <XCircle className="w-5 h-5 text-rose-600" />}
@@ -427,9 +430,9 @@ export default function AdminWithdrawalsPage() {
                 {actionType === "complete" && "Xác nhận chuyển khoản"}
                 {actionType === "reject" && (selectedRequest.status === "Pending" || selectedRequest.isPayoutAutomated === false ? "Từ chối yêu cầu rút tiền" : "Xác minh lệnh chuyển thất bại")}
               </h3>
-              <button 
+              <button type="button" aria-label="Đóng hộp thoại"
                 onClick={() => { setSelectedRequest(null); setActionType(null); }} 
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary transition-colors"
               >
                 <XCircle className="w-6 h-6" />
               </button>
@@ -437,32 +440,32 @@ export default function AdminWithdrawalsPage() {
 
             {/* Modal Body (Scrollable) */}
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
-              <div className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800 text-sm space-y-1.5">
+              <div className="ops-card bg-surface-base dark:bg-surface-elevated/40 p-4 rounded-xl border border-ui-border dark:border-ui-border text-sm space-y-1.5">
                 <p className="flex justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Mã yêu cầu:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">#{selectedRequest.id}</span>
+                  <span className="text-text-muted dark:text-text-muted">Mã yêu cầu:</span>
+                  <span className="font-bold text-text-primary dark:text-white">#{selectedRequest.id}</span>
                 </p>
                 <p className="flex justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Chủ xe:</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{selectedRequest.userFullName}</span>
+                  <span className="text-text-muted dark:text-text-muted">Chủ xe:</span>
+                  <span className="font-semibold text-text-primary dark:text-white">{selectedRequest.userFullName}</span>
                 </p>
                 <p className="flex justify-between">
-                  <span className="text-slate-500 dark:text-slate-400">Số tiền rút:</span>
+                  <span className="text-text-muted dark:text-text-muted">Số tiền rút:</span>
                   <span className="font-bold text-rose-500">{formatCurrency(selectedRequest.amount)}</span>
                 </p>
-                <div className="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700 font-mono text-xs space-y-1">
+                <div className="mt-2 pt-2 border-t border-ui-border dark:border-ui-border font-mono text-xs space-y-1">
                   <p className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Ngân hàng:</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedRequest.bankName}</span>
+                    <span className="text-text-muted dark:text-text-muted">Ngân hàng:</span>
+                    <span className="font-semibold text-text-primary dark:text-text-secondary">{selectedRequest.bankName}</span>
                   </p>
                   <p className="flex justify-between">
-                    <span className="text-slate-500 dark:text-slate-400">Số tài khoản:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">{selectedRequest.bankAccountNumber}</span>
+                    <span className="text-text-muted dark:text-text-muted">Số tài khoản:</span>
+                    <span className="font-bold text-text-primary dark:text-white">{selectedRequest.bankAccountNumber}</span>
                   </p>
                   {selectedRequest.bankBin && (
                     <p className="flex justify-between">
-                      <span className="text-slate-500 dark:text-slate-400">Mã BIN:</span>
-                      <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedRequest.bankBin}</span>
+                      <span className="text-text-muted dark:text-text-muted">Mã BIN:</span>
+                      <span className="font-semibold text-text-primary dark:text-text-secondary">{selectedRequest.bankBin}</span>
                     </p>
                   )}
                 </div>
@@ -482,16 +485,16 @@ export default function AdminWithdrawalsPage() {
                       : "";
                     return (
                       <div className="space-y-3">
-                        <p className="text-sm text-slate-600 dark:text-slate-300">
+                        <p className="text-sm text-text-secondary dark:text-text-secondary">
                           Duyệt để xác nhận yêu cầu. Sau đó quét mã QR dưới đây để chuyển khoản thủ công, rồi bấm “Đã chuyển khoản” và nhập mã giao dịch ngân hàng.
                         </p>
                         {qrValue ? (
                           <div className="bg-blue-50/50 dark:bg-blue-950/20 p-4 rounded-xl border border-blue-100 dark:border-blue-900/50 text-center space-y-3">
                             <p className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">Mã QR chuyển khoản</p>
-                            <div className="bg-white p-2 rounded-lg inline-block border border-slate-100 dark:border-slate-800 shadow-sm">
+                            <div className="ops-card bg-surface-card p-2 rounded-lg inline-block border border-ui-border dark:border-ui-border shadow-sm">
                               <QRCodeSVG value={qrValue} size={180} className="mx-auto rounded" aria-label={`QR chuyển khoản #${selectedRequest.id}`} />
                             </div>
-                            <p className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+                            <p className="text-caption font-mono text-text-muted dark:text-text-muted">
                               BIN: {bin} · STK: {selectedRequest.bankAccountNumber} · {formatCurrency(selectedRequest.amount)}
                             </p>
                             <p className="text-xs text-blue-600 dark:text-blue-400">Quét mã bằng ứng dụng ngân hàng để chuyển đúng số tiền và nội dung.</p>
@@ -507,8 +510,8 @@ export default function AdminWithdrawalsPage() {
                   })()}
 
                   {actionType === "complete" && (
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block">
+                    <OperationsField className="space-y-1.5">
+                      <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary block">
                         Mã giao dịch ngân hàng *
                       </label>
                       <input
@@ -516,9 +519,9 @@ export default function AdminWithdrawalsPage() {
                         placeholder="Nhập mã giao dịch ngân hàng chuyển tiền..."
                         value={externalRef}
                         onChange={(e) => setExternalRef(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"
+                        className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"
                       />
-                    </div>
+                    </OperationsField>
                   )}
 
                   {actionType === "reject" && (
@@ -530,7 +533,7 @@ export default function AdminWithdrawalsPage() {
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-slate-600 dark:text-slate-300">
+                  <p className="text-sm text-text-secondary dark:text-text-secondary">
                     Duyệt yêu cầu sẽ gửi lệnh chuyển tiền qua PayOS. Hệ thống chỉ hoàn tất sau khi xác minh tiền đã chuyển thành công. Yêu cầu đã gửi chỉ được hoàn ví khi PayOS xác nhận chuyển thất bại.
                   </p>
 
@@ -542,8 +545,8 @@ export default function AdminWithdrawalsPage() {
                   )}
 
                   {actionType === "complete" && (
-                    <div className="space-y-1.5">
-                      <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block">
+                    <OperationsField className="space-y-1.5">
+                      <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary block">
                         Mã lệnh chi PayOS (tùy chọn)
                       </label>
                       <input
@@ -551,24 +554,24 @@ export default function AdminWithdrawalsPage() {
                         placeholder="Để trống để hệ thống tra cứu lệnh đã gửi"
                         value={externalRef}
                         onChange={(e) => setExternalRef(e.target.value)}
-                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"
+                        className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"
                       />
-                    </div>
+                    </OperationsField>
                   )}
                 </>
               )}
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block">
+              <OperationsField className="space-y-1.5">
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary block">
                   {actionType === "reject" ? "Lý do từ chối *" : "Ghi chú xử lý (Tùy chọn)"}
                 </label>
                 <textarea
                   placeholder={actionType === "reject" ? "Nhập lý do từ chối chi tiết..." : "Nhập ghi chú lưu lại hệ thống..."}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2.5 text-sm text-slate-900 dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 h-20 resize-none"
+                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 h-20 resize-none"
                 />
-              </div>
+              </OperationsField>
 
               {actionType === "complete" && (
                 <div className="bg-blue-50/50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300 text-xs p-3 rounded-lg flex gap-2">
@@ -579,22 +582,19 @@ export default function AdminWithdrawalsPage() {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-5 border-t border-slate-100 dark:border-slate-800 flex gap-3 shrink-0">
+            <div className="p-5 border-t border-ui-border dark:border-ui-border flex gap-3 shrink-0">
               <Button
                 variant="ghost"
                 onClick={() => { setSelectedRequest(null); setActionType(null); }}
-                className="flex-1 h-11 rounded-xl text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-bold text-sm"
+                className="flex-1 h-11 rounded-xl text-text-secondary dark:text-text-secondary border border-ui-border dark:border-ui-border font-bold text-sm"
               >
                 Hủy bỏ
               </Button>
               <Button
                 onClick={handleActionSubmit}
                 isLoading={isSubmitting}
-                className={`flex-1 h-11 rounded-xl text-sm font-bold text-white ${
-                  actionType === "reject" ? "bg-rose-600 hover:bg-rose-700" :
-                  actionType === "complete" ? "bg-emerald-600 hover:bg-emerald-700" :
-                  "bg-blue-600 hover:bg-blue-700"
-                }`}
+                variant={actionType === "reject" ? "danger" : actionType === "complete" ? "success" : "primary"}
+                className="flex-1 h-11 rounded-xl text-sm font-bold"
               >
                 Xác nhận
               </Button>

@@ -1,3 +1,6 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Alert from "@/components/common/Alert";
@@ -112,61 +115,67 @@ export default function AdminPricingRegionsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <OperationsHero>
+<div className="flex w-full flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">Vùng giá</h1>
-          <p className="mt-1 text-sm text-slate-500">Quản lý nhóm khu vực và hệ số giá.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Vùng giá</h1>
+          <p className="mt-1 text-sm text-text-muted">Quản lý nhóm khu vực và hệ số giá.</p>
         </div>
         <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm vùng giá</Button>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-        <div className="flex gap-2 border-b border-slate-200 p-4">
-          <input value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder="Tìm code..." className="h-9 flex-1 rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500" />
+      <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex gap-2  p-4">
+          <OperationsFilterField label="Từ khóa"><input value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder="Tìm code..." className="h-9 flex-1 rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
           <Button onClick={() => void load(1)}><Search className="h-4 w-4" /> Tìm</Button>
         </div>
-        <table className="min-w-full divide-y divide-slate-200 text-sm">
-          <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
-            <tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Mô tả</th><th className="px-4 py-3">Hệ số giá</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3">Thao tác</th></tr>
+      </OperationsFilterPanel>
+<div className="ops-card overflow-hidden rounded-md border border-ui-border bg-surface-card">
+
+        <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+          <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
+            <tr><th className="px-4 py-3">Code</th><th className="px-4 py-3">Mô tả</th><th className="px-4 py-3">Hệ số giá</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-center">Thao tác</th></tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ui-border">
             {items.map((item) => (
               <tr key={item.id}>
                 <td className="px-4 py-3 font-medium">{item.code}</td>
-                <td className="px-4 py-3 text-slate-600">{item.description ?? "-"}</td>
-                <td className="px-4 py-3 text-slate-600">{item.coefficient.toFixed(2)}</td>
+                <td className="px-4 py-3 text-text-secondary">{item.description ?? "-"}</td>
+                <td className="px-4 py-3 text-text-secondary">{item.coefficient.toFixed(2)}</td>
                 <td className="px-4 py-3"><ActiveToggle isActive={item.isActive} itemName={item.code} onToggle={() => handleToggleActive(item)} /></td>
-                <td className="px-4 py-3"><button onClick={() => openEdit(item)} className="text-brand-700"><Pencil className="h-4 w-4" /></button></td>
+                <td className="px-4 py-3 text-center"><button aria-label="Chỉnh sửa" onClick={() => openEdit(item)} className="text-brand-700"><Pencil className="h-4 w-4" /></button></td>
               </tr>
             ))}
-            {!isLoading && items.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">Không có dữ liệu.</td></tr>}
+            {!isLoading && items.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-text-muted">Không có dữ liệu.</td></tr>}
           </tbody>
-        </table>
+        </table></div>
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <div className="text-sm text-slate-500">Trang {page} / {totalPages}</div>
+          <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+            <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
             {isLoading && <LoadingSpinner className="h-4 w-4" />}
             <div className="flex items-center gap-1">
-              <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">...</span> : (
-                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{p}</button>
+              <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
+                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
               ))}
-              <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+              <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         )}
       </div>
+      </>
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? "Sửa vùng giá" : "Thêm vùng giá"}>
         <div className="space-y-4">
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code, VD: HCM_CENTER" className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm" />
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+          <OperationsFilterField label="Mã vùng giá"><input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Code, VD: HCM_CENTER" className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+          <OperationsFilterField label="Mô tả"><textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả" className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm" /></OperationsFilterField>
           <div className="space-y-1">
-            <span className="text-sm font-medium text-slate-700">Hệ số giá</span>
-            <input type="number" step="0.01" min="0" value={coefficient} onChange={(e) => setCoefficient(e.target.value)} placeholder="VD: 1.20" className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm" />
-            <span className="text-xs text-slate-500">Giá vùng = Giá cơ sở × Hệ số. Mặc định 1.00.</span>
+            <OperationsFilterField label="Hệ số giá"><input type="number" step="0.01" min="0" value={coefficient} onChange={(e) => setCoefficient(e.target.value)} placeholder="VD: 1.20" className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+            <span className="text-xs text-text-muted">Giá vùng = Giá cơ sở × Hệ số. Mặc định 1.00.</span>
           </div>
           {editItem && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Hoạt động</label>}
           {formError && <p className="text-sm text-red-600">{formError}</p>}

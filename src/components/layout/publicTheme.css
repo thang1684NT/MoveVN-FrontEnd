@@ -1,0 +1,55 @@
+/* One public-page palette, including dropdowns rendered into document.body. */
+body.public-theme {
+  --font-family-sans: "Quicksand", "Be Vietnam Pro", sans-serif;
+  --text-primary-rgb: 17 24 39;
+  --text-secondary-rgb: 31 41 55;
+  --text-muted-rgb: 55 65 81;
+  --color-text-primary: rgb(var(--text-primary-rgb));
+  --color-text-secondary: rgb(var(--text-secondary-rgb));
+  --color-text-muted: rgb(var(--text-muted-rgb));
+  --color-primary: #a855f7;
+  --color-primary-hover: #9333ea;
+  --color-primary-soft: #a855f7;
+  --color-heading-gradient-start: #9333ea;
+  --color-heading-gradient-mid: #a855f7;
+  --color-heading-gradient-end: #d946ef;
+  --color-action: #a855f7;
+  --color-action-mid: #bd43f2;
+  --color-action-end: #d946ef;
+  --color-action-hover: #9333ea;
+  --color-action-mid-hover: #a932e6;
+  --color-action-end-hover: #c026d3;
+  --brand-600-rgb: 168 85 247;
+  --brand-700-rgb: 147 51 234;
+  --brand-800-rgb: 126 34 206;
+  font-family: var(--font-family-sans);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+
+.public-theme .font-normal {
+  font-weight: 500;
+}
+
+.public-theme :is(button, [role="button"], .ui-primary) {
+  font-weight: 600;
+}
+
+.public-theme :is(input, select, textarea, label) {
+  font-family: var(--font-family-sans);
+}
+
+.public-theme :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700;
+}
+
+.dark body.public-theme {
+  --text-primary-rgb: 248 250 252;
+  --text-secondary-rgb: 226 232 240;
+  --text-muted-rgb: 184 196 212;
+  --color-primary: #c084fc;
+  --color-primary-hover: #d8b4fe;
+  --color-heading-gradient-start: #c084fc;
+  --color-heading-gradient-mid: #d8b4fe;
+  --color-heading-gradient-end: #f0abfc;
+}

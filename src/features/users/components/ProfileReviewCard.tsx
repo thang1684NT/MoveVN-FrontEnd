@@ -4,10 +4,12 @@ import UserAvatar from "@/components/common/UserAvatar";
 import type { PublicProfileReview } from "@/features/users/services/publicUserProfileService";
 import { relativeTime } from "@/features/users/utils/profileTime";
 import Stars from "@/features/users/components/Stars";
+import ReviewReplyBox from "@/features/review/components/ReviewReplyBox";
+import { CarFront } from "lucide-react";
 
 const LONG_COMMENT_LENGTH = 160;
 
-export default function ProfileReviewCard({ review }: { review: PublicProfileReview }) {
+export default function ProfileReviewCard({ review, canReply = false, onReply }: { review: PublicProfileReview; canReply?: boolean; onReply?: (comment: string, version?: number) => Promise<void> }) {
   const [expanded, setExpanded] = useState(false);
   const when = relativeTime(review.createdAt);
   const isLong = Boolean(review.comment && review.comment.length > LONG_COMMENT_LENGTH);
@@ -25,7 +27,7 @@ export default function ProfileReviewCard({ review }: { review: PublicProfileRev
           <div className="min-w-0">
             <Link
               to={`/users/${review.reviewerId}`}
-              className="block truncate text-sm font-semibold text-slate-900 transition-colors hover:text-brand-700 dark:text-text-primary dark:hover:text-brand-300"
+              className="block truncate text-sm font-semibold text-text-primary transition-colors hover:text-brand-700 dark:text-text-primary dark:hover:text-brand-300"
             >
               {review.reviewerName}
             </Link>
@@ -36,16 +38,16 @@ export default function ProfileReviewCard({ review }: { review: PublicProfileRev
           </div>
         </div>
         {when ? (
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-surface-subtle dark:text-text-muted">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-medium text-text-muted dark:bg-surface-subtle dark:text-text-muted">
             {when}
           </span>
         ) : null}
       </div>
 
       {review.comment ? (
-        <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-ui-border dark:bg-surface-subtle">
+        <div className="mt-3 rounded-xl border border-ui-border bg-surface-base/70 p-3 dark:border-ui-border dark:bg-surface-subtle">
           <p
-            className={`whitespace-pre-line text-sm leading-relaxed text-slate-700 transition-all duration-300 dark:text-text-secondary ${
+            className={`whitespace-pre-line text-sm leading-relaxed text-text-secondary transition-all duration-300 dark:text-text-secondary ${
               isLong && !expanded ? "line-clamp-3" : ""
             }`}
           >
@@ -63,8 +65,19 @@ export default function ProfileReviewCard({ review }: { review: PublicProfileRev
           ) : null}
         </div>
       ) : (
-        <p className="mt-2 text-xs italic text-slate-400 dark:text-text-disabled">Không có bình luận.</p>
+        <p className="mt-2 text-xs italic text-text-muted dark:text-text-disabled">Không có bình luận.</p>
       )}
+      <ReviewReplyBox reply={review.reply} canReply={canReply} onSubmit={onReply} />
+
+      {review.vehicleId ? (
+        <Link
+          to={`/vehicle/${review.vehicleId}`}
+          className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border dark:text-brand-300 dark:hover:border-brand-700 dark:hover:bg-brand-950/30"
+        >
+          <CarFront className="h-4 w-4" aria-hidden />
+          <span className="max-w-[18rem] truncate">{review.vehicleName ?? "Xem bài đăng xe"}</span>
+        </Link>
+      ) : null}
     </article>
   );
 }

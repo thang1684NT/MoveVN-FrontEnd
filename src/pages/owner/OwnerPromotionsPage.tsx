@@ -1,6 +1,5 @@
-import { CheckCircle, XCircle, ArrowLeft, Tag, TicketPercent, DollarSign, Plus, X, Loader2 } from "lucide-react";
+import { CheckCircle, XCircle, Tag, TicketPercent, DollarSign, Plus, X, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import FormDropdown from "@/components/common/FormDropdown";
@@ -211,17 +210,10 @@ export default function OwnerPromotionsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <Link to="/owner/dashboard" className="inline-block group mb-6">
-        <div className="flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-brand-700 transition-colors">
-          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-          Quay lại
-        </div>
-      </Link>
-
-      <div className="flex items-center justify-between mb-6">
+      <div className="member-page-banner">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Khuyến mãi</h1>
-          <p className="text-sm text-slate-500">Tạo và quản lý mã khuyến mãi cho xe của bạn.</p>
+          <h1 className="text-2xl font-bold text-text-primary">Khuyến mãi</h1>
+          <p className="text-sm text-text-muted">Tạo và quản lý mã khuyến mãi cho xe của bạn.</p>
         </div>
         <Button variant="primary" onClick={() => { resetForm(); setShowCreate(true); }} className="flex items-center gap-1.5">
           <Plus className="h-4 w-4" />
@@ -229,16 +221,16 @@ export default function OwnerPromotionsPage() {
         </Button>
       </div>
 
-      <div className="mb-6 flex gap-1 rounded-lg bg-slate-100 p-1">
+      <div className="mb-6 flex gap-1 rounded-lg bg-surface-subtle p-1">
         <button
           onClick={() => setTab("pending")}
-          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${tab === "pending" ? "bg-white text-brand-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${tab === "pending" ? "bg-surface-card text-brand-700 shadow-sm" : "text-text-secondary hover:text-text-primary"}`}
         >
           Chờ tôi duyệt ({pending.length})
         </button>
         <button
           onClick={() => setTab("mine")}
-          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${tab === "mine" ? "bg-white text-brand-700 shadow-sm" : "text-slate-600 hover:text-slate-900"}`}
+          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${tab === "mine" ? "bg-surface-card text-brand-700 shadow-sm" : "text-text-secondary hover:text-text-primary"}`}
         >
           Mã của tôi ({mine.length})
         </button>
@@ -252,21 +244,21 @@ export default function OwnerPromotionsPage() {
         ) : (
           <div className="space-y-4">
             {pending.map((p) => (
-              <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div key={p.id} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-700">
                         <Tag className="h-3 w-3" />{p.code}
                       </span>
-                      <span className="font-semibold text-slate-900">{p.name}</span>
+                      <span className="font-semibold text-text-primary">{p.name}</span>
                     </div>
-                    {p.description && <p className="text-sm text-slate-500">{p.description}</p>}
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+                    {p.description && <p className="text-sm text-text-muted">{p.description}</p>}
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
                       <span className="flex items-center gap-1">
                         <TicketPercent className="h-3.5 w-3.5 text-green-600" />
                         Giảm {formatDiscount(p)}
-                        {p.maxDiscountAmount && <span className="text-slate-400">(tối đa {formatCurrency(p.maxDiscountAmount)})</span>}
+                        {p.maxDiscountAmount && <span className="text-text-muted">(tối đa {formatCurrency(p.maxDiscountAmount)})</span>}
                       </span>
                       <span>Phí: {formatWhoBears(p)}</span>
                       <span>Xe: {formatVehicleType(p.vehicleType)}</span>
@@ -294,14 +286,14 @@ export default function OwnerPromotionsPage() {
         ) : (
           <div className="space-y-3">
             {mine.map((p) => (
-              <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div key={p.id} className="rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-700">
                       <Tag className="h-3 w-3" />{p.code}
                     </span>
-                    <span className="font-medium text-slate-900">{p.name}</span>
-                    <span className="text-sm text-slate-500">Giảm {formatDiscount(p)}</span>
+                    <span className="font-medium text-text-primary">{p.name}</span>
+                    <span className="text-sm text-text-muted">Giảm {formatDiscount(p)}</span>
                   </div>
                   <StatusBadge status={p.approvalStatus} />
                 </div>
@@ -313,10 +305,10 @@ export default function OwnerPromotionsPage() {
 
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShowCreate(false)}>
-          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface-card p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Tạo mã khuyến mãi</h2>
-              <button onClick={() => setShowCreate(false)} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"><X className="h-5 w-5" /></button>
+              <h2 className="text-lg font-bold text-text-primary">Tạo mã khuyến mãi</h2>
+              <button onClick={() => setShowCreate(false)} className="rounded-md p-1 text-text-muted hover:bg-surface-subtle hover:text-text-secondary"><X className="h-5 w-5" /></button>
             </div>
 
             {formError && <Alert variant="error" title="Lỗi">{formError}</Alert>}
@@ -324,85 +316,85 @@ export default function OwnerPromotionsPage() {
             <div className="mt-4 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Mã <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Mã <span className="text-red-500">*</span></label>
                   <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={MAX_PROMOTION_CODE_LENGTH} placeholder="VD: SUMMER2024"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Tên <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Tên <span className="text-red-500">*</span></label>
                   <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_PROMOTION_NAME_LENGTH} placeholder="VD: Giảm giá mùa hè"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Mô tả</label>
+                <label className="block text-sm font-medium text-text-secondary">Mô tả</label>
                 <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX_PROMOTION_DESCRIPTION_LENGTH} rows={2} placeholder="Mô tả..."
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  className="mt-1 w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Loại giảm giá <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Loại giảm giá <span className="text-red-500">*</span></label>
                   <FormDropdown value={discountType} onChange={setDiscountType} options={DISCOUNT_TYPE_OPTIONS} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Giá trị {discountType === "Percentage" ? "(%)" : "(VNĐ)"} <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Giá trị {discountType === "Percentage" ? "(%)" : "(VNĐ)"} <span className="text-red-500">*</span></label>
                   <input type="number" step="any" min={0} max={discountType === "Percentage" ? 100 : MAX_PROMOTION_AMOUNT} value={discountValue} onChange={(e) => setDiscountValue(e.target.value)} placeholder={discountType === "Percentage" ? "10" : "50000"}
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Loại xe</label>
+                  <label className="block text-sm font-medium text-text-secondary">Loại xe</label>
                   <FormDropdown value={vehicleType} onChange={setVehicleType} options={VEHICLE_TYPE_OPTIONS} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Ai chịu phí <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Ai chịu phí <span className="text-red-500">*</span></label>
                   <FormDropdown value={whoBears} onChange={(v) => { setWhoBears(v); setOwnerBearsPercent(""); }} options={WHO_BEAR_OPTIONS} />
                 </div>
               </div>
 
               {whoBears === "Shared" && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Chủ xe chịu (%) <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Chủ xe chịu (%) <span className="text-red-500">*</span></label>
                   <input type="number" min={1} max={99} value={ownerBearsPercent} onChange={(e) => setOwnerBearsPercent(e.target.value)} placeholder="60"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-                  <span className="mt-1 block text-xs text-slate-500">Hệ thống chịu phần còn lại ({ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—"}%).</span>
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  <span className="mt-1 block text-xs text-text-muted">Hệ thống chịu phần còn lại ({ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—"}%).</span>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Ngày bắt đầu <span className="text-red-500">*</span></label>
+                  <label className="block text-sm font-medium text-text-secondary">Ngày bắt đầu <span className="text-red-500">*</span></label>
                   <input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Ngày kết thúc</label>
+                  <label className="block text-sm font-medium text-text-secondary">Ngày kết thúc</label>
                   <input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)}
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Giảm tối đa (VNĐ)</label>
+                  <label className="block text-sm font-medium text-text-secondary">Giảm tối đa (VNĐ)</label>
                   <input type="number" min={0} max={MAX_PROMOTION_AMOUNT} value={maxDiscountAmount} onChange={(e) => setMaxDiscountAmount(e.target.value)} placeholder="Không bắt buộc"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Đơn tối thiểu (VNĐ)</label>
+                  <label className="block text-sm font-medium text-text-secondary">Đơn tối thiểu (VNĐ)</label>
                   <input type="number" min={0} max={MAX_PROMOTION_AMOUNT} value={minOrderAmount} onChange={(e) => setMinOrderAmount(e.target.value)} placeholder="Không bắt buộc"
-                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700">Số lần sử dụng tối đa</label>
+                <label className="block text-sm font-medium text-text-secondary">Số lần sử dụng tối đa</label>
                 <input type="number" min={1} value={maxUsageCount} onChange={(e) => setMaxUsageCount(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">

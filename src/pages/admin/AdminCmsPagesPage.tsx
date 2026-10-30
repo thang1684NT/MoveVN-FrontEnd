@@ -1,3 +1,6 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -32,7 +35,7 @@ export function CmsStatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status];
   if (!meta) {
     return (
-      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-inset ring-slate-500/20 dark:bg-neutral-800 dark:text-gray-400">
+      <span className="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text-secondary ring-1 ring-inset ring-slate-500/20 dark:bg-surface-elevated dark:text-text-muted">
         {status}
       </span>
     );
@@ -139,20 +142,23 @@ export default function AdminCmsPagesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <OperationsHero>
+<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-950">Trang CMS</h1>
-          <p className="mt-1 text-sm text-slate-500">Quản lý danh sách trang nội dung.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">Trang CMS</h1>
+          <p className="mt-1 text-sm text-text-muted">Quản lý danh sách trang nội dung.</p>
         </div>
         <Button onClick={() => navigate("/admin/cms-pages/create")}><Plus className="h-4 w-4" /> Tạo trang</Button>
       </div>
+      </OperationsHero>
 
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="relative flex-1 sm:max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex flex-wrap items-end gap-3  ">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               ref={searchRef}
               type="text"
@@ -160,54 +166,57 @@ export default function AdminCmsPagesPage() {
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               placeholder="Tìm tiêu đề hoặc slug..."
-              className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+              className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
-          </div>
+          </div></OperationsFilterField>
           <button type="button" onClick={handleSearch} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800">
             <Search className="h-4 w-4" /> Tìm
           </button>
-          <select
+          <OperationsFilterField label="Trạng thái"><select
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); void load(1, keyword, e.target.value, typeFilter, categoryFilter); }}
-            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+            className="h-9 rounded-md border border-ui-border-strong bg-surface-card px-2 text-sm text-text-secondary outline-none focus:border-brand-500"
             aria-label="Trạng thái"
           >
             <option value="">Tất cả trạng thái</option>
             <option value="PUBLISHED">Đã xuất bản</option>
             <option value="DRAFT">Nháp</option>
-          </select>
-          <select
+          </select></OperationsFilterField>
+          <OperationsFilterField label="Loại nội dung"><select
             value={typeFilter}
             onChange={(e) => { setTypeFilter(e.target.value); setPage(1); void load(1, keyword, statusFilter, e.target.value, categoryFilter); }}
-            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+            className="h-9 rounded-md border border-ui-border-strong bg-surface-card px-2 text-sm text-text-secondary outline-none focus:border-brand-500"
             aria-label="Loại nội dung"
           >
             <option value="">Tất cả loại</option>
             {CONTENT_TYPE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
-          <select
+          </select></OperationsFilterField>
+          <OperationsFilterField label="Nhóm chủ đề"><select
             value={categoryFilter}
             onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); void load(1, keyword, statusFilter, typeFilter, e.target.value); }}
-            className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+            className="h-9 rounded-md border border-ui-border-strong bg-surface-card px-2 text-sm text-text-secondary outline-none focus:border-brand-500"
             aria-label="Nhóm chủ đề"
           >
             <option value="">Tất cả nhóm</option>
             {CATEGORY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
-          </select>
+          </select></OperationsFilterField>
         </div>
+      </OperationsFilterPanel>
+<div className="ops-card overflow-hidden rounded-md border border-ui-border bg-surface-card">
 
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <div className="text-sm font-medium text-slate-700">{totalCount} trang</div>
+
+        <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
+          <div className="text-sm font-medium text-text-secondary">{totalCount} trang</div>
           {isLoading && <LoadingSpinner className="h-4 w-4" />}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full table-fixed divide-y divide-slate-200 text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500 shadow-[0_1px_0_0_#e2e8f0]">
+        <div className="ops-table-scroll overflow-x-auto">
+          <table className="min-w-[880px] ops-data-table w-full table-fixed divide-y divide-ui-border text-sm">
+            <thead className="sticky top-0 z-10 bg-surface-base text-left text-xs font-semibold uppercase text-text-muted shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
                 <th className="w-[22%] px-4 py-3">Tiêu đề</th>
                 <th className="w-[20%] px-4 py-3">Slug</th>
@@ -217,26 +226,26 @@ export default function AdminCmsPagesPage() {
                 <th className="w-[6%] px-4 py-3">Thứ tự</th>
                 <th className="w-[7%] px-4 py-3">Kích hoạt</th>
                 <th className="w-[7%] px-4 py-3">Cập nhật</th>
-                <th className="w-[6%] px-4 py-3">Thao tác</th>
+                <th className="w-[6%] px-4 py-3 text-center">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ui-border">
               {items.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50">
-                  <td className="truncate px-4 py-3 font-medium text-slate-900" title={item.title}>{item.title}</td>
-                  <td className="truncate px-4 py-3 text-slate-500" title={item.slug}>{item.slug}</td>
-                  <td className="truncate px-4 py-3 text-slate-500">{CONTENT_TYPE_LABELS[item.contentType ?? ""] ?? "-"}</td>
-                  <td className="truncate px-4 py-3 text-slate-500">{CATEGORY_LABELS[item.category ?? ""] ?? "-"}</td>
+                <tr key={item.id} className="hover:bg-surface-base">
+                  <td className="truncate px-4 py-3 font-medium text-text-primary" title={item.title}>{item.title}</td>
+                  <td className="truncate px-4 py-3 text-text-muted" title={item.slug}>{item.slug}</td>
+                  <td className="truncate px-4 py-3 text-text-muted">{CONTENT_TYPE_LABELS[item.contentType ?? ""] ?? "-"}</td>
+                  <td className="truncate px-4 py-3 text-text-muted">{CATEGORY_LABELS[item.category ?? ""] ?? "-"}</td>
                   <td className="px-4 py-3"><CmsStatusBadge status={item.status} /></td>
-                  <td className="px-4 py-3 text-slate-500">{item.displayOrder}</td>
+                  <td className="px-4 py-3 text-text-muted">{item.displayOrder}</td>
                   <td className="px-4 py-3">
                     <button type="button" onClick={() => handleToggleActive(item)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 ${item.isActive ? "bg-brand-600" : "bg-slate-300"}`} role="switch" aria-checked={item.isActive}>
-                      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform ${item.isActive ? "translate-x-5" : "translate-x-0"}`} />
+                      <span className={`inline-block h-5 w-5 rounded-full bg-surface-card shadow-sm ring-0 transition-transform ${item.isActive ? "translate-x-5" : "translate-x-0"}`} />
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-slate-500">{new Date(item.updatedAt).toLocaleDateString("vi-VN")}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1">
+                  <td className="px-4 py-3 text-text-muted">{new Date(item.updatedAt).toLocaleDateString("vi-VN")}</td>
+                  <td className="px-4 py-3 text-center">
+                    <div className="flex gap-1 justify-center">
                       <button type="button" onClick={() => navigate(`/admin/cms-pages/${item.id}/edit`)} title="Sửa" className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800">
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -248,28 +257,29 @@ export default function AdminCmsPagesPage() {
                 </tr>
               ))}
               {!isLoading && items.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-slate-500">Không có trang CMS nào.</td></tr>
+                <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-text-muted">Không có trang CMS nào.</td></tr>
               )}
             </tbody>
           </table>
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <div className="text-sm text-slate-500">Trang {page} / {totalPages}</div>
+          <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+            <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
             <div className="flex items-center gap-1">
-              <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">...</span> : (
-                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{p}</button>
+              <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
+                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
               ))}
-              <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+              <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         )}
       </div>
+      </>
 
       <Modal isOpen={confirmDelete !== null} onClose={() => setConfirmDelete(null)} title="Xác nhận xoá">
-        <p className="text-sm text-slate-600">Bạn có chắc muốn xoá trang CMS này?</p>
+        <p className="text-sm text-text-secondary">Bạn có chắc muốn xoá trang CMS này?</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmDelete(null)}>Huỷ</Button>
           <Button onClick={() => confirmDelete !== null && handleDelete(confirmDelete)} variant="danger">Xoá</Button>

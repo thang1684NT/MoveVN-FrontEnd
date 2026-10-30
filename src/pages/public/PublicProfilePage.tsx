@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RotateCw, UserX } from "lucide-react";
+import { ArrowLeft, ChevronRight, RotateCw, UserRound, UserX } from "lucide-react";
 import ProfileSkeleton from "@/features/users/components/ProfileSkeleton";
 import ProfileSidebar from "@/features/users/components/ProfileSidebar";
 import OwnerProfileMain from "@/features/users/components/OwnerProfileMain";
@@ -56,18 +56,27 @@ export default function PublicProfilePage() {
   return (
     <div className="min-h-screen bg-surface-base pb-16">
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-5 flex items-center gap-2 text-sm text-slate-500 dark:text-text-secondary">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-brand-700 dark:hover:text-brand-300"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Quay lại
-          </button>
-          <span className="text-slate-300 dark:text-text-disabled">/</span>
-          <span className="font-medium text-slate-800 dark:text-text-primary">Hồ sơ người dùng</span>
-          {profile ? (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50/80 via-surface-card to-surface-card p-3 shadow-sm dark:border-ui-border dark:from-brand-950/30 sm:px-4">
+          <nav aria-label="Điều hướng hồ sơ" className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+            <button
+              type="button"
+              onClick={() => {
+                const historyIndex = window.history.state?.idx;
+                if (typeof historyIndex === "number" && historyIndex > 0) navigate(-1);
+                else navigate("/vehicle");
+              }}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 font-semibold text-text-secondary shadow-sm transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              Quay lại
+            </button>
+            <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden />
+            <span aria-current="page" className="inline-flex items-center gap-2 font-semibold text-brand-700 dark:text-brand-300">
+              <UserRound className="h-4 w-4" aria-hidden />
+              Hồ sơ người dùng
+            </span>
+          </nav>
+          {status === "ready" && profile ? (
             <ReportViolationButton targetType="User" targetId={profile.userId} targetLabel={profile.fullName} />
           ) : null}
         </div>
@@ -77,8 +86,8 @@ export default function PublicProfilePage() {
         {status === "notfound" ? (
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
             <UserX className="h-12 w-12 text-slate-300 dark:text-text-disabled" aria-hidden />
-            <h1 className="mt-3 text-lg font-semibold text-slate-700 dark:text-text-primary">Không tìm thấy người dùng</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-text-secondary">
+            <h1 className="mt-3 text-lg font-semibold text-text-secondary dark:text-text-primary">Không tìm thấy người dùng</h1>
+            <p className="mt-1 text-sm text-text-muted dark:text-text-secondary">
               Người dùng không tồn tại hoặc đã bị vô hiệu hoá.
             </p>
             <Link to="/" className="mt-4 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
@@ -89,8 +98,8 @@ export default function PublicProfilePage() {
 
         {status === "error" ? (
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-            <h1 className="text-lg font-semibold text-slate-700 dark:text-text-primary">Chưa tải được hồ sơ</h1>
-            <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-text-secondary">{errorMessage}</p>
+            <h1 className="text-lg font-semibold text-text-secondary dark:text-text-primary">Chưa tải được hồ sơ</h1>
+            <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-secondary">{errorMessage}</p>
             <button
               type="button"
               onClick={() => void load()}
@@ -104,7 +113,7 @@ export default function PublicProfilePage() {
 
         {status === "ready" && profile ? (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-            <aside className="lg:col-span-4">
+            <aside className="min-w-0 lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
               <ProfileSidebar
                 profile={profile}
                 roleLabel={profile.isOwner ? "Chủ xe" : "Khách thuê"}
@@ -112,7 +121,7 @@ export default function PublicProfilePage() {
                 verifiedNote={profile.isOwner ? "MoveVN đã xác minh hồ sơ của chủ xe này." : undefined}
               />
             </aside>
-            <div className="lg:col-span-8">
+            <div className="min-w-0 lg:col-span-8">
               {profile.isOwner ? <OwnerProfileMain profile={profile} /> : <CustomerProfileMain profile={profile} />}
             </div>
           </div>

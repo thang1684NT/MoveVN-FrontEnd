@@ -17,7 +17,7 @@ const levelStyles: Record<RiskLevel, string> = {
   Low: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   Medium: "bg-amber-50 text-amber-700 ring-amber-200",
   High: "bg-red-50 text-red-700 ring-red-200",
-  Unknown: "bg-slate-50 text-slate-600 ring-slate-200",
+  Unknown: "bg-surface-base text-text-secondary ring-slate-200",
 };
 
 export default function RiskScoreBadge({ score }: RiskScoreBadgeProps) {

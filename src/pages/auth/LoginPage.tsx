@@ -8,6 +8,7 @@ import FormField from "@/components/common/FormField";
 import PasswordField from "@/components/common/PasswordField";
 import { showToast } from "@/components/common/toastStore";
 import AuthLayout from "@/features/auth/components/AuthLayout";
+import { useAuthModal } from "@/features/auth/components/AuthModalContext";
 import { setSession } from "@/features/auth/hooks/useAuth";
 import { googleLogin, login } from "@/features/auth/services/authService";
 import { getFriendlyAuthError } from "@/features/auth/utils/authErrors";
@@ -20,6 +21,7 @@ type LoginErrors = {
 };
 
 export default function LoginPage() {
+  const modal = useAuthModal();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -46,7 +48,7 @@ export default function LoginPage() {
       setSession({ token: result.token, user: result.user });
       showToast({ type: "success", title: "Đăng nhập thành công", message: `Chào mừng ${result.user.fullName}.` });
       const fromState = location.state as { from?: { pathname?: string } } | null;
-      navigate(fromState?.from?.pathname ?? getDashboardPath(result.user.roles), { replace: true });
+      navigate(fromState?.from?.pathname ?? modal?.returnTo ?? getDashboardPath(result.user.roles), { replace: true });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
     } finally {
@@ -88,7 +90,7 @@ export default function LoginPage() {
       showToast({ type: "success", title: "Đăng nhập thành công", message: `Chào mừng ${result.user.fullName}.` });
 
       const fromState = location.state as { from?: { pathname?: string } } | null;
-      navigate(fromState?.from?.pathname ?? getDashboardPath(result.user.roles), { replace: true });
+      navigate(fromState?.from?.pathname ?? modal?.returnTo ?? getDashboardPath(result.user.roles), { replace: true });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
     } finally {
@@ -113,7 +115,7 @@ export default function LoginPage() {
           placeholder="Nhập email của bạn"
           type="email"
           value={email}
-          className="h-12 rounded-xl border-slate-200 text-sm shadow-sm"
+          className="h-12 rounded-xl border-ui-border text-sm shadow-sm"
         />
         <PasswordField
           autoComplete="current-password"
@@ -125,26 +127,26 @@ export default function LoginPage() {
           onChange={(event) => setPassword(event.target.value)}
           placeholder="Nhập mật khẩu"
           value={password}
-          className="h-12 rounded-xl border-slate-200 text-sm shadow-sm"
+          className="h-12 rounded-xl border-ui-border text-sm shadow-sm"
         />
 
         <div className="flex items-center justify-between gap-3 text-sm">
-          <label className="inline-flex items-center gap-2 font-medium text-slate-600">
+          <label className="inline-flex items-center gap-2 font-medium text-text-secondary">
             <input
               checked={rememberMe}
-              className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              className="h-4 w-4 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500"
               onChange={(event) => setRememberMe(event.target.checked)}
               type="checkbox"
             />
             Ghi nhớ đăng nhập
           </label>
-          <Link className="font-semibold text-brand-700 hover:text-brand-800" to="/forgot-password">
+          <Link className="font-semibold text-brand-700 hover:text-brand-800" replace to="/forgot-password">
             Quên mật khẩu?
           </Link>
         </div>
 
         <Button
-          className="mt-1 h-12 w-full text-base shadow-xl shadow-brand-600/20"
+          className="mt-1 h-12 w-full text-base shadow-xl "
           disabled={!canSubmit}
           isLoading={isSubmitting}
           size="lg"
@@ -153,10 +155,10 @@ export default function LoginPage() {
           Đăng nhập
         </Button>
 
-        <div className="my-1 flex items-center gap-5 text-sm font-medium text-slate-400">
-          <span className="h-px flex-1 bg-slate-200" />
+        <div className="my-1 flex items-center gap-5 text-sm font-medium text-text-muted">
+          <span className="h-px flex-1 bg-surface-subtle" />
           <span>Hoặc tiếp tục với</span>
-          <span className="h-px flex-1 bg-slate-200" />
+          <span className="h-px flex-1 bg-surface-subtle" />
         </div>
 
         {googleClientId ? (
@@ -174,16 +176,16 @@ export default function LoginPage() {
           </div>
         ) : (
           <div
-            className="inline-flex h-12 items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-400"
+            className="inline-flex h-12 items-center justify-center gap-3 rounded-xl border border-ui-border bg-surface-card text-sm font-semibold text-text-muted"
             title="Thiếu VITE_GOOGLE_CLIENT_ID nên đăng nhập Google bị tắt"
           >
             Google (chưa cấu hình)
           </div>
         )}
 
-        <p className="pt-2 text-center text-sm font-medium text-slate-600">
+        <p className="pt-2 text-center text-sm font-medium text-text-secondary">
           Chưa có tài khoản?{" "}
-          <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" to="/register">
+          <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" replace to="/register">
             Đăng ký ngay
           </Link>
         </p>

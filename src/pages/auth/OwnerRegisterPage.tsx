@@ -153,15 +153,15 @@ export default function OwnerRegisterPage() {
           Đăng ký
         </Button>
 
-        <p className="pt-2 text-center text-sm font-medium text-slate-600">
+        <p className="pt-2 text-center text-sm font-medium text-text-secondary">
           Đã có tài khoản?{" "}
-          <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" to="/login">
+          <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" replace to="/login">
             Đăng nhập ngay
           </Link>
         </p>
       </form>
     </AuthLayout>
-    <div className="overflow-x-clip bg-white dark:bg-black">
+    <div className="overflow-x-clip bg-surface-card dark:bg-black">
       <PromoTrapezoids />
     </div>
     </>

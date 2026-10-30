@@ -253,17 +253,17 @@ export default function DriverLicenseVerificationPage() {
       />
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Loại xe đang xem</p>
-          <p className="mt-2 text-xl font-semibold text-slate-950">{vehicleTypeLabel(requestedVehicleType)}</p>
+        <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Loại xe đang xem</p>
+          <p className="mt-2 text-xl font-semibold text-text-primary">{vehicleTypeLabel(requestedVehicleType)}</p>
         </div>
-        <div className="rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Hạng GPLX</p>
-          <p className="mt-2 text-xl font-semibold text-slate-950">{selectedLicenseClass ?? "-"}</p>
+        <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Hạng GPLX</p>
+          <p className="mt-2 text-xl font-semibold text-text-primary">{selectedLicenseClass ?? "-"}</p>
         </div>
-        <div className="rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Độ tin cậy OCR</p>
-          <p className="mt-2 text-xl font-semibold text-slate-950">
+        <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Độ tin cậy OCR</p>
+          <p className="mt-2 text-xl font-semibold text-text-primary">
             {selectedConfidence != null ? `${Math.round(selectedConfidence * 100)}%` : "-"}
           </p>
         </div>
@@ -279,7 +279,7 @@ export default function DriverLicenseVerificationPage() {
                     ? "bg-emerald-50 text-emerald-700 ring-emerald-100"
                     : selectedStatus === "Pending" || selectedStatus === "Processing"
                       ? "bg-amber-50 text-amber-700 ring-amber-100"
-                      : "bg-slate-100 text-slate-700 ring-slate-200"
+                      : "bg-surface-subtle text-text-secondary ring-slate-200"
                 }`}
               >
                 {selectedTypeVerified ? (
@@ -301,8 +301,8 @@ export default function DriverLicenseVerificationPage() {
 
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-slate-500">Số GPLX</dt>
-                    <dd className="mt-1 font-semibold text-slate-950">
+                    <dt className="text-text-muted">Số GPLX</dt>
+                    <dd className="mt-1 font-semibold text-text-primary">
                       <MaskedDocumentValue
                         key={requestedVehicleType}
                         documentType="GPLX"
@@ -318,16 +318,16 @@ export default function DriverLicenseVerificationPage() {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Hạng bằng</dt>
-                    <dd className="mt-1 font-semibold text-slate-950">{selectedLicenseClass ?? "-"}</dd>
+                    <dt className="text-text-muted">Hạng bằng</dt>
+                    <dd className="mt-1 font-semibold text-text-primary">{selectedLicenseClass ?? "-"}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Xác minh lúc</dt>
-                    <dd className="mt-1 font-semibold text-slate-950">{formatDate(selectedVerifiedAt)}</dd>
+                    <dt className="text-text-muted">Xác minh lúc</dt>
+                    <dd className="mt-1 font-semibold text-text-primary">{formatDate(selectedVerifiedAt)}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-500">Cập nhật lại</dt>
-                    <dd className="mt-1 font-semibold text-slate-950">
+                    <dt className="text-text-muted">Cập nhật lại</dt>
+                    <dd className="mt-1 font-semibold text-text-primary">
                       {isCooldownActive && cooldownTarget ? formatDate(cooldownTarget) : "Có thể gửi ngay"}
                     </dd>
                   </div>
@@ -341,7 +341,7 @@ export default function DriverLicenseVerificationPage() {
                 ) : null}
 
                 {selectedDecisionReason ? (
-                  <p className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-600">
+                  <p className="mt-4 rounded-md border border-ui-border bg-surface-base px-3 py-2 text-sm leading-6 text-text-secondary">
                     {translateDriverLicenseMessage(selectedDecisionReason)}
                   </p>
                 ) : null}
@@ -370,7 +370,7 @@ export default function DriverLicenseVerificationPage() {
                       className={`flex items-center justify-between rounded-md border px-4 py-3 text-left transition ${
                         active
                           ? "border-brand-300 bg-brand-50 text-brand-700 ring-2 ring-brand-100"
-                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                          : "border-ui-border bg-surface-card text-text-secondary hover:border-ui-border-strong hover:bg-surface-base"
                       } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <span className="flex items-center gap-2 text-sm font-semibold">
@@ -398,7 +398,7 @@ export default function DriverLicenseVerificationPage() {
                 </div>
               ) : null}
 
-              <div className="relative overflow-hidden rounded-md border-2 border-dashed border-slate-300 bg-slate-50 transition hover:border-brand-400 hover:bg-brand-50/30">
+              <div className="relative overflow-hidden rounded-md border-2 border-dashed border-ui-border-strong bg-surface-base transition hover:border-brand-400 hover:bg-brand-50/30">
                 {displayImageUrl ? (
                   <div className="relative">
                     <img src={displayImageUrl} alt="GPLX" className="h-[320px] w-full object-contain p-3" />
@@ -443,8 +443,8 @@ export default function DriverLicenseVerificationPage() {
                   >
                     <span>
                       <CloudUpload className="mx-auto h-12 w-12 text-slate-300" />
-                      <span className="mt-4 block text-base font-semibold text-slate-700">Nhấn để chọn ảnh GPLX</span>
-                      <span className="mt-1 block text-sm text-slate-500">Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.</span>
+                      <span className="mt-4 block text-base font-semibold text-text-secondary">Nhấn để chọn ảnh GPLX</span>
+                      <span className="mt-1 block text-sm text-text-muted">Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.</span>
                     </span>
                   </button>
                 )}
@@ -499,12 +499,12 @@ export default function DriverLicenseVerificationPage() {
                 <span className="mt-0.5 rounded-full bg-emerald-50 p-1 text-emerald-700 ring-1 ring-emerald-100">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                 </span>
-                <p className="text-sm leading-6 text-slate-600">{text}</p>
+                <p className="text-sm leading-6 text-text-secondary">{text}</p>
               </div>
             ))}
           </div>
-          <div className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-3">
-            <p className="flex items-start gap-2 text-sm leading-6 text-slate-600">
+          <div className="mt-5 rounded-md border border-ui-border bg-surface-base p-3">
+            <p className="flex items-start gap-2 text-sm leading-6 text-text-secondary">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               Nếu AI chưa chắc chắn, hồ sơ sẽ chuyển sang staff duyệt thủ công.
             </p>

@@ -1,3 +1,4 @@
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -16,8 +17,10 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
 import {
   getFinanceOverview,
+  getFinanceAlerts,
   getRevenueReport,
   type FinanceOverview,
+  type FinanceAlerts,
   type RevenueReport,
   type FinanceGranularity,
   type FinanceDetailKind,
@@ -73,6 +76,7 @@ export default function AdminFinancePage() {
 
   const [overview, setOverview] = useState<FinanceOverview | null>(null);
   const [isLoadingOverview, setIsLoadingOverview] = useState(true);
+  const [alerts, setAlerts] = useState<FinanceAlerts | null>(null);
   const [granularity, setGranularity] = useState<Granularity>("day");
   const [report, setReport] = useState<RevenueReport | null>(null);
   const [isLoadingReport, setIsLoadingReport] = useState(true);
@@ -103,6 +107,14 @@ export default function AdminFinancePage() {
       .finally(() => { if (active) { setIsLoadingOverview(false); setIsLoadingReport(false); } });
     return () => { active = false; };
   }, [range, granularity, validRange]);
+
+  useEffect(() => {
+    let active = true;
+    void getFinanceAlerts()
+      .then((data) => { if (active) setAlerts(data); })
+      .catch(() => { if (active) setAlerts(null); });
+    return () => { active = false; };
+  }, []);
 
   const chartWrapRef = useRef<HTMLDivElement>(null);
   const [chartWrapWidth, setChartWrapWidth] = useState(0);
@@ -177,7 +189,7 @@ export default function AdminFinancePage() {
         }
       />
 
-      <SectionPanel title="Kỳ báo cáo" description="Số tổng, biểu đồ và danh sách cùng dùng khoảng ngày dưới đây, theo giờ Việt Nam. Tuần tính từ thứ Hai đến Chủ nhật.">
+      <OperationsFilterPanel title="Kỳ báo cáo" description="Số tổng, biểu đồ và danh sách cùng dùng khoảng ngày dưới đây, theo giờ Việt Nam. Tuần tính từ thứ Hai đến Chủ nhật.">
         <div className="flex flex-wrap items-end gap-3">
           <label className="space-y-1 text-sm"><span className="block font-semibold">Lọc theo kỳ</span>
             <select aria-label="Lọc theo kỳ" value={period} onChange={event => {
@@ -185,24 +197,42 @@ export default function AdminFinancePage() {
               if (next === "custom") setCustomRange(range);
               else setGranularity(next === "year" || next === "quarter" ? "month" : "day");
               setPeriod(next);
-            }} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card">
+            }} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card">
               {Object.entries(financePeriodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
           {period === "custom" ? <>
-            <label className="space-y-1 text-sm"><span className="block font-semibold">Từ ngày</span><input aria-label="Từ ngày báo cáo" type="date" value={customRange.from} onChange={e => setCustomRange(prev => ({ ...prev, from: e.target.value }))} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card" /></label>
-            <label className="space-y-1 text-sm"><span className="block font-semibold">Đến ngày</span><input aria-label="Đến ngày báo cáo" type="date" value={customRange.to} onChange={e => setCustomRange(prev => ({ ...prev, to: e.target.value }))} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card" /></label>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">Từ ngày</span><input aria-label="Từ ngày báo cáo" type="date" value={customRange.from} onChange={e => setCustomRange(prev => ({ ...prev, from: e.target.value }))} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">Đến ngày</span><input aria-label="Đến ngày báo cáo" type="date" value={customRange.to} onChange={e => setCustomRange(prev => ({ ...prev, to: e.target.value }))} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
           </> : <>
-            <label className="space-y-1 text-sm"><span className="block font-semibold">Chọn ngày trong kỳ</span><input aria-label="Chọn ngày trong kỳ" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} className="h-10 rounded-md border border-slate-200 px-3 dark:bg-surface-card" /></label>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">Chọn ngày trong kỳ</span><input aria-label="Chọn ngày trong kỳ" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
             <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, -1))}>Kỳ trước</Button>
             <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, 1))}>Kỳ sau</Button>
             <Button variant="ghost" onClick={() => setAnchor(vietnamToday())}>Kỳ hiện tại</Button>
           </>}
         </div>
-        <p className="mt-3 text-sm text-slate-500">Đang xem: {range.from.split("-").reverse().join("/")} – {range.to.split("-").reverse().join("/")} (UTC+7).</p>
+        <p className="mt-3 text-sm text-text-muted">Đang xem: {range.from.split("-").reverse().join("/")} – {range.to.split("-").reverse().join("/")} (UTC+7).</p>
         {!validRange && <p className="mt-2 text-sm text-rose-600">Vui lòng chọn đủ ngày; ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
-      </SectionPanel>
+      </OperationsFilterPanel>
       {error && <Alert variant="error" title="Không thể tải báo cáo">{error}</Alert>}
+
+      {alerts && alerts.messages.length > 0 && (
+        <Alert variant="warning" title="Cảnh báo tài chính cần xử lý">
+          <ul className="list-disc space-y-1 pl-5">
+            {alerts.messages.map((message, index) => <li key={index}>{message}</li>)}
+          </ul>
+          {(alerts.completedMissingCheckoutCount > 0 || alerts.inProgressOverdueCount > 0 || alerts.returningStuckCount > 0) && (
+            <div className="mt-3">
+              <Link to={`${basePath}/bookings`}>
+                <Button variant="secondary" className="inline-flex items-center gap-2">
+                  Xem danh sách booking cần xử lý
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          )}
+        </Alert>
+      )}
 
       {isLoadingOverview ? (
         <div className="flex min-h-[180px] items-center justify-center">
@@ -257,7 +287,7 @@ export default function AdminFinancePage() {
         <Button variant="secondary" onClick={() => selectDetail("owner-earnings")}>Về ví chủ xe: {formatCurrency(overview.ownerEarnings)}</Button>
         <Button variant="secondary" onClick={() => selectDetail("refunds")}>Hoàn vào ví: {formatCurrency(overview.refundsPaid)}</Button>
         <Button variant="secondary" onClick={() => selectDetail("cancellations")}>Booking đã hủy: {overview.cancellationCount}</Button>
-        <p className="w-full text-xs text-slate-500">Toàn hệ thống hiện đang giữ {formatCurrency(overview.allHeldAmount)} tiền cọc. Nhấn các ô tổng tiền để xem danh sách.</p>
+        <p className="w-full text-xs text-text-muted">Toàn hệ thống hiện đang giữ {formatCurrency(overview.allHeldAmount)} tiền cọc. Nhấn các ô tổng tiền để xem danh sách.</p>
       </div>}
 
       <div ref={detailRef} className="scroll-mt-24">
@@ -269,7 +299,7 @@ export default function AdminFinancePage() {
         description="Phí nền tảng thu được và tiền rút đã chi theo thời gian."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500">Nhóm biểu đồ theo:</span>
+            <span className="text-xs font-semibold text-text-muted">Nhóm biểu đồ theo:</span>
             {(Object.keys(granularityLabels) as Granularity[]).map((g) => (
               <button
                 key={g}
@@ -278,7 +308,7 @@ export default function AdminFinancePage() {
                 className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                   granularity === g
                     ? "bg-brand-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-gray-300"
+                    : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary"
                 }`}
               >
                 {granularityLabels[g]}
@@ -293,10 +323,10 @@ export default function AdminFinancePage() {
             <LoadingSpinner />
           </div>
         ) : !report || report.points.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500 dark:text-gray-400">Chưa có dữ liệu doanh thu trong khoảng này.</p>
+          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">Chưa có dữ liệu doanh thu trong khoảng này.</p>
         ) : (
           <>
-            <div className="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-500 dark:text-gray-400">
+            <div className="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-text-muted dark:text-text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-600" /> Phí nền tảng
               </span>
@@ -308,7 +338,7 @@ export default function AdminFinancePage() {
                 Phí: {formatCurrency(report.totalPlatformFeeRevenue)} · Chi: {formatCurrency(report.totalWithdrawalsPaid)}
               </span>
             </div>
-            <div ref={chartWrapRef} className="w-full overflow-x-auto" style={{ height: CHART_HEIGHT + 16 }}>
+            <div ref={chartWrapRef} className="ops-table-scroll w-full overflow-x-auto" style={{ height: CHART_HEIGHT + 16 }}>
               <svg
                 width={chartGeometry.svgWidth}
                 height={CHART_HEIGHT}
@@ -393,24 +423,24 @@ export default function AdminFinancePage() {
               </svg>
             </div>
             <div className="mt-4 max-h-64 overflow-y-auto">
-              <table className="w-full text-left text-sm dark:text-gray-200">
-                <thead className="bg-slate-50 text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:bg-surface-elevated dark:text-gray-300">
+              <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="ops-data-table w-full text-left text-sm dark:text-text-secondary">
+                <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                   <tr>
                     <th className="px-5 py-3">Kỳ</th>
                     <th className="px-5 py-3 text-right">Phí nền tảng</th>
                     <th className="px-5 py-3 text-right">Tiền rút đã chi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+                <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
                   {report.points.map((point) => (
-                    <tr key={point.period} className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.04]">
+                    <tr key={point.period} className="transition hover:bg-surface-base/70 dark:hover:bg-surface-card/[0.04]">
                       <td className="px-5 py-3 font-medium">{point.label}</td>
-                      <td className="px-5 py-3 text-right font-semibold text-violet-700 dark:text-violet-300">{formatCurrency(point.platformFeeRevenue)}</td>
+                      <td className="px-5 py-3 font-semibold text-violet-700 dark:text-violet-300 text-right tabular-nums whitespace-nowrap">{formatCurrency(point.platformFeeRevenue)}</td>
                       <td className="px-5 py-3 text-right font-semibold text-amber-700 dark:text-amber-300">{formatCurrency(point.withdrawalsPaid)}</td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </>
         )}

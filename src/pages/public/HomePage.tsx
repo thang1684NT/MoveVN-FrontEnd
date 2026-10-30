@@ -5,11 +5,9 @@ import {
   MapPin,
   Car,
   Bike,
-  Star,
   TicketPercent,
   Search,
   Calendar,
-  Smartphone,
   CarFront,
   ShieldCheck,
 } from "lucide-react";
@@ -28,7 +26,8 @@ import featureDigitalPaperwork from "@/assets/feature-digital-paperwork.webp";
 import featurePayment from "@/assets/feature-payment.webp";
 import featureDelivery from "@/assets/feature-delivery.webp";
 import featureVehicleVariety from "@/assets/feature-vehicle-variety.webp";
-import HomeChatWidget from "@/components/chat/HomeChatWidget";
+import VehicleCard from "@/components/vehicles/VehicleCard";
+import EmptyState from "@/components/common/EmptyState";
 import PromotionCarousel, { type PromotionSlide } from "@/components/home/PromotionCarousel";
 import { getHomepageBanners } from "@/features/banners/services/bannerService";
 
@@ -70,8 +69,8 @@ const destinations = [
 const features = [
   {
     image: featureSafety,
-    title: "An Toàn Tuyệt Đối",
-    text: "Xe được kiểm tra kỹ thuật và hỗ trợ bảo hiểm trước mỗi hành trình.",
+    title: "Thông tin minh bạch",
+    text: "Xem thông tin xe, điều kiện thuê và đánh giá trước khi đặt chuyến.",
   },
   {
     image: featurePayment,
@@ -136,15 +135,17 @@ const heroSlides = [
 
 function HomeHeroSlideshow() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
+    if (paused) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         setActiveIndex((index) => (index + 1) % heroSlides.length);
       }
     }, 6000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [paused]);
 
   return (
     <>
@@ -156,13 +157,13 @@ function HomeHeroSlideshow() {
             alt=""
             aria-hidden="true"
             decoding="async"
-            fetchPriority={index === 0 ? "high" : "auto"}
+            {...{ fetchpriority: index === 0 ? "high" : "auto" }}
             className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
               index === activeIndex ? "opacity-100" : "opacity-0"
             } ${slide.position}`}
           />
         ))}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/25" />
       </div>
       <div className="absolute inset-x-0 bottom-6 z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2">
@@ -170,13 +171,11 @@ function HomeHeroSlideshow() {
             <button
               key={slide.src}
               type="button"
-              onClick={() => setActiveIndex(index)}
-              className={`h-2.5 rounded-full transition-all ${
-                index === activeIndex ? "w-9 bg-brand-600 shadow-md shadow-brand-600/30" : "w-2.5 bg-slate-300 hover:bg-brand-300"
-              }`}
+              onClick={() => { setActiveIndex(index); setPaused(true); }}
+              className="flex h-11 w-11 items-center justify-center rounded-md hover:bg-white/10"
               aria-current={index === activeIndex ? "true" : undefined}
               aria-label={`Chọn ảnh banner ${index + 1}`}
-            />
+            ><span className={`h-2 rounded-full ${index === activeIndex ? "w-7 bg-white" : "w-2 bg-white/60"}`} /></button>
           ))}
         </div>
       </div>
@@ -200,6 +199,7 @@ export default function HomePage() {
 
   const [vehicles, setVehicles] = useState<VehicleListItemResponse[]>([]);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
+  const [vehicleError, setVehicleError] = useState(false);
   const [areas, setAreas] = useState<CatalogArea[]>([]);
   const [promoSlides, setPromoSlides] = useState<PromotionSlide[]>([]);
 
@@ -228,6 +228,7 @@ export default function HomePage() {
         const data = await getPublicVehicles({ page: 1, pageSize: 6 });
         setVehicles(data.items || []);
       } catch (err) {
+        setVehicleError(true);
         console.error("Error fetching vehicles:", err);
       } finally {
         setLoadingVehicles(false);
@@ -329,75 +330,27 @@ export default function HomePage() {
   };
 
   return (
-    <div className="bg-slate-50 dark:bg-surface-base text-slate-800 dark:text-neutral-200 transition-colors duration-300 font-sans selection:bg-brand-500 selection:text-white">
-      {/* 1. HERO SECTION */}
-      <section className="relative flex min-h-[760px] flex-col justify-center overflow-hidden bg-neutral-900 pb-16 pt-8 sm:min-h-[650px] sm:pb-20 sm:pt-10 lg:h-[clamp(620px,72vh,700px)] lg:min-h-0 lg:py-0">
+    <div className="bg-surface-base dark:bg-surface-base text-text-primary dark:text-text-secondary transition-colors duration-300 font-sans selection:bg-brand-500 selection:text-white">
+      {/* A focused introduction; rental search remains the primary action. */}
+      <section className="relative isolate overflow-hidden bg-slate-950 text-white">
         <HomeHeroSlideshow />
-
-        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-4 py-10 sm:px-6 sm:py-12 lg:h-full lg:flex-none lg:px-8 lg:py-10">
-          <div className="w-full max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-md border border-brand-200 bg-white/80 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700 shadow-lg shadow-brand-500/10 backdrop-blur">
-              <CarFront className="h-4 w-4" />
-              Đặt xe siêu nhanh
-            </div>
-
-            <h1 className="mt-6 max-w-3xl text-3xl font-black leading-[1.2] tracking-tight text-slate-950 dark:text-white sm:text-4xl lg:text-[52px]">
-              Đặt xe trong vài phút
-              <span className="mt-2 block bg-gradient-to-r from-brand-700 via-violet-600 to-fuchsia-500 bg-clip-text pb-[0.12em] text-transparent">
-                nhận xe cực dễ dàng
-              </span>
+        <div className="relative mx-auto w-full max-w-7xl px-4 pb-24 pt-14 sm:px-6 sm:pb-28 sm:pt-20 lg:px-8 lg:pb-32 lg:pt-24">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center gap-2 rounded-full border border-purple-300/30 bg-purple-400/10 px-3.5 py-2 text-xs font-semibold tracking-wide text-purple-100 backdrop-blur-sm sm:text-sm"><CarFront className="h-4 w-4 text-purple-300" />MOVEVN · Cùng bạn trên mọi hành trình</p>
+            <h1 className="mt-6 max-w-2xl pr-[0.12em] pb-[0.12em] text-[clamp(2.25rem,4.2vw,3.75rem)] font-extrabold leading-[1.12] tracking-[-0.035em] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
+              Chọn chiếc xe phù hợp.
+              <span className="mt-2 block w-fit bg-gradient-to-r from-purple-300 via-fuchsia-300 to-purple-200 bg-clip-text pr-[0.12em] pb-[0.12em] text-transparent sm:w-max sm:whitespace-nowrap">Chủ động mọi chuyến đi.</span>
             </h1>
-
-            <p className="mt-4 max-w-xl text-base font-medium leading-7 text-slate-700 sm:text-lg sm:leading-8">
-              Tìm xe, xác nhận chủ xe và hoàn tất đặt chỗ nhanh chóng chỉ với vài thao tác trên MOVEVN.
-            </p>
-
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button
-                type="button"
-                onClick={focusVehicleSearch}
-                className="inline-flex h-12 items-center justify-center gap-3 rounded-md bg-gradient-to-r from-brand-600 via-violet-600 to-fuchsia-500 px-7 text-sm font-bold text-white shadow-xl shadow-brand-600/25 transition hover:from-brand-700 hover:via-violet-700 hover:to-fuchsia-600 active:scale-[0.99]"
-              >
-                Bắt đầu đặt xe
-                <ArrowRight className="h-5 w-5" />
-              </button>
-              <Link
-                to="#process"
-                className="inline-flex h-12 items-center justify-center gap-3 rounded-md border border-slate-200 bg-white/80 px-6 text-sm font-bold text-slate-800 shadow-sm backdrop-blur transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
-              >
-                Tìm hiểu thêm
-              </Link>
-              <Link
-                to="/customer/voucher-hunt"
-                className="inline-flex h-12 items-center justify-center gap-3 rounded-md border border-brand-200 bg-brand-50/80 px-6 text-sm font-bold text-brand-700 shadow-sm backdrop-blur transition hover:bg-brand-100 hover:text-brand-800"
-              >
-                <TicketPercent className="h-4 w-4" />
-                Săn mã
-              </Link>
+            <p className="mt-6 max-w-lg text-base font-medium leading-7 text-slate-100 sm:text-lg sm:leading-8">Tìm ô tô hoặc xe máy, chọn lịch thuê và kết nối với chủ xe trong một hành trình rõ ràng.</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={focusVehicleSearch} className="ui-primary inline-flex min-h-12 items-center justify-center gap-2 px-6 text-sm font-semibold">Tìm xe cho chuyến đi<ArrowRight className="h-4 w-4" /></button>
+              <Link to="#process" className="inline-flex min-h-12 items-center justify-center rounded-md border border-white/50 bg-slate-950/30 px-5 text-sm font-medium text-white hover:bg-slate-950/50">Cách đặt xe</Link>
             </div>
-
-            <div className="mt-7 grid max-w-4xl grid-cols-2 gap-2 rounded-md border border-white/70 bg-white/70 p-2 shadow-xl shadow-brand-950/5 backdrop-blur md:grid-cols-4 md:gap-2 md:p-3">
-              {[
-                { icon: CheckCircle2, title: "Nhanh chóng", text: "Đặt xe chỉ trong vài phút" },
-                { icon: MapPin, title: "Thuận tiện", text: "Nhận xe mọi lúc, mọi nơi" },
-                { icon: ShieldCheck, title: "Minh bạch", text: "Hợp đồng điện tử an toàn" },
-                { icon: CarFront, title: "Hỗ trợ 24/7", text: "Đồng hành trong mọi chuyến đi" },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div key={item.title} className="flex items-start gap-2 rounded-md p-2 sm:gap-3 sm:p-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-700 sm:h-10 sm:w-10">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span>
-                      <span className="block text-sm font-bold text-slate-950">{item.title}</span>
-                      <span className="mt-1 block text-xs leading-5 text-slate-600">{item.text}</span>
-                    </span>
-                  </div>
-                );
-              })}
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-white/90">
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4" />Thông tin thuê rõ ràng</span>
+              <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4" />Theo dõi trên web và mobile</span>
+              <Link to="/customer/voucher-hunt" className="inline-flex items-center gap-2 underline-offset-4 hover:underline"><TicketPercent className="h-4 w-4" />Khám phá ưu đãi</Link>
             </div>
-
           </div>
         </div>
       </section>
@@ -407,16 +360,16 @@ export default function HomePage() {
         id="homepage-vehicle-search"
         className="relative z-20 mx-auto -mt-9 mb-8 w-[calc(100%-2rem)] max-w-5xl scroll-mt-28 sm:-mt-10 sm:w-[90%]"
       >
-        <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-3 text-left shadow-[0_18px_44px_rgba(0,0,0,0.14)] backdrop-blur-2xl dark:border-ui-border dark:bg-surface-card dark:shadow-md md:p-4">
+        <div className="rounded-2xl border border-ui-border bg-surface-card/95 p-3 text-left shadow-lg backdrop-blur-2xl md:p-4">
           {/* Type Selector Tabs */}
-          <div className="mx-auto mb-3 flex max-w-[260px] gap-1.5 rounded-xl bg-slate-100 p-1 shadow-inner dark:bg-neutral-900 sm:mx-0">
+          <div className="mx-auto mb-3 flex max-w-[260px] gap-1.5 rounded-xl bg-surface-subtle p-1 shadow-inner dark:bg-surface-elevated sm:mx-0">
             <button
               type="button"
               onClick={() => setSearchTab("car")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-black transition-all sm:text-sm ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold transition-all sm:text-sm ${
                 searchTab === "car"
-                  ? "bg-gradient-to-r from-brand-500 to-purple-600 text-white shadow-md shadow-brand-500/35"
-                  : "text-gray-500 hover:text-slate-900 dark:hover:text-white"
+                  ? "ui-primary"
+                  : "text-text-muted hover:text-text-primary dark:hover:text-white"
               }`}
             >
               <Car className="w-4 h-4" /> Ô tô
@@ -424,10 +377,10 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setSearchTab("motorbike")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-black transition-all sm:text-sm ${
+              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold transition-all sm:text-sm ${
                 searchTab === "motorbike"
-                  ? "bg-gradient-to-r from-brand-500 to-purple-600 text-white shadow-md shadow-brand-500/35"
-                  : "text-gray-500 hover:text-slate-900 dark:hover:text-white"
+                  ? "ui-primary"
+                  : "text-text-muted hover:text-text-primary dark:hover:text-white"
               }`}
             >
               <Bike className="w-4 h-4" /> Xe máy
@@ -444,7 +397,7 @@ export default function HomePage() {
           >
             {/* Location Selects */}
             <div className="grid min-w-0 gap-1.5 group">
-              <label htmlFor="homepage-search-location" className="flex items-center gap-1.5 text-[11px] font-bold text-brand-500 dark:text-brand-300">
+              <label htmlFor="homepage-search-location" className="flex items-center gap-1.5 text-caption font-medium text-[color:var(--color-action)] dark:text-brand-300">
                 <MapPin className="h-3.5 w-3.5" />
                 Địa điểm thuê xe
               </label>
@@ -457,7 +410,7 @@ export default function HomePage() {
                     setSearchDistrict("");
                     setSearchError("");
                   }}
-                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 text-sm font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900"
+                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-ui-border/80 bg-surface-base/90 px-3 text-sm font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated"
                 >
                   <option value="">Tỉnh/Thành phố</option>
                   {provinceOptions.map((option) => (
@@ -467,13 +420,14 @@ export default function HomePage() {
                   ))}
                 </select>
                 <select
+                  aria-label="Phường hoặc xã"
                   value={searchDistrict}
                   onChange={(event) => {
                     setSearchDistrict(event.target.value);
                     setSearchError("");
                   }}
                   disabled={!searchProvince}
-                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-slate-200/80 bg-slate-50/90 px-3 text-sm font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900"
+                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-ui-border/80 bg-surface-base/90 px-3 text-sm font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated"
                 >
                   <option value="">Phường/Xã</option>
                   {searchProvince &&
@@ -488,10 +442,10 @@ export default function HomePage() {
 
             {/* Start Date */}
             <div className="relative grid min-w-0 gap-1.5 group">
-              <label htmlFor="homepage-search-start" className="block text-[11px] font-bold text-brand-500 dark:text-brand-300">
+              <label htmlFor="homepage-search-start" className="block text-caption font-medium text-[color:var(--color-action)] dark:text-brand-300">
                 Ngày nhận xe
               </label>
-              <Calendar className="pointer-events-none absolute left-3.5 top-[48px] z-10 h-4 w-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-brand-500" />
+              <Calendar className="pointer-events-none absolute left-3.5 bottom-3.5 z-10 h-4 w-4 text-text-muted transition-colors group-focus-within:text-brand-500" />
               <input
                 id="homepage-search-start"
                 type="datetime-local"
@@ -500,16 +454,16 @@ export default function HomePage() {
                   setSearchStartDate(event.target.value);
                   setSearchError("");
                 }}
-                className="min-h-11 w-full cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/90 py-2 pl-10 pr-3 text-xs font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900 sm:text-sm"
+                className="min-h-11 w-full cursor-pointer rounded-xl border border-ui-border/80 bg-surface-base/90 py-2 pl-10 pr-3 text-xs font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
               />
             </div>
 
             {/* End Date */}
             <div className="relative grid min-w-0 gap-1.5 group">
-              <label htmlFor="homepage-search-end" className="block text-[11px] font-bold text-brand-500 dark:text-brand-300">
+              <label htmlFor="homepage-search-end" className="block text-caption font-medium text-[color:var(--color-action)] dark:text-brand-300">
                 Ngày trả xe
               </label>
-              <Calendar className="pointer-events-none absolute left-3.5 top-[48px] z-10 h-4 w-4 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-brand-500" />
+              <Calendar className="pointer-events-none absolute left-3.5 bottom-3.5 z-10 h-4 w-4 text-text-muted transition-colors group-focus-within:text-brand-500" />
               <input
                 id="homepage-search-end"
                 type="datetime-local"
@@ -519,7 +473,7 @@ export default function HomePage() {
                   setSearchEndDate(event.target.value);
                   setSearchError("");
                 }}
-                className="min-h-11 w-full cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/90 py-2 pl-10 pr-3 text-xs font-bold leading-normal text-slate-900 outline-none transition-all hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-400 dark:border-neutral-800 dark:bg-neutral-900/90 dark:text-white dark:hover:bg-neutral-800/80 dark:focus:bg-neutral-900 sm:text-sm"
+                className="min-h-11 w-full cursor-pointer rounded-xl border border-ui-border/80 bg-surface-base/90 py-2 pl-10 pr-3 text-xs font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
               />
             </div>
 
@@ -527,9 +481,9 @@ export default function HomePage() {
             <div className="flex items-end">
               <button
                 type="submit"
-                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 via-purple-500 to-fuchsia-500 px-5 py-2 text-sm font-black tracking-wide text-white shadow-lg shadow-brand-500/30 transition-all hover:scale-[1.01] hover:from-brand-400 hover:via-purple-400 hover:to-fuchsia-400 active:scale-95"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold tracking-wide transition-all hover:scale-[1.01] active:scale-95 ui-primary"
               >
-                <Search className="h-4 w-4 stroke-[2.5]" /> TÌM XE
+                <Search className="h-4 w-4" /> TÌM XE
               </button>
             </div>
             {searchError && (
@@ -546,19 +500,19 @@ export default function HomePage() {
       <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-6 lg:px-8">
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="text-center sm:text-left">
-            <span className="text-[11px] font-black uppercase tracking-[0.18em] text-brand-500 dark:text-brand-400">
+            <span className="text-caption font-bold uppercase tracking-[0.18em] text-brand-500 dark:text-brand-400">
               Ưu đãi nổi bật
             </span>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-text-primary dark:text-white">
               Chương Trình Khuyến Mãi
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-md font-normal">
+            <p className="mt-2 text-xs sm:text-sm text-text-muted dark:text-text-muted max-w-md font-normal">
               Khám phá các ưu đãi đặc quyền từ MoveVN cho chuyến đi sắp tới.
             </p>
           </div>
           <Link
             to="/customer/voucher-hunt"
-            className="inline-flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-wider text-brand-600 transition hover:text-brand-500 dark:text-brand-400 sm:justify-end"
+            className="inline-flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-600 transition hover:text-brand-500 dark:text-brand-400 sm:justify-end"
           >
             <TicketPercent className="h-4 w-4" />
             Săn tất cả voucher
@@ -570,7 +524,7 @@ export default function HomePage() {
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className={`aspect-[16/9] animate-pulse rounded-2xl bg-slate-200 dark:bg-neutral-800 ${
+                className={`aspect-[16/9] animate-pulse rounded-2xl bg-surface-subtle dark:bg-surface-elevated ${
                   i === 0 ? "" : i === 1 ? "hidden sm:block" : "hidden lg:block"
                 }`}
               />
@@ -583,17 +537,17 @@ export default function HomePage() {
       )}
 
       {/* 3. DESTINATIONS */}
-      <section className="border-y border-slate-200/70 bg-white py-20 dark:border-neutral-800/80 dark:bg-surface-subtle">
+      <section className="border-y border-ui-border/70 bg-surface-card py-20 dark:border-ui-border/80 dark:bg-surface-subtle">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
           <div className="mb-10 flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
             <div className="max-w-xl">
-              <span className="text-[11px] font-black uppercase tracking-[0.18em] text-brand-500 dark:text-brand-400">
+              <span className="text-caption font-bold uppercase tracking-[0.18em] text-brand-500 dark:text-brand-400">
                 Khám Phá Điểm Đến
               </span>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-text-primary dark:text-white sm:text-4xl">
                 Địa Điểm Nổi Bật
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-neutral-400">
+              <p className="mt-3 text-sm leading-relaxed text-text-secondary dark:text-text-muted">
                 Chọn điểm đến, tìm chiếc xe phù hợp và bắt đầu hành trình theo nhịp của riêng bạn.
               </p>
             </div>
@@ -610,26 +564,26 @@ export default function HomePage() {
             <Link
               key={dest.name}
               to={`/vehicle?keyword=${encodeURIComponent(dest.name)}`}
-              className="group relative aspect-[16/10] overflow-hidden rounded-lg border border-slate-200/70 bg-slate-950 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-neutral-800"
+              className="group relative aspect-[16/10] min-w-0 overflow-hidden rounded-xl border border-ui-border bg-slate-950 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500 motion-reduce:transform-none"
             >
               <img
                 src={dest.image}
-                alt={dest.name}
+                alt=""
                 loading="lazy"
                 decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transform-none"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
-                <div>
-                  <div className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-200">
+                <div className="min-w-0">
+                  <span className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-purple-200">
                     <MapPin className="h-3.5 w-3.5" />
                     Điểm đến được yêu thích
-                  </div>
-                  <h3 className="text-2xl font-black tracking-tight text-white">{dest.name}</h3>
-                  <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate-200">{dest.description}</p>
+                  </span>
+                  <h3 className="text-2xl font-bold tracking-tight text-white">{dest.name}</h3>
+                  <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate-100">{dest.description}</p>
                 </div>
-                <span className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition group-hover:bg-brand-500 group-hover:border-brand-500">
+                <span aria-hidden="true" className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition-colors group-hover:border-brand-500 group-hover:bg-brand-600 group-focus-visible:border-brand-500 group-focus-visible:bg-brand-600">
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </div>
@@ -640,41 +594,41 @@ export default function HomePage() {
       </section>
 
       {/* 5. FEATURES */}
-      <section className="relative overflow-hidden bg-app-violet-100 py-20 transition-colors dark:bg-surface-subtle sm:py-24">
+      <section className="relative overflow-hidden bg-violet-50 py-20 transition-colors dark:bg-surface-subtle sm:py-24">
         <div className="absolute inset-x-0 top-0 h-px bg-brand-200 dark:bg-brand-900" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto mb-14 max-w-2xl text-center sm:mb-16">
-            <span className="text-[11px] font-black tracking-widest text-brand-500 dark:text-brand-400 uppercase block mb-1">
+            <span className="text-caption font-bold tracking-widest text-brand-500 dark:text-brand-400 uppercase block mb-1">
               Tiêu Chuẩn MoveVN
             </span>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            <h2 className="text-3xl font-bold tracking-tight text-text-primary dark:text-white sm:text-4xl">
               Sự Khác Biệt Cho Trải Nghiệm Thuê Xe
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-neutral-300 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-text-secondary dark:text-text-secondary sm:text-base">
               Cung cấp giải pháp di chuyển minh bạch, chuyên nghiệp và đáng tin cậy trên nền tảng công nghệ tối ưu.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((item) => (
-              <article key={item.title} className="group flex flex-col items-center text-center">
+              <article key={item.title} className="group flex min-w-0 flex-col items-center text-center">
                 <div className="relative aspect-square w-full max-w-[220px] sm:max-w-[235px]">
                   <img
                     src={item.image}
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="relative h-full w-full object-contain drop-shadow-[0_22px_18px_rgba(91,33,182,0.18)] transition duration-500 group-hover:-translate-y-1 group-hover:drop-shadow-[0_26px_22px_rgba(91,33,182,0.25)]"
+                    className="h-full w-full object-contain drop-shadow-[0_22px_18px_rgba(91,33,182,0.18)] transition duration-500 group-hover:-translate-y-1 motion-reduce:transform-none"
                   />
                 </div>
                 <div className="max-w-[300px] px-2 pt-5">
-                  <h3 className="text-lg font-extrabold tracking-tight text-slate-950 transition-colors group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
+                  <h3 className="text-lg font-bold tracking-tight text-text-primary transition-colors group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
                     {item.title}
                   </h3>
-                  <p className="mt-2 max-w-sm text-sm leading-6 text-slate-600 dark:text-neutral-300">
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-text-secondary dark:text-text-secondary">
                     {item.text}
                   </p>
-                  <div className="mx-auto mt-4 h-0.5 w-11 bg-brand-500 transition-all duration-300 group-hover:w-20" />
+                  <div aria-hidden="true" className="mx-auto mt-4 h-0.5 w-11 bg-brand-500 transition-all duration-300 group-hover:w-20" />
                 </div>
               </article>
             ))}
@@ -685,35 +639,35 @@ export default function HomePage() {
       {/* 6. SERVICES (Self-Drive vs Chauffeur) */}
       <section className="py-16 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary dark:text-white">
             Dịch Vụ Nổi Bật Của MoveVN
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-gray-500 dark:text-neutral-400 max-w-md mx-auto">
+          <p className="mt-2 text-xs sm:text-sm text-text-muted dark:text-text-muted max-w-md mx-auto">
             Linh hoạt lựa chọn theo đúng nhu cầu cho công việc hoặc du lịch cá nhân.
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Service 1: Tự lái */}
-          <div className="relative rounded-3xl overflow-hidden h-72 sm:h-80 md:h-96 group shadow-md border border-slate-200/50 dark:border-neutral-800">
+          <div className="relative rounded-3xl overflow-hidden h-72 sm:h-80 md:h-96 group shadow-md border border-ui-border/50 dark:border-ui-border">
             <img
-              src="https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80"
+              src={heroCoastalSuv}
               alt="Thuê Xe Tự Lái"
               loading="lazy"
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-8 text-white">
-              <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight mb-2 text-brand-300">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent flex flex-col justify-end p-8 text-white">
+              <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-2 text-purple-100 drop-shadow-sm">
                 Thuê Xe Tự Lái
               </h3>
-              <p className="text-xs sm:text-sm text-gray-300 max-w-sm font-normal leading-relaxed mb-6">
+              <p className="text-xs sm:text-sm text-white max-w-sm font-medium leading-relaxed mb-6 drop-shadow-sm">
                 Tự do điều khiển hành trình riêng tư bên gia đình, phong cách, tiện dụng với kho xe đa dạng.
               </p>
               <div>
                 <Link
                   to="/vehicle?type=car"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-brand-500 to-purple-600 hover:from-brand-400 hover:to-purple-500 text-white font-black text-xs tracking-wider uppercase shadow-lg shadow-brand-500/40 transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs tracking-wider uppercase transition-all ui-primary"
                 >
                   Tìm xe tự lái
                   <ArrowRight className="w-4 h-4" />
@@ -723,25 +677,25 @@ export default function HomePage() {
           </div>
 
           {/* Service 2: Có Tài xế */}
-          <div className="relative rounded-3xl overflow-hidden h-72 sm:h-80 md:h-96 group shadow-md border border-slate-200/50 dark:border-neutral-800">
+          <div className="relative rounded-3xl overflow-hidden h-72 sm:h-80 md:h-96 group shadow-md border border-ui-border/50 dark:border-ui-border">
             <img
-              src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&q=80"
+              src={heroAirportTransfer}
               alt="Thuê Xe Có Tài Xế"
               loading="lazy"
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-8 text-white">
-              <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight mb-2 text-brand-300">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent flex flex-col justify-end p-8 text-white">
+              <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-2 text-purple-100 drop-shadow-sm">
                 Thuê Xe Có Tài Xế
               </h3>
-              <p className="text-xs sm:text-sm text-gray-300 max-w-sm font-normal leading-relaxed mb-6">
+              <p className="text-xs sm:text-sm text-white max-w-sm font-medium leading-relaxed mb-6 drop-shadow-sm">
                 Tài xế chuyên nghiệp, lịch sự, phục vụ nhu cầu đưa đón đối tác quan trọng, công tác hoặc đường dài.
               </p>
               <div>
                 <Link
                   to="/vehicle?type=car"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-black text-xs tracking-wider uppercase shadow-lg transition-all"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface-card text-text-primary hover:bg-surface-subtle font-bold text-xs tracking-wider uppercase shadow-lg transition-all"
                 >
                   Đặt xe tài xế
                   <ArrowRight className="w-4 h-4" />
@@ -753,39 +707,39 @@ export default function HomePage() {
       </section>
 
       {/* 7. HOW IT WORKS */}
-      <section className="border-y border-slate-200/80 bg-app-violet-50 py-20 transition-colors dark:border-neutral-800 dark:bg-surface-subtle sm:py-24">
+      <section className="border-y border-ui-border/80 bg-app-violet-50 py-20 transition-colors dark:border-ui-border dark:bg-surface-subtle sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto mb-12 max-w-2xl text-center sm:mb-14">
-            <span className="text-[11px] font-black tracking-widest text-brand-500 dark:text-brand-400 uppercase block mb-1">
+            <span className="text-caption font-bold tracking-widest text-brand-500 dark:text-brand-400 uppercase block mb-1">
               Quy Trình Hoạt Động
             </span>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+            <h2 className="text-3xl font-bold tracking-tight text-text-primary dark:text-white sm:text-4xl">
               Hướng Dẫn Đặt Xe Đơn Giản
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-neutral-300 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-text-secondary dark:text-text-secondary sm:text-base">
               Bắt đầu hành trình của bạn chỉ với bốn bước rõ ràng, minh bạch và dễ theo dõi.
             </p>
           </div>
 
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_22px_40px_-34px_rgba(76,29,149,0.45)] dark:border-neutral-800 dark:bg-surface-subtle">
-            <div className="grid grid-cols-1 divide-y divide-slate-200 dark:divide-neutral-800 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="overflow-hidden rounded-lg border border-ui-border bg-surface-card shadow-[0_22px_40px_-34px_rgba(76,29,149,0.45)] dark:border-ui-border dark:bg-surface-subtle">
+            <div className="grid grid-cols-1 divide-y divide-ui-border dark:divide-ui-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
               {steps.map((s) => {
                 const IconComponent = s.icon;
 
                 return (
                   <article key={s.step} className="group relative min-h-[218px] overflow-hidden p-7 sm:p-8">
                     <div className="relative z-10 mb-7 flex items-center justify-between">
-                      <span className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-brand-600 px-2 text-xs font-black text-white shadow-[0_10px_18px_-12px_rgba(109,40,217,0.9)]">
+                      <span className="text-4xl font-bold leading-none tracking-[-0.05em] tabular-nums text-brand-500 dark:text-brand-300 sm:text-5xl">
                         {s.step}
                       </span>
-                      <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-brand-100 bg-brand-50 text-brand-600 transition-transform duration-300 group-hover:-translate-y-1 dark:border-brand-900/60 dark:bg-brand-950/30 dark:text-brand-300">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-brand-100 bg-brand-50 text-brand-600 dark:border-brand-900/60 dark:bg-brand-950/30 dark:text-brand-300">
                         <IconComponent className="h-5 w-5 stroke-[2]" />
                       </div>
                     </div>
-                    <h3 className="relative z-10 text-lg font-extrabold tracking-tight text-slate-950 dark:text-white">
+                    <h3 className="relative z-10 text-lg font-bold tracking-tight text-text-primary dark:text-white">
                       {s.title}
                     </h3>
-                    <p className="relative z-10 mt-2 text-sm leading-6 text-slate-600 dark:text-neutral-300">
+                    <p className="relative z-10 mt-2 text-sm leading-6 text-text-secondary dark:text-text-secondary">
                       {s.desc}
                     </p>
                     <div className="absolute bottom-0 left-0 h-1 w-0 bg-brand-500 transition-all duration-300 group-hover:w-full" />
@@ -801,16 +755,16 @@ export default function HomePage() {
       <section className="py-16 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-10">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary dark:text-white">
               Xe Nổi Bật Gợi Ý Cho Bạn
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-gray-500 dark:text-neutral-400">
-              Danh sách các mẫu xe được yêu thích và đánh giá cao nhất trong tuần.
+            <p className="mt-2 text-xs sm:text-sm text-text-muted dark:text-text-muted">
+              Khám phá những chiếc xe đang có trên MoveVN.
             </p>
           </div>
           <Link
             to="/vehicle"
-            className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-brand-500 hover:text-brand-600 dark:text-brand-400 transition-colors group"
+            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-500 hover:text-brand-600 dark:text-brand-400 transition-colors group"
           >
             Xem tất cả xe
             <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
@@ -823,73 +777,9 @@ export default function HomePage() {
               <div className="h-8 w-8 rounded-full border-4 border-brand-500 border-t-transparent animate-spin" />
             </div>
           ) : vehicles.length === 0 ? (
-            [1, 2, 3].map((_, idx) => (
-              <div key={idx} className="rounded-2xl border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-surface-subtle p-5 shadow-sm">
-                <div className="aspect-[16/10] bg-slate-100 dark:bg-neutral-800 rounded-xl overflow-hidden relative mb-4">
-                  <img src={`https://images.unsplash.com/photo-${idx === 0 ? '1549317661-bd32c8ce0db2' : idx === 1 ? '1502877338535-766e1452684a' : '1541899481282-d53bffe3c35d'}?auto=format&fit=crop&w=600&q=80`} alt="Car" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                </div>
-                <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-neutral-400 mb-2">
-                  <span>TP. Hồ Chí Minh</span>
-                  <span className="flex items-center gap-1 font-bold text-amber-500">
-                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> 5.0
-                  </span>
-                </div>
-                <h3 className="font-bold text-base text-slate-900 dark:text-white truncate">VinFast VF8 2026</h3>
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-neutral-800/80 flex items-center justify-between">
-                  <span className="text-base font-black text-brand-600 dark:text-brand-400">
-                    1.200.000đ<span className="text-xs font-normal text-gray-500"> /ngày</span>
-                  </span>
-                  <Link to="/vehicle" className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-black hover:bg-brand-500 dark:hover:bg-brand-400 dark:hover:text-slate-950 transition-colors">
-                    Thuê Ngay
-                  </Link>
-                </div>
-              </div>
-            ))
+            <div className="col-span-full"><EmptyState title={vehicleError ? "Chưa tải được danh sách xe" : "Chưa có xe để hiển thị"} description={vehicleError ? "Bạn có thể mở trang tìm xe để tải lại danh sách." : "Vui lòng quay lại sau hoặc thay đổi khu vực tìm kiếm."} action={<Link to="/vehicle" className="ui-primary inline-flex min-h-11 items-center px-5">Tìm xe</Link>} /></div>
           ) : (
-            vehicles.map((v) => (
-              <div
-                key={v.id}
-                className="group rounded-2xl border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-surface-subtle p-5 shadow-sm hover:shadow-md hover:border-brand-300 dark:hover:border-brand-500/40 transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="aspect-[16/10] bg-slate-100 dark:bg-neutral-800 rounded-xl overflow-hidden relative mb-4">
-                    <img
-                      src={v.featuredImage || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=600&q=80"}
-                      alt={`${v.brandName} ${v.modelName}`}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <span className="absolute top-3 left-3 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md text-brand-600 dark:text-brand-400 text-[11px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-sm">
-                      {v.vehicleType?.toLowerCase() === "motorbike" ? "Xe Máy" : "Ô tô"}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-neutral-400 mb-2">
-                    <span className="flex items-center gap-1 truncate max-w-[180px]">
-                      <MapPin className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-                      {v.areaName || "TP. Hồ Chí Minh"}
-                    </span>
-                    <span className="flex items-center gap-1 font-bold text-amber-500">
-                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {v.averageRating || "5.0"}
-                    </span>
-                  </div>
-                  <h3 className="font-extrabold text-base text-slate-900 dark:text-white truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                    {v.brandName} {v.modelName} {v.variantName || ""}
-                  </h3>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-neutral-800/80 flex items-center justify-between">
-                  <span className="text-base font-black text-brand-600 dark:text-brand-400">
-                    {(v.pricePerDay || 0).toLocaleString("vi-VN")}đ<span className="text-xs font-normal text-gray-500"> /ngày</span>
-                  </span>
-                  <Link
-                    to={`/vehicle/${v.id}`}
-                    className="px-4 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-black hover:bg-brand-500 dark:hover:bg-brand-400 dark:hover:text-slate-950 transition-all active:scale-95"
-                  >
-                    Thuê Ngay
-                  </Link>
-                </div>
-              </div>
-            ))
+            vehicles.map(vehicle => <VehicleCard key={vehicle.id} vehicle={vehicle} onOpen={() => navigate(`/vehicle/${vehicle.id}`)} onBook={() => navigate(`/vehicle/${vehicle.id}`)} bookLabel="Xem xe" />)
           )}
         </div>
       </section>
@@ -897,65 +787,65 @@ export default function HomePage() {
       {/* 9. DUAL CTA BANNERS */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
         <div className="grid gap-5 lg:grid-cols-2">
-          <article className="group overflow-hidden rounded-lg border border-brand-100 bg-app-violet-175 shadow-[0_20px_45px_-32px_rgba(109,40,217,0.38)] transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_24px_52px_-30px_rgba(109,40,217,0.46)] dark:border-brand-900/60 dark:bg-surface-card">
-            <div className="grid min-h-[300px] sm:grid-cols-[minmax(0,1fr)_220px]">
-              <div className="flex flex-col justify-center px-7 py-8 sm:px-9 sm:py-10">
-                <span className="text-[11px] font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">
+          <article className="overflow-hidden rounded-lg border border-brand-100 bg-app-violet-175 shadow-[0_20px_45px_-32px_rgba(109,40,217,0.38)] dark:border-brand-900/60 dark:bg-surface-card">
+            <div className="grid min-h-[300px] sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <div className="flex flex-col justify-center px-7 py-8 sm:px-6 sm:py-10">
+                <span className="text-caption font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">
                   Dành Cho Người Thuê
                 </span>
-                <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+                <h3 className="mt-3 text-2xl font-bold tracking-tight text-text-primary dark:text-white sm:text-3xl">
                   Hiểu rõ mọi bước trước khi bắt đầu hành trình.
                 </h3>
-                <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-gray-300">
+                <p className="mt-3 text-sm leading-6 text-text-secondary dark:text-text-secondary">
                   Giá thuê minh bạch, quy trình dễ theo dõi và hỗ trợ luôn sẵn sàng trong suốt chuyến đi.
                 </p>
                 <Link
                   to="/how-it-works"
-                  className="mt-7 inline-flex w-fit items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-brand-600/20 transition hover:bg-brand-700"
+                  className="ui-primary mt-7 inline-flex w-fit items-center gap-2 rounded-lg px-5 py-3 text-xs font-semibold uppercase tracking-wider transition"
                 >
                   Khám Phá Quy Trình
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="relative min-h-56 overflow-hidden border-t border-brand-100 bg-brand-50 sm:min-h-0 sm:border-l sm:border-t-0 dark:border-brand-900/60 dark:bg-brand-950/30">
+              <div className="relative flex min-h-56 items-center justify-center overflow-hidden border-t border-brand-100 bg-brand-50 p-4 sm:min-h-0 sm:border-l sm:border-t-0 dark:border-brand-900/60 dark:bg-brand-950/30">
                 <img
                   src={featureBooking}
                   alt="Đặt xe nhanh chóng trên MoveVN"
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  className="aspect-square w-full max-w-[280px] object-contain"
                 />
               </div>
             </div>
           </article>
 
-          <article className="group overflow-hidden rounded-lg border border-fuchsia-100 bg-app-violet-150 shadow-[0_20px_45px_-32px_rgba(192,38,211,0.34)] transition hover:-translate-y-0.5 hover:border-fuchsia-200 hover:shadow-[0_24px_52px_-30px_rgba(192,38,211,0.42)] dark:border-fuchsia-900/50 dark:bg-surface-card">
-            <div className="grid min-h-[300px] sm:grid-cols-[minmax(0,1fr)_220px]">
-              <div className="flex flex-col justify-center px-7 py-8 sm:px-9 sm:py-10">
-                <span className="text-[11px] font-black uppercase tracking-widest text-fuchsia-700 dark:text-fuchsia-300">
+          <article className="overflow-hidden rounded-lg border border-fuchsia-100 bg-app-violet-150 shadow-[0_20px_45px_-32px_rgba(192,38,211,0.34)] dark:border-fuchsia-900/50 dark:bg-surface-card">
+            <div className="grid min-h-[300px] sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <div className="flex flex-col justify-center px-7 py-8 sm:px-6 sm:py-10">
+                <span className="text-caption font-bold uppercase tracking-widest text-fuchsia-700 dark:text-fuchsia-300">
                   Dành Cho Chủ Xe
                 </span>
-                <h3 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-3xl">
+                <h3 className="mt-3 text-2xl font-bold tracking-tight text-text-primary dark:text-white sm:text-3xl">
                   Biến chiếc xe nhàn rỗi thành nguồn thu chủ động.
                 </h3>
-                <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-gray-300">
+                <p className="mt-3 text-sm leading-6 text-text-secondary dark:text-text-secondary">
                   Niêm yết xe nhanh, chủ động lựa chọn khách và quản lý thu nhập trên một nền tảng duy nhất.
                 </p>
                 <Link
                   to="/how-it-works"
-                  className="mt-7 inline-flex w-fit items-center gap-2 rounded-lg border border-brand-200 bg-white px-5 py-3 text-xs font-black uppercase tracking-wider text-brand-800 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-950/70"
+                  className="mt-7 inline-flex w-fit items-center gap-2 rounded-lg border border-brand-200 bg-surface-card px-5 py-3 text-xs font-bold uppercase tracking-wider text-brand-800 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-950/70"
                 >
                   Đăng Ký Cho Thuê
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
-              <div className="relative min-h-56 overflow-hidden border-t border-fuchsia-100 bg-fuchsia-50 sm:min-h-0 sm:border-l sm:border-t-0 dark:border-fuchsia-900/50 dark:bg-fuchsia-950/20">
+              <div className="relative flex min-h-56 items-center justify-center overflow-hidden border-t border-fuchsia-100 bg-fuchsia-50 p-4 sm:min-h-0 sm:border-l sm:border-t-0 dark:border-fuchsia-900/50 dark:bg-fuchsia-950/20">
                 <img
                   src={featureVehicleVariety}
                   alt="Đăng xe và quản lý thu nhập trên MoveVN"
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  className="aspect-square w-full max-w-[280px] object-contain"
                 />
               </div>
             </div>
@@ -968,16 +858,16 @@ export default function HomePage() {
         <div className="overflow-hidden rounded-lg border border-brand-100 bg-app-violet-125 shadow-[0_24px_54px_-36px_rgba(109,40,217,0.46)] dark:border-brand-900/60 dark:bg-surface-card">
           <div className="grid items-center gap-10 px-7 py-10 sm:px-10 lg:grid-cols-[1.15fr_0.85fr] lg:px-14 lg:py-12">
             <div className="max-w-xl text-center lg:text-left">
-              <span className="text-[11px] font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">
+              <span className="text-caption font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">
                 Ứng Dụng Di Động
               </span>
-              <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
+              <h3 className="mt-3 text-3xl font-bold tracking-tight text-text-primary dark:text-white sm:text-4xl">
                 MoveVN đồng hành trong từng chặng đường.
               </h3>
-              <p className="mt-4 text-sm leading-6 text-slate-600 dark:text-gray-300 sm:text-base">
+              <p className="mt-4 text-sm leading-6 text-text-secondary dark:text-text-secondary sm:text-base">
                 Quản lý lịch thuê, theo dõi xác thực giấy tờ và trò chuyện trực tiếp với chủ xe ngay trong tầm tay.
               </p>
-              <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-bold text-slate-600 dark:text-gray-300 lg:justify-start">
+              <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-bold text-text-secondary dark:text-text-secondary lg:justify-start">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   Quản lý chuyến đi
@@ -995,30 +885,37 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => alert("Ứng dụng App Store đang trong quá trình phát hành!")}
-                  className="flex items-center gap-3 rounded-lg border border-brand-200 bg-white px-4 py-3 text-left text-slate-900 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-white dark:hover:border-brand-700 dark:hover:bg-app-dark-hover"
+                  className="flex items-center gap-3 rounded-lg border border-brand-200 bg-surface-card px-4 py-3 text-left text-text-primary shadow-sm transition hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-white dark:hover:border-brand-700 dark:hover:bg-app-dark-hover"
                 >
-                  <Smartphone className="h-5 w-5 shrink-0 text-brand-600 dark:text-brand-300" />
+                  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7 shrink-0 text-text-primary dark:text-white">
+                    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.45 7.59 8.99 7.31c1.35.07 2.29.77 3.08.83 1.18-.24 2.31-.96 3.57-.87 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.48 4.09ZM12.03 7.25c-.15-2.23 1.66-4.06 3.74-4.24.29 2.58-2.34 4.5-3.74 4.24Z" />
+                  </svg>
                   <span>
-                    <span className="block text-[9px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-gray-400">Tải trên</span>
-                    <span className="block text-sm font-black">App Store</span>
+                    <span className="block text-caption font-bold uppercase tracking-widest text-text-muted dark:text-text-muted">Tải trên</span>
+                    <span className="block text-sm font-bold">App Store</span>
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => alert("Ứng dụng Google Play đang trong quá trình phát hành!")}
-                  className="flex items-center gap-3 rounded-lg border border-brand-200 bg-white px-4 py-3 text-left text-slate-900 shadow-sm transition hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-white dark:hover:border-brand-700 dark:hover:bg-app-dark-hover"
+                  className="flex items-center gap-3 rounded-lg border border-brand-200 bg-surface-card px-4 py-3 text-left text-text-primary shadow-sm transition hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-white dark:hover:border-brand-700 dark:hover:bg-app-dark-hover"
                 >
-                  <Smartphone className="h-5 w-5 shrink-0 text-brand-600 dark:text-brand-300" />
+                  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className="h-7 w-7 shrink-0">
+                    <path fill="#4285F4" d="M3 2 13 12 3 22Z" />
+                    <path fill="#34A853" d="M3 2 17 9.6 13 12Z" />
+                    <path fill="#FBBC04" d="m17 9.6 4.4 2.4-4.4 2.4L13 12Z" />
+                    <path fill="#EA4335" d="M3 22 13 12l4 2.4Z" />
+                  </svg>
                   <span>
-                    <span className="block text-[9px] font-extrabold uppercase tracking-widest text-slate-500 dark:text-gray-400">Tải trên</span>
-                    <span className="block text-sm font-black">Google Play</span>
+                    <span className="block text-caption font-bold uppercase tracking-widest text-text-muted dark:text-text-muted">Tải trên</span>
+                    <span className="block text-sm font-bold">Google Play</span>
                   </span>
                 </button>
               </div>
             </div>
 
             <div className="flex justify-center lg:justify-end">
-              <div className="w-[220px] overflow-hidden rounded-[28px] border-[7px] border-brand-200 bg-white shadow-[0_24px_50px_-24px_rgba(109,40,217,0.55)] dark:border-brand-800 dark:bg-surface-elevated sm:w-[240px]">
+              <div className="w-[220px] overflow-hidden rounded-[28px] border-[7px] border-brand-200 bg-surface-card shadow-[0_24px_50px_-24px_rgba(109,40,217,0.55)] dark:border-brand-800 dark:bg-surface-elevated sm:w-[240px]">
                 <div className="mx-auto h-5 w-24 rounded-b-xl bg-brand-200 dark:bg-brand-800" />
                 <img
                   src={featureDigitalPaperwork}
@@ -1027,8 +924,8 @@ export default function HomePage() {
                   decoding="async"
                   className="aspect-square w-full object-cover"
                 />
-                <div className="flex items-center justify-between border-t border-brand-100 px-4 py-3 text-[10px] font-bold text-slate-500 dark:border-brand-900/60 dark:text-gray-400">
-                  <span className="text-slate-700 dark:text-gray-200">MoveVN</span>
+                <div className="flex items-center justify-between border-t border-brand-100 px-4 py-3 text-caption font-bold text-text-muted dark:border-brand-900/60 dark:text-text-muted">
+                  <span className="text-text-secondary dark:text-text-secondary">MoveVN</span>
                   <span className="text-brand-700 dark:text-brand-300">Sẵn sàng đồng hành</span>
                 </div>
               </div>
@@ -1038,24 +935,24 @@ export default function HomePage() {
       </section>
 
       {/* 11. BLOG */}
-      <section className="border-t border-slate-200/70 bg-slate-50 py-16 dark:border-neutral-800/80 dark:bg-neutral-950">
+      <section className="border-t border-ui-border/70 bg-surface-base py-16 dark:border-ui-border/80 dark:bg-surface-base">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-9 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
-              <span className="mb-2 block text-[11px] font-black uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">
+              <span className="mb-2 block text-caption font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">
                 Góc hỏi đáp & cẩm nang
               </span>
-              <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+              <h2 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white sm:text-3xl">
                 Kinh nghiệm cho hành trình trọn vẹn
               </h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-neutral-300">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary dark:text-text-secondary">
                 Những hướng dẫn thực tế về chọn xe, nhận xe và chuẩn bị chuyến đi
                 từ MoveVN.
               </p>
             </div>
             <Link
               to="/blog"
-              className="inline-flex items-center gap-2 text-sm font-extrabold text-brand-700 transition hover:text-brand-800 dark:text-brand-300"
+              className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition hover:text-brand-800 dark:text-brand-300"
             >
               Xem tất cả bài viết
               <ArrowRight className="h-4 w-4" />
@@ -1067,9 +964,9 @@ export default function HomePage() {
               <Link
                 key={post.slug}
                 to={`/blog/${post.slug}`}
-                className="group flex h-full flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-brand-700"
+                className="group flex h-full flex-col overflow-hidden rounded-lg border border-ui-border bg-surface-card shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg dark:border-ui-border dark:bg-surface-elevated dark:hover:border-brand-700"
               >
-                <div className="aspect-[16/10] overflow-hidden bg-slate-100 dark:bg-neutral-800">
+                <div className="aspect-[16/10] overflow-hidden bg-surface-subtle dark:bg-surface-elevated">
                   <img
                     src={post.heroImage}
                     alt={post.heroAlt}
@@ -1079,21 +976,21 @@ export default function HomePage() {
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-center justify-between gap-3 text-[11px] font-extrabold">
+                  <div className="flex items-center justify-between gap-3 text-caption font-bold">
                     <span className="uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300">
                       {post.category}
                     </span>
-                    <span className="text-slate-500 dark:text-neutral-400">
+                    <span className="text-text-muted dark:text-text-muted">
                       {post.publishedAt}
                     </span>
                   </div>
-                  <h3 className="mt-3 text-lg font-black leading-snug text-slate-900 transition-colors group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
+                  <h3 className="mt-3 text-lg font-bold leading-snug text-text-primary transition-colors group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300">
                     {post.title}
                   </h3>
-                  <p className="mt-3 line-clamp-2 text-sm leading-6 text-slate-600 dark:text-neutral-300">
+                  <p className="mt-3 line-clamp-2 text-sm leading-6 text-text-secondary dark:text-text-secondary">
                     {post.excerpt}
                   </p>
-                  <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-extrabold text-brand-700 dark:text-brand-300">
+                  <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-bold text-brand-700 dark:text-brand-300">
                     Đọc bài viết
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </span>
@@ -1104,7 +1001,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <HomeChatWidget />
     </div>
   );
 }

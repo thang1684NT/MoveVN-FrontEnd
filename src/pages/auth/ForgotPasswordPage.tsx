@@ -54,7 +54,7 @@ export default function ForgotPasswordPage() {
         <Button className="w-full" isLoading={isSubmitting} size="lg" type="submit">
           Gửi OTP
         </Button>
-        <Link className="text-center text-sm font-semibold text-brand-700 hover:text-brand-800" to="/login">
+        <Link className="text-center text-sm font-semibold text-brand-700 hover:text-brand-800" replace to="/login">
           Quay lại đăng nhập
         </Link>
       </form>

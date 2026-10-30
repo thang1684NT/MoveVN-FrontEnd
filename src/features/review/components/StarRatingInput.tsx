@@ -3,7 +3,7 @@ import { Star } from "lucide-react";
 export default function StarRatingInput({ value, onChange, label }: { value: number; onChange: (v: number) => void; label?: string }) {
   return (
     <div>
-      {label && <p className="mb-1 text-xs font-medium text-slate-500">{label}</p>}
+      {label && <p className="mb-1 text-xs font-medium text-text-muted">{label}</p>}
       <div className="flex items-center gap-0.5">
         {[1, 2, 3, 4, 5].map((star) => (
           <button key={star} type="button" onClick={() => onChange(star)} className="p-0.5 transition-colors hover:scale-110">

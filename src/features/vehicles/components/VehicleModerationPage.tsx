@@ -1,3 +1,8 @@
+import { createPortal } from "react-dom";
+import useDialogFocus from "@/hooks/useDialogFocus";
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import OperationsField from "@/components/operations/OperationsField";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, BarChart3, Car, Check, ChevronDown, ClipboardList, Eye, FileBadge, FileText, FlaskConical, Gauge, Image as ImageIcon, MapPin, RefreshCw, Search, ShieldAlert, SlidersHorizontal, X, CheckCircle, AlertCircle, Clock, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -66,7 +71,7 @@ function getModeDefaults(mode?: ModerationMode) {
 const modeTheme = {
   documents: { gradient: "from-blue-50 to-white", border: "border-blue-200", icon: FileBadge, iconBg: "bg-blue-100", iconColor: "text-blue-600" },
   listings: { gradient: "from-orange-50 to-white", border: "border-orange-200", icon: ClipboardList, iconBg: "bg-orange-100", iconColor: "text-orange-600" },
-  undefined: { gradient: "from-white to-slate-50/50", border: "border-slate-200", icon: Car, iconBg: "bg-slate-100", iconColor: "text-slate-500" },
+  undefined: { gradient: "from-white to-slate-50/50", border: "border-ui-border", icon: Car, iconBg: "bg-surface-subtle", iconColor: "text-text-muted" },
 };
 
 const stageCfg: Record<string, { label: string; bg: string; text: string; dot: string }> = {
@@ -87,7 +92,7 @@ const vehicleStatusCfg: Record<string, { label: string; bg: string; text: string
   Pending: { label: "Chờ duyệt", bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400" },
   Approved: { label: "Đã duyệt", bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400" },
   Rejected: { label: "Từ chối", bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
-  Hidden: { label: "Đã ẩn", bg: "bg-slate-50", text: "text-slate-500", dot: "bg-slate-400" },
+  Hidden: { label: "Đã ẩn", bg: "bg-surface-base", text: "text-text-muted", dot: "bg-slate-400" },
 };
 
 const docStatusCfg: Record<string, { label: string; bg: string; text: string; dot: string }> = {
@@ -96,7 +101,7 @@ const docStatusCfg: Record<string, { label: string; bg: string; text: string; do
   NeedMoreInfo: { label: "Cần bổ sung", bg: "bg-orange-50", text: "text-orange-700", dot: "bg-orange-400" },
   ManualReview: { label: "Cần xem", bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400" },
   Rejected: { label: "Từ chối", bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
-  Failed: { label: "Lỗi", bg: "bg-slate-50", text: "text-slate-600", dot: "bg-slate-400" },
+  Failed: { label: "Lỗi", bg: "bg-surface-base", text: "text-text-secondary", dot: "bg-slate-400" },
 };
 
 const recommendationLabels: Record<string, string> = {
@@ -222,13 +227,13 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
 
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50">
-        <span className="text-xs text-slate-400">{label}:</span>
+      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
+        <span className="text-xs text-text-muted">{label}:</span>
         <span className="font-medium">{current?.label ?? "Tất cả"}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-56 overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-56 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           {options.map((option) => (
             <button
               key={option.value}
@@ -237,7 +242,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${option.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}
+              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${option.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}
             >
               {option.label}
             </button>
@@ -256,7 +261,7 @@ export default function VehicleModerationPage({ role, mode }: { role: Role; mode
 function VehicleModerationDetailSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-gradient-to-r from-white to-slate-50/50 p-4 shadow-sm">
+      <div className="flex items-center gap-3 rounded-xl border border-ui-border bg-gradient-to-r from-white to-slate-50/50 p-4 shadow-sm">
         <Skeleton className="h-9 w-9 rounded-xl" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-5 w-56" />
@@ -269,8 +274,8 @@ function VehicleModerationDetailSkeleton() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-3.5">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
+            <div className="flex items-center gap-2 border-b border-ui-border px-5 py-3.5">
               <Skeleton className="h-7 w-7 rounded-lg" />
               <Skeleton className="h-4 w-28" />
             </div>
@@ -284,7 +289,7 @@ function VehicleModerationDetailSkeleton() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
             <div className="flex items-center gap-2">
               <Skeleton className="h-7 w-7 rounded-lg" />
               <Skeleton className="h-4 w-24" />
@@ -298,8 +303,8 @@ function VehicleModerationDetailSkeleton() {
         </div>
 
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <Skeleton className="h-7 w-7 rounded-lg" />
                 <Skeleton className="h-4 w-24" />
@@ -311,7 +316,7 @@ function VehicleModerationDetailSkeleton() {
                 <Skeleton className="h-7 w-28 rounded-full" />
                 <Skeleton className="h-7 w-24 rounded-lg" />
               </div>
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4">
+              <div className="grid grid-cols-2 gap-3 rounded-xl bg-surface-base p-4">
                 {Array.from({ length: 4 }).map((_, index) => (
                   <Skeleton key={index} className="h-12 rounded-lg" />
                 ))}
@@ -332,11 +337,11 @@ function VehicleModerationDetailSkeleton() {
 
 function OverviewMetricCard({ label, value, tone, icon: Icon }: { label: string; value: number; tone: string; icon: ComponentType<{ className?: string }> }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{compactNumber(value)}</p>
+          <p className="text-xs font-medium text-text-muted">{label}</p>
+          <p className="mt-2 text-2xl font-bold text-text-primary">{compactNumber(value)}</p>
         </div>
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
           <Icon className="h-5 w-5" />
@@ -348,9 +353,9 @@ function OverviewMetricCard({ label, value, tone, icon: Icon }: { label: string;
 
 function InfoRow({ label, value, mono = false }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
-    <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5">
-      <p className="text-xs font-medium text-slate-400">{label}</p>
-      <p className={`mt-1 text-sm font-semibold text-slate-800 ${mono ? "font-mono" : ""}`}>{value || "-"}</p>
+    <div className="rounded-lg border border-ui-border bg-surface-base px-3 py-2.5">
+      <p className="text-xs font-medium text-text-muted">{label}</p>
+      <p className={`mt-1 text-sm font-semibold text-text-primary ${mono ? "font-mono" : ""}`}>{value || "-"}</p>
     </div>
   );
 }
@@ -364,18 +369,19 @@ function CavetReviewModal({
   document: VehicleModerationDetailResponse["documents"][number];
   onClose: () => void;
 }) {
+  const cavetRef = useDialogFocus(true, onClose);
   const vehicleTypeLabel = vehicle.vehicleType === "Car" ? "Ô tô" : vehicle.vehicleType === "Motorbike" ? "Xe máy" : vehicle.vehicleType;
   const documentStatus = docStatusCfg[document.verificationStatus] ?? docStatusCfg.Pending;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
-      <div className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+    createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
+      <div ref={cavetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Xem cavet" className="ops-dialog flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl bg-surface-card shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900">Xem cavet</h2>
-            <p className="mt-0.5 text-sm text-slate-500">{vehicle.brandName} {vehicle.modelName} - {vehicle.licensePlate}</p>
+            <h2 className="truncate text-base font-semibold text-text-primary">Xem cavet</h2>
+            <p className="mt-0.5 text-sm text-text-muted">{vehicle.brandName} {vehicle.modelName} - {vehicle.licensePlate}</p>
           </div>
-          <button type="button" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600">
+          <button type="button" aria-label="Đóng cavet" onClick={onClose} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-secondary">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -387,7 +393,7 @@ function CavetReviewModal({
             </div>
           </div>
 
-          <div className="overflow-y-auto border-t border-slate-100 p-5 lg:border-l lg:border-t-0">
+          <div className="overflow-y-auto border-t border-ui-border p-5 lg:border-l lg:border-t-0">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${documentStatus.bg} ${documentStatus.text}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${documentStatus.dot}`} />
@@ -400,8 +406,8 @@ function CavetReviewModal({
 
             <div className="space-y-5">
               <section>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <Car className="h-4 w-4 text-slate-400" /> Thông tin xe
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary">
+                  <Car className="h-4 w-4 text-text-muted" /> Thông tin xe
                 </h3>
                 <div className="grid gap-3">
                   <InfoRow label="Loại xe" value={vehicleTypeLabel} />
@@ -411,8 +417,8 @@ function CavetReviewModal({
               </section>
 
               <section>
-                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <FileText className="h-4 w-4 text-slate-400" /> Thông tin OCR
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-text-primary">
+                  <FileText className="h-4 w-4 text-text-muted" /> Thông tin OCR
                 </h3>
                 <div className="grid gap-3">
                   <InfoRow label="Biển số OCR" value={document.ocrLicensePlate} mono />
@@ -436,7 +442,7 @@ function CavetReviewModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>, window.document.body)
   );
 }
 
@@ -444,29 +450,29 @@ function MiniBarChart({ title, data, onSelect }: { title: string; data: VehicleM
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-          <BarChart3 className="h-4 w-4 text-slate-500" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-subtle">
+          <BarChart3 className="h-4 w-4 text-text-muted" />
         </div>
-        <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
       </div>
       <div className="space-y-3">
         {data.map((item, index) => {
           const percent = total > 0 ? Math.max(6, Math.round((item.value / total) * 100)) : 0;
           return (
-            <button key={item.label} type="button" onClick={() => onSelect?.(item.label)} className="block w-full space-y-1.5 rounded-lg text-left transition-colors hover:bg-slate-50">
+            <button key={item.label} type="button" onClick={() => onSelect?.(item.label)} className="block w-full space-y-1.5 rounded-lg text-left transition-colors hover:bg-surface-base">
               <div className="flex items-center justify-between gap-3 text-xs">
-                <span className="font-medium text-slate-600">{statusLabel(item.label)}</span>
-                <span className="font-semibold text-slate-800">{compactNumber(item.value)}</span>
+                <span className="font-medium text-text-secondary">{statusLabel(item.label)}</span>
+                <span className="font-semibold text-text-primary">{compactNumber(item.value)}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2 overflow-hidden rounded-full bg-surface-subtle">
                 <div className={`h-full rounded-full ${chartColor(index)}`} style={{ width: `${percent}%` }} />
               </div>
             </button>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>}
       </div>
     </div>
   );
@@ -506,7 +512,7 @@ function AdminModerationOverview({ overview, mode, onFilterOverride, onSelectCha
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <OverviewMetricCard label="Tổng xe trong hệ thống" value={overview.totalVehicles} tone="bg-slate-100 text-slate-600" icon={Gauge} />
+          <OverviewMetricCard label="Tổng xe trong hệ thống" value={overview.totalVehicles} tone="bg-surface-subtle text-text-secondary" icon={Gauge} />
           <OverviewMetricCard label="Giấy tờ cần xử lý" value={documentWorkload} tone="bg-amber-50 text-amber-600" icon={FileText} />
           <OverviewMetricCard label="Tin đăng chờ duyệt" value={listingWorkload} tone="bg-blue-50 text-blue-600" icon={Clock} />
           <OverviewMetricCard label="Cần can thiệp" value={overview.overrideCandidates} tone="bg-red-50 text-red-600" icon={ShieldAlert} />
@@ -515,14 +521,14 @@ function AdminModerationOverview({ overview, mode, onFilterOverride, onSelectCha
 
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
         <MiniBarChart title={isDocuments ? "Trạng thái giấy tờ" : "Trạng thái tin đăng"} data={isDocuments ? overview.documentStatusChart : overview.listingStatusChart} onSelect={onSelectChartStatus} />
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50">
               <ShieldAlert className="h-4 w-4 text-red-500" />
             </div>
-            <h2 className="text-sm font-semibold text-slate-900">Can thiệp/override</h2>
+            <h2 className="text-sm font-semibold text-text-primary">Can thiệp/override</h2>
           </div>
-          <p className="text-sm leading-6 text-slate-600">
+          <p className="text-sm leading-6 text-text-secondary">
             Admin có thể duyệt tin đăng trong trường hợp cần override, hoặc thu hồi quyết định đã duyệt khi phát hiện sai lệch.
           </p>
           <button
@@ -533,7 +539,7 @@ function AdminModerationOverview({ overview, mode, onFilterOverride, onSelectCha
             <ShieldAlert className="h-4 w-4" />
             Xem hồ sơ cần can thiệp
           </button>
-          <div className="mt-4 rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+          <div className="mt-4 rounded-lg bg-surface-base p-3 text-xs text-text-muted">
             {isDocuments ? "Ưu tiên kiểm tra hồ sơ có OCR lỗi, cần xem lại hoặc thiếu thông tin." : "Ưu tiên tin đăng chưa đủ điều kiện duyệt tự động nhưng cần quyết định của quản trị."}
           </div>
         </div>
@@ -616,6 +622,9 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   const [showFilters, setShowFilters] = useState(true);
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<VehicleModerationOverviewResponse | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [overviewError, setOverviewError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
   const [rejectModal, setRejectModal] = useState<{ id: number; name: string } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
@@ -673,23 +682,30 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError("");
     getModerationVehicles(role, listParams)
       .then((data) => {
         if (cancelled) return;
         setItems(data.items);
         setTotalCount(data.totalCount);
       })
+      .catch((error) => { if (!cancelled) setLoadError(getApiErrorMessage(error, "Không tải được danh sách xe. Vui lòng thử lại.")); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [role, listParams]);
+  }, [role, listParams, retryKey]);
 
   useEffect(() => {
+    let cancelled = false;
+    setOverviewError("");
+    const fail = (error: unknown) => { if (!cancelled) setOverviewError(getApiErrorMessage(error, "Không tải được tổng quan xe.")); };
+    const done = (data: VehicleModerationOverviewResponse | null) => { if (!cancelled) setOverview(data ?? null); };
     if (role === "admin") {
-      getAdminVehicleModerationOverview().then((data) => setOverview(data ?? null));
+      getAdminVehicleModerationOverview().then(done).catch(fail);
     } else if (role === "staff") {
-      getStaffVehicleModerationOverview().then((data) => setOverview(data ?? null));
+      getStaffVehicleModerationOverview().then(done).catch(fail);
     }
-  }, [role]);
+    return () => { cancelled = true; };
+  }, [role, retryKey]);
 
   async function reloadOverview() {
     if (role === "admin") {
@@ -854,20 +870,23 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
 
   return (
     <div className="space-y-6">
+      {(loadError || overviewError) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-surface p-4 text-sm text-danger-foreground"><p>{loadError || overviewError}</p><button type="button" className="ui-control px-4 py-2" onClick={() => setRetryKey((key) => key + 1)}>Thử lại</button></div>}
       {(() => {
         const tm = mode ? modeTheme[mode] : modeTheme.undefined;
         const Icon = tm.icon;
         return (
-          <div className={"rounded-xl border p-5 shadow-sm bg-gradient-to-r " + tm.gradient + " " + tm.border}>
-            <div className="flex items-center gap-3">
+          <div>
+            <OperationsHero showIcon={false}>
+              <div className="flex flex-wrap items-center gap-4">
               <div className={"flex h-10 w-10 items-center justify-center rounded-xl " + tm.iconBg}>
                 <Icon className={"h-5 w-5 " + tm.iconColor} />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-slate-900">{defaults.title}</h1>
-                <p className="mt-0.5 text-sm text-slate-500">{defaults.description}</p>
+                <h1 className="text-xl font-bold text-text-primary">{defaults.title}</h1>
+                <p className="mt-0.5 text-sm text-text-muted">{defaults.description}</p>
               </div>
             </div>
+      </OperationsHero>
           </div>
         );
       })()}
@@ -877,23 +896,23 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
       {role === "staff" && (
         <StaffModerationOverview overview={overview} mode={mode} onSelectChartStatus={handleSelectChartStatus} />
       )}
-      <div className="rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="relative flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Tìm biển số, mô tả..." className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-          </div>
+      <div className="ops-card rounded-md border border-ui-border bg-surface-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-ui-border px-4 py-3">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="Tìm biển số, mô tả..." className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          </div></OperationsFilterField>
           <button
             type="button"
             onClick={() => setShowFilters((prev) => !prev)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-300 text-slate-600 hover:bg-slate-50"}`}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ui-border-strong text-text-secondary hover:bg-surface-base"}`}
           >
             <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
           </button>
         </div>
 
         {showFilters && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3 border-b border-ui-border bg-surface-base px-4 py-3">
             <FilterDropdown
               label="Loại xe"
               value={vehicleType}
@@ -1000,12 +1019,12 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
           </div>
         )}
 
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <div className="text-sm font-medium text-slate-700">{totalCount} xe</div>
+        <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
+          <div className="text-sm font-medium text-text-secondary">{totalCount} xe</div>
           <div className="flex items-center gap-3">
             {canManageEmbedding && (
               <>
-                <span className="text-xs text-slate-500">Đã chọn {selectedVehicleIds.length} xe đã duyệt</span>
+                <span className="text-xs text-text-muted">Đã chọn {selectedVehicleIds.length} xe đã duyệt</span>
                 <button
                   type="button"
                   onClick={handleReindexSelected}
@@ -1026,12 +1045,12 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
           <LoadingSpinner className="h-8 w-8 text-violet-300" />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-left text-sm">
+        <div className="ops-card overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm">
+          <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[960px] ops-data-table w-full text-center text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50">
+              <tr className="border-b border-ui-border bg-surface-base">
                 {canManageEmbedding && (
-                  <th className="px-4 py-3.5">
+                  <th className="px-4 py-3.5 text-center">
                     <input
                       type="checkbox"
                       aria-label="Chọn tất cả xe đã duyệt trên trang này"
@@ -1042,23 +1061,23 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                     />
                   </th>
                 )}
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Xe</th>
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Loại xe</th>
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Biển số</th>
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Giai đoạn</th>
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Bài đăng</th>
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Giấy tờ</th>
-                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Thao tác</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">Xe</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">Loại xe</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">Biển số</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">Giai đoạn</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">Bài đăng</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">Giấy tờ</th>
+                <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ui-border">
               {items.map((item) => {
                 const canApproveListing = item.documentVerified && item.documentStatus === "Verified";
                 const showListingActions = mode !== "documents";
                 return (
-                <tr key={item.id} className="transition-colors hover:bg-slate-50/50">
+                <tr key={item.id} className="transition-colors hover:bg-surface-base/50">
                   {canManageEmbedding && (
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-3.5 text-center">
                       {item.status === "Approved" && (
                         <input
                           type="checkbox"
@@ -1071,25 +1090,25 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                       )}
                     </td>
                   )}
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2.5">
+                  <td className="px-4 py-3.5 text-center">
+                    <div className="flex items-center justify-center gap-2.5">
                       {item.primaryImageUrl ? (
-                        <img src={item.primaryImageUrl} alt={`${item.brandName} ${item.modelName}`} className="h-10 w-14 shrink-0 rounded-lg border border-slate-200 object-cover" loading="lazy" />
+                        <img src={item.primaryImageUrl} alt={`${item.brandName} ${item.modelName}`} className="h-10 w-14 shrink-0 rounded-lg border border-ui-border object-cover" loading="lazy" />
                       ) : (
-                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100">
-                          <Car className="h-4 w-4 text-slate-500" />
+                        <div className="flex h-10 w-14 shrink-0 items-center justify-center rounded-lg bg-surface-subtle">
+                          <Car className="h-4 w-4 text-text-muted" />
                         </div>
                       )}
-                      <span className="font-medium text-slate-800">{item.brandName} {item.modelName}</span>
+                      <span className="whitespace-nowrap font-medium text-text-primary">{item.brandName} {item.modelName}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3.5">
-                    <span className="text-sm text-slate-600">{item.vehicleType === "Car" ? "Ô tô" : item.vehicleType === "Motorbike" ? "Xe máy" : item.vehicleType || "-"}</span>
+                  <td className="px-4 py-3.5 text-center">
+                    <span className="text-sm text-text-secondary">{item.vehicleType === "Car" ? "Ô tô" : item.vehicleType === "Motorbike" ? "Xe máy" : item.vehicleType || "-"}</span>
                   </td>
-                  <td className="px-4 py-3.5">
-                    <span className="font-mono text-sm font-medium text-slate-600">{item.licensePlate}</span>
+                  <td className="px-4 py-3.5 text-center">
+                    <span className="whitespace-nowrap font-mono text-sm font-medium text-text-secondary">{item.licensePlate}</span>
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 text-center">
                     {(() => {
                       const st = stageCfg[getVehicleStage(item)];
                       return (
@@ -1100,23 +1119,23 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                       );
                     })()}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 text-center">
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${(vehicleStatusCfg[item.status] ?? vehicleStatusCfg.Pending).bg} ${(vehicleStatusCfg[item.status] ?? vehicleStatusCfg.Pending).text}`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${(vehicleStatusCfg[item.status] ?? vehicleStatusCfg.Pending).dot}`} />
                       {(vehicleStatusCfg[item.status] ?? vehicleStatusCfg.Pending).label}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-4 py-3.5 text-center">
                     {item.documentStatus ? (
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${(docStatusCfg[item.documentStatus] ?? docStatusCfg.Pending).bg} ${(docStatusCfg[item.documentStatus] ?? docStatusCfg.Pending).text}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${(docStatusCfg[item.documentStatus] ?? docStatusCfg.Pending).dot}`} />
                         {(docStatusCfg[item.documentStatus] ?? docStatusCfg.Pending).label}
                       </span>
-                    ) : <span className="text-xs text-slate-400">Chưa có</span>}
+                    ) : <span className="text-xs text-text-muted">Chưa có</span>}
                   </td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-1.5">
-                      <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} title="Xem chi tiết" aria-label="Xem chi tiết" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50">
+                  <td className="px-4 py-3.5 text-center">
+                    <div className="flex items-center gap-1.5 justify-center">
+                      <button type="button" onClick={() => navigate(`${getModePath(role, mode)}/${item.id}`, { state: { from: location.pathname } })} title="Xem chi tiết" aria-label="Xem chi tiết" className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-secondary shadow-sm transition-all hover:border-ui-border-strong hover:bg-surface-base">
                         <Eye className="h-3.5 w-3.5" />
                       </button>
                       {canManageEmbedding && item.status === "Approved" && (
@@ -1143,7 +1162,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                       )}
                       {showListingActions && item.status === "Pending" && !canApproveListing && (
                         <>
-                          <button type="button" disabled title="Chưa đủ điều kiện" aria-label="Chưa đủ điều kiện" className="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+                          <button type="button" disabled title="Chưa đủ điều kiện" aria-label="Chưa đủ điều kiện" className="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-lg border border-ui-border bg-surface-base text-text-muted">
                             <AlertCircle className="h-3.5 w-3.5" />
                           </button>
                           {role === "admin" && (
@@ -1168,15 +1187,15 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                 </tr>
               );
               })}
-              {items.length === 0 && <tr><td colSpan={canManageEmbedding ? 8 : 7} className="px-4 py-12 text-center text-slate-400">Không có xe nào.</td></tr>}
+              {items.length === 0 && !loadError && <tr><td colSpan={canManageEmbedding ? 8 : 7} className="px-4 py-12 text-center text-text-muted">Không có xe nào.</td></tr>}
             </tbody>
-          </table>
+          </table></div>
           {canManageEmbedding && totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm text-slate-600">
+            <div className="flex items-center justify-between border-t border-ui-border px-4 py-3 text-sm text-text-secondary">
               <span>Trang {page}/{totalPages}. Có thể chọn xe qua nhiều trang.</span>
               <div className="flex gap-2">
-                <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1 || loading} className="rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40">Trước</button>
-                <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages || loading} className="rounded-lg border border-slate-200 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40">Sau</button>
+                <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1 || loading} className="rounded-lg border border-ui-border px-3 py-1.5 hover:bg-surface-base disabled:opacity-40">Trước</button>
+                <button type="button" onClick={() => setPage((current) => Math.min(totalPages, current + 1))} disabled={page >= totalPages || loading} className="rounded-lg border border-ui-border px-3 py-1.5 hover:bg-surface-base disabled:opacity-40">Sau</button>
               </div>
             </div>
           )}
@@ -1185,19 +1204,19 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
 
       <Modal isOpen={!!rejectModal} title="Từ chối bài đăng" onClose={() => { setRejectModal(null); setRejectReason(""); }}>
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">Nhập lý do từ chối bài đăng <strong>{rejectModal?.name}</strong>:</p>
-          <div>
-            <label className="text-sm font-medium text-slate-700">Lý do <span className="text-red-500">*</span></label>
+          <p className="text-sm text-text-secondary">Nhập lý do từ chối bài đăng <strong>{rejectModal?.name}</strong>:</p>
+          <OperationsField>
+            <label className="text-sm font-medium text-text-secondary">Lý do <span className="text-red-500">*</span></label>
             <textarea
               value={rejectReason}
               onChange={(event) => setRejectReason(event.target.value)}
               placeholder="Nhập lý do từ chối..."
               rows={4}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm outline-none transition-all focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-100"
+              className="mt-1.5 w-full rounded-lg border border-ui-border-strong bg-surface-base p-3 text-sm outline-none transition-all focus:border-red-500 focus:bg-surface-card focus:ring-2 focus:ring-red-100"
             />
-          </div>
+          </OperationsField>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => { setRejectModal(null); setRejectReason(""); }} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">Hủy</button>
+            <button type="button" onClick={() => { setRejectModal(null); setRejectReason(""); }} className="rounded-lg border border-ui-border-strong px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">Hủy</button>
             <button
               type="button"
               disabled={!rejectReason.trim() || isRejecting}
@@ -1220,6 +1239,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
   const [vehicle, setVehicle] = useState<VehicleModerationDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [showLogModal, setShowLogModal] = useState(false);
+  const logRef = useDialogFocus(showLogModal, () => setShowLogModal(false));
   const [showCavetModal, setShowCavetModal] = useState(false);
   const [previewImages, setPreviewImages] = useState<ImagePreviewItem[]>([]);
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -1230,16 +1250,23 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
   const [ocrTest, setOcrTest] = useState<VehicleDocumentOcrTestResult | null>(null);
   const [isOcrTesting, setIsOcrTesting] = useState(false);
   const [ocrTestError, setOcrTestError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState("");
   const currentDocument = vehicle?.documents.find((doc) => doc.isCurrent) ?? vehicle?.documents[0];
   const latestLog = vehicle?.verificationLogs[vehicle?.verificationLogs.length - 1];
 
   async function reload() {
     setLoading(true);
-    const data = await getModerationVehicleById(role, id);
-    setVehicle(data ?? null);
-    setOcrTest(null);
-    setOcrTestError(null);
-    setLoading(false);
+    setLoadError("");
+    try {
+      const data = await getModerationVehicleById(role, id);
+      setVehicle(data ?? null);
+      setOcrTest(null);
+      setOcrTestError(null);
+    } catch (error) {
+      setLoadError(getApiErrorMessage(error, "Không tải được thông tin xe. Vui lòng thử lại."));
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
@@ -1289,7 +1316,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
   }
 
   if (loading) return <VehicleModerationDetailSkeleton />;
-  if (!vehicle) return null;
+  if (loadError || !vehicle) return <section role="alert" className="ui-card space-y-4"><h1 className="text-xl font-semibold">{loadError ? "Không tải được thông tin xe" : "Không tìm thấy xe"}</h1><p className="text-sm text-text-secondary">{loadError || "Xe không tồn tại hoặc bạn không có quyền truy cập."}</p><div className="flex flex-wrap gap-3"><button type="button" className="ui-primary min-h-11 px-4" onClick={() => void reload()}>Thử lại</button><button type="button" className="ui-control px-4" onClick={() => navigate(backTo)}>Quay lại danh sách</button></div></section>;
 
   const sc = vehicleStatusCfg[vehicle.status] ?? vehicleStatusCfg.Pending;
   const vehicleArea = splitAreaName(vehicle.areaName);
@@ -1307,15 +1334,15 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
   return (
     <div className="space-y-6">
       {(() => {
-        const tm = mode ? modeTheme[mode] : modeTheme.undefined;
         return (
-        <div className={"flex items-center gap-3 rounded-xl border p-4 shadow-sm bg-gradient-to-r " + tm.gradient + " " + tm.border}>
-        <button type="button" onClick={() => navigate(backTo)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-all hover:bg-slate-100 hover:text-slate-700">
+        <OperationsHero>
+      <div className="flex flex-wrap items-center gap-3">
+        <button aria-label="Quay lại" type="button" onClick={() => navigate(backTo)} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-ui-border bg-surface-card text-text-muted transition-all hover:bg-surface-subtle hover:text-text-secondary">
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-bold text-slate-900 truncate">{vehicle.brandName} {vehicle.modelName}</h1>
-          <p className="text-sm text-slate-500">{vehicle.licensePlate}</p>
+          <h1 className="text-lg font-bold text-text-primary truncate">{vehicle.brandName} {vehicle.modelName}</h1>
+          <p className="text-sm text-text-muted">{vehicle.licensePlate}</p>
         </div>
         <span className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${sc.bg} ${sc.text}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${sc.dot}`} />
@@ -1344,7 +1371,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                 <Check className="h-4 w-4" /> Duyệt bài
               </button>
             ) : (
-              <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-400">
+              <button type="button" disabled className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-ui-border bg-surface-base px-4 py-2.5 text-sm font-medium text-text-muted">
                 <AlertCircle className="h-4 w-4" /> Chưa đủ điều kiện
               </button>
             )}
@@ -1358,25 +1385,26 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
             </button>
           </div>
         )}
-      </div>);
+      </div>
+      </OperationsHero>);
       })()}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-            <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-3.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                <Car className="h-3.5 w-3.5 text-slate-500" />
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm transition-shadow hover:shadow-md">
+            <div className="flex items-center gap-2 border-b border-ui-border px-5 py-3.5">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                <Car className="h-3.5 w-3.5 text-text-muted" />
               </div>
-              <h2 className="text-sm font-semibold text-slate-900">Thông tin xe</h2>
+              <h2 className="text-sm font-semibold text-text-primary">Thông tin xe</h2>
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 p-5 text-sm">
               <div>
-                <span className="text-xs font-medium text-slate-400">Loại xe</span>
-                <p className="mt-1 font-medium text-slate-800">{vehicle.vehicleType === "Car" ? "Ô tô" : "Xe máy"}</p>
+                <span className="text-xs font-medium text-text-muted">Loại xe</span>
+                <p className="mt-1 font-medium text-text-primary">{vehicle.vehicleType === "Car" ? "Ô tô" : "Xe máy"}</p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Chủ xe</span>
+                <span className="text-xs font-medium text-text-muted">Chủ xe</span>
                 <p className="mt-1">
                   <button
                     type="button"
@@ -1389,51 +1417,51 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                 </p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Giá thuê</span>
+                <span className="text-xs font-medium text-text-muted">Giá thuê</span>
                 <p className="mt-1 font-semibold text-brand-700">{vehicle.pricePerDay.toLocaleString("vi-VN")}đ/ngày</p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Tiền cọc</span>
-                <p className="mt-1 font-medium text-slate-800">{Math.max(20, vehicle.depositPercent || 0)}%</p>
+                <span className="text-xs font-medium text-text-muted">Tiền cọc</span>
+                <p className="mt-1 font-medium text-text-primary">{Math.max(20, vehicle.depositPercent || 0)}%</p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Thế chấp</span>
-                <p className="mt-1 font-medium text-slate-800">{vehicle.securityRequiresDeposit ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} VNĐ` : "Không"}</p>
+                <span className="text-xs font-medium text-text-muted">Thế chấp</span>
+                <p className="mt-1 font-medium text-text-primary">{vehicle.securityRequiresDeposit ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} VNĐ` : "Không"}</p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Tỉnh/Thành phố</span>
-                <p className="mt-1 font-medium text-slate-800">{vehicleArea.province}</p>
+                <span className="text-xs font-medium text-text-muted">Tỉnh/Thành phố</span>
+                <p className="mt-1 font-medium text-text-primary">{vehicleArea.province}</p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Phường/Xã</span>
-                <p className="mt-1 font-medium text-slate-800">
+                <span className="text-xs font-medium text-text-muted">Phường/Xã</span>
+                <p className="mt-1 font-medium text-text-primary">
                   {vehicleArea.ward}
-                  {vehicle.pricingRegionCode && <span className="ml-1 text-xs font-normal text-slate-400">({vehicle.pricingRegionCode})</span>}
+                  {vehicle.pricingRegionCode && <span className="ml-1 text-xs font-normal text-text-muted">({vehicle.pricingRegionCode})</span>}
                 </p>
               </div>
               <div>
-                <span className="text-xs font-medium text-slate-400">Biển số</span>
-                <p className="mt-1 font-mono font-medium text-slate-800">{vehicle.licensePlate}</p>
+                <span className="text-xs font-medium text-text-muted">Biển số</span>
+                <p className="mt-1 font-mono font-medium text-text-primary">{vehicle.licensePlate}</p>
               </div>
               <div className="col-span-2">
-                <span className="flex items-center gap-1 text-xs font-medium text-slate-400"><MapPin className="h-3 w-3" /> Địa chỉ</span>
-                <p className="mt-1 text-slate-800">{vehicle.address}</p>
+                <span className="flex items-center gap-1 text-xs font-medium text-text-muted"><MapPin className="h-3 w-3" /> Địa chỉ</span>
+                <p className="mt-1 text-text-primary">{vehicle.address}</p>
               </div>
               {vehicle.description && (
                 <div className="col-span-2">
-                  <span className="text-xs font-medium text-slate-400">Mô tả xe</span>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">{vehicle.description}</p>
+                  <span className="text-xs font-medium text-text-muted">Mô tả xe</span>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-text-secondary">{vehicle.description}</p>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm transition-shadow hover:shadow-md">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                <CheckCircle className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                <CheckCircle className="h-3.5 w-3.5 text-text-muted" />
               </div>
-              <h2 className="text-sm font-semibold text-slate-900">Tính năng xe ({vehicle.features.length})</h2>
+              <h2 className="text-sm font-semibold text-text-primary">Tính năng xe ({vehicle.features.length})</h2>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {vehicle.features.map((feature) => (
@@ -1443,17 +1471,17 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                 </span>
               ))}
               {vehicle.features.length === 0 && (
-                <p className="text-sm text-slate-400">Chưa chọn tính năng nào.</p>
+                <p className="text-sm text-text-muted">Chưa chọn tính năng nào.</p>
               )}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm transition-shadow hover:shadow-md">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                <ImageIcon className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                <ImageIcon className="h-3.5 w-3.5 text-text-muted" />
               </div>
-              <h2 className="text-sm font-semibold text-slate-900">Ảnh xe ({vehicle.images.length})</h2>
+              <h2 className="text-sm font-semibold text-text-primary">Ảnh xe ({vehicle.images.length})</h2>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {vehicle.images.map((image, index) => (
@@ -1461,7 +1489,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                   key={image.id}
                   type="button"
                   onClick={() => openPreview(vehicleImages, index)}
-                  className="group relative overflow-hidden rounded-xl border border-slate-200 transition-all hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  className="group relative overflow-hidden rounded-xl border border-ui-border transition-all hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
                 >
                   <img src={image.imageUrl} alt="" className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-105" />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors group-hover:bg-black/20">
@@ -1474,13 +1502,13 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
         </div>
 
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm transition-shadow hover:shadow-md">
+            <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
-                  <FileText className="h-3.5 w-3.5 text-slate-500" />
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">
+                  <FileText className="h-3.5 w-3.5 text-text-muted" />
                 </div>
-                <h2 className="text-sm font-semibold text-slate-900">Hồ sơ xe</h2>
+                <h2 className="text-sm font-semibold text-text-primary">Hồ sơ xe</h2>
               </div>
               <button type="button" onClick={() => setShowLogModal(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 transition-colors hover:bg-brand-100">
                 <Clock className="h-3.5 w-3.5" /> Log ({vehicle.verificationLogs.length})
@@ -1497,11 +1525,11 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                     <Eye className="h-3.5 w-3.5" /> Xem cavet
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4">
-                  <div><span className="text-xs font-medium text-slate-400">Biển số OCR</span><p className="mt-0.5 font-medium text-slate-800">{currentDocument.ocrLicensePlate ?? "-"}</p></div>
-                  <div><span className="text-xs font-medium text-slate-400">Hãng OCR</span><p className="mt-0.5 font-medium text-slate-800">{currentDocument.ocrBrand ?? "-"}</p></div>
-                  <div><span className="text-xs font-medium text-slate-400">Dòng xe OCR</span><p className="mt-0.5 font-medium text-slate-800">{currentDocument.ocrModel ?? "-"}</p></div>
-                  <div><span className="text-xs font-medium text-slate-400">Độ tin cậy</span><p className="mt-0.5 font-medium text-slate-800">{currentDocument.ocrConfidence ?? "-"}</p></div>
+                <div className="grid grid-cols-2 gap-3 rounded-xl bg-surface-base p-4">
+                  <div><span className="text-xs font-medium text-text-muted">Biển số OCR</span><p className="mt-0.5 font-medium text-text-primary">{currentDocument.ocrLicensePlate ?? "-"}</p></div>
+                  <div><span className="text-xs font-medium text-text-muted">Hãng OCR</span><p className="mt-0.5 font-medium text-text-primary">{currentDocument.ocrBrand ?? "-"}</p></div>
+                  <div><span className="text-xs font-medium text-text-muted">Dòng xe OCR</span><p className="mt-0.5 font-medium text-text-primary">{currentDocument.ocrModel ?? "-"}</p></div>
+                  <div><span className="text-xs font-medium text-text-muted">Độ tin cậy</span><p className="mt-0.5 font-medium text-text-primary">{currentDocument.ocrConfidence ?? "-"}</p></div>
                 </div>
                 {currentDocument.verificationStatus !== "Verified" && currentDocument.decisionReason && (
                   <div className="flex items-start gap-2 rounded-lg bg-red-50 p-3">
@@ -1522,7 +1550,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                     <>
                       <button type="button" onClick={async () => { await approveVehicleDocument(role, vehicle.id, currentDocument.id); await reload(); }} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow">Duyệt hồ sơ</button>
                       <button type="button" onClick={() => setReasonModal({ title: "Từ chối hồ sơ", confirmLabel: "Từ chối", confirmColor: "red", action: (reason) => rejectVehicleDocument(role, vehicle.id, currentDocument.id, reason) })} className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-red-700 hover:shadow">Từ chối</button>
-                      <button type="button" onClick={() => setReasonModal({ title: "Yêu cầu bổ sung", confirmLabel: "Gửi yêu cầu", confirmColor: "orange", action: (reason) => requestVehicleDocumentMoreInfo(role, vehicle.id, currentDocument.id, reason) })} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">Bổ sung</button>
+                      <button type="button" onClick={() => setReasonModal({ title: "Yêu cầu bổ sung", confirmLabel: "Gửi yêu cầu", confirmColor: "orange", action: (reason) => requestVehicleDocumentMoreInfo(role, vehicle.id, currentDocument.id, reason) })} className="rounded-lg border border-ui-border-strong px-3 py-1.5 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">Bổ sung</button>
                     </>
                   )}
                   {currentDocument.docType === "Registration" && (
@@ -1543,56 +1571,56 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                   </div>
                 )}
                 {ocrTest && (
-                  <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+                  <div className="space-y-2 rounded-lg border border-ui-border bg-surface-base p-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium text-slate-700">Kết quả OCR mới nhất</p>
+                      <p className="font-medium text-text-secondary">Kết quả OCR mới nhất</p>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ocrTest.valid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
                         {ocrTest.valid ? "Hợp lệ" : "Không hợp lệ"}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div><span className="text-xs font-medium text-slate-400">Biển số</span><p className="mt-0.5 font-medium text-slate-800">{ocrTest.extracted?.licensePlate ?? "-"}</p></div>
-                      <div><span className="text-xs font-medium text-slate-400">Chủ xe</span><p className="mt-0.5 font-medium text-slate-800">{ocrTest.extracted?.ownerName ?? "-"}</p></div>
-                      <div><span className="text-xs font-medium text-slate-400">Hãng</span><p className="mt-0.5 font-medium text-slate-800">{ocrTest.extracted?.brand ?? "-"}</p></div>
-                      <div><span className="text-xs font-medium text-slate-400">Độ tin cậy</span><p className="mt-0.5 font-medium text-slate-800">{Math.round(ocrTest.ocrConfidence * 100)}%</p></div>
+                      <div><span className="text-xs font-medium text-text-muted">Biển số</span><p className="mt-0.5 font-medium text-text-primary">{ocrTest.extracted?.licensePlate ?? "-"}</p></div>
+                      <div><span className="text-xs font-medium text-text-muted">Chủ xe</span><p className="mt-0.5 font-medium text-text-primary">{ocrTest.extracted?.ownerName ?? "-"}</p></div>
+                      <div><span className="text-xs font-medium text-text-muted">Hãng</span><p className="mt-0.5 font-medium text-text-primary">{ocrTest.extracted?.brand ?? "-"}</p></div>
+                      <div><span className="text-xs font-medium text-text-muted">Độ tin cậy</span><p className="mt-0.5 font-medium text-text-primary">{Math.round(ocrTest.ocrConfidence * 100)}%</p></div>
                     </div>
                     {ocrTest.recommendation && (
-                      <p className="text-xs text-slate-500">Đánh giá AI: {recommendationLabels[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
+                      <p className="text-xs text-text-muted">Đánh giá AI: {recommendationLabels[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
                     )}
                     {ocrTest.message && (
-                      <p className="text-xs text-slate-500">{ocrTest.message}</p>
+                      <p className="text-xs text-text-muted">{ocrTest.message}</p>
                     )}
                     {visibleLogFlags(ocrTest.recommendation, ocrTest.flags).length > 0 && (
                       <p className="text-xs text-amber-800">
                         Cảnh báo: {visibleLogFlags(ocrTest.recommendation, ocrTest.flags).map((flag) => flagLabels[flag] ?? flag).join(", ")}
                       </p>
                     )}
-                    <p className="text-xs text-slate-400">Chạy lại OCR không thay đổi trạng thái hồ sơ.</p>
+                    <p className="text-xs text-text-muted">Chạy lại OCR không thay đổi trạng thái hồ sơ.</p>
                   </div>
                 )}
               </div>
-            ) : <p className="p-5 text-sm text-slate-400">Chưa có cavet.</p>}
+            ) : <p className="p-5 text-sm text-text-muted">Chưa có cavet.</p>}
           </div>
 
           {showLogModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setShowLogModal(false)}>
-              <div className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+            createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40" onClick={() => setShowLogModal(false)}>
+              <div ref={logRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Lịch sử hồ sơ xe" className="ops-dialog max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface-card p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
                 <div className="mb-4 flex items-center justify-between">
-                  <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                    <Clock className="h-4 w-4 text-slate-400" /> Lịch sử duyệt
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-text-primary">
+                    <Clock className="h-4 w-4 text-text-muted" /> Lịch sử duyệt
                   </h2>
-                  <button type="button" onClick={() => setShowLogModal(false)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"><X className="h-4 w-4" /></button>
+                  <button aria-label="Đóng" type="button" onClick={() => setShowLogModal(false)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-secondary"><X className="h-4 w-4" /></button>
                 </div>
                 <div className="space-y-2">
                   {[...vehicle.verificationLogs].reverse().map((log) => (
-                    <div key={log.id ?? log.createdAt} className="rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs text-slate-600">
+                    <div key={log.id ?? log.createdAt} className="rounded-lg border border-ui-border bg-surface-base p-3 text-xs text-text-secondary">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold text-slate-800">
+                        <p className="font-semibold text-text-primary">
                           {log.provider === "MANUAL_REVIEW"
                             ? manualLogTitle(log.action)
                             : recommendationLabels[log.recommendation ?? ""] ?? log.recommendation ?? "Log AI"}
                         </p>
-                        <span className="shrink-0 text-slate-400">{new Date(log.createdAt).toLocaleString("vi-VN")}</span>
+                        <span className="shrink-0 text-text-muted">{new Date(log.createdAt).toLocaleString("vi-VN")}</span>
                       </div>
                       <p className="mt-1">
                         {log.provider === "MANUAL_REVIEW"
@@ -1600,14 +1628,14 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                           : logText(log.recommendation, log.flags, log.message, log.errorMessage)}
                       </p>
                       {log.provider === "MANUAL_REVIEW" && log.actorUserId && (
-                        <p className="mt-1 text-slate-400">Người xử lý: #{log.actorUserId}</p>
+                        <p className="mt-1 text-text-muted">Người xử lý: #{log.actorUserId}</p>
                       )}
                     </div>
                   ))}
-                  {vehicle.verificationLogs.length === 0 && <p className="text-sm text-slate-400">Chưa có lịch sử.</p>}
+                  {vehicle.verificationLogs.length === 0 && <p className="text-sm text-text-muted">Chưa có lịch sử.</p>}
                 </div>
               </div>
-            </div>
+            </div>, window.document.body)
           )}
 
           {showCavetModal && currentDocument && (
@@ -1616,18 +1644,18 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
 
           <Modal isOpen={!!reasonModal} title={reasonModal?.title ?? ""} onClose={() => { setReasonModal(null); setReasonText(""); }}>
             <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-slate-700">Lý do <span className="text-red-500">*</span></label>
+              <OperationsField>
+                <label className="text-sm font-medium text-text-secondary">Lý do <span className="text-red-500">*</span></label>
                 <textarea
                   value={reasonText}
                   onChange={(event) => setReasonText(event.target.value)}
                   placeholder="Nhập lý do..."
                   rows={3}
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm outline-none transition-all focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100"
+                  className="mt-1.5 w-full rounded-lg border border-ui-border-strong bg-surface-base p-3 text-sm outline-none transition-all focus:border-brand-500 focus:bg-surface-card focus:ring-2 focus:ring-brand-100"
                 />
-              </div>
+              </OperationsField>
               <div className="flex justify-end gap-3">
-                <button type="button" onClick={() => { setReasonModal(null); setReasonText(""); }} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50">Hủy</button>
+                <button type="button" onClick={() => { setReasonModal(null); setReasonText(""); }} className="rounded-lg border border-ui-border-strong px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">Hủy</button>
                 <button
                   type="button"
                   disabled={!reasonText.trim() || isSubmittingReason}

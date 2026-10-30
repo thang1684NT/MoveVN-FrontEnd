@@ -1,3 +1,4 @@
+import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -14,9 +15,9 @@ function statusBadge(status: string) {
     Pending: { bg: "bg-amber-50", text: "text-amber-700", label: "Chờ duyệt" },
     Approved: { bg: "bg-emerald-50", text: "text-emerald-700", label: "Đã duyệt" },
     Rejected: { bg: "bg-red-50", text: "text-red-700", label: "Từ chối" },
-    Hidden: { bg: "bg-slate-100", text: "text-slate-600", label: "Đã ẩn" },
+    Hidden: { bg: "bg-surface-subtle", text: "text-text-secondary", label: "Đã ẩn" },
   };
-  const s = map[status] ?? { bg: "bg-slate-100", text: "text-slate-600", label: status };
+  const s = map[status] ?? { bg: "bg-surface-subtle", text: "text-text-secondary", label: status };
   return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s.bg} ${s.text}`}>{s.label}</span>;
 }
 
@@ -96,28 +97,29 @@ export default function AdminOwnerVehicleListPage() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <OperationsHero>
+<div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={handleBack}
             title={backTo ? `Quay lại (${backTo})` : "Quay lại"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-secondary hover:bg-surface-base transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            <h1 className="truncate text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
               {ownerLoading ? (
                 <Skeleton className="inline-block h-7 w-48 align-middle" />
               ) : (
                 <>
-                  <span className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Xe của </span>
+                  <span className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">Xe của </span>
                   <button
                     type="button"
                     onClick={goToOwnerDetail}
-                    className="bg-transparent p-0 text-left align-baseline text-xl font-bold tracking-tight text-slate-900 underline-offset-4 sm:text-2xl hover:text-brand-700 hover:underline"
+                    className="bg-transparent p-0 text-left align-baseline text-xl font-bold tracking-tight text-text-primary underline-offset-4 sm:text-2xl hover:text-brand-700 hover:underline"
                     title="Xem chi tiết người dùng"
                   >
                     {displayName}
@@ -125,7 +127,7 @@ export default function AdminOwnerVehicleListPage() {
                 </>
               )}
             </h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-text-muted">
               Danh sách xe. Nhấn &ldquo;Thêm xe&rdquo; để tạo tin đăng mới. Nhấn vào tên chủ xe để xem chi tiết người dùng.
             </p>
           </div>
@@ -138,9 +140,10 @@ export default function AdminOwnerVehicleListPage() {
           <Plus className="h-4 w-4" /> Thêm xe
         </button>
       </div>
+      </OperationsHero>
 
       <div className="flex items-center gap-3">
-        <div className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-1">
+        <div className="ops-card inline-flex items-center gap-1.5 rounded-lg border border-ui-border bg-surface-card p-1">
           {[
             { value: "", label: "Tất cả" },
             { value: "Car", label: "Ô tô" },
@@ -151,7 +154,7 @@ export default function AdminOwnerVehicleListPage() {
               type="button"
               onClick={() => { setVehicleType(opt.value); setPage(1); }}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                vehicleType === opt.value ? "bg-brand-50 text-brand-700" : "text-slate-600 hover:bg-slate-50"
+                vehicleType === opt.value ? "bg-brand-50 text-brand-700" : "text-text-secondary hover:bg-surface-base"
               }`}
             >
               {opt.value === "Car" && <Car className="h-3.5 w-3.5" />}
@@ -172,53 +175,53 @@ export default function AdminOwnerVehicleListPage() {
             {(data?.items ?? []).map((vehicle) => (
               <div
                 key={vehicle.id}
-                className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
+                className="ops-card group relative overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
                 onClick={() => navigate(`/admin/vehicle-listings/${vehicle.id}`, { state: { from: location.pathname } })}
               >
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setEditVehicleId(vehicle.id); }}
-                  className="absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-white/90 text-slate-500 shadow-sm backdrop-blur-sm transition-colors hover:bg-brand-50 hover:text-brand-600"
+                  className="absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card/90 text-text-muted shadow-sm backdrop-blur-sm transition-colors hover:bg-brand-50 hover:text-brand-600"
                   title="Chỉnh sửa xe"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
                 {vehicle.featuredImage ? (
-                  <div className="aspect-[16/9] overflow-hidden bg-slate-100">
+                  <div className="aspect-[16/9] overflow-hidden bg-surface-subtle">
                     <img src={vehicle.featuredImage} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-105" loading="lazy" onError={(e) => { e.currentTarget.src = fallbackImg; }} />
                   </div>
                 ) : (
-                  <div className="flex aspect-[16/9] items-center justify-center bg-slate-50">
+                  <div className="flex aspect-[16/9] items-center justify-center bg-surface-base">
                     {vehicle.vehicleType === "Car" ? <Car className="h-10 w-10 text-slate-300" /> : <Bike className="h-10 w-10 text-slate-300" />}
                   </div>
                 )}
                 <div className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-sm font-semibold text-slate-900 truncate">{vehicle.brandName} {vehicle.modelName}</h3>
-                      {vehicle.variantName && <p className="text-xs text-slate-500 truncate">{vehicle.variantName}</p>}
+                      <h3 className="text-sm font-semibold text-text-primary truncate">{vehicle.brandName} {vehicle.modelName}</h3>
+                      {vehicle.variantName && <p className="text-xs text-text-muted truncate">{vehicle.variantName}</p>}
                     </div>
                     {statusBadge(vehicle.status)}
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
+                  <div className="mt-3 flex items-center justify-between text-xs text-text-muted">
                     <span className="font-mono">{vehicle.licensePlate}</span>
                     <span>{vehicle.year}</span>
                   </div>
                   <div className="mt-2 flex items-center justify-between">
                     <span className="text-sm font-bold text-brand-700">{compactNumber(vehicle.pricePerDay)}đ/ngày</span>
-                    <span className="text-xs text-slate-400">{new Date(vehicle.createdAt).toLocaleDateString("vi-VN")}</span>
+                    <span className="text-xs text-text-muted">{new Date(vehicle.createdAt).toLocaleDateString("vi-VN")}</span>
                   </div>
                 </div>
               </div>
             ))}
             {data?.items.length === 0 && (
-              <div className="col-span-full py-10 text-center text-sm text-slate-400">Chủ xe chưa có xe nào.</div>
+              <div className="col-span-full py-10 text-center text-sm text-text-muted">Chủ xe chưa có xe nào.</div>
             )}
           </div>
 
           {data && data.totalPages > 1 && (
             <div className="flex items-center justify-between">
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-text-muted">
                 Hiển thị {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, data.totalCount)} / {data.totalCount}
               </p>
               <div className="flex items-center gap-2">
@@ -226,16 +229,16 @@ export default function AdminOwnerVehicleListPage() {
                   type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 text-xs font-medium text-text-secondary hover:bg-surface-base disabled:opacity-40"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" /> Trước
                 </button>
-                <span className="text-xs text-slate-500">{page} / {data.totalPages}</span>
+                <span className="text-xs text-text-muted">{page} / {data.totalPages}</span>
                 <button
                   type="button"
                   onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
                   disabled={page >= data.totalPages}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 text-xs font-medium text-text-secondary hover:bg-surface-base disabled:opacity-40"
                 >
                   Sau <ChevronRight className="h-3.5 w-3.5" />
                 </button>

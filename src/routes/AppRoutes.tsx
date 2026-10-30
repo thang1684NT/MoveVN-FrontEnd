@@ -1,5 +1,6 @@
-import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, type Location } from "react-router-dom";
+import { AuthModalContext } from "@/features/auth/components/AuthModalContext";
 import MainLayout from "@/components/layout/MainLayout";
 import { reportSections } from "@/features/reporting/reportNavigation";
 import PublicLayout from "@/components/layout/PublicLayout";
@@ -9,6 +10,7 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
 
 const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
+const AvailabilityAlertsPage = lazy(() => import("@/features/availabilityAlerts/AvailabilityAlertsPage"));
 const ReportCenterPage = lazy(() => import("@/pages/reports/ReportCenterPage"));
 const ViolationListPage = lazy(() => import("@/features/violations/ViolationListPage"));
 const ViolationDetailPage = lazy(() => import("@/features/violations/ViolationDetailPage"));
@@ -86,8 +88,14 @@ const DisputePage = lazy(() => import("@/pages/disputes/DisputePage"));
 const ForbiddenPage = lazy(() => import("@/pages/ForbiddenPage"));
 const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 const OwnerHomePage = lazy(() => import("@/pages/owner/OwnerHomePage"));
+const OwnerAnalyticsPage = lazy(() => import("@/features/ownerAnalytics/OwnerAnalyticsPage"));
 const OwnerBookingListPage = lazy(() => import("@/pages/owner/OwnerBookingListPage"));
+const OwnerSupportTicketListPage = lazy(() => import("@/pages/owner/OwnerSupportTicketListPage"));
+const OwnerCalendarPage = lazy(() => import("@/features/ownerCalendar/OwnerCalendarPage"));
+const OwnerSupportTicketDetailPage = lazy(() => import("@/pages/owner/OwnerSupportTicketDetailPage"));
 const OwnerVehicleListPage = lazy(() => import("@/pages/owner/OwnerVehicleListPage"));
+const OwnerBookingTrackingPage = lazy(() => import("@/pages/owner/OwnerBookingTrackingPage"));
+const OwnerBookingPlaybackPage = lazy(() => import("@/pages/owner/OwnerBookingPlaybackPage"));
 const OwnerVehicleDetailPage = lazy(() => import("@/pages/owner/OwnerVehicleDetailPage"));
 const OwnerVehicleAddPage = lazy(() => import("@/pages/owner/OwnerVehicleAddPage"));
 const OwnerVehicleEditPage = lazy(() => import("@/pages/owner/OwnerVehicleEditPage"));
@@ -132,9 +140,17 @@ function BookingNewRedirect() {
 }
 
 export default function AppRoutes() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const authOpen = /^\/(login|register|register-owner|verify-email|forgot-password|reset-password)\/?$/.test(location.pathname);
+  const publicPage = location.pathname === "/" || /^\/(vehicle|how-it-works|for-owners|faq|about|blog|policies|huong-dan|users)(\/|$)/.test(location.pathname);
+  const [background, setBackground] = useState<Location | null>(publicPage ? location : null);
+  useEffect(() => { if (!authOpen && publicPage) setBackground(location); }, [authOpen, publicPage, location]);
+  const returnTo = background ? background.pathname + background.search + background.hash : null;
   return (
-    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-slate-500">Đang tải trang...</div>}>
-    <Routes>
+    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">Đang tải trang...</div>}>
+    <div {...(authOpen ? { inert: "" } : {})}>
+    <Routes location={authOpen ? background ?? "/" : location}>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/vehicle" element={<VehicleListPage />} />
@@ -155,6 +171,8 @@ export default function AppRoutes() {
         <Route path="/booking/list" element={<Navigate to="/customer/bookings" replace />} />
         <Route path="/booking/manage" element={<Navigate to="/owner/bookings" replace />} />
         <Route path="/booking/:id" element={<BookingDetailPage />} />
+            <Route path="/booking/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/booking/:id/check-out" element={<BookingDetailPage />} />
       </Route>
 
       <Route element={<GuestRoute />}>
@@ -191,6 +209,7 @@ export default function AppRoutes() {
           </Route>
 
           <Route element={<RoleRoute roles={["Customer", "Owner"]} />}>
+            <Route path="/availability-alerts" element={<AvailabilityAlertsPage />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/chat/booking/:bookingId" element={<ChatPage />} />
           </Route>
@@ -200,6 +219,8 @@ export default function AppRoutes() {
             <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
             <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/customer/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/customer/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />
             <Route path="/customer/disputes" element={<DisputePage />} />
             <Route path="/customer/support-tickets" element={<CustomerSupportTicketListPage />} />
@@ -215,8 +236,16 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Owner"]} />}>
             <Route path="/owner" element={<OwnerHomePage />} />
+            <Route path="/owner/statistics" element={<OwnerAnalyticsPage />} />
+            <Route path="/owner/calendar" element={<OwnerCalendarPage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
             <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/owner/bookings/:id/tracking" element={<OwnerBookingTrackingPage />} />
+            <Route path="/owner/bookings/:id/playback" element={<OwnerBookingPlaybackPage />} />
+            <Route path="/owner/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/owner/bookings/:id/check-out" element={<BookingDetailPage />} />
+            <Route path="/owner/support-tickets" element={<OwnerSupportTicketListPage />} />
+            <Route path="/owner/support-tickets/:id" element={<OwnerSupportTicketDetailPage />} />
             <Route path="/owner/disputes" element={<DisputePage />} />
             <Route path="/owner/vehicles" element={<OwnerVehicleListPage />} />
             <Route path="/owner/vehicles/car" element={<OwnerVehicleListPage />} />
@@ -231,12 +260,14 @@ export default function AppRoutes() {
             <Route path="/staff" element={<StaffHomePage />} />
             <Route path="/staff/violations" element={<ViolationListPage staff />} />
             <Route path="/staff/violations/:id" element={<ViolationDetailPage staff />} />
-            {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
+            {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : section.id === "vehicleDetails" ? <OwnerAnalyticsPage system /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/staff/users/customers" element={<StaffCustomerListPage />} />
             <Route path="/staff/users/owners" element={<StaffOwnerListPage />} />
             <Route path="/staff/users/:id" element={<StaffUserDetailPage />} />
             <Route path="/staff/bookings" element={<StaffBookingListPage />} />
             <Route path="/staff/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/staff/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/staff/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/staff/moderation" element={<StaffModerationDashboardPage />} />
             <Route path="/staff/vehicles" element={<StaffVehiclesPage />} />
             <Route path="/staff/vehicles/:id" element={<StaffVehiclesPage />} />
@@ -258,7 +289,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
-            {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : <StatisticalReportsPage section={section.id} />} />)}
+            {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : section.id === "vehicleDetails" ? <OwnerAnalyticsPage system /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
             <Route path="/admin/support-tickets/quality" element={<SupportQualityPage />} />
             <Route path="/admin/support-tickets/:id" element={<StaffSupportTicketDetailPage />} />
@@ -310,6 +341,8 @@ export default function AppRoutes() {
             <Route path="/admin/finance" element={<AdminFinancePage />} />
             <Route path="/admin/bookings" element={<StaffBookingListPage />} />
             <Route path="/admin/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/admin/bookings/:id/check-in" element={<BookingDetailPage />} />
+            <Route path="/admin/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
             <Route path="/admin/notification-logs" element={<AdminNotificationLogPage />} />
           </Route>
@@ -319,6 +352,21 @@ export default function AppRoutes() {
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </div>
+    {authOpen && <AuthModalContext.Provider value={{ onClose: () => navigate(returnTo ?? "/", { replace: true }), returnTo }}>
+      <Suspense fallback={<div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/45 backdrop-blur-sm" role="status"><span className="rounded-xl bg-surface-card px-6 py-4 text-sm text-text-primary">Đang mở...</span></div>}>
+        <Routes location={location}>
+          <Route element={<GuestRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/register-owner" element={<OwnerRegisterPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+          </Route>
+        </Routes>
+      </Suspense>
+    </AuthModalContext.Provider>}
     </Suspense>
   );
 }

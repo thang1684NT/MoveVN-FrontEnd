@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   BadgeCheck,
   Calendar,
   CheckCircle,
@@ -117,20 +116,20 @@ export default function CccdVerificationPage() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Họ và tên</p>
-                <p className="mt-1 font-semibold text-slate-950">{application?.fullName ?? "-"}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Họ và tên</p>
+                <p className="mt-1 font-semibold text-text-primary">{application?.fullName ?? "-"}</p>
               </div>
               <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Số CCCD</p>
-                    <p className="mt-1 flex items-center gap-2 font-semibold text-slate-950">
-                      <Hash className="h-4 w-4 text-slate-400" />
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Số CCCD</p>
+                    <p className="mt-1 flex items-center gap-2 font-semibold text-text-primary">
+                      <Hash className="h-4 w-4 text-text-muted" />
                       <MaskedDocumentValue documentType="CCCD" value={application?.nationalIdNumber ?? null} />
                     </p>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">Ngày xác thực</p>
-                <p className="mt-1 flex items-center gap-2 font-semibold text-slate-950">
-                  <Calendar className="h-4 w-4 text-slate-400" />
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Ngày xác thực</p>
+                <p className="mt-1 flex items-center gap-2 font-semibold text-text-primary">
+                  <Calendar className="h-4 w-4 text-text-muted" />
                   {application?.createdAt ? new Date(application.createdAt).toLocaleDateString("vi-VN") : "-"}
                 </p>
               </div>
@@ -144,20 +143,15 @@ export default function CccdVerificationPage() {
 
             {application?.frontImageUrl ? (
               <div>
-                <div className="aspect-[16/10] overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                <div className="aspect-[16/10] overflow-hidden rounded-md border border-ui-border bg-surface-subtle">
                   <img src={application.frontImageUrl} alt="CCCD mặt trước" className="h-full w-full object-cover" />
                 </div>
-                <p className="mt-2 text-center text-xs font-medium text-slate-500">Ảnh CCCD đã lưu</p>
+                <p className="mt-2 text-center text-xs font-medium text-text-muted">Ảnh CCCD đã lưu</p>
               </div>
             ) : null}
           </div>
         </SectionPanel>
 
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => navigate("/account")}>
-            Quay lại tổng quan
-          </Button>
-        </div>
       </div>
     );
   }
@@ -181,26 +175,12 @@ export default function CccdVerificationPage() {
           </div>
         </SectionPanel>
 
-        <div className="flex justify-end">
-          <Button variant="secondary" onClick={() => navigate("/account")}>
-            Quay lại tổng quan
-          </Button>
-        </div>
       </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <button
-        type="button"
-        onClick={() => navigate("/account")}
-        className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-slate-950"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Quay lại
-      </button>
-
       <DashboardHeader
         eyebrow="Identity check"
         title="Tải lên CCCD / CMND"
@@ -224,14 +204,14 @@ export default function CccdVerificationPage() {
           { label: "Upload một mặt", desc: "Mặt trước CCCD/CMND", icon: CloudUpload },
           { label: "Bảo mật dữ liệu", desc: "Dùng cho xác minh hồ sơ", icon: Lock },
         ].map((item) => (
-          <div key={item.label} className="rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5">
+          <div key={item.label} className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
             <div className="flex items-center gap-3">
               <span className="rounded-md bg-brand-50 p-2 text-brand-700 ring-1 ring-brand-100">
                 <item.icon className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-semibold text-slate-950">{item.label}</p>
-                <p className="mt-1 text-sm text-slate-500">{item.desc}</p>
+                <p className="font-semibold text-text-primary">{item.label}</p>
+                <p className="mt-1 text-sm text-text-muted">{item.desc}</p>
               </div>
             </div>
           </div>
@@ -258,7 +238,7 @@ export default function CccdVerificationPage() {
                 ? "border-brand-500 bg-brand-50"
                 : rejected
                   ? "border-rose-300 bg-rose-50/40"
-                  : "border-slate-300 bg-slate-50 hover:border-brand-400 hover:bg-brand-50/30"
+                  : "border-ui-border-strong bg-surface-base hover:border-brand-400 hover:bg-brand-50/30"
             }`}
           >
             {frontPreview ? (
@@ -278,8 +258,8 @@ export default function CccdVerificationPage() {
             ) : (
               <div className="px-6 text-center">
                 <CloudUpload className="mx-auto h-12 w-12 text-slate-300 transition group-hover:text-brand-500" />
-                <p className="mt-4 text-base font-semibold text-slate-700">Kéo thả ảnh vào đây hoặc nhấn để chọn</p>
-                <p className="mt-1 text-sm text-slate-500">Hỗ trợ JPG, PNG. Nên dùng ảnh rõ nét, đủ sáng.</p>
+                <p className="mt-4 text-base font-semibold text-text-secondary">Kéo thả ảnh vào đây hoặc nhấn để chọn</p>
+                <p className="mt-1 text-sm text-text-muted">Hỗ trợ JPG, PNG. Nên dùng ảnh rõ nét, đủ sáng.</p>
               </div>
             )}
             <input type="file" accept="image/*" className="hidden" id="frontImageInput" onChange={(event) => {
@@ -301,12 +281,12 @@ export default function CccdVerificationPage() {
                 <span className="mt-0.5 rounded-full bg-emerald-50 p-1 text-emerald-700 ring-1 ring-emerald-100">
                   <CheckCircle className="h-3.5 w-3.5" />
                 </span>
-                <p className="text-sm leading-6 text-slate-600">{text}</p>
+                <p className="text-sm leading-6 text-text-secondary">{text}</p>
               </div>
             ))}
           </div>
-          <div className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-3">
-            <p className="flex items-start gap-2 text-sm leading-6 text-slate-600">
+          <div className="mt-5 rounded-md border border-ui-border bg-surface-base p-3">
+            <p className="flex items-start gap-2 text-sm leading-6 text-text-secondary">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
               Dữ liệu giấy tờ được dùng cho xác minh tài khoản và kiểm soát rủi ro giao dịch.
             </p>
@@ -314,10 +294,7 @@ export default function CccdVerificationPage() {
         </SectionPanel>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="secondary" onClick={() => navigate("/account")}>
-          Quay lại
-        </Button>
+      <div className="flex flex-col gap-3 border-t border-ui-border pt-5 sm:flex-row sm:items-center sm:justify-end">
         {rejected ? (
           <Button onClick={resetUploads}>
             <Shield className="h-4 w-4" />

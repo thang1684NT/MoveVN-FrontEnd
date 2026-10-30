@@ -1,3 +1,7 @@
+import { createPortal } from "react-dom";
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import useDialogFocus from "@/hooks/useDialogFocus";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { AlertCircle, BarChart3, Check, CheckCircle, ChevronDown, Clock, Eye, FileBadge, FileText, FlaskConical, RefreshCw, Search, ShieldAlert, ThumbsUp, ThumbsDown, X, XCircle } from "lucide-react";
 import Button from "@/components/common/Button";
@@ -52,7 +56,7 @@ const statusBadge: Record<string, { bg: string; text: string; dot: string }> = {
   Verified: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400" },
   NeedMoreInfo: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400" },
   Rejected: { bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
-  Failed: { bg: "bg-slate-100", text: "text-slate-600", dot: "bg-slate-400" },
+  Failed: { bg: "bg-surface-subtle", text: "text-text-secondary", dot: "bg-slate-400" },
 };
 
 const chartColors = ["bg-amber-500", "bg-emerald-500", "bg-blue-500", "bg-red-500", "bg-slate-500"];
@@ -96,13 +100,13 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
 
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50">
-        <span className="text-xs text-slate-400">{label}:</span>
+      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
+        <span className="text-xs text-text-muted">{label}:</span>
         <span className="font-medium">{current?.label ?? "Tất cả"}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-1 max-h-72 w-56 overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="ops-card absolute left-0 top-full z-20 mt-1 max-h-72 w-56 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           {options.map((option) => (
             <button
               key={option.value}
@@ -111,7 +115,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
                 onChange(option.value);
                 setOpen(false);
               }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${option.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}
+              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${option.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}
             >
               {option.label}
             </button>
@@ -124,11 +128,11 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
 
 function OverviewMetricCard({ label, value, tone, icon: Icon }: { label: string; value: number; tone: string; icon: ComponentType<{ className?: string }> }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{compactNumber(value)}</p>
+          <p className="text-xs font-medium text-text-muted">{label}</p>
+          <p className="mt-2 text-2xl font-bold text-text-primary">{compactNumber(value)}</p>
         </div>
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}>
           <Icon className="h-5 w-5" />
@@ -146,14 +150,14 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
       <div className="mb-5 flex items-center gap-2.5">
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-50 to-amber-100">
           <BarChart3 className="h-4.5 w-4.5 text-amber-600" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-          <p className="text-xs text-slate-400">{compactNumber(total)} bản ghi</p>
+          <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
+          <p className="text-xs text-text-muted">{compactNumber(total)} bản ghi</p>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -164,11 +168,11 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${chartColors[index % chartColors.length].replace("bg-", "bg-").replace("-500", "-400")}`} />
-                  <span className="text-xs font-medium text-slate-600">{statusLabel(item.label)}</span>
+                  <span className="text-xs font-medium text-text-secondary">{statusLabel(item.label)}</span>
                 </div>
-                <span className="text-xs font-semibold text-slate-800">{compactNumber(item.value)}</span>
+                <span className="text-xs font-semibold text-text-primary">{compactNumber(item.value)}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2 overflow-hidden rounded-full bg-surface-subtle">
                 <div
                   className={`h-full rounded-full ${chartColors[index % chartColors.length]} transition-all duration-500`}
                   style={{ width: `${percent}%` }}
@@ -177,7 +181,7 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
             </div>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-slate-400">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>}
       </div>
     </div>
   );
@@ -192,21 +196,21 @@ function LogItem({ action, user, licenseClass, time, reason }: { action: "approv
   const Icon = cfg.icon;
 
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-slate-100 bg-white p-3 transition-colors hover:bg-slate-50">
+    <div className="ops-card flex items-start gap-3 rounded-lg border border-ui-border bg-surface-card p-3 transition-colors hover:bg-surface-base">
       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${cfg.bg}`}>
         <Icon className={`h-3.5 w-3.5 ${cfg.text}`} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-slate-900">{user}</span>
+          <span className="text-sm font-medium text-text-primary">{user}</span>
           <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${cfg.bg} ${cfg.text}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
             {cfg.label}
           </span>
-          {licenseClass && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{licenseClass}</span>}
+          {licenseClass && <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-secondary">{licenseClass}</span>}
         </div>
-        {reason && <p className="mt-0.5 text-xs text-slate-500">{reason}</p>}
-        <p className="mt-0.5 text-xs text-slate-400">{time}</p>
+        {reason && <p className="mt-0.5 text-xs text-text-muted">{reason}</p>}
+        <p className="mt-0.5 text-xs text-text-muted">{time}</p>
       </div>
     </div>
   );
@@ -221,6 +225,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
   const [keyword, setKeyword] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [detail, setDetail] = useState<DriverLicenseVerificationRequestDto | null>(null);
+  const detailRef = useDialogFocus(!!detail, () => setDetail(null));
   const [imageOpen, setImageOpen] = useState(false);
   const [actionReason, setActionReason] = useState("");
   const [manualForm, setManualForm] = useState<DriverLicenseApproveRequest>(emptyManualForm);
@@ -382,17 +387,19 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
+      <OperationsHero showIcon={false}>
+<div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100">
             <ShieldAlert className="h-5 w-5 text-amber-600" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Xác minh GPLX</h1>
-            <p className="mt-0.5 text-sm text-slate-500">Duyệt các hồ sơ GPLX cần xử lý.</p>
+            <h1 className="text-xl font-bold text-text-primary">Xác minh GPLX</h1>
+            <p className="mt-0.5 text-sm text-text-muted">Duyệt các hồ sơ GPLX cần xử lý.</p>
           </div>
         </div>
       </div>
+      </OperationsHero>
 
       {/* Overview dashboard */}
       {overviewLoading ? (
@@ -425,14 +432,14 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
         )}
 
         {/* Approval rate by license class */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
           <div className="mb-5 flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-50 to-emerald-100">
               <ThumbsUp className="h-4.5 w-4.5 text-emerald-600" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Tỉ lệ duyệt theo hạng</h2>
-              <p className="text-xs text-slate-400">{classStats.length} hạng</p>
+              <h2 className="text-sm font-semibold text-text-primary">Tỉ lệ duyệt theo hạng</h2>
+              <p className="text-xs text-text-muted">{classStats.length} hạng</p>
             </div>
           </div>
           {logLoading ? (
@@ -440,17 +447,17 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
               {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}
             </div>
           ) : classStats.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-400">Chưa có dữ liệu.</p>
+            <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>
           ) : (
             <div className="space-y-2">
               {classStats.map((stat) => (
-                <div key={stat.cls} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2.5">
+                <div key={stat.cls} className="flex items-center justify-between gap-3 rounded-lg border border-ui-border px-3 py-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-slate-800">{stat.cls}</span>
-                    <span className="text-xs text-slate-400">({stat.total} hồ sơ)</span>
+                    <span className="text-sm font-medium text-text-primary">{stat.cls}</span>
+                    <span className="text-xs text-text-muted">({stat.total} hồ sơ)</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="flex h-5 w-16 overflow-hidden rounded-full bg-slate-100">
+                    <div className="flex h-5 w-16 overflow-hidden rounded-full bg-surface-subtle">
                       <div
                         className="h-full rounded-full bg-emerald-500 transition-all"
                         style={{ width: `${stat.rate}%` }}
@@ -468,76 +475,76 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       </div>
 
       {/* Filter bar + table */}
-      <div className="rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="relative flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <div className="ops-card rounded-md border border-ui-border bg-surface-card">
+        <div className="flex flex-wrap items-center gap-2 border-b border-ui-border px-4 py-3">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="Tìm tên hoặc email..."
-              className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+              className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               onKeyDown={(e) => { if (e.key === "Enter") void load(1); }}
             />
-          </div>
+          </div></OperationsFilterField>
           <FilterDropdown label="Trạng thái" value={status} onChange={setStatus} options={statusOptions} />
           <Button type="button" variant="secondary" onClick={() => void load(1)}><RefreshCw className="h-4 w-4" />Lọc</Button>
           <Button type="button" variant="secondary" onClick={() => setOcrUploadOpen(true)}><FlaskConical className="h-4 w-4" />Test OCR</Button>
         </div>
 
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
-          <div className="text-sm font-medium text-slate-600">{totalCount} hồ sơ</div>
+        <div className="flex items-center justify-between border-b border-ui-border px-4 py-2.5">
+          <div className="text-sm font-medium text-text-secondary">{totalCount} hồ sơ</div>
         </div>
 
         {isLoading ? (
           <div className="flex min-h-[200px] items-center justify-center">
-            <div className="flex items-center gap-2 text-sm text-slate-400">
+            <div className="flex items-center gap-2 text-sm text-text-muted">
               <RefreshCw className="h-4 w-4 animate-spin" /> Đang tải...
             </div>
           </div>
         ) : items.length === 0 ? (
           <EmptyState title="Không có hồ sơ GPLX" description="Không tìm thấy hồ sơ phù hợp với bộ lọc hiện tại." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div className="ops-table-scroll overflow-x-auto">
+            <table className="min-w-[640px] ops-data-table w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Người dùng</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Hạng</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Loại xe</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Trạng thái</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">OCR</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500">Ngày gửi</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-500 text-right">Thao tác</th>
+                <tr className="border-b border-ui-border bg-surface-base">
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Người dùng</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Hạng</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Loại xe</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Trạng thái</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">OCR</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Ngày gửi</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ui-border">
                 {items.map((item) => {
                   const badge = statusBadge[item.status] ?? statusBadge.Pending;
                   return (
-                    <tr key={item.id} className="transition-colors hover:bg-slate-50">
+                    <tr key={item.id} className="transition-colors hover:bg-surface-base">
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-slate-900">{item.userFullName}</p>
-                        <p className="text-xs text-slate-500">{item.userEmail}</p>
+                        <p className="font-medium text-text-primary">{item.userFullName}</p>
+                        <p className="text-xs text-text-muted">{item.userEmail}</p>
                       </td>
                       <td className="px-4 py-3.5">
                         {item.licenseClass ? (
-                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{item.licenseClass}</span>
+                          <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-xs font-medium text-text-secondary">{item.licenseClass}</span>
                         ) : (
-                          <span className="text-xs text-slate-400">-</span>
+                          <span className="text-xs text-text-muted">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700">{vehicleTypeLabel(item.requestedVehicleType)}</td>
+                      <td className="px-4 py-3.5 text-text-secondary">{vehicleTypeLabel(item.requestedVehicleType)}</td>
                       <td className="px-4 py-3.5">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${badge.bg} ${badge.text}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
                           {driverLicenseStatusLabel[item.status] ?? item.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700">{item.confidence != null ? `${Math.round(item.confidence * 100)}%` : "-"}</td>
-                      <td className="px-4 py-3.5 text-slate-600">{formatDate(item.createdAt)}</td>
-                      <td className="px-4 py-3.5 text-right">
-                        <button type="button" onClick={() => void openDetail(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50">
+                      <td className="px-4 py-3.5 text-text-secondary">{item.confidence != null ? `${Math.round(item.confidence * 100)}%` : "-"}</td>
+                      <td className="px-4 py-3.5 text-text-secondary">{formatDate(item.createdAt)}</td>
+                      <td className="px-4 py-3.5 text-center">
+                        <button type="button" onClick={() => void openDetail(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-xs font-medium text-text-secondary shadow-sm transition-all hover:border-ui-border-strong hover:bg-surface-base">
                           <Eye className="h-3.5 w-3.5" /> Xem
                         </button>
                       </td>
@@ -553,7 +560,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-slate-500">Trang {page}/{totalPages}</span>
+          <span className="text-sm text-text-muted">Trang {page}/{totalPages}</span>
           <div className="flex items-center gap-2">
             <Button type="button" variant="secondary" size="sm" disabled={page <= 1} onClick={() => void load(page - 1)}>Trước</Button>
             <Button type="button" variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => void load(page + 1)}>Sau</Button>
@@ -562,14 +569,14 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       )}
 
       {/* Recent activity log */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-slate-50 to-slate-100">
-            <Clock className="h-4.5 w-4.5 text-slate-500" />
+            <Clock className="h-4.5 w-4.5 text-text-muted" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">Nhật ký duyệt gần đây</h2>
-            <p className="text-xs text-slate-400">Các hồ sơ đã được xử lý</p>
+            <h2 className="text-sm font-semibold text-text-primary">Nhật ký duyệt gần đây</h2>
+            <p className="text-xs text-text-muted">Các hồ sơ đã được xử lý</p>
           </div>
         </div>
         {logLoading ? (
@@ -577,7 +584,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-lg" />)}
           </div>
         ) : recentLog.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-400">Chưa có hồ sơ nào được xử lý.</p>
+          <p className="py-6 text-center text-sm text-text-muted">Chưa có hồ sơ nào được xử lý.</p>
         ) : (
           <div className="space-y-2">
             {recentLog.map((item) => (
@@ -596,28 +603,28 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
 
       {/* Detail modal */}
       {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
+          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Hồ sơ GPLX" className="ops-dialog max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
+            <div className="flex items-center justify-between border-b border-ui-border px-5 py-4">
               <div>
-                <h2 className="font-semibold text-slate-900">GPLX #{detail.id}</h2>
-                <p className="text-sm text-slate-500">{detail.userFullName} · {detail.userEmail}</p>
+                <h2 className="font-semibold text-text-primary">GPLX #{detail.id}</h2>
+                <p className="text-sm text-text-muted">{detail.userFullName} · {detail.userEmail}</p>
               </div>
-              <button type="button" onClick={() => setDetail(null)} className="rounded-md p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
+              <button type="button" aria-label="Đóng hồ sơ" onClick={() => setDetail(null)} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
             </div>
             <div className="grid gap-5 p-5 lg:grid-cols-[360px_1fr]">
               <div>
                 {detail.frontImageUrl ? (
-                  <button type="button" onClick={() => setImageOpen(true)} className="block overflow-hidden rounded-lg border border-slate-200">
+                  <button type="button" onClick={() => setImageOpen(true)} className="block overflow-hidden rounded-lg border border-ui-border">
                     <img src={detail.frontImageUrl} alt="GPLX" className="h-60 w-full object-cover" />
                   </button>
                 ) : (
-                  <div className="flex h-60 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400"><FileBadge className="h-10 w-10" /></div>
+                  <div className="flex h-60 items-center justify-center rounded-lg border border-ui-border bg-surface-base text-text-muted"><FileBadge className="h-10 w-10" /></div>
                 )}
                 <dl className="mt-4 space-y-2 text-sm">
-                  <div className="flex justify-between gap-3 rounded-md bg-slate-50 px-3 py-2"><dt className="text-slate-500">Trạng thái</dt><dd className="font-medium text-slate-900"><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${(statusBadge[detail.status] ?? statusBadge.Pending).bg} ${(statusBadge[detail.status] ?? statusBadge.Pending).text}`}>{driverLicenseStatusLabel[detail.status] ?? detail.status}</span></dd></div>
-                  <div className="flex justify-between gap-3 rounded-md bg-slate-50 px-3 py-2"><dt className="text-slate-500">Ngày gửi</dt><dd className="font-medium text-slate-900">{formatDate(detail.createdAt)}</dd></div>
-                  <div className="flex justify-between gap-3 rounded-md bg-slate-50 px-3 py-2"><dt className="text-slate-500">OCR</dt><dd className="font-medium text-slate-900">{detail.confidence != null ? `${Math.round(detail.confidence * 100)}%` : "-"}</dd></div>
+                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">Trạng thái</dt><dd className="font-medium text-text-primary"><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${(statusBadge[detail.status] ?? statusBadge.Pending).bg} ${(statusBadge[detail.status] ?? statusBadge.Pending).text}`}>{driverLicenseStatusLabel[detail.status] ?? detail.status}</span></dd></div>
+                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">Ngày gửi</dt><dd className="font-medium text-text-primary">{formatDate(detail.createdAt)}</dd></div>
+                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">OCR</dt><dd className="font-medium text-text-primary">{detail.confidence != null ? `${Math.round(detail.confidence * 100)}%` : "-"}</dd></div>
                 </dl>
               </div>
               <div className="space-y-4">
@@ -631,19 +638,19 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                   <Info label="Điểm tên" value={ai?.nameMatch?.score?.toString()} />
                 </div>
                 {aiFlags.length > 0 && <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">Lý do cần kiểm tra: {aiFlags.join(", ")}</div>}
-                {detail.decisionReason && <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-700">{translateDriverLicenseMessage(detail.decisionReason)}</div>}
-                <div className="rounded-md border border-slate-200 p-3">
+                {detail.decisionReason && <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{translateDriverLicenseMessage(detail.decisionReason)}</div>}
+                <div className="rounded-md border border-ui-border p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-slate-700">Kiểm tra OCR</p>
+                    <p className="text-sm font-medium text-text-secondary">Kiểm tra OCR</p>
                     <Button type="button" variant="secondary" size="sm" isLoading={isOcrTesting} onClick={() => void runOcrTest()}>
                       <FlaskConical className="h-4 w-4" />Test OCR
                     </Button>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">Chạy lại OCR trên ảnh đã lưu, không thay đổi trạng thái hồ sơ.</p>
+                  <p className="mt-1 text-xs text-text-muted">Chạy lại OCR trên ảnh đã lưu, không thay đổi trạng thái hồ sơ.</p>
                   {ocrTest && (
-                    <div className="mt-3 space-y-2 rounded-md bg-slate-50 p-3 text-sm">
+                    <div className="mt-3 space-y-2 rounded-md bg-surface-base p-3 text-sm">
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-slate-700">Kết quả OCR mới nhất</span>
+                        <span className="font-medium text-text-secondary">Kết quả OCR mới nhất</span>
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ocrTest.valid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
                           {ocrTest.valid ? "Hợp lệ" : "Không hợp lệ"}
                         </span>
@@ -655,10 +662,10 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                         <Info label="Độ tin cậy" value={`${Math.round(ocrTest.ocrConfidence * 100)}%`} />
                       </div>
                       {ocrTest.recommendation && (
-                        <p className="text-xs text-slate-500">Đánh giá AI: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
+                        <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
                       )}
                       {ocrTest.message && (
-                        <p className="text-xs text-slate-500">{ocrTest.message}</p>
+                        <p className="text-xs text-text-muted">{ocrTest.message}</p>
                       )}
                       {ocrTest.flags.length > 0 && (
                         <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(ocrTest.flags).join(", ")}</p>
@@ -666,7 +673,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                     </div>
                   )}
                 </div>
-                <textarea value={actionReason} onChange={(event) => setActionReason(event.target.value)} rows={3} placeholder="Lý do nếu từ chối hoặc yêu cầu bổ sung" className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                <OperationsFilterField label="Lý do nếu từ chối hoặc yêu cầu bổ sung"><textarea value={actionReason} onChange={(event) => setActionReason(event.target.value)} rows={3} placeholder="Lý do nếu từ chối hoặc yêu cầu bổ sung" className="w-full rounded-md border border-ui-border px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" /></OperationsFilterField>
                 {allowManualOverride && (
                   <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
                     <div className="mb-3">
@@ -674,12 +681,12 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                       <p className="mt-0.5 text-xs text-amber-800">Chỉ dùng khi hệ thống OCR không đọc được GPLX. Hồ sơ bị reject sẽ không vào bước này.</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <input value={manualForm.driverLicenseNumber ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, driverLicenseNumber: event.target.value }))} placeholder="Số GPLX *" className="rounded-md border border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" />
-                      <input value={manualForm.licenseClass ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, licenseClass: event.target.value.toUpperCase() }))} placeholder="Hạng bằng *" className="rounded-md border border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" />
-                      <input value={manualForm.fullName ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, fullName: event.target.value }))} placeholder="Họ tên trên GPLX" className="rounded-md border border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" />
-                      <input value={manualForm.expiryDate ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, expiryDate: event.target.value }))} placeholder="Ngày hết hạn" className="rounded-md border border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" />
+                      <OperationsFilterField label="Số GPLX *"><input value={manualForm.driverLicenseNumber ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, driverLicenseNumber: event.target.value }))} placeholder="Số GPLX *" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label="Hạng bằng *"><input value={manualForm.licenseClass ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, licenseClass: event.target.value.toUpperCase() }))} placeholder="Hạng bằng *" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label="Họ tên trên GPLX"><input value={manualForm.fullName ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, fullName: event.target.value }))} placeholder="Họ tên trên GPLX" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label="Ngày hết hạn"><input value={manualForm.expiryDate ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, expiryDate: event.target.value }))} placeholder="Ngày hết hạn" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
                     </div>
-                    <textarea value={manualForm.reason ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, reason: event.target.value }))} rows={2} placeholder="Ghi chú duyệt thủ công" className="mt-3 w-full rounded-md border border-amber-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" />
+                    <OperationsFilterField label="Ghi chú duyệt thủ công"><textarea value={manualForm.reason ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, reason: event.target.value }))} rows={2} placeholder="Ghi chú duyệt thủ công" className="mt-3 w-full rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
                   </div>
                 )}
                 {detail.status === "Pending" && (
@@ -693,7 +700,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
             </div>
           </div>
           {detail.frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={detail.frontImageUrl} title="GPLX" onClose={() => setImageOpen(false)} />}
-        </div>
+        </div>, window.document.body)
       )}
 
       <TestOcrModal
@@ -709,9 +716,9 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
 
 function Info({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-md border border-slate-100 bg-slate-50 px-3 py-2">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 font-medium text-slate-900">{value || "-"}</p>
+    <div className="rounded-md border border-ui-border bg-surface-base px-3 py-2">
+      <p className="text-xs text-text-muted">{label}</p>
+      <p className="mt-1 font-medium text-text-primary">{value || "-"}</p>
     </div>
   );
 }

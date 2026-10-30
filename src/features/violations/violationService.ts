@@ -36,5 +36,5 @@ export async function uploadEvidence(file: File) {
   return (await apiClient.post<ApiResponse<{ url: string }>>(`${base}/evidence`, data)).data.data!.url;
 }
 export function safeEvidence(url: string) { try { const parsed = new URL(url); return parsed.protocol === "https:" && !parsed.username && !parsed.password; } catch { return false; } }
-export const fieldClass = "mt-2 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/10 disabled:opacity-60 dark:border-ui-border dark:bg-surface-base dark:text-text-primary";
+export const fieldClass = "mt-2 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-text-primary shadow-sm transition placeholder:text-text-muted focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-500/10 disabled:opacity-60 dark:border-ui-border dark:bg-surface-base dark:text-text-primary";
 export const panelClass = "rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm shadow-slate-950/[0.02] sm:p-6 dark:border-ui-border dark:bg-surface-elevated";

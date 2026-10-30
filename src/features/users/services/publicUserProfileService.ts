@@ -2,6 +2,7 @@ import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 import axios from "axios";
+import type { ReviewReply } from "@/features/review/reviewService";
 
 export type PublicProfileVehicle = {
   id: number;
@@ -23,6 +24,21 @@ export type PublicProfileReview = {
   rating: number;
   comment: string | null;
   createdAt: string;
+  revieweeRole: "Owner" | "Customer";
+  vehicleId: number | null;
+  vehicleName: string | null;
+  reply?: ReviewReply | null;
+};
+
+export type PublicProfileReviewRole = "owner" | "customer";
+export type PublicProfileReviewSort = "recent" | "highest" | "lowest";
+
+export type PublicProfileReviewsPage = {
+  reviews: PublicProfileReview[];
+  total: number;
+  page: number;
+  pageSize: number;
+  ratingCounts: Record<string, number>;
 };
 
 export type PublicUserProfile = {
@@ -36,6 +52,10 @@ export type PublicUserProfile = {
   isOwner: boolean;
   isVerified: boolean;
   averageRating: number | null;
+  ownerReviewCount: number;
+  ownerAverageRating: number | null;
+  customerReviewCount: number;
+  customerAverageRating: number | null;
 
   completedTripsAsOwner: number;
   completedTripsAsCustomer: number;
@@ -48,6 +68,19 @@ export type PublicUserProfile = {
 
 export async function getPublicUserProfile(userId: number): Promise<PublicUserProfile> {
   const res = await apiClient.get<ApiResponse<PublicUserProfile>>(endpoints.users.profile(userId));
+  return res.data.data;
+}
+
+export async function getPublicProfileReviews(
+  userId: number,
+  role: PublicProfileReviewRole,
+  page: number,
+  rating: number | null,
+  sort: PublicProfileReviewSort,
+): Promise<PublicProfileReviewsPage> {
+  const res = await apiClient.get<ApiResponse<PublicProfileReviewsPage>>(endpoints.users.profileReviews(userId), {
+    params: { role, page, pageSize: 5, rating: rating ?? undefined, sort },
+  });
   return res.data.data;
 }
 

@@ -1,3 +1,5 @@
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsField from "@/components/operations/OperationsField";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { History, KeyRound, Search } from "lucide-react";
@@ -16,16 +18,16 @@ import {
   type AuthActivityItem,
 } from "@/features/admin/services/authActivityService";
 
-const skeletonBar = "animate-pulse rounded bg-slate-200 dark:bg-white/10";
+const skeletonBar = "animate-pulse rounded bg-surface-subtle dark:bg-surface-elevated";
 
 function AuthActivitySkeleton() {
   return (
     <div className="max-h-[560px] overflow-hidden" role="status" aria-label="Đang tải nhật ký đăng nhập">
       <span className="sr-only">Đang tải nhật ký đăng nhập…</span>
-      <table className="w-full min-w-[840px] table-fixed text-left text-sm">
+      <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="ops-data-table w-full min-w-[840px] table-fixed text-left text-sm">
         <caption className="sr-only">Nhật ký đăng nhập và bảo mật</caption>
         <colgroup><col className="w-[124px]" /><col className="w-[220px]" /><col className="w-[240px]" /><col className="w-[150px]" /><col /></colgroup>
-        <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:border-ui-border dark:bg-surface-elevated dark:text-gray-300">
+        <thead className="border-b border-ui-border bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
           <tr>
             <th scope="col" className="whitespace-nowrap px-3 py-3">Thời gian</th>
             <th scope="col" className="whitespace-nowrap px-3 py-3">Người dùng</th>
@@ -34,7 +36,7 @@ function AuthActivitySkeleton() {
             <th scope="col" className="whitespace-nowrap px-3 py-3">Thiết bị</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+        <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
           {Array.from({ length: 10 }).map((_, i) => (
             <tr key={i}>
               <td className="px-3 py-3 align-top">
@@ -48,7 +50,7 @@ function AuthActivitySkeleton() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -108,79 +110,79 @@ export default function AdminAuthActivityPage() {
         description="Theo dõi đăng nhập thành công / thất bại, đổi mật khẩu và xác minh danh tính. Dữ liệu lưu 90 ngày."
       />
 
-      <Card className="p-4">
+      <OperationsFilterPanel title="Bộ lọc đăng nhập">
         <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <label htmlFor="auth-event" className="block text-xs font-semibold text-slate-500">Sự kiện</label>
+          <OperationsField className="space-y-1">
+            <label htmlFor="auth-event" className="block text-xs font-semibold text-text-muted">Sự kiện</label>
             <select
               id="auth-event"
               value={event}
               onChange={(e) => setEvent(e.target.value)}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+              className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             >
               <option value="">Tất cả sự kiện</option>
               {Object.entries(authEventLabels).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="auth-user" className="block text-xs font-semibold text-slate-500">Mã người dùng</label>
+          </OperationsField>
+          <OperationsField className="space-y-1">
+            <label htmlFor="auth-user" className="block text-xs font-semibold text-text-muted">Mã người dùng</label>
             <input
               id="auth-user"
               inputMode="numeric"
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
               placeholder="Ví dụ: 8"
-              className="h-10 w-32 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+              className="h-10 w-32 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="auth-from" className="block text-xs font-semibold text-slate-500">Từ ngày</label>
+          </OperationsField>
+          <OperationsField className="space-y-1">
+            <label htmlFor="auth-from" className="block text-xs font-semibold text-text-muted">Từ ngày</label>
             <input
               id="auth-from"
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+              className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="auth-to" className="block text-xs font-semibold text-slate-500">Đến ngày</label>
+          </OperationsField>
+          <OperationsField className="space-y-1">
+            <label htmlFor="auth-to" className="block text-xs font-semibold text-text-muted">Đến ngày</label>
             <input
               id="auth-to"
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+              className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             />
-          </div>
+          </OperationsField>
           <Button type="submit" variant="primary" size="sm" className="h-10" isLoading={isLoading}>
             <Search className="h-4 w-4" />
             Lọc
           </Button>
         </form>
-      </Card>
+      </OperationsFilterPanel>
 
       {error && <Alert variant="error" title="Lỗi">{error}</Alert>}
 
       <Card className="overflow-hidden !p-0">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-ui-border">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-gray-100"><KeyRound aria-hidden="true" className="h-4 w-4 text-slate-400" />Lịch sử đăng nhập</div>
+        <div className="flex items-center justify-between gap-3 border-b border-ui-border px-4 py-3 dark:border-ui-border">
+          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary dark:text-text-primary"><KeyRound aria-hidden="true" className="h-4 w-4 text-text-muted" />Lịch sử đăng nhập</div>
           {isLoading && items.length > 0
-            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500 dark:bg-white/5 dark:text-gray-300"><LoadingSpinner className="h-3 w-3" />Đang tải…</span>
-            : <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium tabular-nums text-slate-500 dark:bg-white/5 dark:text-gray-300">{totalCount.toLocaleString("vi-VN")} lượt</span>}
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />Đang tải…</span>
+            : <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{totalCount.toLocaleString("vi-VN")} lượt</span>}
         </div>
         {isFirstLoad ? (
           <AuthActivitySkeleton />
         ) : items.length === 0 ? (
-          <p className="py-10 text-center text-sm text-slate-500 dark:text-gray-400">Chưa có lượt nào phù hợp bộ lọc.</p>
+          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">Chưa có lượt nào phù hợp bộ lọc.</p>
         ) : (
           <div className="max-h-[560px] overflow-auto" tabIndex={0} role="region" aria-label="Bảng nhật ký đăng nhập" aria-busy={isLoading}>
-            <table className={`w-full min-w-[840px] table-fixed text-left text-sm dark:text-gray-200 ${isLoading ? "opacity-60" : ""}`}>
+            <table className={`w-full min-w-[840px] table-fixed text-left text-sm dark:text-text-secondary ${isLoading ? "opacity-60" : ""}`}>
               <caption className="sr-only">Nhật ký đăng nhập và bảo mật</caption>
               <colgroup><col className="w-[124px]" /><col className="w-[220px]" /><col className="w-[240px]" /><col className="w-[150px]" /><col /></colgroup>
-              <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:border-ui-border dark:bg-surface-elevated dark:text-gray-300">
+              <thead className="sticky top-0 z-10 border-b border-ui-border bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
                 <tr>
                   <th scope="col" className="whitespace-nowrap px-3 py-3">Thời gian</th>
                   <th scope="col" className="whitespace-nowrap px-3 py-3">Người dùng</th>
@@ -189,27 +191,27 @@ export default function AdminAuthActivityPage() {
                   <th scope="col" className="whitespace-nowrap px-3 py-3">Thiết bị</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+              <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
                 {items.map((item, index) => {
                   const hasUser = item.userId != null && item.userId > 0;
                   const userName = item.userName?.trim() || (hasUser ? `Người dùng #${item.userId}` : "Khách vãng lai");
                   return (
-                    <tr key={item.id ?? `${item.timestamp}-${index}`} className="hover:bg-brand-50/40 dark:hover:bg-white/[0.04]">
+                    <tr key={item.id ?? `${item.timestamp}-${index}`} className="hover:bg-brand-50/40 dark:hover:bg-surface-card/[0.04]">
                       <td className="px-3 py-3 align-top"><TableTimestamp value={item.timestamp} /></td>
                       <td className="px-3 py-3 align-top">
                         <div className="flex flex-col items-start gap-1.5">
-                          {hasUser ? <Link to={`/admin/users/${item.userId}`} className="break-words font-semibold leading-5 text-slate-800 hover:text-brand-700 hover:underline hover:underline-offset-4 dark:text-gray-200 dark:hover:text-brand-300" title={`Mở hồ sơ ${userName}`}>{userName}</Link>
-                            : <span className="font-semibold leading-5 text-slate-700 dark:text-gray-200">{userName}</span>}
-                          {hasUser && <span className="text-xs tabular-nums text-slate-400 dark:text-gray-400">#{item.userId}</span>}
+                          {hasUser ? <Link to={`/admin/users/${item.userId}`} className="break-words font-semibold leading-5 text-text-primary hover:text-brand-700 hover:underline hover:underline-offset-4 dark:text-text-secondary dark:hover:text-brand-300" title={`Mở hồ sơ ${userName}`}>{userName}</Link>
+                            : <span className="font-semibold leading-5 text-text-secondary dark:text-text-secondary">{userName}</span>}
+                          {hasUser && <span className="text-xs tabular-nums text-text-muted dark:text-text-muted">#{item.userId}</span>}
                         </div>
                       </td>
                       <td className="px-3 py-3 align-top">
-                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${authEventTone(item.event)}`}>
+                        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${authEventTone(item.event)}`}>
                           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatAuthEvent(item.event)}
                         </span>
                       </td>
-                      <td className="px-3 py-3 align-top tabular-nums text-slate-600 dark:text-gray-300">{item.ipAddress || "—"}</td>
-                      <td className="break-words px-3 py-3 align-top text-xs text-slate-500 dark:text-gray-400">{item.deviceType || "—"}</td>
+                      <td className="px-3 py-3 align-top tabular-nums text-text-secondary dark:text-text-secondary">{item.ipAddress || "—"}</td>
+                      <td className="break-words px-3 py-3 align-top text-xs text-text-muted dark:text-text-muted">{item.deviceType || "—"}</td>
                     </tr>
                   );
                 })}
@@ -225,7 +227,7 @@ export default function AdminAuthActivityPage() {
         />
       </Card>
 
-      <p className="flex items-center gap-1.5 text-xs text-slate-400">
+      <p className="flex items-center gap-1.5 text-xs text-text-muted">
         <History className="h-3.5 w-3.5" />
         Sự kiện đỏ là đăng nhập thất bại hoặc bị từ chối — kiểm tra IP nếu thấy lặp lại bất thường. Nhấn tên người dùng để xem hồ sơ.
       </p>

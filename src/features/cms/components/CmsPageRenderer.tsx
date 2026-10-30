@@ -23,13 +23,13 @@ export type CmsPageRendererProps = {
 function LoadingSkeleton() {
   return (
     <div className="animate-pulse space-y-4">
-      <div className="h-8 w-1/2 rounded bg-slate-200 dark:bg-neutral-800" />
-      <div className="h-4 w-full rounded bg-slate-200 dark:bg-neutral-800" />
-      <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-neutral-800" />
-      <div className="h-4 w-5/6 rounded bg-slate-200 dark:bg-neutral-800" />
-      <div className="h-4 w-2/3 rounded bg-slate-200 dark:bg-neutral-800" />
-      <div className="h-4 w-full rounded bg-slate-200 dark:bg-neutral-800" />
-      <div className="h-4 w-1/2 rounded bg-slate-200 dark:bg-neutral-800" />
+      <div className="h-8 w-1/2 rounded bg-surface-subtle dark:bg-surface-elevated" />
+      <div className="h-4 w-full rounded bg-surface-subtle dark:bg-surface-elevated" />
+      <div className="h-4 w-3/4 rounded bg-surface-subtle dark:bg-surface-elevated" />
+      <div className="h-4 w-5/6 rounded bg-surface-subtle dark:bg-surface-elevated" />
+      <div className="h-4 w-2/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
+      <div className="h-4 w-full rounded bg-surface-subtle dark:bg-surface-elevated" />
+      <div className="h-4 w-1/2 rounded bg-surface-subtle dark:bg-surface-elevated" />
     </div>
   );
 }
@@ -68,7 +68,7 @@ export default function CmsPageRenderer({
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-app-page-start via-white to-app-page-end text-slate-900 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white transition-colors duration-300">
+    <div className="min-h-screen bg-gradient-to-br from-app-page-start via-white to-app-page-end text-text-primary dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white transition-colors duration-300">
       {/* Hero Banner */}
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-10">
         <div
@@ -81,7 +81,7 @@ export default function CmsPageRenderer({
           }}
         >
           <div className="absolute inset-0 bg-black/30" />
-          <h1 className="relative text-4xl font-black uppercase tracking-tight text-white sm:text-5xl lg:text-[56px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
+          <h1 className="relative text-4xl font-bold uppercase tracking-tight text-white sm:text-5xl lg:text-[56px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
             {heroTitle}
           </h1>
         </div>
@@ -92,12 +92,12 @@ export default function CmsPageRenderer({
         <div className="flex flex-col lg:flex-row gap-10">
           {/* Sidebar */}
           <aside className="lg:w-[260px] shrink-0">
-            <nav className="lg:sticky lg:top-24 space-y-1 rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950/70">
-              <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-gray-500">
+            <nav className="lg:sticky lg:top-24 space-y-1 rounded-xl border border-ui-border bg-surface-card p-4 dark:border-ui-border dark:bg-surface-base/70">
+              <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted">
                 {navHeading}
               </h3>
               {navItems.length === 0 && (
-                <p className="text-sm text-slate-400">{"\u0110ang t\u1EA3i..."}</p>
+                <p className="text-sm text-text-muted">{"\u0110ang t\u1EA3i..."}</p>
               )}
               {navItems.map((item) => (
                 <NavLink
@@ -107,7 +107,7 @@ export default function CmsPageRenderer({
                     `block w-full rounded-lg px-3 py-2 text-sm transition-all duration-200 ${
                       isActive
                         ? "bg-brand-100 font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300"
-                        : "text-slate-600 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-neutral-800"
+                        : "text-text-secondary hover:bg-surface-subtle dark:text-text-muted dark:hover:bg-surface-elevated"
                     }`
                   }
                 >
@@ -116,8 +116,8 @@ export default function CmsPageRenderer({
               ))}
               {hasToc && (
                 <>
-                  <hr className="my-2 border-slate-200 dark:border-neutral-800" />
-                  <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500 dark:text-gray-500">
+                  <hr className="my-2 border-ui-border dark:border-ui-border" />
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted">
                     {"M\u1EE5c l\u1EE5c"}
                   </h3>
                   {showSidebarToc
@@ -131,7 +131,7 @@ export default function CmsPageRenderer({
                             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all duration-200 flex items-center gap-2 ${
                               activeId === s.id
                                 ? "bg-brand-100 text-brand-700 font-semibold dark:bg-brand-900/30 dark:text-brand-300"
-                                : "text-slate-600 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-neutral-800"
+                                : "text-text-secondary hover:bg-surface-subtle dark:text-text-muted dark:hover:bg-surface-elevated"
                             }`}
                           >
                             <ChevronRight
@@ -150,7 +150,7 @@ export default function CmsPageRenderer({
                           className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all duration-200 flex items-center gap-2 ${
                             activeId === t.id
                               ? "bg-brand-100 text-brand-700 font-semibold dark:bg-brand-900/30 dark:text-brand-300"
-                              : "text-slate-600 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-neutral-800"
+                              : "text-text-secondary hover:bg-surface-subtle dark:text-text-muted dark:hover:bg-surface-elevated"
                           } ${t.level === 3 ? "pl-6" : ""}`}
                         >
                           <ChevronRight
@@ -172,7 +172,7 @@ export default function CmsPageRenderer({
               <LoadingSkeleton />
             ) : status === "error" ? (
               <div className="py-20 text-center">
-                <p className="text-slate-500">
+                <p className="text-text-muted">
                   {error || "Kh\u00F4ng th\u1EC3 t\u1EA3i n\u1ED9i dung. Vui l\u00F2ng th\u1EED l\u1EA1i."}
                 </p>
                 {onRetry && (
@@ -186,15 +186,15 @@ export default function CmsPageRenderer({
                 )}
               </div>
             ) : page === null ? (
-              <p className="py-20 text-center text-slate-500">
+              <p className="py-20 text-center text-text-muted">
                 {"Kh\u00F4ng t\u00ECm th\u1EA5y n\u1ED9i dung."}
               </p>
             ) : parsed.sections.length > 0 ? (
               <div className="space-y-6">
                 <div>
-                  <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{page.title}</h1>
+                  <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{page.title}</h1>
                   {page.description ? (
-                    <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-gray-400">{page.description}</p>
+                    <p className="mt-2 text-sm leading-7 text-text-secondary dark:text-text-muted">{page.description}</p>
                   ) : null}
                 </div>
                 {parsed.sections.map((section) => (
@@ -203,9 +203,9 @@ export default function CmsPageRenderer({
               </div>
             ) : (
               <div>
-                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{page.title}</h1>
+                <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{page.title}</h1>
                 {page.description ? (
-                  <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-gray-400">{page.description}</p>
+                  <p className="mt-2 text-sm leading-7 text-text-secondary dark:text-text-muted">{page.description}</p>
                 ) : null}
                 <div className="mt-6">
                   <EmptyState

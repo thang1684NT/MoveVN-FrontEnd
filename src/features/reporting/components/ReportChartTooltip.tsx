@@ -4,7 +4,7 @@ export default function ReportChartTooltip({ id, label, rows, xPercent, top = 8 
   return <div
     id={id}
     role="tooltip"
-    className="pointer-events-none absolute z-20 w-[17rem] max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-lg border border-ui-border bg-surface-card p-3 text-sm text-text-primary shadow-lg"
+    className="ops-card pointer-events-none absolute z-20 w-[17rem] max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-lg border border-ui-border bg-surface-card p-3 text-sm text-text-primary shadow-lg"
     style={{ left: `clamp(min(9rem, 50%), ${xPercent}%, calc(100% - min(9rem, 50%)))`, top }}
   >
     <p className="mb-2 font-semibold">{label}</p>

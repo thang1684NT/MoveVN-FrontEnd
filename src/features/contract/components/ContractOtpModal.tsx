@@ -79,11 +79,11 @@ export default function ContractOtpModal({
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title}>
       <div className="space-y-4">
-        <p className="text-sm leading-relaxed text-slate-600">{description}</p>
+        <p className="text-sm leading-relaxed text-text-secondary">{description}</p>
 
         <OtpInput value={otp} onChange={setOtp} error={error} disabled={isSubmitting} />
 
-        <p className="text-xs leading-relaxed text-slate-400">
+        <p className="text-xs leading-relaxed text-text-muted">
           Mã thường đến trong khoảng 1 phút. Không thấy mail? Kiểm tra cả mục Spam/Quảng cáo. Mã có hiệu lực 10 phút.
         </p>
 

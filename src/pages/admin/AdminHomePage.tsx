@@ -80,14 +80,14 @@ function TrendBars({
 
         return (
           <div key={label} className="group flex min-w-0 flex-1 flex-col items-center gap-2">
-            <div className="flex h-28 w-full items-end rounded-md bg-slate-50 px-1">
+            <div className="flex h-28 w-full items-end rounded-md bg-surface-base px-1">
               <div
-                className="w-full rounded-t-md bg-gradient-to-t from-brand-700 via-violet-500 to-fuchsia-400 shadow-sm shadow-brand-900/10 transition group-hover:from-brand-800"
+                className="w-full rounded-t-md bg-gradient-to-t from-brand-700 via-violet-500 to-fuchsia-400 shadow-sm transition group-hover:from-brand-800"
                 style={{ height: `${height}%` }}
                 title={`${label}: ${formatNumber(value)}`}
               />
             </div>
-            <span className="max-w-full truncate text-[11px] font-medium text-slate-500">
+            <span className="max-w-full truncate text-caption font-medium text-text-muted">
               {label.includes("-") ? formatShortDate(label) : label}
             </span>
           </div>
@@ -199,14 +199,14 @@ export default function AdminHomePage() {
         }
       />
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="ops-card rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
-          <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+          <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
             Thời gian thống kê
             <select
               value={filterMode}
               onChange={(event) => setFilterMode(event.target.value as "all" | "month" | "range")}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+              className="h-10 rounded-lg border border-ui-border bg-surface-card px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
             >
               <option value="all">Toàn bộ thời gian</option>
               <option value="month">Theo tháng</option>
@@ -215,35 +215,35 @@ export default function AdminHomePage() {
           </label>
 
           {filterMode === "month" ? (
-            <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+            <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
               Tháng
               <input
                 type="month"
                 value={month}
                 onChange={(event) => setMonth(event.target.value)}
-                className="h-10 rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                className="h-10 rounded-lg border border-ui-border px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               />
             </label>
           ) : null}
 
           {filterMode === "range" ? (
             <>
-              <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+              <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
                 Từ ngày
                 <input
                   type="date"
                   value={fromDate}
                   onChange={(event) => setFromDate(event.target.value)}
-                  className="h-10 rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                  className="h-10 rounded-lg border border-ui-border px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                 />
               </label>
-              <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+              <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
                 Đến ngày
                 <input
                   type="date"
                   value={toDate}
                   onChange={(event) => setToDate(event.target.value)}
-                  className="h-10 rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                  className="h-10 rounded-lg border border-ui-border px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                 />
               </label>
             </>
@@ -254,7 +254,7 @@ export default function AdminHomePage() {
           </Button>
 
           {stats?.isFiltered ? (
-            <p className="pb-2 text-sm text-slate-500">
+            <p className="pb-2 text-sm text-text-muted">
               Đang xem từ <strong>{stats.fromDate}</strong> đến <strong>{stats.toDate}</strong>
             </p>
           ) : null}
@@ -334,7 +334,7 @@ export default function AdminHomePage() {
             <section className="rounded-md border border-amber-200 bg-amber-50 p-5 shadow-sm shadow-amber-950/5">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
-                  <span className="rounded-md bg-white p-2 text-amber-700 ring-1 ring-amber-200">
+                  <span className="rounded-md bg-surface-card p-2 text-amber-700 ring-1 ring-amber-200">
                     <Clock className="h-5 w-5" />
                   </span>
                   <div>
@@ -370,42 +370,43 @@ export default function AdminHomePage() {
             </SectionPanel>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
             <SectionPanel
               title="Booking và giao dịch gần đây"
               description="Theo dõi trạng thái booking, tiền cọc và phí nền tảng phát sinh."
               contentClassName="p-0"
             >
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-gradient-to-r from-brand-50 via-fuchsia-50 to-sky-50 text-xs font-bold uppercase tracking-[0.12em] text-slate-600">
+              <div className="ops-table-scroll overflow-x-auto">
+                <table className="ops-data-table w-full min-w-[680px] table-fixed text-center text-sm">
+                  <colgroup><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
+                  <thead className="bg-gradient-to-r from-brand-50 via-fuchsia-50 to-sky-50 text-xs font-bold uppercase tracking-[0.12em] text-text-secondary">
                     <tr>
-                      <th className="px-5 py-4">Mã booking</th>
-                      <th className="px-5 py-4">Trạng thái</th>
-                      <th className="px-5 py-4 text-right">Tiền cọc</th>
-                      <th className="px-5 py-4 text-right">Phí nền tảng</th>
+                      <th className="px-5 py-4 text-center">Mã booking</th>
+                      <th className="px-5 py-4 text-center">Trạng thái</th>
+                      <th className="px-5 py-4 text-center">Tiền cọc</th>
+                      <th className="px-5 py-4 text-center">Phí nền tảng</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-ui-border">
                     {stats.recentBookings.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-5 py-10 text-center text-slate-500">
+                        <td colSpan={4} className="px-5 py-10 text-center text-text-muted">
                           Chưa có booking nào được ghi nhận.
                         </td>
                       </tr>
                     ) : (
                       stats.recentBookings.map((booking) => (
-                        <tr key={booking.id} className="transition hover:bg-slate-50/70">
-                          <td className="px-5 py-4 font-semibold text-slate-950">
+                        <tr key={booking.id} className="transition hover:bg-surface-base/70">
+                          <td className="px-5 py-4 text-center font-semibold text-text-primary">
                             <Link to={`/booking/${booking.id}`} className="text-brand-700 hover:text-brand-800 hover:underline">
                               {booking.bookingCode}
                             </Link>
                           </td>
-                          <td className="px-5 py-4">
+                          <td className="px-5 py-4 text-center">
                             <StatusBadge tone={getStatusTone(booking.status)}>{statusLabels[booking.status] || booking.status}</StatusBadge>
                           </td>
-                          <td className="px-5 py-4 text-right font-medium text-slate-950">{formatCurrency(booking.depositAmount)}</td>
-                          <td className="px-5 py-4 text-right font-semibold text-emerald-700">
+                          <td className="px-5 py-4 font-medium text-text-primary text-center tabular-nums whitespace-nowrap">{formatCurrency(booking.depositAmount)}</td>
+                          <td className="px-5 py-4 font-semibold text-emerald-700 text-center tabular-nums whitespace-nowrap">
                             {formatCurrency(booking.platformFee)}
                           </td>
                         </tr>
@@ -425,12 +426,12 @@ export default function AdminHomePage() {
                     { icon: LifeBuoy, label: "Ticket hỗ trợ mở", value: stats.supportTicketsOpen, tone: "text-blue-700" },
                     { icon: Bell, label: "Thông báo chưa đọc", value: stats.unreadNotifications, tone: "text-brand-700" },
                   ].map((item) => (
-                    <div key={item.label} className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50/70 px-4 py-3">
+                    <div key={item.label} className="flex items-center justify-between rounded-md border border-ui-border bg-surface-base/70 px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <span className="rounded-md bg-white p-2 text-slate-700 ring-1 ring-slate-200">
+                        <span className="rounded-md bg-surface-card p-2 text-text-secondary ring-1 ring-slate-200">
                           <item.icon className="h-4 w-4" />
                         </span>
-                        <span className="font-semibold text-slate-800">{item.label}</span>
+                        <span className="font-semibold text-text-primary">{item.label}</span>
                       </div>
                       <span className={`text-lg font-bold ${item.tone}`}>{formatNumber(item.value)}</span>
                     </div>
@@ -463,18 +464,18 @@ export default function AdminHomePage() {
                     <Link
                       key={item.href}
                       to={item.href}
-                      className="group flex items-start justify-between gap-4 rounded-md border border-slate-200 bg-slate-50/60 p-4 transition hover:border-brand-200 hover:bg-white hover:shadow-md hover:shadow-slate-950/10"
+                      className="group flex items-center justify-between gap-4 rounded-md border border-ui-border bg-surface-base/60 p-4 transition hover:border-brand-200 hover:bg-surface-card hover:shadow-md hover:shadow-slate-950/10"
                     >
-                      <div className="flex gap-3">
-                        <span className="rounded-md bg-white p-2 text-brand-700 ring-1 ring-slate-200 transition group-hover:ring-brand-200">
-                          <item.icon className="h-4 w-4" />
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-card text-brand-700 ring-1 ring-ui-border transition group-hover:ring-brand-200">
+                          <item.icon className="h-4 w-4" aria-hidden="true" />
                         </span>
-                        <div>
-                          <h3 className="font-semibold text-slate-950">{item.label}</h3>
-                          <p className="mt-1 text-sm leading-5 text-slate-600">{item.description}</p>
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-text-primary">{item.label}</h3>
+                          <p className="mt-1 text-sm leading-5 text-text-secondary">{item.description}</p>
                         </div>
                       </div>
-                      <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+                      <ArrowRight className="h-4 w-4 shrink-0 text-text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-700" aria-hidden="true" />
                     </Link>
                   ))}
                 </div>
@@ -484,7 +485,7 @@ export default function AdminHomePage() {
         </>
       ) : (
         <SectionPanel title="Chưa có dữ liệu" description="Backend chưa trả về số liệu dashboard.">
-          <p className="text-sm text-slate-600">Hãy kiểm tra API admin dashboard rồi làm mới lại trang.</p>
+          <p className="text-sm text-text-secondary">Hãy kiểm tra API admin dashboard rồi làm mới lại trang.</p>
         </SectionPanel>
       )}
     </div>

@@ -23,38 +23,38 @@ export type LocationMapProps = {
 const vehicleMarkerIcon = L.divIcon({
   className: "",
   html: `
-    <span style="
-      position:relative;
-      display:flex;
-      width:38px;
-      height:46px;
-      align-items:center;
-      justify-content:center;
-    ">
-      <span style="
-        position:absolute;
-        left:50%;
-        bottom:2px;
-        width:28px;
-        height:10px;
-        transform:translateX(-50%);
-        border-radius:9999px;
-        background:rgba(15,23,42,0.18);
-        filter:blur(2px);
-      "></span>
-      <svg width="34" height="43" viewBox="0 0 42 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:relative;filter:drop-shadow(0 12px 18px rgba(15,23,42,0.24));">
-        <path d="M21 50C21 50 38 31.9 38 18.8C38 9.3 30.4 2 21 2C11.6 2 4 9.3 4 18.8C4 31.9 21 50 21 50Z" fill="url(#pinGradient)" stroke="white" stroke-width="4"/>
-        <circle cx="21" cy="19" r="7" fill="white"/>
-        <defs>
-          <linearGradient id="pinGradient" x1="7" y1="6" x2="37" y2="42" gradientUnits="userSpaceOnUse">
-            <stop stop-color="#7c3aed"/>
-            <stop offset="0.58" stop-color="#a855f7"/>
-            <stop offset="1" stop-color="#ec4899"/>
-          </linearGradient>
-        </defs>
-      </svg>
-    </span>
-  `,
+ <span style="
+ position:relative;
+ display:flex;
+ width:38px;
+ height:46px;
+ align-items:center;
+ justify-content:center;
+ ">
+ <span style="
+ position:absolute;
+ left:50%;
+ bottom:2px;
+ width:28px;
+ height:10px;
+ transform:translateX(-50%);
+ border-radius:9999px;
+ background:rgba(15,23,42,0.18);
+ filter:blur(2px);
+ "></span>
+ <svg width="34" height="43" viewBox="0 0 42 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:relative;filter:drop-shadow(0 12px 18px rgba(15,23,42,0.24));">
+ <path d="M21 50C21 50 38 31.9 38 18.8C38 9.3 30.4 2 21 2C11.6 2 4 9.3 4 18.8C4 31.9 21 50 21 50Z" fill="url(#pinGradient)" stroke="white" stroke-width="4"/>
+ <circle cx="21" cy="19" r="7" fill="white"/>
+ <defs>
+ <linearGradient id="pinGradient" x1="7" y1="6" x2="37" y2="42" gradientUnits="userSpaceOnUse">
+ <stop stop-color="#7c3aed"/>
+ <stop offset="0.58" stop-color="#a855f7"/>
+ <stop offset="1" stop-color="#ec4899"/>
+ </linearGradient>
+ </defs>
+ </svg>
+ </span>
+ `,
   iconSize: [38, 46],
   iconAnchor: [19, 43],
   popupAnchor: [0, -40],
@@ -115,8 +115,8 @@ function LocationMapCanvas({
       <Marker position={position} icon={vehicleMarkerIcon}>
         <Popup>
           <div className="space-y-1">
-            <p className="font-medium text-slate-900">{title}</p>
-            {address && <p className="text-xs text-slate-600">{address}</p>}
+            <p className="font-medium text-text-primary">{title}</p>
+            {address && <p className="text-xs text-text-secondary">{address}</p>}
           </div>
         </Popup>
       </Marker>
@@ -137,11 +137,11 @@ export default function VehicleLocationMap({
   const expandedMap = isExpanded && typeof document !== "undefined"
     ? createPortal(
         <div className="fixed inset-0 z-[9999] grid place-items-center bg-slate-950/55 p-4">
-          <div className="flex h-[78vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-4 py-3">
+          <div className="flex h-[78vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-surface-card shadow-2xl">
+            <div className="flex items-center justify-between gap-4 border-b border-ui-border px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
-                {address && <p className="truncate text-xs text-slate-500">{address}</p>}
+                <p className="truncate text-sm font-semibold text-text-primary">{title}</p>
+                {address && <p className="truncate text-xs text-text-muted">{address}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {googleMapsUrl && (
@@ -149,7 +149,7 @@ export default function VehicleLocationMap({
                     href={googleMapsUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-base hover:text-text-primary"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     Mở Google Maps
@@ -158,7 +158,7 @@ export default function VehicleLocationMap({
                 <button
                   type="button"
                   onClick={() => setIsExpanded(false)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary"
                   title="Đóng"
                 >
                   <X className="h-4 w-4" />
@@ -184,7 +184,7 @@ export default function VehicleLocationMap({
 
   return (
     <>
-      <div className={["relative z-0 isolate overflow-hidden rounded-xl border border-violet-100 bg-slate-100 shadow-sm", className].join(" ")}>
+      <div className={["relative z-0 isolate overflow-hidden rounded-xl border border-violet-100 bg-surface-subtle shadow-sm", className].join(" ")}>
         {!isExpanded && (
           <LocationMapCanvas
             position={position}
@@ -199,7 +199,7 @@ export default function VehicleLocationMap({
         <button
           type="button"
           onClick={() => setIsExpanded(true)}
-          className="absolute right-3 top-3 z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-200 bg-white text-violet-700 shadow-md hover:bg-violet-50"
+          className="absolute right-3 top-3 z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-200 bg-surface-card text-violet-700 shadow-md hover:bg-violet-50"
           title="Mở rộng bản đồ"
         >
           <Expand className="h-4 w-4" />

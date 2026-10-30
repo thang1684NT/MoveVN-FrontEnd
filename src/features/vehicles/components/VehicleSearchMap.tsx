@@ -165,7 +165,7 @@ function PriceMarkers({ vehicles, queryString, selectedVehicleId, onSelect }: {
               <p className="font-semibold">{group.length} xe tại vị trí này</p>
               {group.map((vehicle) => <Link key={vehicle.id}
                 to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`}
-                className="block rounded-md border border-slate-200 p-2 text-sm text-violet-700">
+                className="block rounded-md border border-ui-border p-2 text-sm text-violet-700">
                 {vehicle.brandName} {vehicle.modelName} · {formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}/ngày
               </Link>)}
             </div>
@@ -182,10 +182,10 @@ function PriceMarkers({ vehicles, queryString, selectedVehicleId, onSelect }: {
         <Popup minWidth={230}>
           <div className="w-56 space-y-2">
             {vehicle.featuredImage && <img src={vehicle.featuredImage} alt="" className="h-28 w-full rounded-md object-cover" />}
-            <p className="font-semibold text-slate-900">{vehicle.brandName} {vehicle.modelName}</p>
+            <p className="font-semibold text-text-primary">{vehicle.brandName} {vehicle.modelName}</p>
             <p className="text-sm font-semibold text-violet-700">{formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}/ngày</p>
-            {vehicle.totalDynamicPrice != null && <p className="text-xs text-slate-600">Tổng tiền thuê: {formatPrice(vehicle.totalDynamicPrice)}</p>}
-            {vehicle.distanceKm != null && <p className="text-xs text-slate-600">Cách điểm chọn {vehicle.distanceKm.toFixed(1)} km</p>}
+            {vehicle.totalDynamicPrice != null && <p className="text-xs text-text-secondary">Tổng tiền thuê: {formatPrice(vehicle.totalDynamicPrice)}</p>}
+            {vehicle.distanceKm != null && <p className="text-xs text-text-secondary">Cách điểm chọn {vehicle.distanceKm.toFixed(1)} km</p>}
             <Link to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`} className="inline-block rounded-md bg-violet-700 px-3 py-2 text-xs font-semibold !text-white">Xem xe</Link>
           </div>
         </Popup>
@@ -262,13 +262,13 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
   }
 
   return (
-    <div className="relative isolate z-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/10 dark:bg-surface-elevated">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-sm dark:border-white/10">
+    <div className="relative isolate z-0 overflow-hidden rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-border px-4 py-3 text-sm dark:border-ui-border">
         <span className="font-semibold">Bản đồ xe {loading && <LoadingSpinner className="ml-2 inline-block h-4 w-4" />}</span>
-        <span className="text-slate-500 dark:text-gray-400">{vehicles.length} xe có vị trí / {totalCount} xe phù hợp</span>
+        <span className="text-text-muted dark:text-text-muted">{vehicles.length} xe có vị trí / {totalCount} xe phù hợp</span>
       </div>
       {error && <p className="px-4 py-2 text-sm text-red-600">Không tải được xe trên bản đồ. Hãy thử lại bộ lọc.</p>}
-      {!mapCenter && <p className="px-4 py-2 text-xs text-slate-500">Chọn địa chỉ nhận xe trong bộ lọc để xem vòng tròn bán kính.</p>}
+      {!mapCenter && <p className="px-4 py-2 text-xs text-text-muted">Chọn địa chỉ nhận xe trong bộ lọc để xem vòng tròn bán kính.</p>}
       <div className="grid lg:h-[72vh] lg:min-h-[560px] lg:max-h-[820px] lg:grid-cols-2">
         <div className="min-h-0 min-w-0">
           <MapContainer center={mapCenter ? [mapCenter.latitude, mapCenter.longitude] : [16.05, 108.1]} zoom={mapCenter ? 11 : 6}
@@ -279,8 +279,8 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
               pathOptions={{ color: "#7c3aed", fillColor: "#a78bfa", fillOpacity: 0.07, weight: 2 }} />}
             {mapCenter && <Marker position={[mapCenter.latitude, mapCenter.longitude]} icon={pickupIcon} zIndexOffset={1000}>
               <Popup>
-                <p className="font-semibold text-slate-900">Điểm nhận xe bạn chọn</p>
-                {pickupAddress && <p className="text-xs text-slate-600">{pickupAddress}</p>}
+                <p className="font-semibold text-text-primary">Điểm nhận xe bạn chọn</p>
+                {pickupAddress && <p className="text-xs text-text-secondary">{pickupAddress}</p>}
               </Popup>
             </Marker>}
             <FitResults vehicles={vehicles} center={mapCenter} radiusKm={radiusKm} />
@@ -289,10 +289,10 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
               selectedVehicleId={selectedVehicleId} onSelect={setSelectedVehicleId} />
           </MapContainer>
         </div>
-        <div className="flex min-h-0 flex-col border-t border-slate-200 dark:border-white/10 lg:border-l lg:border-t-0">
-          <div className="border-b border-slate-100 px-4 py-3 dark:border-white/10">
-            <p className="font-semibold text-slate-900 dark:text-white">Danh sách xe trên bản đồ</p>
-            <p className="text-xs text-slate-500 dark:text-gray-400">Chọn xe để xem vị trí trên bản đồ</p>
+        <div className="flex min-h-0 flex-col border-t border-ui-border dark:border-ui-border lg:border-l lg:border-t-0">
+          <div className="border-b border-ui-border px-4 py-3 dark:border-ui-border">
+            <p className="font-semibold text-text-primary dark:text-white">Danh sách xe trên bản đồ</p>
+            <p className="text-xs text-text-muted dark:text-text-muted">Chọn xe để xem vị trí trên bản đồ</p>
           </div>
           <div className="max-h-[58vh] min-h-0 flex-1 space-y-2 overflow-y-auto p-3 lg:max-h-none">
             {vehicles.map((vehicle) => {
@@ -301,7 +301,7 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
                 <div key={vehicle.id} ref={selected ? selectedRowRef : undefined}
                   className={`rounded-xl border p-2 transition-colors ${selected
                     ? "border-violet-500 bg-violet-50 dark:bg-violet-500/15"
-                    : "border-slate-200 bg-white hover:border-violet-200 dark:border-white/10 dark:bg-white/5"}`}>
+                    : "border-ui-border bg-surface-card hover:border-violet-200 dark:border-ui-border dark:bg-surface-elevated"}`}>
                   <button type="button" onClick={() => selectFromList(vehicle)}
                     className="flex w-full items-center gap-3 text-left"
                     aria-label={`Xem vị trí ${vehicle.brandName} ${vehicle.modelName} trên bản đồ`}>
@@ -309,24 +309,24 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
                       ? <img src={vehicle.featuredImage} alt="" loading="lazy" className="h-20 w-24 shrink-0 rounded-lg object-cover" />
                       : <span className="grid h-20 w-24 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-700">{vehicle.vehicleType === "Motorbike" ? "Xe máy" : "Ô tô"}</span>}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{vehicle.brandName} {vehicle.modelName} {vehicle.year}</span>
+                      <span className="block truncate text-sm font-semibold text-text-primary dark:text-white">{vehicle.brandName} {vehicle.modelName} {vehicle.year}</span>
                       <span className="mt-1 block text-sm font-bold text-violet-700 dark:text-violet-300">{formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}/ngày</span>
-                      {vehicle.distanceKm != null && <span className="mt-1 block text-xs text-slate-500 dark:text-gray-400">Cách điểm chọn {vehicle.distanceKm.toFixed(1)} km</span>}
+                      {vehicle.distanceKm != null && <span className="mt-1 block text-xs text-text-muted dark:text-text-muted">Cách điểm chọn {vehicle.distanceKm.toFixed(1)} km</span>}
                     </span>
                   </button>
-                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-xs dark:border-white/10">
-                    <span className="text-slate-500 dark:text-gray-400">Tổng tiền thuê: {formatPrice(vehicle.totalDynamicPrice ?? vehicle.pricePerDay)}</span>
+                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-ui-border pt-2 text-xs dark:border-ui-border">
+                    <span className="text-text-muted dark:text-text-muted">Tổng tiền thuê: {formatPrice(vehicle.totalDynamicPrice ?? vehicle.pricePerDay)}</span>
                     <Link to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`}
                       className="shrink-0 font-semibold text-violet-700 hover:underline dark:text-violet-300">Xem chi tiết</Link>
                   </div>
                 </div>
               );
             })}
-            {!loading && !error && vehicles.length === 0 && <p className="px-2 py-4 text-sm text-slate-600">Chưa có xe phù hợp có vị trí trên bản đồ.</p>}
+            {!loading && !error && vehicles.length === 0 && <p className="px-2 py-4 text-sm text-text-secondary">Chưa có xe phù hợp có vị trí trên bản đồ.</p>}
           </div>
         </div>
       </div>
-      {totalCount > MAX_MAP_VEHICLES && <p className="px-4 py-2 text-xs text-slate-500">Đang hiển thị tối đa {MAX_MAP_VEHICLES} xe đầu tiên. Thu hẹp bộ lọc để xem thêm xe.</p>}
+      {totalCount > MAX_MAP_VEHICLES && <p className="px-4 py-2 text-xs text-text-muted">Đang hiển thị tối đa {MAX_MAP_VEHICLES} xe đầu tiên. Thu hẹp bộ lọc để xem thêm xe.</p>}
     </div>
   );
 }

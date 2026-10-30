@@ -13,12 +13,14 @@ import type {
 
 export async function createSupportTicket(data: CreateSupportTicketRequest): Promise<SupportTicketDetailResponse> {
   const res = await apiClient.post<ApiResponse<SupportTicketDetailResponse>>(endpoints.supportTickets.base, data);
-  return res.data.data!;
+  if (!res.data.status || !res.data.data) throw new Error(res.data.message || "Không tạo được yêu cầu hỗ trợ.");
+  return res.data.data;
 }
 
-export async function getMySupportTickets(params: SupportTicketListRequest): Promise<PagedResult<SupportTicketListItem>> {
-  const res = await apiClient.get<ApiResponse<PagedResult<SupportTicketListItem>>>(endpoints.supportTickets.my, { params });
-  return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 };
+export async function getMySupportTickets(params: SupportTicketListRequest, signal?: AbortSignal): Promise<PagedResult<SupportTicketListItem>> {
+  const res = await apiClient.get<ApiResponse<PagedResult<SupportTicketListItem>>>(endpoints.supportTickets.my, { params, signal });
+  if (!res.data.status || !res.data.data) throw new Error(res.data.message || "Không tải được yêu cầu hỗ trợ.");
+  return res.data.data;
 }
 
 export async function getStaffSupportTickets(params: SupportTicketListRequest): Promise<PagedResult<SupportTicketListItem>> {
@@ -26,14 +28,16 @@ export async function getStaffSupportTickets(params: SupportTicketListRequest): 
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 };
 }
 
-export async function getSupportTicketById(id: number): Promise<SupportTicketDetailResponse> {
-  const res = await apiClient.get<ApiResponse<SupportTicketDetailResponse>>(endpoints.supportTickets.byId(id));
-  return res.data.data!;
+export async function getSupportTicketById(id: number, signal?: AbortSignal): Promise<SupportTicketDetailResponse> {
+  const res = await apiClient.get<ApiResponse<SupportTicketDetailResponse>>(endpoints.supportTickets.byId(id), { signal });
+  if (!res.data.status || !res.data.data) throw new Error(res.data.message || "Không tải được yêu cầu hỗ trợ.");
+  return res.data.data;
 }
 
 export async function addSupportTicketMessage(id: number, data: AddTicketMessageRequest): Promise<SupportTicketDetailResponse> {
   const res = await apiClient.post<ApiResponse<SupportTicketDetailResponse>>(endpoints.supportTickets.messages(id), data);
-  return res.data.data!;
+  if (!res.data.status || !res.data.data) throw new Error(res.data.message || "Không gửi được phản hồi.");
+  return res.data.data;
 }
 
 export async function updateSupportTicketStatus(id: number, data: UpdateSupportTicketStatusRequest): Promise<SupportTicketDetailResponse> {

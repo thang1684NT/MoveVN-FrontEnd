@@ -1,3 +1,4 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import { useCallback, useEffect, useState } from "react";
 import { Bell, Eye, Mail, RefreshCw, Search } from "lucide-react";
 import Alert from "@/components/common/Alert";
@@ -31,12 +32,12 @@ const emailStatusLabels: Record<string, string> = {
 };
 
 const emailStatusTones: Record<string, string> = {
-  Pending: "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-gray-300",
+  Pending: "bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:text-text-secondary",
   Processing: "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
   Retry: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
   Sent: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   Failed: "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
-  Skipped: "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-gray-300",
+  Skipped: "bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:text-text-secondary",
 };
 
 const emailTypeLabels: Record<string, string> = {
@@ -229,7 +230,7 @@ export default function AdminNotificationLogPage() {
       />
 
       <Card className="!p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 pt-3 dark:border-ui-border">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ui-border px-4 pt-3 dark:border-ui-border">
           <div className="flex gap-2">
             <button
               type="button"
@@ -237,7 +238,7 @@ export default function AdminNotificationLogPage() {
               className={`inline-flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
                 tab === "email"
                   ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-gray-100"
+                  : "border-transparent text-text-muted hover:text-text-primary dark:text-text-muted dark:hover:text-text-primary"
               }`}
             >
               <Mail className="h-4 w-4" />
@@ -249,109 +250,109 @@ export default function AdminNotificationLogPage() {
               className={`inline-flex items-center gap-2 rounded-t-lg border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
                 tab === "in-app"
                   ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-gray-100"
+                  : "border-transparent text-text-muted hover:text-text-primary dark:text-text-muted dark:hover:text-text-primary"
               }`}
             >
               <Bell className="h-4 w-4" />
               In-app
             </button>
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium tabular-nums text-slate-500 dark:bg-white/5 dark:text-gray-300">
+          <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
             {totalCount.toLocaleString("vi-VN")} bản ghi
           </span>
         </div>
 
-        <form onSubmit={applyFilters} className="grid gap-3 border-b border-slate-100 p-4 dark:border-ui-border md:grid-cols-2 xl:grid-cols-6">
-          <div className="relative xl:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <form onSubmit={applyFilters} className="grid items-end gap-3 border-b border-ui-border p-4 dark:border-ui-border md:grid-cols-2 xl:grid-cols-6">
+          <OperationsFilterField className="xl:col-span-2" label="Từ khóa"><div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keywordDraft}
               onChange={(event) => setKeywordDraft(event.target.value)}
               placeholder={tab === "email" ? "Tiêu đề, người nhận, loại email..." : "Tiêu đề, nội dung, người nhận..."}
-              className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+              className="h-11 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
               aria-label="Từ khóa"
             />
-          </div>
+          </div></OperationsFilterField>
 
           {tab === "email" ? (
             <>
-              <FormDropdown
+              <OperationsFilterField label="Trạng thái"><FormDropdown
                 value={emailStatus}
                 onChange={(value) => { setEmailStatus(value); setPage(1); }}
                 className="!mt-0 min-w-0"
-                triggerClassName="h-10 !min-h-10"
+                triggerClassName="h-11 !min-h-11"
                 options={[
                   { value: "", label: "Tất cả trạng thái" },
                   ...Object.entries(emailStatusLabels).map(([value, label]) => ({ value, label })),
                 ]}
-              />
-              <FormDropdown
+              /></OperationsFilterField>
+              <OperationsFilterField label="Loại email"><FormDropdown
                 value={emailType}
                 onChange={(value) => { setEmailType(value); setPage(1); }}
                 className="!mt-0 min-w-0"
-                triggerClassName="h-10 !min-h-10"
+                triggerClassName="h-11 !min-h-11"
                 options={[
                   { value: "", label: "Tất cả loại email" },
                   ...Object.entries(emailTypeLabels).map(([value, label]) => ({ value, label })),
                 ]}
-              />
+              /></OperationsFilterField>
             </>
           ) : (
             <>
-              <input
+              <OperationsFilterField label="Loại thông báo"><input
                 value={inAppType}
                 onChange={(event) => setInAppType(event.target.value)}
                 placeholder="Loại thông báo"
-                className="h-10 min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+                className="h-11 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
                 aria-label="Loại thông báo"
-              />
-              <FormDropdown
+              /></OperationsFilterField>
+              <OperationsFilterField label="Kênh gửi"><FormDropdown
                 value={inAppChannel}
                 onChange={(value) => { setInAppChannel(value); setPage(1); }}
                 className="!mt-0 min-w-0"
-                triggerClassName="h-10 !min-h-10"
+                triggerClassName="h-11 !min-h-11"
                 options={[
                   { value: "", label: "Tất cả kênh" },
                   { value: "InApp", label: "In-app" },
                   { value: "Email", label: "Email" },
                   { value: "Both", label: "Cả hai" },
                 ]}
-              />
+              /></OperationsFilterField>
             </>
           )}
 
-          <input
+          <OperationsFilterField label="Từ ngày"><input
             type="date"
             value={fromDate}
             max={toDate || undefined}
             onChange={(event) => { setFromDate(event.target.value); setPage(1); }}
-            className="h-10 min-w-0 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-800 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+            className="h-11 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-primary dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             aria-label="Từ ngày"
-          />
-          <input
+          /></OperationsFilterField>
+          <OperationsFilterField label="Đến ngày"><input
             type="date"
             value={toDate}
             min={fromDate || undefined}
             onChange={(event) => { setToDate(event.target.value); setPage(1); }}
-            className="h-10 min-w-0 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-800 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+            className="h-11 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-primary dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             aria-label="Đến ngày"
-          />
+          /></OperationsFilterField>
 
           {tab === "in-app" && (
-            <FormDropdown
+            <OperationsFilterField className="xl:col-span-2" label="Trạng thái đọc"><FormDropdown
               value={readFilter}
               onChange={(value) => { setReadFilter(value); setPage(1); }}
               className="!mt-0 min-w-0"
-              triggerClassName="h-10 !min-h-10"
+              triggerClassName="h-11 !min-h-11"
               options={[
                 { value: "", label: "Tất cả trạng thái đọc" },
                 { value: "false", label: "Chưa đọc" },
                 { value: "true", label: "Đã đọc" },
               ]}
-            />
+            /></OperationsFilterField>
           )}
 
-          <Button type="submit" variant="primary" size="sm" className="h-10" isLoading={isLoading}>
+          <Button type="submit" variant="primary" size="sm" className="h-11 min-w-24 md:col-start-2 md:justify-self-end md:px-6 xl:col-start-6" isLoading={isLoading}>
             <Search className="h-4 w-4" />
             Lọc
           </Button>
@@ -362,43 +363,43 @@ export default function AdminNotificationLogPage() {
         {isLoading && items.length === 0 ? (
           <div className="flex min-h-56 items-center justify-center"><LoadingSpinner /></div>
         ) : items.length === 0 ? (
-          <p className="py-12 text-center text-sm text-slate-500 dark:text-gray-400">Không có bản ghi phù hợp.</p>
+          <p className="py-12 text-center text-sm text-text-muted dark:text-text-muted">Không có bản ghi phù hợp.</p>
         ) : (
           <div className={`overflow-x-auto ${isLoading ? "opacity-60" : ""}`} aria-busy={isLoading}>
             {tab === "email" ? (
-              <table className="w-full min-w-[900px] text-left text-sm dark:text-gray-200">
+              <table className="ops-data-table w-full min-w-[900px] text-left text-sm dark:text-text-secondary">
                 <caption className="sr-only">Nhật ký email</caption>
-                <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:bg-surface-elevated dark:text-gray-300">
+                <thead className="bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                   <tr>
                     <th className="px-4 py-3">Thời gian</th>
                     <th className="px-4 py-3">Người nhận</th>
                     <th className="px-4 py-3">Email</th>
                     <th className="px-4 py-3">Trạng thái</th>
                     <th className="px-4 py-3">Số lần thử</th>
-                    <th className="px-4 py-3 text-right">Thao tác</th>
+                    <th className="px-4 py-3 text-center">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+                <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
                   {emailItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-white/[0.04]">
+                    <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-surface-card/[0.04]">
                       <td className="px-4 py-3 align-top"><TableTimestamp value={item.createdAt} /></td>
                       <td className="px-4 py-3 align-top">
-                        <p className="font-semibold text-slate-800 dark:text-gray-100">{item.recipientName || "—"}</p>
-                        <p className="break-all text-xs text-slate-500 dark:text-gray-400">{item.recipientEmail}</p>
+                        <p className="font-semibold text-text-primary dark:text-text-primary">{item.recipientName || "—"}</p>
+                        <p className="break-all text-xs text-text-muted dark:text-text-muted">{item.recipientEmail}</p>
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <p className="font-medium text-slate-800 dark:text-gray-100">{item.subject}</p>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">{emailTypeLabels[item.emailType] ?? item.emailType}</p>
+                        <p className="font-medium text-text-primary dark:text-text-primary">{item.subject}</p>
+                        <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">{emailTypeLabels[item.emailType] ?? item.emailType}</p>
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${emailStatusTones[item.status] ?? emailStatusTones.Pending}`}>
+                        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${emailStatusTones[item.status] ?? emailStatusTones.Pending}`}>
                           {emailStatusLabels[item.status] ?? item.status}
                         </span>
                         {item.lastError && <p className="mt-1.5 line-clamp-2 max-w-56 text-xs text-rose-600 dark:text-rose-400" title={item.lastError}>{item.lastError}</p>}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums text-slate-600 dark:text-gray-300">{item.attemptCount}/{item.maxAttempts}</td>
-                      <td className="px-4 py-3 text-right align-top">
-                        <button type="button" onClick={() => setSelectedEmail(item)} className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-white/10">
+                      <td className="whitespace-nowrap px-4 py-3 align-top tabular-nums text-text-secondary dark:text-text-secondary">{item.attemptCount}/{item.maxAttempts}</td>
+                      <td className="px-4 py-3 align-top text-center">
+                        <button type="button" onClick={() => setSelectedEmail(item)} className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-surface-elevated">
                           <Eye className="h-3.5 w-3.5" />
                           Chi tiết
                         </button>
@@ -408,42 +409,42 @@ export default function AdminNotificationLogPage() {
                 </tbody>
               </table>
             ) : (
-              <table className="w-full min-w-[960px] text-left text-sm dark:text-gray-200">
+              <table className="ops-data-table w-full min-w-[960px] text-left text-sm dark:text-text-secondary">
                 <caption className="sr-only">Nhật ký thông báo in-app</caption>
-                <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:bg-surface-elevated dark:text-gray-300">
+                <thead className="bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                   <tr>
                     <th className="px-4 py-3">Thời gian</th>
                     <th className="px-4 py-3">Người nhận</th>
                     <th className="px-4 py-3">Nội dung</th>
                     <th className="px-4 py-3">Loại / kênh</th>
                     <th className="px-4 py-3">Đã đọc</th>
-                    <th className="px-4 py-3 text-right">Thao tác</th>
+                    <th className="px-4 py-3 text-center">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#30283d]">
+                <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
                   {inAppItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-white/[0.04]">
+                    <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-surface-card/[0.04]">
                       <td className="px-4 py-3 align-top"><TableTimestamp value={item.createdAt} /></td>
                       <td className="px-4 py-3 align-top">
-                        <p className="font-semibold text-slate-800 dark:text-gray-100">{item.recipientName || "—"}</p>
-                        <p className="break-all text-xs text-slate-500 dark:text-gray-400">{item.recipientEmail}</p>
+                        <p className="font-semibold text-text-primary dark:text-text-primary">{item.recipientName || "—"}</p>
+                        <p className="break-all text-xs text-text-muted dark:text-text-muted">{item.recipientEmail}</p>
                       </td>
                       <td className="max-w-md px-4 py-3 align-top">
-                        <p className="line-clamp-1 font-medium text-slate-800 dark:text-gray-100">{item.title}</p>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-gray-400">{item.body}</p>
+                        <p className="line-clamp-1 font-medium text-text-primary dark:text-text-primary">{item.title}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-text-muted dark:text-text-muted">{item.body}</p>
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <p className="text-xs font-semibold text-slate-700 dark:text-gray-200">{item.type}</p>
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">{item.channel}</p>
+                        <p className="text-xs font-semibold text-text-secondary dark:text-text-secondary">{item.type}</p>
+                        <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">{item.channel}</p>
                       </td>
                       <td className="px-4 py-3 align-top">
-                        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${item.isRead ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"}`}>
+                        <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${item.isRead ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"}`}>
                           {item.isRead ? "Đã đọc" : "Chưa đọc"}
                         </span>
-                        {item.readAt && <p className="mt-1 text-xs text-slate-400">lúc {formatDateTime(item.readAt)}</p>}
+                        {item.readAt && <p className="mt-1 text-xs text-text-muted">lúc {formatDateTime(item.readAt)}</p>}
                       </td>
-                      <td className="px-4 py-3 text-right align-top">
-                        <button type="button" onClick={() => setSelectedInApp(item)} className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-white/10">
+                      <td className="px-4 py-3 align-top text-center">
+                        <button type="button" onClick={() => setSelectedInApp(item)} className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-surface-elevated">
                           <Eye className="h-3.5 w-3.5" />
                           Chi tiết
                         </button>
@@ -461,51 +462,51 @@ export default function AdminNotificationLogPage() {
 
       {selectedEmail && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onMouseDown={() => setSelectedEmail(null)}>
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl dark:bg-surface-card" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface-card p-5 shadow-2xl dark:bg-surface-card" onMouseDown={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-300">{emailTypeLabels[selectedEmail.emailType] ?? selectedEmail.emailType}</p>
-                <h3 className="mt-1 text-lg font-bold text-slate-950 dark:text-white">{selectedEmail.subject}</h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{selectedEmail.recipientName || "—"} · {selectedEmail.recipientEmail}</p>
+                <h3 className="mt-1 text-lg font-bold text-text-primary dark:text-white">{selectedEmail.subject}</h3>
+                <p className="mt-1 text-xs text-text-muted dark:text-text-muted">{selectedEmail.recipientName || "—"} · {selectedEmail.recipientEmail}</p>
               </div>
-              <button type="button" onClick={() => setSelectedEmail(null)} className="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-white">Đóng</button>
+              <button type="button" onClick={() => setSelectedEmail(null)} className="text-sm font-semibold text-text-muted hover:text-text-primary dark:text-text-muted dark:hover:text-white">Đóng</button>
             </div>
 
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
-                <p className="text-xs text-slate-500 dark:text-gray-400">Trạng thái</p>
-                <p className="mt-1 font-semibold text-slate-800 dark:text-gray-100">{emailStatusLabels[selectedEmail.status] ?? selectedEmail.status}</p>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">Trạng thái</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{emailStatusLabels[selectedEmail.status] ?? selectedEmail.status}</p>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
-                <p className="text-xs text-slate-500 dark:text-gray-400">Số lần thử</p>
-                <p className="mt-1 font-semibold tabular-nums text-slate-800 dark:text-gray-100">{selectedEmail.attemptCount}/{selectedEmail.maxAttempts}</p>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">Số lần thử</p>
+                <p className="mt-1 font-semibold tabular-nums text-text-primary dark:text-text-primary">{selectedEmail.attemptCount}/{selectedEmail.maxAttempts}</p>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
-                <p className="text-xs text-slate-500 dark:text-gray-400">Thời gian gửi</p>
-                <p className="mt-1 font-semibold text-slate-800 dark:text-gray-100">{formatDateTime(selectedEmail.sentAt)}</p>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">Thời gian gửi</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{formatDateTime(selectedEmail.sentAt)}</p>
               </div>
             </div>
 
             <div className="mt-4">
-              <h4 className="text-sm font-bold text-slate-800 dark:text-gray-100">Nội dung email</h4>
+              <h4 className="text-sm font-bold text-text-primary dark:text-text-primary">Nội dung email</h4>
               {isDetailLoading ? (
-                <div className="mt-2 flex min-h-32 items-center justify-center rounded-lg border border-slate-200 dark:border-ui-border"><LoadingSpinner /></div>
+                <div className="mt-2 flex min-h-32 items-center justify-center rounded-lg border border-ui-border dark:border-ui-border"><LoadingSpinner /></div>
               ) : emailDetail?.contentPreview ? (
-                <pre className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-4 font-sans text-sm leading-6 text-slate-700 dark:border-ui-border dark:bg-white/[0.04] dark:text-gray-200">{emailDetail.contentPreview}</pre>
+                <pre className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-ui-border bg-surface-base p-4 font-sans text-sm leading-6 text-text-secondary dark:border-ui-border dark:bg-surface-card/[0.04] dark:text-text-secondary">{emailDetail.contentPreview}</pre>
               ) : (
-                <div className="mt-2 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-ui-border dark:bg-white/[0.04]">
-                  <p className="text-sm text-slate-600 dark:text-gray-300">Nhập mã PIN của bạn để xem nội dung email.</p>
+                <div className="ops-card mt-2 space-y-3 rounded-lg border border-ui-border bg-surface-base p-4 dark:border-ui-border dark:bg-surface-card/[0.04]">
+                  <p className="text-sm text-text-secondary dark:text-text-secondary">Nhập mã PIN của bạn để xem nội dung email.</p>
                   <div className="flex flex-wrap items-end gap-2">
-                    <input
+                    <OperationsFilterField label="Mã PIN"><input
                       type="password"
                       inputMode="numeric"
                       maxLength={6}
                       value={pinCode}
                       onChange={(event) => setPinCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                       placeholder="Mã PIN 6 số"
-                      className="h-10 w-40 rounded-md border border-slate-200 bg-white px-3 text-sm tracking-[0.3em] text-slate-800 outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-gray-100"
+                      className="h-10 w-40 rounded-md border border-ui-border bg-surface-card px-3 text-sm tracking-[0.3em] text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
                       aria-label="Mã PIN"
-                    />
+                    /></OperationsFilterField>
                     <Button type="button" variant="primary" size="sm" className="h-10" isLoading={isRevealing} onClick={() => void revealContent()}>
                       Xác nhận
                     </Button>
@@ -527,28 +528,28 @@ export default function AdminNotificationLogPage() {
 
       {selectedInApp && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 p-4" onMouseDown={() => setSelectedInApp(null)}>
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-5 shadow-2xl dark:bg-surface-card" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface-card p-5 shadow-2xl dark:bg-surface-card" onMouseDown={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-300">{selectedInApp.type} · {selectedInApp.channel}</p>
-                <h3 className="mt-1 text-lg font-bold text-slate-950 dark:text-white">{selectedInApp.title}</h3>
-                <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">{selectedInApp.recipientName || "—"} · {selectedInApp.recipientEmail} · User #{selectedInApp.userId}</p>
+                <h3 className="mt-1 text-lg font-bold text-text-primary dark:text-white">{selectedInApp.title}</h3>
+                <p className="mt-1 text-xs text-text-muted dark:text-text-muted">{selectedInApp.recipientName || "—"} · {selectedInApp.recipientEmail} · User #{selectedInApp.userId}</p>
               </div>
-              <button type="button" onClick={() => setSelectedInApp(null)} className="text-sm font-semibold text-slate-500 hover:text-slate-800 dark:text-gray-400 dark:hover:text-white">Đóng</button>
+              <button type="button" onClick={() => setSelectedInApp(null)} className="text-sm font-semibold text-text-muted hover:text-text-primary dark:text-text-muted dark:hover:text-white">Đóng</button>
             </div>
-            <pre className="mt-4 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-4 font-sans text-sm leading-6 text-slate-700 dark:bg-white/[0.04] dark:text-gray-200">{selectedInApp.body}</pre>
+            <pre className="mt-4 whitespace-pre-wrap break-words rounded-lg bg-surface-base p-4 font-sans text-sm leading-6 text-text-secondary dark:bg-surface-card/[0.04] dark:text-text-secondary">{selectedInApp.body}</pre>
             <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
-                <p className="text-xs text-slate-500 dark:text-gray-400">Thời gian tạo</p>
-                <p className="mt-1 font-semibold text-slate-800 dark:text-gray-100">{formatDateTime(selectedInApp.createdAt)}</p>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">Thời gian tạo</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{formatDateTime(selectedInApp.createdAt)}</p>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
-                <p className="text-xs text-slate-500 dark:text-gray-400">Thời gian gửi</p>
-                <p className="mt-1 font-semibold text-slate-800 dark:text-gray-100">{formatDateTime(selectedInApp.sentAt)}</p>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">Thời gian gửi</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{formatDateTime(selectedInApp.sentAt)}</p>
               </div>
-              <div className="rounded-lg bg-slate-50 p-3 dark:bg-white/[0.04]">
-                <p className="text-xs text-slate-500 dark:text-gray-400">Trạng thái đọc</p>
-                <p className="mt-1 font-semibold text-slate-800 dark:text-gray-100">{selectedInApp.isRead ? `Đã đọc lúc ${formatDateTime(selectedInApp.readAt)}` : "Chưa đọc"}</p>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">Trạng thái đọc</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{selectedInApp.isRead ? `Đã đọc lúc ${formatDateTime(selectedInApp.readAt)}` : "Chưa đọc"}</p>
               </div>
             </div>
           </div>

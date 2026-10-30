@@ -29,16 +29,16 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
   const current = options.find((o) => o.value === value);
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50">
-        <span className="text-xs text-slate-400">{label}:</span>
+      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
+        <span className="text-xs text-text-muted">{label}:</span>
         <span className="font-medium">{current?.label ?? "Tất cả"}</span>
-        <svg className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+        <svg className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
       </button>
       {open && (
-        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           {options.map((opt) => (
             <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
+              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
           ))}
         </div>
       )}
@@ -50,7 +50,7 @@ const statusColors: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
   Approved: "bg-green-100 text-green-700",
   Rejected: "bg-red-100 text-red-700",
-  Hidden: "bg-slate-100 text-slate-500",
+  Hidden: "bg-surface-subtle text-text-muted",
 };
 
 const statusLabels: Record<string, string> = {
@@ -239,11 +239,11 @@ export default function OwnerVehicleListPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="flex items-center justify-between border-b border-slate-200 px-4 py-4">
+      <div className="member-page-banner">
         <div className="flex items-center gap-3">
           {vehicleTypeParam === "Car" && <Car className="h-6 w-6 text-brand-700" />}
           {vehicleTypeParam === "Motorbike" && <Bike className="h-6 w-6 text-brand-700" />}
-          <h1 className="text-lg font-semibold text-slate-800">
+          <h1 className="text-lg font-semibold text-text-primary">
             {vehicleTypeParam ? `Xe ${vehicleTypeLabel(vehicleTypeParam)}` : "Quản lý xe"}
           </h1>
         </div>
@@ -252,21 +252,21 @@ export default function OwnerVehicleListPage() {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
+      <div className="member-filterbar">
         <div className="relative flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input ref={searchRef} type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={handleKeyDown} placeholder="Tìm biển số, mô tả..." className="h-9 w-full rounded-md border border-slate-300 pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <input ref={searchRef} type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={handleKeyDown} placeholder="Tìm biển số, mô tả..." className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
         </div>
         <button type="button" onClick={handleSearch} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-medium text-white hover:bg-brand-800">
           <Search className="h-4 w-4" /> Tìm
         </button>
-        <button type="button" onClick={() => setShowFilters((prev) => !prev)} className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-300 text-slate-600 hover:bg-slate-50"}`}>
+        <button type="button" onClick={() => setShowFilters((prev) => !prev)} className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ui-border-strong text-text-secondary hover:bg-surface-base"}`}>
           <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
         </button>
       </div>
 
       {showFilters && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 border-b border-ui-border bg-surface-base px-4 py-3">
           <FilterDropdown label="Sắp xếp" value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
             options={[{ value: "", label: "Mới nhất" }, { value: "price_asc", label: "Giá tăng dần" }, { value: "price_desc", label: "Giá giảm dần" }]} />
           {!vehicleTypeParam && (
@@ -293,7 +293,7 @@ export default function OwnerVehicleListPage() {
             <>
               <FilterDropdown label="Loại xe máy" value={bikeTypeFilter} onChange={(v) => { setBikeTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, v, engineCapacityFilter); }}
                 options={[{ value: "", label: "Loại xe máy" }, ...motorbikeTypeOptions]} />
-              <input type="text" value={engineCapacityFilter} onChange={(e) => { setEngineCapacityFilter(e.target.value); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, e.target.value); }} placeholder="Dung tích, VD: 125cc" className="h-8 w-32 rounded-md border border-slate-300 bg-white px-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+              <input type="text" value={engineCapacityFilter} onChange={(e) => { setEngineCapacityFilter(e.target.value); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, e.target.value); }} placeholder="Dung tích, VD: 125cc" className="h-8 w-32 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm outline-none placeholder:text-text-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
             </>
           )}
           <FilterDropdown label="Nhiên liệu" value={fuelTypeFilter} onChange={(v) => { setFuelTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, v, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
@@ -304,8 +304,8 @@ export default function OwnerVehicleListPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-        <div className="text-sm font-medium text-slate-700">{totalCount} xe</div>
+      <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
+        <div className="text-sm font-medium text-text-secondary">{totalCount} xe</div>
         {isLoading && <LoadingSpinner className="h-4 w-4" />}
       </div>
 
@@ -315,7 +315,7 @@ export default function OwnerVehicleListPage() {
         ) : items.length === 0 ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
             <Car className="h-16 w-16 text-slate-300" />
-            <p className="mt-3 text-sm text-slate-500">Chưa có xe nào</p>
+            <p className="mt-3 text-sm text-text-muted">Chưa có xe nào</p>
             <button type="button" onClick={() => navigate("/owner/vehicles/add")} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-800">
               <Plus className="h-4 w-4" /> Thêm xe
             </button>
@@ -323,9 +323,9 @@ export default function OwnerVehicleListPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((vehicle) => (
-              <div key={vehicle.id} className="group relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-all hover:shadow-md">
+              <div key={vehicle.id} className="group relative overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm transition-all hover:shadow-md">
                 <button type="button" onClick={() => navigate(`/owner/vehicles/${vehicle.id}`)} className="block w-full text-left">
-                  <div className="aspect-[16/9] overflow-hidden bg-slate-100">
+                  <div className="aspect-[16/9] overflow-hidden bg-surface-subtle">
                     {vehicle.featuredImage ? (
                       <img src={vehicle.featuredImage} alt={vehicle.licensePlate} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                     ) : (
@@ -336,12 +336,12 @@ export default function OwnerVehicleListPage() {
                   </div>
                   <div className="p-4">
                     <div className="mb-1 flex items-center gap-2">
-                      <span className="text-xs font-medium text-slate-500">{vehicle.brandName} {vehicle.modelName}</span>
-                      {vehicle.variantName && <span className="text-xs text-slate-400">- {vehicle.variantName}</span>}
+                      <span className="text-xs font-medium text-text-muted">{vehicle.brandName} {vehicle.modelName}</span>
+                      {vehicle.variantName && <span className="text-xs text-text-muted">- {vehicle.variantName}</span>}
                     </div>
                     <div className="mb-1 flex items-center gap-2">
-                      <span className="font-semibold text-slate-800">{vehicle.licensePlate}</span>
-                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${statusColors[vehicle.status] ?? "bg-slate-100 text-slate-600"}`}>
+                      <span className="font-semibold text-text-primary">{vehicle.licensePlate}</span>
+                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${statusColors[vehicle.status] ?? "bg-surface-subtle text-text-secondary"}`}>
                         {statusLabels[vehicle.status] ?? vehicle.status}
                       </span>
                     </div>
@@ -349,16 +349,16 @@ export default function OwnerVehicleListPage() {
                       const area = splitAreaName(vehicle.areaName);
                       if (!area) return null;
                       return (
-                        <div className="mb-1 flex items-center gap-1.5 text-xs text-slate-500">
+                        <div className="mb-1 flex items-center gap-1.5 text-xs text-text-muted">
                           <MapPin className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">{area.province}</span>
-                          {area.ward && <span className="truncate text-slate-400">- {area.ward}</span>}
+                          {area.ward && <span className="truncate text-text-muted">- {area.ward}</span>}
                         </div>
                       );
                     })()}
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-brand-700">{vehicle.pricePerDay.toLocaleString("vi-VN")}đ/ngày</span>
-                      <span className="text-xs text-slate-400">{vehicle.year}</span>
+                      <span className="text-xs text-text-muted">{vehicle.year}</span>
                     </div>
                   </div>
                 </button>
@@ -374,16 +374,16 @@ export default function OwnerVehicleListPage() {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-          <div className="text-sm text-slate-500">Trang {page} / {totalPages}</div>
+        <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+          <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
           <div className="flex items-center gap-1">
-            <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent">
+            <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded text-text-muted transition-colors hover:bg-surface-subtle disabled:opacity-30 disabled:hover:bg-transparent">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="inline-flex h-8 w-8 items-center justify-center text-xs text-slate-400">...</span> : (
-              <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded text-sm transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{p}</button>
+            {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="inline-flex h-8 w-8 items-center justify-center text-xs text-text-muted">...</span> : (
+              <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded text-sm transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
             ))}
-            <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded text-slate-500 transition-colors hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent">
+            <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded text-text-muted transition-colors hover:bg-surface-subtle disabled:opacity-30 disabled:hover:bg-transparent">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

@@ -25,17 +25,17 @@ export default function PromotionSummaryBanner({
   title,
 }: PromotionSummaryBannerProps) {
   return (
-    <section className="relative z-0 overflow-hidden rounded-3xl bg-gradient-to-r from-brand-800 via-brand-700 to-indigo-600 p-6 text-white shadow-xl shadow-brand-900/15 sm:p-8">
+    <section className="relative z-0 overflow-hidden rounded-3xl p-6 sm:p-8 ui-primary">
       <span className="pointer-events-none absolute -right-16 -bottom-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
       <span className="pointer-events-none absolute right-1/3 -top-16 h-48 w-48 rounded-full bg-fuchsia-400/20 blur-2xl" />
 
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-300 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 py-1 text-caption font-bold uppercase tracking-[0.16em] text-amber-300 backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
             {eyebrow}
           </span>
-          <h2 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">{title}</h2>
+          <h2 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
           {description && <p className="mt-2 text-sm leading-6 text-white/75">{description}</p>}
           {action && <div className="mt-4 flex flex-wrap items-center gap-3">{action}</div>}
         </div>
@@ -50,10 +50,10 @@ export default function PromotionSummaryBanner({
                       {stat.icon}
                     </span>
                   )}
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/60">{stat.label}</span>
+                  <span className="text-caption font-bold uppercase tracking-wider text-white/60">{stat.label}</span>
                 </div>
-                <p className="mt-2 text-xl font-black tracking-tight text-white">{stat.value}</p>
-                {stat.hint && <p className="mt-0.5 text-[11px] text-white/60">{stat.hint}</p>}
+                <p className="mt-2 text-xl font-bold tracking-tight text-white">{stat.value}</p>
+                {stat.hint && <p className="mt-0.5 text-caption text-white/60">{stat.hint}</p>}
               </div>
             ))}
           </div>

@@ -12,8 +12,8 @@ export default function NationalIdSuccess({ onNext }: NationalIdSuccessProps) {
         <CheckCircle className="h-8 w-8 text-green-600" />
       </div>
 
-      <h1 className="mb-2 text-2xl font-bold text-zinc-900">Xác thực CCCD thành công</h1>
-      <p className="mb-8 text-zinc-600">
+      <h1 className="mb-2 text-2xl font-bold text-text-primary">Xác thực CCCD thành công</h1>
+      <p className="mb-8 text-text-secondary">
         CCCD của bạn đã được xác thực thành công. Bạn có thể tiếp tục cập nhật thông tin ngân hàng.
       </p>
 

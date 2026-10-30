@@ -1,3 +1,4 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import {
   Bot,
   Boxes,
@@ -79,7 +80,7 @@ const defaultConfigForm: Partial<AiTaskConfig> = {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-slate-600 dark:text-gray-300">
+    <label className="grid min-w-0 gap-1.5 text-xs font-semibold text-text-secondary dark:text-text-secondary">
       <span>{label}</span>
       {children}
     </label>
@@ -92,7 +93,7 @@ function StatusBadge({ on, onText = "Bật", offText = "Tắt" }: { on: boolean;
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
         on
           ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/20"
-          : "bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-600/10 dark:bg-white/5 dark:text-gray-400 dark:ring-white/10"
+          : "bg-surface-subtle text-text-muted ring-1 ring-inset ring-slate-600/10 dark:bg-surface-elevated dark:text-text-muted dark:ring-white/10"
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : "bg-slate-400"}`} />
@@ -114,11 +115,11 @@ function KeyBadge({ hasKey }: { hasKey: boolean }) {
 }
 
 const inputClass =
-  "h-10 w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-gray-500";
+  "h-10 w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none transition placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white dark:placeholder:text-text-muted";
 const textareaClass =
-  "min-h-[88px] w-full min-w-0 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-gray-500";
+  "min-h-[88px] w-full min-w-0 rounded-md border border-ui-border bg-surface-card px-3 py-2 text-sm leading-6 text-text-primary outline-none transition placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white dark:placeholder:text-text-muted";
 const checkRowClass =
-  "flex items-center gap-2.5 rounded-md border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-sm font-medium text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-gray-200";
+  "flex items-center gap-2.5 rounded-md border border-ui-border bg-surface-base/60 px-3 py-2.5 text-sm font-medium text-text-secondary dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary";
 
 export default function AdminAiSystemPage() {
   const [data, setData] = useState<AiSystemConfig>(emptyConfig);
@@ -268,14 +269,14 @@ export default function AdminAiSystemPage() {
           return (
             <div
               key={stat.label}
-              className="flex min-w-0 items-center gap-3 rounded-md border border-slate-200 bg-white p-4 shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none"
+              className="ops-card flex min-w-0 items-center gap-3 rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none"
             >
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-gray-300">
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">
                 <StatIcon className="h-4 w-4" />
               </span>
               <span className="min-w-0">
-                <span className="block text-xl font-bold tracking-tight text-slate-950 dark:text-white">{stat.value}</span>
-                <span className="block truncate text-xs font-medium text-slate-500 dark:text-gray-400">{stat.label}</span>
+                <span className="block text-xl font-bold tracking-tight text-text-primary dark:text-white">{stat.value}</span>
+                <span className="block truncate text-xs font-medium text-text-muted dark:text-text-muted">{stat.label}</span>
               </span>
             </div>
           );
@@ -296,8 +297,8 @@ export default function AdminAiSystemPage() {
         </div>
       ) : null}
 
-      <div className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none">
-        <div className="flex min-w-0 gap-1 overflow-x-auto border-b border-slate-200 px-3 dark:border-ui-border">
+      <div className="ops-card min-w-0 overflow-hidden rounded-md border border-ui-border bg-surface-card shadow-sm shadow-slate-950/5 dark:border-ui-border dark:bg-surface-card dark:shadow-none">
+        <div className="ops-table-scroll flex min-w-0 gap-1 overflow-x-auto border-b border-ui-border px-3 dark:border-ui-border">
           {sections.map((item) => {
             const Icon = item.icon;
             const isActive = active === item.key;
@@ -310,16 +311,16 @@ export default function AdminAiSystemPage() {
                 className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition ${
                   isActive
                     ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300"
-                    : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-gray-400 dark:hover:border-white/20 dark:hover:text-white"
+                    : "border-transparent text-text-muted hover:border-ui-border-strong hover:text-text-primary dark:text-text-muted dark:hover:border-ui-border dark:hover:text-white"
                 }`}
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${
+                  className={`rounded-full px-1.5 py-0.5 text-caption font-semibold leading-none ${
                     isActive
                       ? "bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300"
-                      : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-gray-400"
+                      : "bg-surface-subtle text-text-muted dark:bg-surface-elevated dark:text-text-muted"
                   }`}
                 >
                   {counts[item.key]}
@@ -330,30 +331,30 @@ export default function AdminAiSystemPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 p-12 text-sm font-medium text-slate-500 dark:text-gray-400">
+          <div className="flex items-center justify-center gap-2 p-12 text-sm font-medium text-text-muted dark:text-text-muted">
             <LoadingSpinner className="h-5 w-5" /> Đang tải cấu hình...
           </div>
         ) : (
           <div className="grid min-w-0 items-start gap-6 p-5 xl:grid-cols-[360px_minmax(0,1fr)]">
-            <div className="min-w-0 rounded-md border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]">
-              <div className="border-b border-slate-100 px-4 py-3.5 dark:border-white/10">
+            <div className="ops-card min-w-0 rounded-md border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-card/[0.02]">
+              <div className="border-b border-ui-border px-4 py-3.5 dark:border-ui-border">
                 <div className="flex min-w-0 items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-gray-300">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">
                       <ActiveIcon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      <p className="truncate text-sm font-semibold text-text-primary dark:text-white">
                         {editingId ? `Sửa ${activeMeta.label}` : `Thêm ${activeMeta.label}`}
                       </p>
-                      <p className="truncate text-xs text-slate-500 dark:text-gray-400">{activeMeta.description}</p>
+                      <p className="truncate text-xs text-text-muted dark:text-text-muted">{activeMeta.description}</p>
                     </div>
                   </div>
                   {editingId ? (
                     <button
                       type="button"
                       onClick={() => resetForm(active)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-text-muted hover:bg-surface-subtle hover:text-text-primary dark:text-text-muted dark:hover:bg-surface-elevated dark:hover:text-white"
                     >
                       <X className="h-3.5 w-3.5" /> Mới
                     </button>
@@ -421,7 +422,7 @@ export default function AdminAiSystemPage() {
                     <Field label="Max tokens"><input className={inputClass} type="number" value={configForm.maxTokens ?? ""} onChange={(e) => setConfigForm({ ...configForm, maxTokens: e.target.value ? Number(e.target.value) : null })} /></Field>
                     <Field label="Timeout (s)"><input className={inputClass} type="number" value={configForm.timeoutSeconds ?? 30} onChange={(e) => setConfigForm({ ...configForm, timeoutSeconds: Number(e.target.value) })} /></Field>
                     <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={configForm.priority ?? 100} onChange={(e) => setConfigForm({ ...configForm, priority: Number(e.target.value) })} /></Field>
-                    <p className="text-xs leading-5 text-slate-500 dark:text-gray-400 min-[480px]:col-span-2">Priority nhỏ hơn chạy trước. Nếu trùng: FallbackOrder, rồi ID. Auto thử key đang bật theo priority; chọn key cụ thể sẽ thử key đó trước.</p>
+                    <p className="text-xs leading-5 text-text-muted dark:text-text-muted min-[480px]:col-span-2">Priority nhỏ hơn chạy trước. Nếu trùng: FallbackOrder, rồi ID. Auto thử key đang bật theo priority; chọn key cụ thể sẽ thử key đó trước.</p>
                   </div>
                   <label className={checkRowClass}><input type="checkbox" checked={configForm.isActive ?? true} onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật cấu hình</label>
                 </div>
@@ -440,12 +441,12 @@ export default function AdminAiSystemPage() {
             </div>
           </div>
 
-          <div className="min-w-0 overflow-hidden rounded-md border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]">
-            <div className="flex min-w-0 items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 dark:border-white/10">
-              <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
-                <Bot className="h-4 w-4 shrink-0 text-slate-400 dark:text-gray-500" />
+          <div className="ops-card min-w-0 overflow-hidden rounded-md border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-card/[0.02]">
+            <div className="flex min-w-0 items-center justify-between gap-2 border-b border-ui-border px-4 py-3.5 dark:border-ui-border">
+              <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-text-primary dark:text-white">
+                <Bot className="h-4 w-4 shrink-0 text-text-muted dark:text-text-muted" />
                 <span className="truncate">Danh sách {activeMeta.label}</span>
-                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-gray-300">{counts[active]}</span>
+                <span className="shrink-0 rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">{counts[active]}</span>
               </div>
             </div>
             <div className="min-w-0">
@@ -455,7 +456,7 @@ export default function AdminAiSystemPage() {
                   rows={data.providers.map((x) => [
                     x.code,
                     x.name,
-                    <span key="u" className="break-all text-slate-500 dark:text-gray-400">{x.baseUrl ?? "-"}</span>,
+                    <span key="u" className="break-all text-text-muted dark:text-text-muted">{x.baseUrl ?? "-"}</span>,
                     <StatusBadge key="s" on={x.isEnabled} />,
                     <EditButton key="e" onClick={() => setProviderForm(x)} />,
                   ])}
@@ -478,8 +479,8 @@ export default function AdminAiSystemPage() {
                   headers={["Provider", "Model", "Type", "Max tokens", ""]}
                   rows={data.models.map((x) => [
                     providerById.get(x.providerId)?.code ?? String(x.providerId),
-                    <span key="m">{x.modelCode}<span className="ml-1.5 text-xs text-slate-400 dark:text-gray-500">{x.displayName}</span></span>,
-                    <span key="t" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">{x.modelType}</span>,
+                    <span key="m">{x.modelCode}<span className="ml-1.5 text-xs text-text-muted dark:text-text-muted">{x.displayName}</span></span>,
+                    <span key="t" className="whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">{x.modelType}</span>,
                     x.maxOutputTokens ?? "-",
                     <EditButton key="e" onClick={() => setModelForm(x)} />,
                   ])}
@@ -491,7 +492,7 @@ export default function AdminAiSystemPage() {
                   rows={data.tasks.map((x) => [
                     x.code,
                     x.name,
-                    <span key="t" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">{x.taskType}</span>,
+                    <span key="t" className="whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">{x.taskType}</span>,
                     <StatusBadge key="s" on={x.isEnabled} />,
                     <EditButton key="e" onClick={() => setTaskForm(x)} />,
                   ])}
@@ -503,7 +504,7 @@ export default function AdminAiSystemPage() {
                   rows={data.promptTemplates.map((x) => [
                     taskById.get(x.taskId)?.code ?? String(x.taskId),
                     x.name,
-                    <span key="v" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">v{x.version}</span>,
+                    <span key="v" className="whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">v{x.version}</span>,
                     <StatusBadge key="s" on={x.isActive} />,
                     <EditButton key="e" onClick={() => setPromptForm(x)} />,
                   ])}
@@ -511,22 +512,22 @@ export default function AdminAiSystemPage() {
               )}
               {active === "configs" && (
                 <div className="min-w-0">
-                  <div className="grid min-w-0 gap-2.5 border-b border-slate-100 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02]">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400">
+                  <div className="grid min-w-0 gap-2.5 border-b border-ui-border bg-surface-base/60 p-4 dark:border-ui-border dark:bg-surface-card/[0.02]">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted dark:text-text-muted">
                       <FlaskConical className="h-3.5 w-3.5" /> Test nhanh config
                     </div>
-                    <input
+                    <OperationsFilterField label="Nhập prompt để test..."><input
                       className={inputClass}
                       value={testPrompt}
                       onChange={(e) => setTestPrompt(e.target.value)}
                       placeholder="Nhập prompt để test..."
-                    />
+                    /></OperationsFilterField>
                     {testResult ? (
                       <div
                         className={`break-words rounded-md px-3 py-2 text-xs font-medium ${
                           testOk
                             ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20"
-                            : "bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-600/10 dark:bg-white/5 dark:text-gray-300 dark:ring-white/10"
+                            : "bg-surface-subtle text-text-secondary ring-1 ring-inset ring-slate-600/10 dark:bg-surface-elevated dark:text-text-secondary dark:ring-white/10"
                         }`}
                       >
                         {testResult}
@@ -540,20 +541,20 @@ export default function AdminAiSystemPage() {
                       x.priority,
                       <span key="pm">
                         {providerById.get(x.providerId)?.code ?? x.providerId}
-                        <span className="text-slate-400 dark:text-gray-500"> / </span>
+                        <span className="text-text-muted dark:text-text-muted"> / </span>
                         <span className="font-medium">{modelById.get(x.modelId)?.modelCode ?? x.modelId}</span>
                       </span>,
                       x.providerKeyId ? (providerKeyById.get(x.providerKeyId)?.name ?? String(x.providerKeyId)) : (
-                        <span key="a" className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-white/10 dark:text-gray-300">Auto priority</span>
+                        <span key="a" className="whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">Auto priority</span>
                       ),
                       <StatusBadge key="status" on={x.isActive} />,
                       `${x.temperature} / ${x.maxTokens ?? "-"}`,
-                      <div key="a" className="flex justify-end gap-1.5">
+                      <div key="a" className="flex justify-center gap-1.5">
                         <EditButton onClick={() => setConfigForm(x)} />
                         <button
                           type="button"
                           onClick={() => testConfig(x.id)}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ui-border px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-surface-base dark:border-ui-border dark:text-text-secondary dark:hover:bg-surface-elevated"
                         >
                           <FlaskConical className="h-3.5 w-3.5" /> Test
                         </button>
@@ -562,7 +563,7 @@ export default function AdminAiSystemPage() {
                             .sort((a, b) => a.priority - b.priority || a.fallbackOrder - b.fallbackOrder || a.id - b.id)[0]?.id === x.id &&
                           data.taskConfigs.some(c => c.taskId === x.taskId && c.isActive && c.id !== x.id) && (
                           <button type="button" onClick={() => testConfig(x.id, true)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5">
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ui-border px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-surface-base dark:border-ui-border dark:text-text-secondary dark:hover:bg-surface-elevated">
                             <FlaskConical className="h-3.5 w-3.5" /> Test fallback
                           </button>
                         )}
@@ -585,7 +586,7 @@ function EditButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ui-border px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-surface-base dark:border-ui-border dark:text-text-secondary dark:hover:bg-surface-elevated"
     >
       <Pencil className="h-3.5 w-3.5" /> Sửa
     </button>
@@ -595,22 +596,23 @@ function EditButton({ onClick }: { onClick: () => void }) {
 function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   if (rows.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 p-10 text-slate-400 dark:text-gray-500">
+      <div className="flex flex-col items-center gap-2 p-10 text-text-muted dark:text-text-muted">
         <Inbox className="h-8 w-8" strokeWidth={1.5} />
         <p className="text-sm font-medium">Chưa có dữ liệu.</p>
       </div>
     );
   }
   return (
-    <div className="overflow-x-auto">
-    <table className="w-full text-sm">
+    <div className="ops-table-scroll overflow-x-auto">
+    <table className="ops-data-table w-full text-sm">
       <thead>
-        <tr className="border-b border-slate-100 bg-slate-50/60 dark:border-white/10 dark:bg-white/[0.02]">
+        <tr className="border-b border-ui-border bg-surface-base/60 dark:border-ui-border dark:bg-surface-card/[0.02]">
           {headers.map((h, i) => (
             <th
               key={h || i}
-              className={`whitespace-nowrap px-4 py-2.5 text-left align-middle text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-gray-400 ${
-                i === headers.length - 1 ? "text-right" : ""
+              aria-label={!h ? "Thao tác" : undefined}
+              className={`whitespace-nowrap px-4 py-2.5 align-middle text-caption font-semibold uppercase tracking-wide text-text-muted dark:text-text-muted ${
+                i === headers.length - 1 ? "text-center" : "text-left"
               }`}
             >
               {h}
@@ -618,15 +620,15 @@ function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }
           ))}
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-100 dark:divide-white/10">
+      <tbody className="divide-y divide-ui-border dark:divide-white/10">
         {rows.map((row, index) => (
-          <tr key={index} className="transition hover:bg-slate-50/70 dark:hover:bg-white/[0.03]">
+          <tr key={index} className="transition hover:bg-surface-base/70 dark:hover:bg-surface-card/[0.03]">
             {row.map((cell, cellIndex) => (
               <td
                 key={cellIndex}
-                className={`px-4 py-3 align-middle text-slate-600 dark:text-gray-300 ${
-                  cellIndex === row.length - 1 ? "text-right" : ""
-                } ${cellIndex === 0 ? "font-medium text-slate-900 dark:text-white" : ""}`}
+                className={`px-4 py-3 align-middle text-text-secondary dark:text-text-secondary ${
+                  cellIndex === row.length - 1 ? "text-center" : "text-left"
+                } ${cellIndex === 0 ? "font-medium text-text-primary dark:text-white" : ""}`}
               >
                 {cell}
               </td>

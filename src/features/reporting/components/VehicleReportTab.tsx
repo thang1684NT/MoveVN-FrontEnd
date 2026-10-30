@@ -8,8 +8,10 @@ import { getVehicleExplorer } from "../reportService";
 import { useReportExplorer } from "../useReportExplorer";
 import { reportLabels, vehicleReportLabels } from "../reportUtils";
 import type { ReportFilters } from "../types";
-import { EmptyExplorerRow, ExplorerPagination, ExplorerState, ExplorerTable, explorerCell, explorerControl } from "./ExplorerCommon";
+import { EmptyExplorerRow, ExplorerPagination, ExplorerState, ExplorerTable, explorerControl } from "./ExplorerCommon";
 import ExplorerSeries from "./ExplorerSeries";
+
+const vehicleCell = "px-4 py-3 align-middle text-center text-sm tabular-nums";
 
 export default function VehicleReportTab({ filters }: { filters: ReportFilters }) {
   const [page, setPage] = useState(1);
@@ -27,7 +29,7 @@ export default function VehicleReportTab({ filters }: { filters: ReportFilters }
     </>}
     <SectionPanel title="Số booking từng xe" description="Số booking hợp lệ giao với kỳ. Ngày khai thác là số ngày có booking, được giới hạn trong kỳ." action={<ReportExportLink kind="vehicles" filters={filters} keyword={search} onlyWithoutBookings={onlyWithoutBookings} />}>
       <form className="mb-4 flex flex-wrap gap-3" onSubmit={event => { event.preventDefault(); setPage(1); setSearch(keyword); }}><input aria-label="Tìm xe báo cáo" maxLength={100} value={keyword} onChange={event => setKeyword(event.target.value)} placeholder="Tên xe hoặc biển số…" className={`${explorerControl} sm:max-w-sm`} /><Button type="submit">Tìm kiếm</Button><Button type="button" variant="outline" onClick={() => { setPage(1); setKeyword(""); setSearch(""); setOnlyWithoutBookings(false); }}>Xóa lọc</Button><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyWithoutBookings} onChange={event => { setOnlyWithoutBookings(event.target.checked); setPage(1); }} />Chỉ xe chưa có booking</label></form>
-      {data && !result.loading && <><ExplorerTable headers={["Xe", "Biển số", "Loại / Trạng thái", "Số booking", "Ngày khai thác"]}>{data.vehicles.items.map(vehicle => <tr key={vehicle.vehicleId}><td className={explorerCell}><strong>{vehicle.vehicleName}</strong><p className="mt-1 text-xs text-text-secondary">#{vehicle.vehicleId}</p></td><td className={`${explorerCell} whitespace-nowrap`}>{vehicle.licensePlate}</td><td className={explorerCell}>{reportLabels[vehicle.vehicleType] ?? vehicle.vehicleType} · {vehicleReportLabels[vehicle.status] ?? vehicle.status}</td><td className={explorerCell}>{vehicle.bookings}</td><td className={explorerCell}>{vehicle.bookedDays}</td></tr>)}{!data.vehicles.items.length && <EmptyExplorerRow columns={5} />}</ExplorerTable><ExplorerPagination {...data.vehicles} onPage={setPage} /></>}
+      {data && !result.loading && <><ExplorerTable centered headers={["Mã xe", "Xe", "Biển số", "Loại / Trạng thái", "Số booking", "Ngày khai thác"]}>{data.vehicles.items.map(vehicle => <tr key={vehicle.vehicleId}><td className={`${vehicleCell} whitespace-nowrap font-mono text-xs`}>#{vehicle.vehicleId}</td><td className={vehicleCell}><strong>{vehicle.vehicleName}</strong></td><td className={`${vehicleCell} whitespace-nowrap`}>{vehicle.licensePlate}</td><td className={vehicleCell}>{reportLabels[vehicle.vehicleType] ?? vehicle.vehicleType} · {vehicleReportLabels[vehicle.status] ?? vehicle.status}</td><td className={vehicleCell}>{vehicle.bookings}</td><td className={vehicleCell}>{vehicle.bookedDays}</td></tr>)}{!data.vehicles.items.length && <EmptyExplorerRow columns={6} />}</ExplorerTable><ExplorerPagination {...data.vehicles} onPage={setPage} /></>}
     </SectionPanel>
   </div>;
 }

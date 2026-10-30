@@ -9,7 +9,7 @@ async function setup(page: Page, pendingAuditCount = 0) {
     customerId: 40, ownerSignStatus: "Signed", customerSignStatus: "Signed", signMethod: "OTP",
     createdAt: "2026-10-07T00:00:00Z", updatedAt: "2026-10-07T00:00:00Z" };
   const logs = [
-    { entityType: "Booking", entityId: 88, action: "Booking.Approve", oldValue: '"Pending"', newValue: '{"Status":"Approved"}' },
+    { entityType: "Booking", entityId: 88, action: "Booking.Approve", oldValue: '"Pending"', newValue: '{"Status":"Approved","Amount":100000}' },
     { entityType: "Contract", entityId: 17, action: "Contract.Create", targetUrl: "/admin/bookings/88?contractId=17" },
     { entityType: "Wallet", entityId: 17, action: "Wallet.AdminAdjust", targetUrl: "/admin/wallets?userId=8", oldValue: '{"OldBalance":100000}', newValue: '{"NewBalance":125000,"Amount":25000,"Note":"Đối soát"}', correlationId: "trace-audit-test", source: "Business", outcome: "Succeeded" },
     { entityType: "WithdrawalRequest", entityId: 999, action: "Withdrawal.Complete", targetUrl: "/admin/withdrawals?withdrawalId=999" },
@@ -46,6 +46,7 @@ async function setup(page: Page, pendingAuditCount = 0) {
       createdAt: "2026-10-07T00:00:00Z",
     };
     else if (path === "/api/withdrawals/all") data = { items: [], totalCount: 0 };
+    else if (path.endsWith("/sponsor-statement") || path.endsWith("/fee-receivable")) data = null;
     else if (path.includes("notifications")) data = { items: [], totalCount: 0, unreadCount: 0 };
     else if (path.includes("config")) data = { items: [] };
     await route.fulfill({ json: { status: true, data } });

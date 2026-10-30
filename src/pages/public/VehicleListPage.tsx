@@ -18,7 +18,6 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import HomeChatWidget from "@/components/chat/HomeChatWidget";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -159,36 +158,36 @@ function FilterDropdown({
         }}
         className={
           isMinimal
-            ? "flex w-full items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:text-gray-300 dark:hover:text-white"
+            ? "flex w-full items-center gap-1 text-sm font-semibold text-text-muted hover:text-text-primary dark:text-text-secondary dark:hover:text-white"
             : cx(
-                "inline-flex h-10 items-center gap-1.5 rounded-full border bg-white px-4 text-sm text-slate-700 shadow-sm transition hover:bg-slate-50 dark:border-white/20 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20",
-                value ? "border-brand-300 bg-brand-50/80 text-brand-800 dark:bg-brand-900/30 dark:text-brand-400" : "border-slate-300"
+                "inline-flex h-10 items-center gap-1.5 rounded-full border bg-surface-card px-4 text-sm text-text-secondary shadow-sm transition hover:bg-surface-base dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated",
+                value ? "border-brand-300 bg-brand-50/80 text-brand-800 dark:bg-brand-900/30 dark:text-brand-400" : "border-ui-border-strong"
               )
         }
       >
-        {label && <span className="text-xs text-slate-400">{label}:</span>}
+        {label && <span className="text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{label}:</span>}
         <span className={isMinimal ? "" : "font-semibold"}>{current?.label ?? "Đà Nẵng"}</span>
-        <ChevronDown className="h-4 w-4 text-slate-400 dark:text-gray-500" />
+        <ChevronDown className="h-4 w-4 text-text-muted dark:text-text-muted" />
       </button>
       {open && (
         <div className={cx(
-          "absolute left-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg ring-1 ring-slate-200/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-white/10",
+          "absolute left-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-lg ring-1 ring-slate-200/60 dark:border-ui-border dark:bg-surface-elevated dark:ring-white/10",
           searchable ? "w-[min(20rem,calc(100vw-2rem))]" : "w-60",
         )}>
           {searchable ? (
-            <div className="border-b border-slate-200/80 p-2.5 dark:border-white/10">
+            <div className="border-b border-ui-border/80 p-2.5 dark:border-ui-border">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                 <input
                   autoFocus
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Tìm tỉnh, quận hoặc phường..."
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-white/80 pl-9 pr-3 text-sm font-normal text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
+                  className="h-10 w-full rounded-lg border border-ui-border bg-surface-card/80 pl-9 pr-3 text-sm font-normal text-text-primary outline-none transition placeholder:text-text-muted focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-card/[0.06] dark:text-white"
                 />
               </div>
-              <p className="mt-1.5 px-1 text-xs text-slate-400">Có thể tìm không dấu, ví dụ “Da Nang”.</p>
+              <p className="mt-1.5 px-1 text-xs text-text-muted">Có thể tìm không dấu, ví dụ “Da Nang”.</p>
             </div>
           ) : null}
 
@@ -205,15 +204,15 @@ function FilterDropdown({
                 className={`flex w-full items-center px-3 py-2 text-left text-sm transition-colors ${
                   opt.value === value
                     ? "bg-brand-100/80 font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
-                    : "text-slate-700 hover:bg-brand-50/80 hover:text-brand-700 dark:text-gray-300 dark:hover:bg-white/[0.07] dark:hover:text-white"
+                    : "text-text-secondary hover:bg-brand-50/80 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-surface-card/[0.07] dark:hover:text-white"
                 }`}
               >
                 <span className="truncate">{opt.label}</span>
               </button>
             )) : (
               <div className="px-4 py-8 text-center">
-                <MapPin className="mx-auto h-5 w-5 text-slate-300 dark:text-gray-600" />
-                <p className="mt-2 text-sm text-slate-500 dark:text-gray-400">Không tìm thấy khu vực phù hợp.</p>
+                <MapPin className="mx-auto h-5 w-5 text-slate-300 dark:text-text-muted" />
+                <p className="mt-2 text-sm text-text-muted dark:text-text-muted">Không tìm thấy khu vực phù hợp.</p>
               </div>
             )}
           </div>
@@ -318,7 +317,7 @@ function formatRentalPeriod(startDate: string, endDate: string) {
 }
 
 function FieldLabel({ children }: { children: ReactNode }) {
-  return <label className="text-xs font-semibold text-slate-600 dark:text-gray-300">{children}</label>;
+  return <label className="text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{children}</label>;
 }
 
 function clampNumber(value: number, minimum: number, maximum: number) {
@@ -373,17 +372,17 @@ function PriceRangeFilter({
   };
 
   return (
-    <div className="space-y-3 sm:col-span-2">
+    <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <FieldLabel>Khoảng giá</FieldLabel>
-        <span className="text-[11px] font-medium text-slate-400">
+        <span className="text-caption font-medium text-text-muted">
           {selectedMinimum.toLocaleString("vi-VN")}đ – {selectedMaximum.toLocaleString("vi-VN")}đ
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <label className="space-y-1">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400">Giá từ</span>
+          <span className="text-caption font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Giá từ</span>
           <input
             type="number"
             min={MIN_PRICE_LIMIT}
@@ -393,11 +392,11 @@ function PriceRangeFilter({
             onChange={(event) => onMinimumChange(event.target.value)}
             onBlur={normalizeMinimum}
             placeholder="0"
-            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+            className="h-10 w-full rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
           />
         </label>
         <label className="space-y-1">
-          <span className="text-[11px] font-medium text-slate-500 dark:text-gray-400">Giá đến</span>
+          <span className="text-caption font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Giá đến</span>
           <input
             type="number"
             min={selectedMinimum}
@@ -407,14 +406,14 @@ function PriceRangeFilter({
             onChange={(event) => onMaximumChange(event.target.value)}
             onBlur={normalizeMaximum}
             placeholder={String(MAX_PRICE_LIMIT)}
-            className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+            className="h-10 w-full rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
           />
         </label>
       </div>
 
       <div className="px-1 pb-1">
         <div className="relative h-5">
-          <div className="absolute inset-x-0 top-2 h-1.5 rounded-full bg-slate-200 dark:bg-white/15" />
+          <div className="absolute inset-x-0 top-2 h-1.5 rounded-full bg-surface-subtle dark:bg-surface-elevated" />
           <div
             className="absolute top-2 h-1.5 rounded-full bg-brand-500"
             style={{ left: `${minimumPercent}%`, right: `${100 - maximumPercent}%` }}
@@ -446,7 +445,7 @@ function PriceRangeFilter({
             className="filter-range-input z-10"
           />
         </div>
-        <div className="flex justify-between text-[10px] font-medium text-slate-400">
+        <div className="flex justify-between text-caption font-medium text-text-muted">
           <span>0đ</span>
           <span>2.000.000đ</span>
         </div>
@@ -464,7 +463,7 @@ function RadiusFilter({ value, onChange }: { value: string; onChange: (value: st
   );
 
   return (
-    <div className="space-y-3 sm:col-span-2">
+    <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <FieldLabel>Bán kính tìm kiếm</FieldLabel>
         <label className="relative block w-28">
@@ -478,9 +477,9 @@ function RadiusFilter({ value, onChange }: { value: string; onChange: (value: st
               if (event.target.value === "") return;
               onChange(String(clampNumber(Number(event.target.value), MIN_RADIUS_KM, MAX_RADIUS_KM)));
             }}
-            className="h-9 w-full rounded-md border border-slate-200 bg-white pl-3 pr-9 text-sm font-semibold outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+            className="h-9 w-full rounded-md border border-ui-border bg-surface-card pl-3 pr-9 text-sm font-semibold outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">km</span>
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-text-muted">km</span>
         </label>
       </div>
       <input
@@ -493,7 +492,7 @@ function RadiusFilter({ value, onChange }: { value: string; onChange: (value: st
         aria-label="Bán kính tìm kiếm"
         className="single-range-input"
       />
-      <div className="flex justify-between text-[10px] font-medium text-slate-400">
+      <div className="flex justify-between text-caption font-medium text-text-muted">
         <span>{MIN_RADIUS_KM} km</span>
         <span>{MAX_RADIUS_KM} km</span>
       </div>
@@ -521,8 +520,8 @@ function PanelSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={cx(
-          "h-10 w-full rounded-md border bg-white px-3 text-sm font-medium text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/5 dark:text-white",
-          value ? "border-brand-300 bg-brand-50/70 dark:bg-brand-900/30 dark:border-brand-700" : "border-slate-200",
+          "h-10 w-full rounded-md border bg-surface-card px-3 text-sm font-medium text-text-primary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white",
+          value ? "border-brand-300 bg-brand-50/70 dark:bg-brand-900/30 dark:border-brand-700" : "border-ui-border",
         )}
       >
         <option value="">{placeholder}</option>
@@ -1441,14 +1440,14 @@ export default function VehicleListPage() {
   }, [page, totalPages]);
 
   return (
-    <div className="min-h-screen bg-slate-50/80 pb-16 text-slate-950 dark:bg-surface-base dark:text-gray-100">
-      <section className="relative z-30 border-b border-brand-100/80 bg-[radial-gradient(circle_at_18%_10%,rgba(196,181,253,0.28),transparent_34%),linear-gradient(110deg,rgba(250,245,255,0.98),rgba(245,243,255,0.92),rgba(253,244,255,0.82))] px-4 pb-4 pt-3 shadow-[0_8px_28px_rgba(109,40,217,0.06)] dark:border-white/10 dark:bg-[radial-gradient(circle_at_18%_10%,rgba(124,58,237,0.16),transparent_34%),linear-gradient(110deg,#111116,#15121d,#111116)] sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-surface-base/80 pb-16 text-text-primary dark:bg-surface-base dark:text-text-primary">
+      <section className="relative z-30 border-b border-brand-100/80 bg-[radial-gradient(circle_at_18%_10%,rgba(196,181,253,0.28),transparent_34%),linear-gradient(110deg,rgba(250,245,255,0.98),rgba(245,243,255,0.92),rgba(253,244,255,0.82))] px-4 pb-4 pt-3 shadow-[0_8px_28px_rgba(109,40,217,0.06)] dark:border-ui-border dark:bg-[radial-gradient(circle_at_18%_10%,rgba(124,58,237,0.16),transparent_34%),linear-gradient(110deg,#111116,#15121d,#111116)] sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1280px]">
-          <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-brand-100 bg-white shadow-sm ring-1 ring-brand-100/60 dark:border-white/10 dark:bg-surface-elevated dark:ring-brand-500/15">
-            <div className="flex min-w-0 flex-[1.4] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-white/10 dark:hover:bg-white/[0.035] md:min-w-[230px]">
-              <MapPin className="h-5 w-5 shrink-0 text-brand-500 dark:text-brand-300" />
+          <div className="mx-auto flex max-w-[1120px] items-center rounded-xl border border-brand-100 bg-surface-card shadow-sm ring-1 ring-brand-100/60 dark:border-ui-border dark:bg-surface-elevated dark:ring-brand-500/15">
+            <div className="flex min-w-0 flex-[1.4] items-center gap-3 border-r border-brand-100/80 px-4 py-2.5 transition-colors hover:bg-white/45 dark:border-ui-border dark:hover:bg-surface-card/[0.035] md:min-w-[230px]">
+              <MapPin className="h-5 w-5 shrink-0 text-[color:var(--color-action)] dark:text-brand-300" />
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
-                <span className="block whitespace-nowrap text-xs font-semibold text-slate-900 dark:text-white">
+                <span className="block whitespace-nowrap text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">
                   Địa điểm thuê xe
                 </span>
                 <FilterDropdown
@@ -1484,7 +1483,7 @@ export default function VehicleListPage() {
             <button
               type="button"
               onClick={handleSearch}
-              className="m-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-600 to-fuchsia-500 text-white shadow-lg shadow-brand-600/25 transition hover:from-brand-700 hover:to-fuchsia-600 hover:shadow-xl active:scale-[0.98]"
+              className="m-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition active:scale-[0.98] ui-primary"
               aria-label="Tìm xe"
             >
               <Search className="h-5 w-5" />
@@ -1499,14 +1498,14 @@ export default function VehicleListPage() {
                 void runAiSearch(1);
               }}
             >
-              <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-3 dark:border-white/10 dark:bg-white/[0.06]">
+              <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-ui-border bg-surface-base/80 px-3 dark:border-ui-border dark:bg-surface-card/[0.06]">
                 <Sparkles className="h-4.5 w-4.5 shrink-0 text-brand-500 dark:text-brand-300" />
                 <input
                   type="search"
                   value={aiQuery}
                   onChange={(event) => setAiQuery(event.target.value)}
                   placeholder="Tìm bằng AI: xe 7 chỗ dưới 1tr5, rộng rãi..."
-                  className="h-10 min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted dark:text-white"
                 />
                 {aiQuery ? (
                   <button
@@ -1515,7 +1514,7 @@ export default function VehicleListPage() {
                       setAiQuery("");
                       clearAiSearchState();
                     }}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition hover:bg-surface-card hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white"
                     aria-label="Xóa tìm kiếm AI"
                   >
                     <X className="h-4 w-4" />
@@ -1525,28 +1524,28 @@ export default function VehicleListPage() {
               <button
                 type="submit"
                 disabled={!aiQuery.trim() || aiSearching || !hasValidRentalPeriod}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="ui-primary inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {aiSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                 AI Search
               </button>
             </form>
             {aiSearching && isLoading ? (
-              <p className="mt-2 flex items-center gap-2 px-1 text-xs font-semibold text-slate-500 dark:text-gray-400">
+              <p className="mt-2 flex items-center gap-2 px-1 text-xs font-semibold text-text-muted dark:text-text-muted">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
                 AI đang tìm kiếm... {aiElapsed}s
               </p>
             ) : aiActiveQuery ? (
               <p className={cx(
                 "mt-2 px-1 text-xs font-semibold",
-                aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-slate-500 dark:text-gray-400",
+                aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-text-muted dark:text-text-muted",
               )}>
                 {aiMatched === false
                   ? "Không có kết quả AI phù hợp, đang hiển thị danh sách theo bộ lọc hiện tại."
                   : `AI: ${aiSemanticQuery || aiActiveQuery}`}
               </p>
             ) : !hasValidRentalPeriod ? (
-              <p className="mt-2 px-1 text-xs font-medium text-slate-400">
+              <p className="mt-2 px-1 text-xs font-medium text-text-muted">
                 Chọn địa điểm và thời gian thuê trước khi dùng AI.
               </p>
             ) : null}
@@ -1554,15 +1553,15 @@ export default function VehicleListPage() {
         </div>
       </section>
 
-      <section className="relative z-20 border-b border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-ui-border dark:bg-surface-base sm:px-6 lg:px-8">
+      <section className="relative z-20 border-b border-ui-border bg-surface-card px-4 py-3 shadow-sm dark:border-ui-border dark:bg-surface-base sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-surface-elevated">
+          <div className="flex flex-wrap items-center gap-2 overflow-visible rounded-xl border border-ui-border bg-surface-card p-1.5 shadow-sm dark:border-ui-border dark:bg-surface-elevated">
             <button
               type="button"
               onClick={clearAllFilters}
               disabled={!hasResettableFilters}
               title="Đặt lại bộ lọc phụ"
-              className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:bg-white/10"
+              className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-secondary shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
               aria-label="Đặt lại bộ lọc phụ"
             >
               <RotateCcw className="h-4 w-4" />
@@ -1581,7 +1580,7 @@ export default function VehicleListPage() {
                 value={aiQuery}
                 onChange={(event) => setAiQuery(event.target.value)}
                 placeholder="Tìm AI: xe 7 chỗ dưới 1tr5..."
-                className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-slate-800 outline-none placeholder:text-slate-400 dark:text-white"
+                className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-text-primary outline-none placeholder:text-text-muted dark:text-white"
               />
               {aiQuery ? (
                 <button
@@ -1590,7 +1589,7 @@ export default function VehicleListPage() {
                     setAiQuery("");
                     clearAiSearchState();
                   }}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-muted transition hover:bg-surface-card hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white"
                   aria-label="Xóa tìm kiếm AI"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -1599,7 +1598,7 @@ export default function VehicleListPage() {
               <button
                 type="submit"
                 disabled={!aiQuery.trim() || aiSearching || !hasValidRentalPeriod}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-600 text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="ui-primary inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition disabled:cursor-not-allowed disabled:opacity-45"
                 aria-label="Tìm bằng AI"
               >
                 {aiSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
@@ -1688,7 +1687,7 @@ export default function VehicleListPage() {
                 "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium shadow-sm transition",
                 advancedOpen || activeFilterCount > 0
                   ? "border-brand-300 bg-brand-50 text-brand-800 dark:bg-brand-900/30 dark:text-brand-400"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/20 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-white/20",
+                  : "border-ui-border-strong bg-surface-card text-text-secondary hover:bg-surface-base dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated",
               )}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -1705,14 +1704,14 @@ export default function VehicleListPage() {
           ) : null}
 
           {aiSearching && isLoading ? (
-            <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-slate-500 dark:text-gray-400">
+            <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-text-muted dark:text-text-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
               AI đang tìm kiếm... {aiElapsed}s
             </p>
           ) : aiActiveQuery ? (
             <p className={cx(
               "px-1 text-xs font-semibold",
-              aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-slate-500 dark:text-gray-400",
+              aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-text-muted dark:text-text-muted",
             )}>
               {aiMatched === false
                 ? "Không có kết quả AI phù hợp, đang hiển thị danh sách theo bộ lọc hiện tại."
@@ -1740,11 +1739,14 @@ export default function VehicleListPage() {
           ) : null}
 
           {advancedOpen ? (
-            <div className="grid gap-4 rounded-md border border-slate-200 bg-white p-4 shadow-[0_18px_50px_rgba(15,23,42,0.10)] dark:border-white/10 dark:bg-transparent sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
-              <div className="space-y-1.5 sm:col-span-2">
+            <div className="rounded-2xl border border-ui-border bg-surface-card shadow-sm dark:bg-surface-elevated">
+              <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-3">
+              <section aria-labelledby="vehicle-filter-search" className="min-w-0 space-y-5 rounded-xl border border-ui-border bg-surface-base/40 p-4 dark:bg-surface-base/20">
+                <h3 id="vehicle-filter-search" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><Search className="h-4 w-4" />Tìm xe</h3>
+              <div className="space-y-1.5">
                 <FieldLabel>Từ khóa</FieldLabel>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-gray-500" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted dark:text-text-muted" />
                   <input
                     type="text"
                     value={keyword}
@@ -1753,13 +1755,13 @@ export default function VehicleListPage() {
                       if (event.key === "Enter") handleSearch();
                     }}
                     placeholder="Tìm theo tên xe, hãng xe..."
-                    className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm font-medium outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+                    className="h-10 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-3 text-sm font-medium outline-none transition placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
                   />
                 </div>
               </div>
 
               {!typeFilter && (
-                <p className="self-end text-sm text-slate-500 dark:text-gray-400 sm:col-span-2">
+                <p className="rounded-lg bg-brand-50/60 px-3 py-2 text-xs leading-6 text-text-secondary dark:bg-brand-950/30 dark:text-text-secondary">
                   Chọn ô tô hoặc xe máy để xem bộ lọc theo loại xe.
                 </p>
               )}
@@ -1795,20 +1797,24 @@ export default function VehicleListPage() {
                       value={engineCapacityFilter}
                       onChange={(event) => updateFilter(setEngineCapacityFilter, event.target.value)}
                       placeholder="VD: 125cc"
-                      className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm font-medium outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/20 dark:bg-white/5 dark:text-white"
+                      className="h-10 w-full rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium outline-none transition placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
                     />
                   </div>
                 </>
               )}
-
+              </section>
+              <section aria-labelledby="vehicle-filter-budget" className="min-w-0 space-y-5 rounded-xl border border-ui-border bg-surface-base/40 p-4 dark:bg-surface-base/20">
+                <h3 id="vehicle-filter-budget" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><SlidersHorizontal className="h-4 w-4" />Ngân sách</h3>
               <PriceRangeFilter
                 minimumValue={minPrice}
                 maximumValue={maxPrice}
                 onMinimumChange={(value) => updateFilter(setMinPrice, value)}
                 onMaximumChange={(value) => updateFilter(setMaxPrice, value)}
               />
-
-              <div className="space-y-1.5 sm:col-span-2">
+              </section>
+              <section aria-labelledby="vehicle-filter-location" className="min-w-0 space-y-5 rounded-xl border border-ui-border bg-surface-base/40 p-4 dark:bg-surface-base/20">
+                <h3 id="vehicle-filter-location" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><MapPin className="h-4 w-4" />Vị trí & khoảng cách</h3>
+              <div className="space-y-1.5 [&_label]:!font-semibold [&_label]:!text-[color:var(--color-primary-hover)] dark:[&_label]:!text-brand-300">
                 <AddressAutocomplete
                   value={pickupAddress}
                   onChange={(value) => {
@@ -1818,7 +1824,7 @@ export default function VehicleListPage() {
                   onSelect={handlePickupAddressSelect}
                   onManualChange={handlePickupAddressManualChange}
                   label="Địa chỉ nhận xe"
-                  placeholder="Nhập địa chỉ nhận xe để lọc theo khoảng cách"
+                  placeholder="Nhập địa chỉ để tìm xe gần bạn"
                 />
               </div>
 
@@ -1826,21 +1832,22 @@ export default function VehicleListPage() {
                 value={radiusKm}
                 onChange={(value) => updateFilter(setRadiusKm, value)}
               />
-
-              <div className="flex items-end gap-2">
+              </section>
+              </div>
+              <div className="flex flex-col gap-2 rounded-b-2xl border-t border-ui-border bg-surface-base/60 px-5 py-4 sm:flex-row sm:justify-end dark:bg-surface-base/30">
                 <button
                   type="button"
                   onClick={clearAllFilters}
                   disabled={!hasResettableFilters}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/20 dark:text-gray-400 dark:hover:bg-white/10"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-ui-border px-3 text-xs font-semibold text-text-secondary transition hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-elevated"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Reset
+                  Xóa bộ lọc
                 </button>
                 <button
                   type="button"
                   onClick={handleSearch}
-                  className="inline-flex h-10 min-w-[7.5rem] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-app-blue px-3 text-sm font-semibold text-white shadow-md shadow-blue-600/15 transition hover:bg-blue-700"
+                  className="ui-primary inline-flex min-h-11 min-w-[9rem] sm:flex-none items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition"
                 >
                   <Search className="h-4 w-4" />
                   Áp dụng
@@ -1857,35 +1864,35 @@ export default function VehicleListPage() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600 dark:text-brand-400">
               {viewMode === "map" ? "Bản đồ phương tiện" : "Danh sách phương tiện"}
             </p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-text-primary dark:text-white">
               Xe phù hợp tại {selectedAreaLabel}
             </h1>
             {isSearchReady ? (
-              <p className="mt-1 text-sm font-medium text-slate-500 dark:text-gray-400">
+              <p className="mt-1 text-sm font-medium text-text-muted dark:text-text-muted">
                 Tìm thấy {totalCount} xe sẵn có{selectedRentalDays > 0 ? ` cho ${selectedRentalDays} ngày thuê` : ""}
               </p>
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-white/10 dark:bg-white/5" aria-label="Chế độ xem xe">
+            <div className="inline-flex rounded-lg border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-elevated" aria-label="Chế độ xem xe">
               <button type="button" onClick={() => { setViewMode("list"); requestUrlSync(); }}
                 aria-pressed={viewMode === "list"}
-                className={cx("inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold", viewMode === "list" ? "bg-brand-600 text-white" : "text-slate-600 dark:text-gray-300")}>
+                className={cx("inline-flex min-h-9 items-center gap-1.5 !rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors", viewMode === "list" ? "ui-primary" : "text-text-secondary hover:bg-surface-subtle")}>
                 <List className="h-4 w-4" /> Danh sách
               </button>
               <button type="button" onClick={() => { setViewMode("map"); requestUrlSync(); }}
                 aria-pressed={viewMode === "map"}
-                className={cx("inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold", viewMode === "map" ? "bg-brand-600 text-white" : "text-slate-600 dark:text-gray-300")}>
+                className={cx("inline-flex min-h-9 items-center gap-1.5 !rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors", viewMode === "map" ? "ui-primary" : "text-text-secondary hover:bg-surface-subtle")}>
                 <Map className="h-4 w-4" /> Bản đồ
               </button>
             </div>
-            <label className="flex w-full items-center gap-2 text-sm font-medium text-slate-500 dark:text-gray-400 sm:w-auto">
+            <label className="flex w-full items-center gap-2 text-sm font-medium text-text-muted dark:text-text-muted sm:w-auto">
               <span className="hidden sm:inline">Sắp xếp</span>
               <select
                 value={sortBy}
                 onChange={(event) => updateFilter(setSortBy, event.target.value)}
-                className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 sm:flex-none"
+                className="h-10 min-w-0 flex-1 rounded-lg border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary sm:flex-none"
               >
                 <option value="">Mới nhất</option>
                 {sortOptions.map((option) => (
@@ -1897,9 +1904,9 @@ export default function VehicleListPage() {
         </div>
 
         {!isSearchReady ? (
-          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-slate-200 bg-white p-12 text-center shadow-sm dark:border-white/10 dark:bg-white/5">
+          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-12 text-center shadow-sm dark:border-ui-border dark:bg-surface-elevated">
             <MapPin className="h-16 w-16 text-brand-300 dark:text-brand-700" />
-            <p className="mt-4 text-base font-semibold text-slate-700 dark:text-gray-200">
+            <p className="mt-4 text-base font-semibold text-text-secondary dark:text-text-secondary">
               Vui lòng chọn địa điểm thuê và ngày giờ thuê.
             </p>
           </div>
@@ -1915,22 +1922,22 @@ export default function VehicleListPage() {
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: PAGE_SIZE }).map((_, index) => (
               <div key={index}>
-                <div className="aspect-[4/3] rounded-md bg-slate-100 dark:bg-white/10" />
-                <div className="mt-3 h-4 w-2/3 rounded bg-slate-100 dark:bg-white/10" />
-                <div className="mt-2 h-3 w-1/2 rounded bg-slate-100 dark:bg-white/10" />
-                <div className="mt-2 h-3 w-1/3 rounded bg-slate-100 dark:bg-white/10" />
+                <div className="aspect-[4/3] rounded-md bg-surface-subtle dark:bg-surface-elevated" />
+                <div className="mt-3 h-4 w-2/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
+                <div className="mt-2 h-3 w-1/2 rounded bg-surface-subtle dark:bg-surface-elevated" />
+                <div className="mt-2 h-3 w-1/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
               </div>
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-slate-200 bg-white p-12 text-center shadow-sm dark:border-white/10 dark:bg-white/5">
-            <Car className="h-16 w-16 text-slate-300 dark:text-neutral-600" />
-            <p className="mt-4 text-sm font-semibold text-slate-600">Chưa có xe phù hợp</p>
-            <p className="mt-2 text-xs text-slate-400">Hãy điều chỉnh bộ lọc hoặc mở rộng khoảng giá/ngày thuê.</p>
+          <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-12 text-center shadow-sm dark:border-ui-border dark:bg-surface-elevated">
+            <Car className="h-16 w-16 text-slate-300 dark:text-text-muted" />
+            <p className="mt-4 text-sm font-semibold text-text-secondary">Chưa có xe phù hợp</p>
+            <p className="mt-2 text-xs text-text-muted">Hãy điều chỉnh bộ lọc hoặc mở rộng khoảng giá/ngày thuê.</p>
             <button
               type="button"
               onClick={clearAllFilters}
-              className="mt-6 inline-flex h-10 items-center justify-center rounded-md bg-app-blue px-5 text-xs font-semibold text-white shadow-md transition hover:bg-blue-700"
+              className="ui-primary mt-6 inline-flex h-10 items-center justify-center rounded-md px-5 text-xs font-semibold transition"
             >
               Đặt lại bộ lọc
             </button>
@@ -1960,8 +1967,8 @@ export default function VehicleListPage() {
         )}
 
         {viewMode === "list" && totalPages > 1 ? (
-          <div className="mt-10 flex items-center justify-between border-t border-slate-200 px-1 pt-6 dark:border-white/10">
-            <div className="text-xs font-medium text-slate-500 dark:text-gray-400">
+          <div className="mt-10 flex items-center justify-between border-t border-ui-border px-1 pt-6 dark:border-ui-border">
+            <div className="text-xs font-medium text-text-muted dark:text-text-muted">
               Trang {page} / {totalPages}
             </div>
             <div className="flex items-center gap-1">
@@ -1969,13 +1976,13 @@ export default function VehicleListPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:opacity-30 dark:border-white/20 dark:text-gray-400 dark:hover:bg-white/10"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border text-text-muted transition hover:bg-surface-base disabled:opacity-30 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-elevated"
               >
                 <ChevronLeft className="h-4.5 w-4.5" />
               </button>
               {pageNumbers.map((item, index) =>
                 item === "..." ? (
-                  <span key={`ellipsis-${index}`} className="inline-flex h-9 w-9 items-center justify-center text-xs text-slate-400">
+                  <span key={`ellipsis-${index}`} className="inline-flex h-9 w-9 items-center justify-center text-xs text-text-muted">
                     ...
                   </span>
                 ) : (
@@ -1986,8 +1993,8 @@ export default function VehicleListPage() {
                     className={cx(
                       "inline-flex h-9 w-9 items-center justify-center rounded-md text-xs font-medium transition",
                       item === page
-                        ? "bg-app-blue text-white shadow-md shadow-blue-600/15"
-                        : "border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/20 dark:text-gray-400 dark:hover:bg-white/10",
+                        ? "ui-primary"
+                        : "border border-ui-border text-text-secondary hover:bg-surface-base dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-elevated",
                     )}
                   >
                     {item}
@@ -1998,7 +2005,7 @@ export default function VehicleListPage() {
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition hover:bg-slate-50 disabled:opacity-30 dark:border-white/20 dark:text-gray-400 dark:hover:bg-white/10"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border text-text-muted transition hover:bg-surface-base disabled:opacity-30 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-elevated"
               >
                 <ChevronRight className="h-4.5 w-4.5" />
               </button>
@@ -2006,7 +2013,6 @@ export default function VehicleListPage() {
           </div>
         ) : null}
       </main>
-      <HomeChatWidget />
     </div>
   );
 }

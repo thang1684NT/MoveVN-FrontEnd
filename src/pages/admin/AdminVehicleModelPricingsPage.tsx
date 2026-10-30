@@ -1,3 +1,6 @@
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Alert from "@/components/common/Alert";
@@ -25,16 +28,16 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
   const current = options.find((o) => o.value === value);
   return (
     <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-sm text-slate-700 transition-colors hover:bg-slate-50">
-        <span className="text-xs text-slate-400">{label}:</span>
+      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
+        <span className="text-xs text-text-muted">{label}:</span>
         <span className="font-medium">{current?.label ?? "Tất cả"}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div className="dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-52 overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-52 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           {options.map((opt) => (
             <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-slate-700 hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
+              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
           ))}
         </div>
       )}
@@ -225,84 +228,90 @@ export default function AdminVehicleModelPricingsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div><h1 className="text-2xl font-semibold text-slate-950">Khung giá dòng xe</h1><p className="mt-1 text-sm text-slate-500">Giá gợi ý theo dòng xe và vùng giá.</p></div>
+      <OperationsHero>
+<div className="flex flex-wrap items-center gap-4">
+        <div><h1 className="text-2xl font-semibold text-text-primary">Khung giá dòng xe</h1><p className="mt-1 text-sm text-text-muted">Giá gợi ý theo dòng xe và vùng giá.</p></div>
         <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm khung giá</Button>
       </div>
+      </OperationsHero>
       {error && <Alert variant="error">{error}</Alert>}
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-          <div className="relative flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input ref={searchRef} type="text" value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} placeholder="Tìm dòng xe, vùng giá..." className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-          </div>
+      <>
+      <OperationsFilterPanel title="Bộ lọc danh sách">
+<div className="flex flex-wrap items-end gap-3  ">
+          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input ref={searchRef} type="text" value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} placeholder="Tìm dòng xe, vùng giá..." className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          </div></OperationsFilterField>
           <button type="button" onClick={() => setShowFilters((prev) => !prev)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-slate-300 text-slate-600 hover:bg-slate-50"}`}>
+            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ui-border-strong text-text-secondary hover:bg-surface-base"}`}>
             <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
           </button>
         </div>
 
         {showFilters && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
             <FilterDropdown label="Sắp xếp" value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); }} options={[{ value: "", label: "Mới nhất" }, { value: "price_asc", label: "Giá tăng dần" }, { value: "price_desc", label: "Giá giảm dần" }]} />
             <FilterDropdown label="Loại xe" value={vehicleType} onChange={(v) => { setVehicleType(v); setBrandId(""); setModelId(""); setPage(1); }} options={[{ value: "", label: "Tất cả" }, { value: "Car", label: "Ô tô" }, { value: "Motorbike", label: "Xe máy" }]} />
             <FilterDropdown label="Hãng" value={brandId} onChange={(v) => { setBrandId(v); setModelId(""); setPage(1); }} options={[{ value: "", label: "Tất cả" }, ...visibleBrands.map((b) => ({ value: String(b.id), label: b.name }))]} />
             <FilterDropdown label="Dòng xe" value={modelId} onChange={(v) => { setModelId(v); setPage(1); }} options={[{ value: "", label: "Tất cả" }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
             <div className="flex items-center gap-1">
-              <span className="text-xs text-slate-400">Giá:</span>
-              <input type="number" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Từ" className="h-8 w-24 rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-500" />
-              <span className="text-xs text-slate-400">-</span>
-              <input type="number" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Đến" className="h-8 w-24 rounded-md border border-slate-300 px-2 text-sm outline-none focus:border-brand-500" />
+              <span className="text-xs text-text-muted">Giá:</span>
+              <OperationsFilterField label="Từ"><input type="number" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Từ" className="h-8 w-24 rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
+              <span className="text-xs text-text-muted">-</span>
+              <OperationsFilterField label="Đến"><input type="number" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Đến" className="h-8 w-24 rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
             </div>
             <FilterDropdown label="Trạng thái" value={isActiveFilter} onChange={(v) => { setIsActiveFilter(v); setPage(1); }} options={[{ value: "", label: "Tất cả" }, { value: "true", label: "Hoạt động" }, { value: "false", label: "Đã tắt" }]} />
             {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">Xóa bộ lọc</button>}
           </div>
         )}
+      </OperationsFilterPanel>
+<div className="ops-card overflow-hidden rounded-md border border-ui-border bg-surface-card">
 
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-          <div className="text-sm font-medium text-slate-700">{totalCount} khung giá</div>
+
+        <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
+          <div className="text-sm font-medium text-text-secondary">{totalCount} khung giá</div>
           {isLoading && <LoadingSpinner className="h-4 w-4" />}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <div className="ops-table-scroll overflow-x-auto">
+          <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
                 <th className="px-4 py-3">Dòng xe</th>
                 <th className="px-4 py-3">Min</th>
                 <th className="px-4 py-3">Base</th>
                 <th className="px-4 py-3">Max</th>
                 <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3">Thao tác</th>
+                <th className="px-4 py-3 text-center">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ui-border">
               {items.map((item) => (
                 <Fragment key={item.id}>
-                  <tr onClick={() => toggleExpand(item.modelId)} className="cursor-pointer hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-900">{item.brandName} {item.modelName}</td>
-                    <td className="px-4 py-3 text-slate-600">{money(item.suggestedMinPrice)}</td>
-                    <td className="px-4 py-3 text-slate-600">{money(item.basePrice)}</td>
-                    <td className="px-4 py-3 text-slate-600">{money(item.suggestedMaxPrice)}</td>
+                  <tr onClick={() => toggleExpand(item.modelId)} className="cursor-pointer hover:bg-surface-base">
+                    <td className="px-4 py-3 font-medium text-text-primary">{item.brandName} {item.modelName}</td>
+                    <td className="px-4 py-3 text-text-secondary">{money(item.suggestedMinPrice)}</td>
+                    <td className="px-4 py-3 text-text-secondary">{money(item.basePrice)}</td>
+                    <td className="px-4 py-3 text-text-secondary">{money(item.suggestedMaxPrice)}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded px-2 py-1 text-xs font-medium ${item.isActive ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-600"}`}>{item.isActive ? "Hoạt động" : "Đã tắt"}</span>
+                      <span className={`rounded px-2 py-1 text-xs font-medium ${item.isActive ? "bg-emerald-100 text-emerald-700" : "bg-surface-subtle text-text-secondary"}`}>{item.isActive ? "Hoạt động" : "Đã tắt"}</span>
                     </td>
-                    <td className="px-4 py-3">
-                      <button onClick={(e) => { e.stopPropagation(); openEdit(item); }} className="flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50"><Pencil className="h-4 w-4" /></button>
+                    <td className="px-4 py-3 text-center">
+                      <button aria-label="Chỉnh sửa" onClick={(e) => { e.stopPropagation(); openEdit(item); }} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50"><Pencil className="h-4 w-4" /></button>
                     </td>
                   </tr>
                   {expandedId === item.modelId && (
                     <tr>
-                      <td colSpan={6} className="bg-slate-50 px-6 py-4">
+                      <td colSpan={6} className="bg-surface-base px-6 py-4">
                         {loadingRegion ? (
                           <LoadingSpinner className="mx-auto h-5 w-5" />
                         ) : regionPrices.length === 0 ? (
-                          <p className="text-center text-sm text-slate-500">Không có dữ liệu vùng giá.</p>
+                          <p className="text-center text-sm text-text-muted">Không có dữ liệu vùng giá.</p>
                         ) : (
-                          <table className="min-w-full text-sm">
+                          <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[640px] ops-data-table min-w-full text-sm">
                             <thead>
-                              <tr className="text-left text-xs font-semibold uppercase text-slate-500">
+                              <tr className="text-left text-xs font-semibold uppercase text-text-muted">
                                 <th className="px-3 py-2">Vùng</th>
                                 <th className="px-3 py-2">Tên vùng</th>
                                 <th className="px-3 py-2">Hệ số giá</th>
@@ -311,58 +320,59 @@ export default function AdminVehicleModelPricingsPage() {
                                 <th className="px-3 py-2">Giá Max</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200">
+                            <tbody className="divide-y divide-ui-border">
                               {regionPrices.map((rp) => (
-                                <tr key={rp.regionCode} className="hover:bg-slate-100">
+                                <tr key={rp.regionCode} className="hover:bg-surface-subtle">
                                   <td className="px-3 py-2 font-medium">{rp.regionCode}</td>
-                                  <td className="px-3 py-2 text-slate-600">{rp.regionName}</td>
-                                  <td className="px-3 py-2 text-slate-600">{rp.coefficient.toFixed(2)}</td>
-                                  <td className="px-3 py-2 text-slate-600">{money(rp.calculatedMinPrice)}</td>
-                                  <td className="px-3 py-2 text-slate-600">{money(rp.calculatedBasePrice)}</td>
-                                  <td className="px-3 py-2 text-slate-600">{money(rp.calculatedMaxPrice)}</td>
+                                  <td className="px-3 py-2 text-text-secondary">{rp.regionName}</td>
+                                  <td className="px-3 py-2 text-text-secondary">{rp.coefficient.toFixed(2)}</td>
+                                  <td className="px-3 py-2 text-text-secondary">{money(rp.calculatedMinPrice)}</td>
+                                  <td className="px-3 py-2 text-text-secondary">{money(rp.calculatedBasePrice)}</td>
+                                  <td className="px-3 py-2 text-text-secondary">{money(rp.calculatedMaxPrice)}</td>
                                 </tr>
                               ))}
                             </tbody>
-                          </table>
+                          </table></div>
                         )}
                       </td>
                     </tr>
                   )}
                 </Fragment>
               ))}
-              {!isLoading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">Không có khung giá nào.</td></tr>}
+              {!isLoading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-text-muted">Không có khung giá nào.</td></tr>}
             </tbody>
           </table>
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-            <div className="text-sm text-slate-500">Trang {page} / {totalPages}</div>
+          <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
+            <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
             <div className="flex items-center gap-1">
-              <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-slate-400">...</span> : (
-                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{p}</button>
+              <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
+                <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
               ))}
-              <button type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+              <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         )}
       </div>
+      </>
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? "Sửa khung giá" : "Thêm khung giá"}>
         <div className="space-y-4">
-          <select value={formBrandId} onChange={(e) => { setFormBrandId(e.target.value); setFormModelId(""); }} className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm">
+          <OperationsFilterField label="Hãng xe"><select value={formBrandId} onChange={(e) => { setFormBrandId(e.target.value); setFormModelId(""); }} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm">
             <option value="">Chọn hãng xe</option>
             {brands.map((b) => <option key={b.id} value={b.id}>{b.name} - {b.vehicleType === "Car" ? "Ô tô" : "Xe máy"}</option>)}
-          </select>
-          <select value={formModelId} onChange={(e) => setFormModelId(e.target.value)} className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm">
+          </select></OperationsFilterField>
+          <OperationsFilterField label="Dòng xe"><select value={formModelId} onChange={(e) => setFormModelId(e.target.value)} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm">
             <option value="">Chọn dòng xe</option>
             {models.filter((m) => !formBrandId || brands.some((b) => b.id === Number(formBrandId))).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
+          </select></OperationsFilterField>
           <div className="grid grid-cols-3 gap-3">
-            <input type="number" value={suggestedMinPrice} onChange={(e) => setSuggestedMinPrice(e.target.value)} placeholder="Min" className="h-10 rounded-md border border-slate-300 px-3 text-sm" />
-            <input type="number" value={basePrice} onChange={(e) => setBasePrice(e.target.value)} placeholder="Base" className="h-10 rounded-md border border-slate-300 px-3 text-sm" />
-            <input type="number" value={suggestedMaxPrice} onChange={(e) => setSuggestedMaxPrice(e.target.value)} placeholder="Max" className="h-10 rounded-md border border-slate-300 px-3 text-sm" />
+            <OperationsFilterField label="Min"><input type="number" value={suggestedMinPrice} onChange={(e) => setSuggestedMinPrice(e.target.value)} placeholder="Min" className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+            <OperationsFilterField label="Base"><input type="number" value={basePrice} onChange={(e) => setBasePrice(e.target.value)} placeholder="Base" className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+            <OperationsFilterField label="Max"><input type="number" value={suggestedMaxPrice} onChange={(e) => setSuggestedMaxPrice(e.target.value)} placeholder="Max" className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
           </div>
           {editItem && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={formIsActive} onChange={(e) => setFormIsActive(e.target.checked)} /> Hoạt động</label>}
           {formError && <p className="text-sm text-red-600">{formError}</p>}

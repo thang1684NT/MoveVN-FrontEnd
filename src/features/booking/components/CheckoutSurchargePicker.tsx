@@ -7,8 +7,8 @@ export default function CheckoutSurchargePicker({ booking, value, onChange, disa
   const update = (id: number, patch: Partial<CheckoutSurchargeSelection>) => onChange(value.map(s => s.termId === id ? { ...s, ...patch } : s));
   return <fieldset disabled={disabled} className="space-y-3 rounded border p-3">
     <legend className="px-1 font-semibold">Phụ thu phát sinh khi trả xe</legend>
-    <p className="text-xs text-slate-500">Chọn khoản thực tế phát sinh theo điều khoản đã chốt. Trả trễ và vượt km được tính tự động; khách kiểm tra rồi đồng ý trước khi thu.</p>
-    {!terms.length && <p className="text-sm text-slate-500">Booking chưa lưu điều khoản vệ sinh, khử mùi hoặc phụ thu riêng.</p>}
+    <p className="text-xs text-text-muted">Chọn khoản thực tế phát sinh theo điều khoản đã chốt. Trả trễ và vượt km được tính tự động; khách kiểm tra rồi đồng ý trước khi thu.</p>
+    {!terms.length && <p className="text-sm text-text-muted">Booking chưa lưu điều khoản vệ sinh, khử mùi hoặc phụ thu riêng.</p>}
     {terms.map(term => {
       const selected = value.find(s => s.termId === term.id);
       return <div key={term.id} className="space-y-2">

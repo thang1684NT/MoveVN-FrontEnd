@@ -1,12 +1,16 @@
 ﻿import { Bell, CheckCheck } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ArrowRight, BellOff, CalendarCheck, ChevronLeft, ChevronRight, Clock3, Headphones, Loader2, RefreshCw, Scale, Wallet, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { ticketNotificationTarget } from "@/features/supportTickets/supportTicketNavigation";
 import { getNotificationUnreadCount, getNotifications, markAllNotificationsAsRead, markNotificationAsRead } from "@/features/notifications/services/notificationService";
 import type { NotificationItem } from "@/features/notifications/types";
 import { useNotificationConnection } from "@/features/notifications/useNotificationConnection";
 import { useNotificationStore } from "@/features/notifications/useNotifications";
 import useClickOutside from "@/hooks/useClickOutside";
+import "./notificationMenu.css";
 
 type NotificationMenuVariant = "dashboard" | "public";
 
@@ -32,7 +36,19 @@ function formatNotificationTime(value: string) {
   return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function getNotificationTargetPath(notification: NotificationItem, roles: string[]) {
+function notificationPresentation(notification: NotificationItem) {
+  const text = `${notification.type} ${notification.title}`.toLocaleLowerCase("vi-VN");
+  const category = /ticket|support|hỗ trợ/.test(text) ? { icon: Headphones, tone: "amber", label: "Hỗ trợ" }
+    : /vehicleavailability/.test(text) ? { icon: CalendarCheck, tone: "violet", label: "Xe trống" }
+    : /dispute|tranh chấp|vi phạm/.test(text) ? { icon: Scale, tone: "rose", label: "An toàn & tranh chấp" }
+    : /wallet|payment|withdraw|thanh toán|rút tiền|ví tiền|hoàn tiền/.test(text) ? { icon: Wallet, tone: "emerald", label: "Thanh toán" }
+    : /booking|contract|nhận xe|trả xe|đặt xe|chuyến thuê|hợp đồng/.test(text) ? { icon: CalendarCheck, tone: "sky", label: "Chuyến thuê" }
+    : { icon: Bell, tone: "violet", label: "Hệ thống" };
+  const reference = notification.body.match(/^((?:BK|TK)\d{6,})\s*[:·–-]\s*/i);
+  return { ...category, overdue: /quá hạn|trễ hạn|overdue/.test(text), reference: reference?.[1], body: reference ? notification.body.slice(reference[0].length) : notification.body };
+}
+
+function getNotificationTargetPath(notification: NotificationItem, roles: string[], activeRole?: string | null) {
   if (!notification.dataJson) return null;
 
   try {
@@ -40,20 +56,10 @@ function getNotificationTargetPath(notification: NotificationItem, roles: string
       targetPath?: unknown;
       ticketId?: unknown;
     };
-    if (typeof data.targetPath === "string" && data.targetPath.startsWith("/")) {
-      return data.targetPath;
-    }
-
-    if (
-      notification.type === "SupportTicket"
-      && typeof data.ticketId === "number"
-      && Number.isSafeInteger(data.ticketId)
-      && data.ticketId > 0
-    ) {
-      return roles.some((role) => role === "Staff" || role === "Admin")
-        ? `/support-tickets/${data.ticketId}`
-        : `/customer/support-tickets/${data.ticketId}`;
-    }
+    if (!data || typeof data !== "object") return null;
+    const ticketPath = ticketNotificationTarget(data, roles, activeRole);
+    if (ticketPath) return ticketPath;
+    if (typeof data.targetPath === "string" && /^\/(?!\/)/.test(data.targetPath) && !data.targetPath.includes("\\")) return data.targetPath;
 
     return null;
   } catch {
@@ -64,6 +70,8 @@ function getNotificationTargetPath(notification: NotificationItem, roles: string
 export default function NotificationMenu({ variant = "dashboard" }: NotificationMenuProps) {
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const location = useLocation();
   const notifications = useNotificationStore((state) => state.items);
   const notificationUnreadCount = useNotificationStore((state) => state.unreadCount);
   const setNotifications = useNotificationStore((state) => state.setItems);
@@ -73,6 +81,18 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationError, setNotificationError] = useState<string | null>(null);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [queryItems, setQueryItems] = useState<NotificationItem[]>([]);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const requestVersion = useRef(0);
+  const panelId = useId();
+  const headingId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -81,22 +101,38 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
 
   const loadNotificationSummary = useCallback(async () => {
     if (!token || !user) return;
-
+    const version = ++requestVersion.current;
     setNotificationsLoading(true);
     setNotificationError(null);
     try {
       const [list, unread] = await Promise.all([
-        getNotifications({ page: 1, pageSize: 10 }),
+        getNotifications({ page, pageSize: showHistory ? 20 : 10, unreadOnly: unreadOnly || undefined }),
         getNotificationUnreadCount(),
       ]);
-      setNotifications(list.items);
+      if (version !== requestVersion.current) return;
+      const pages = Math.max(1, list.totalPages ?? Math.ceil(list.totalCount / (showHistory ? 20 : 10)));
+      setTotalPages(pages);
+      if (page > pages) { setPage(pages); return; }
+      setQueryItems(list.items);
+      if (!unreadOnly && !showHistory) setNotifications(list.items);
       setNotificationUnreadCount(unread.unreadCount);
     } catch {
+      if (version !== requestVersion.current) return;
       setNotificationError("Không thể tải thông báo.");
     } finally {
-      setNotificationsLoading(false);
+      if (version === requestVersion.current) setNotificationsLoading(false);
     }
-  }, [setNotificationUnreadCount, setNotifications, token, user]);
+  }, [page, showHistory, unreadOnly, setNotificationUnreadCount, setNotifications, token, user]);
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    void loadNotificationSummary();
+    return () => { requestVersion.current++; };
+  }, [notificationsOpen, loadNotificationSummary]);
+
+  useEffect(() => {
+    if (notificationsOpen) panelRef.current?.focus();
+  }, [notificationsOpen]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -110,24 +146,21 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   }
 
   function toggleNotifications() {
-    setNotificationsOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        void loadNotificationSummary();
-      }
-      return next;
-    });
+    if (!notificationsOpen) { setPage(1); setShowHistory(false); setUnreadOnly(false); setExpandedId(null); }
+    setNotificationsOpen(prev => !prev);
   }
 
   async function handleNotificationClick(notification: NotificationItem) {
-    const targetPath = getNotificationTargetPath(notification, user.roles);
+    const targetPath = getNotificationTargetPath(notification, user.roles, getRoleFromPath(location.pathname) ?? activeRole);
 
     if (!notification.isRead) {
       markNotificationReadLocal(notification.id);
+      setQueryItems(items => items.map(item => item.id === notification.id ? { ...item, isRead: true } : item));
       try {
         await markNotificationAsRead(notification.id);
         const result = await getNotificationUnreadCount();
         setNotificationUnreadCount(result.unreadCount);
+        if (unreadOnly) void loadNotificationSummary();
       } catch {
         void loadNotificationSummary();
       }
@@ -136,105 +169,98 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
     if (targetPath) {
       setNotificationsOpen(false);
       navigate(targetPath);
-    }
+    } else setExpandedId(id => id === notification.id ? null : notification.id);
   }
 
   async function handleMarkAllRead() {
-    if (notificationUnreadCount === 0) return;
-    markAllNotificationsReadLocal();
+    if (notificationUnreadCount === 0 || markingAll) return;
+    setMarkingAll(true);
     try {
       await markAllNotificationsAsRead();
-    } catch {
+      markAllNotificationsReadLocal();
+      setQueryItems(items => items.map(item => ({ ...item, isRead: true })));
       void loadNotificationSummary();
-    }
+    } catch {
+      setNotificationError("Chưa thể đánh dấu đã đọc. Vui lòng thử lại.");
+    } finally { setMarkingAll(false); }
   }
 
   const isPublic = variant === "public";
+  const visibleItems = (showHistory || unreadOnly ? queryItems : notifications).filter(item => !unreadOnly || !item.isRead);
 
   return (
-    <div className="relative" ref={notificationRef}>
-      <button
-        type="button"
-        aria-label="Thông báo"
-        onClick={toggleNotifications}
-        className={
-          isPublic
-            ? cx(
-                "relative inline-flex h-10 w-10 items-center justify-center rounded-md border transition",
-                notificationsOpen
-                  ? "border-brand-300 text-brand-700 dark:border-brand-600 dark:text-brand-200"
-                  : "border-slate-200 text-slate-700 hover:border-brand-300 hover:text-brand-700 dark:border-neutral-800 dark:text-gray-300 dark:hover:border-brand-600 dark:hover:text-brand-200",
-              )
-            : cx(
-                "relative grid h-10 w-10 place-items-center rounded-md transition-colors",
-                notificationsOpen ? "bg-brand-100 text-brand-700" : "text-slate-600 hover:bg-slate-100",
-              )
-        }
-      >
-        <Bell className="h-5 w-5" />
-        {notificationUnreadCount > 0 && (
-          <span className="absolute right-1 top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-none text-white">
-            {notificationUnreadCount > 9 ? "9+" : notificationUnreadCount}
-          </span>
-        )}
+    <div className="relative" ref={notificationRef}
+      onBlur={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setNotificationsOpen(false); }}
+      onKeyDown={event => { if (event.key === "Escape" && notificationsOpen) { event.preventDefault(); event.stopPropagation(); setNotificationsOpen(false); triggerRef.current?.focus(); } }}
+    >
+      <button ref={triggerRef} type="button" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? panelId : undefined} aria-describedby={`${panelId}-count`}
+        onClick={toggleNotifications} className={cx("notification-trigger", notificationsOpen && "notification-trigger--open")} data-variant={isPublic ? "public" : "dashboard"}>
+        <Bell className="h-4.5 w-4.5" aria-hidden="true" />
+        {notificationUnreadCount > 0 && <span className="notification-badge" aria-hidden="true">{notificationUnreadCount > 99 ? "99+" : notificationUnreadCount}</span>}
       </button>
+      <span id={`${panelId}-count`} className="sr-only">{notificationUnreadCount} thông báo chưa đọc</span>
 
       {notificationsOpen && (
-        <div
-          className={cx(
-            "absolute right-0 z-50 w-[20rem] max-w-[calc(100vw-1rem)] overflow-hidden border border-slate-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-950",
-            isPublic ? "mt-3 rounded-2xl" : "top-full mt-1 rounded-md",
-          )}
-        >
-          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-slate-100 px-3 py-2 dark:border-neutral-800">
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="shrink-0 text-sm font-bold text-slate-950 dark:text-white">Thông báo</p>
-              <span className="truncate text-xs font-medium text-slate-500 dark:text-gray-400">
-                {notificationUnreadCount > 0 ? `${notificationUnreadCount} chưa đọc` : "Đã đọc hết"}
-              </span>
+        <div id={panelId} ref={panelRef} tabIndex={-1} role="dialog" aria-labelledby={headingId} className="notification-panel">
+          <div className="notification-panel-header">
+            <div className="min-w-0">
+              <h2 id={headingId} className="text-base font-bold text-text-primary">{showHistory ? "Tất cả thông báo" : "Thông báo"}</h2>
+              <p className="mt-1 text-xs text-text-muted" aria-live="polite">{notificationUnreadCount > 0 ? `Bạn có ${notificationUnreadCount} thông báo chưa đọc` : "Bạn đã đọc hết thông báo"}</p>
             </div>
-            <button
-              type="button"
-              onClick={handleMarkAllRead}
-              disabled={notificationUnreadCount === 0}
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent dark:text-brand-200 dark:hover:bg-brand-950/40 dark:disabled:text-neutral-600"
-            >
-              <CheckCheck className="h-3.5 w-3.5" />
-              Đọc tất cả
+            <button type="button" className="notification-close" aria-label="Đóng thông báo" onClick={() => { setNotificationsOpen(false); triggerRef.current?.focus(); }}><X className="h-4 w-4" /></button>
+          </div>
+
+          <div className="notification-toolbar">
+            <div className="notification-filters" role="group" aria-label="Lọc thông báo">
+              {[{ value: false, label: "Tất cả" }, { value: true, label: "Chưa đọc" }].map(filter => (
+                <button key={filter.label} type="button" aria-pressed={unreadOnly === filter.value}
+                  onClick={() => { if (unreadOnly === filter.value) return; setNotificationsLoading(true); setUnreadOnly(filter.value); setPage(1); setExpandedId(null); }}>{filter.label}</button>
+              ))}
+            </div>
+            <button type="button" onClick={() => void handleMarkAllRead()} disabled={notificationUnreadCount === 0 || markingAll || notificationsLoading} className="notification-read-all">
+              {markingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}<span>Đọc tất cả</span>
             </button>
           </div>
 
-          <div className="max-h-[22rem] overflow-y-auto custom-scrollbar">
-            {notificationsLoading && (
-              <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-gray-400">Đang tải thông báo...</div>
-            )}
-
+          <div className="notification-list custom-scrollbar" aria-busy={notificationsLoading}>
+            {notificationsLoading && <div className="notification-empty" role="status"><Loader2 className="h-6 w-6 animate-spin text-brand-600" /><p>Đang tải thông báo...</p></div>}
             {!notificationsLoading && notificationError && (
-              <div className="px-4 py-8 text-center text-sm text-red-600 dark:text-red-400">{notificationError}</div>
+              <div className="notification-empty" role="alert"><BellOff className="h-7 w-7 text-text-muted" /><p>{notificationError}</p><button type="button" className="notification-retry" onClick={() => void loadNotificationSummary()}><RefreshCw className="h-3.5 w-3.5" />Thử lại</button></div>
             )}
-
-            {!notificationsLoading && !notificationError && notifications.length === 0 && (
-              <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-gray-400">Chưa có thông báo.</div>
+            {!notificationsLoading && !notificationError && visibleItems.length === 0 && (
+              <div className="notification-empty"><span className="notification-empty-icon"><BellOff className="h-6 w-6" /></span><strong className="text-sm text-text-primary">{unreadOnly ? "Không còn thông báo chưa đọc" : "Chưa có thông báo"}</strong><p className="text-xs">Các cập nhật về chuyến thuê và hỗ trợ sẽ xuất hiện tại đây.</p></div>
             )}
+            {!notificationsLoading && !notificationError && visibleItems.map(notification => {
+              const presentation = notificationPresentation(notification);
+              const Icon = presentation.icon;
+              return (
+                <button key={notification.id} type="button" onClick={() => void handleNotificationClick(notification)}
+                  className={cx("notification-card", !notification.isRead && "notification-card--unread")} aria-label={`${notification.title}${notification.isRead ? "" : ", chưa đọc"}`}>
+                  <span className={`notification-category-icon notification-category-icon--${presentation.tone}`} aria-hidden="true"><Icon className="h-[18px] w-[18px]" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="notification-category">{presentation.label}{presentation.overdue && <span className="notification-priority">Cảnh báo quá hạn</span>}</span>
+                    <span className="mt-1 block text-sm font-semibold leading-5 text-text-primary">{notification.title}</span>
+                    <span className={cx("mt-1 block text-xs leading-5 text-text-secondary", expandedId !== notification.id && "line-clamp-2")}>{presentation.body}</span>
+                    {presentation.reference && <span className="notification-reference">{presentation.reference}</span>}
+                    <span className="notification-time"><Clock3 className="h-3 w-3" aria-hidden="true" /><time dateTime={notification.createdAt} title={new Date(notification.createdAt).toLocaleString("vi-VN")}>{formatNotificationTime(notification.createdAt)}</time></span>
+                  </span>
+                  {!notification.isRead && <span className="notification-unread-dot" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
 
-            {!notificationsLoading && !notificationError && notifications.map((notification) => (
-              <button
-                key={notification.id}
-                type="button"
-                onClick={() => void handleNotificationClick(notification)}
-                className={cx(
-                  "flex w-full gap-2.5 border-b border-slate-100 px-3 py-2.5 text-left transition-colors last:border-b-0 hover:bg-slate-50 dark:border-neutral-800 dark:hover:bg-neutral-900/80",
-                  notification.isRead ? "bg-white dark:bg-neutral-950" : "bg-brand-50/60 dark:bg-brand-950/30",
-                )}
-              >
-                <span className={cx("mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full", notification.isRead ? "bg-slate-200 dark:bg-neutral-700" : "bg-brand-600")} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">{notification.title}</span>
-                  <span className="mt-0.5 line-clamp-2 text-xs leading-4 text-slate-600 dark:text-gray-300">{notification.body}</span>
-                  <span className="mt-1 block text-[11px] font-medium text-slate-400 dark:text-gray-500">{formatNotificationTime(notification.createdAt)}</span>
-                </span>
-              </button>
-            ))}
+          <div className="notification-panel-footer">
+            {!showHistory ? <button type="button" className="notification-view-all" onClick={() => { setNotificationsLoading(true); setShowHistory(true); setPage(1); setExpandedId(null); }}>Xem tất cả thông báo<ArrowRight className="h-4 w-4" /></button> : (
+              <div className="flex w-full items-center justify-between gap-2">
+                <button type="button" className="notification-read-all" onClick={() => { setNotificationsLoading(true); setShowHistory(false); setPage(1); }}>Thu gọn</button>
+                <div className="flex items-center gap-2" aria-label="Phân trang thông báo">
+                  <span className="text-xs text-text-muted">Trang {page} / {totalPages}</span>
+                  <button type="button" className="notification-close" aria-label="Trang thông báo trước" disabled={page <= 1 || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value - 1); }}><ChevronLeft className="h-4 w-4" /></button>
+                  <button type="button" className="notification-close" aria-label="Trang thông báo sau" disabled={page >= totalPages || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value + 1); }}><ChevronRight className="h-4 w-4" /></button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

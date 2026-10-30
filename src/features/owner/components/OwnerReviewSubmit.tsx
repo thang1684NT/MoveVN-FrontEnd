@@ -12,7 +12,7 @@ interface OwnerReviewSubmitProps {
 function StatusBadge({ verified }: { verified: boolean }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-      verified ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+      verified ? "bg-emerald-50 text-emerald-700" : "bg-surface-subtle text-text-muted"
     }`}>
       <BadgeCheck className="h-3 w-3" />
       {verified ? "Đã xác minh" : "Chưa xác minh"}
@@ -28,13 +28,13 @@ export default function OwnerReviewSubmit({ application, onSubmit, isLoading }: 
       <button
         type="button"
         onClick={() => navigate(-1)}
-        className="mb-4 inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-700"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-text-muted hover:text-text-primary"
       >
         <ArrowLeft className="h-4 w-4" /> Quay lại
       </button>
 
-      <h1 className="mb-2 text-2xl font-bold text-zinc-900">Xem lại thông tin</h1>
-      <p className="mb-6 text-zinc-600">Vui lòng kiểm tra lại thông tin trước khi gửi hồ sơ.</p>
+      <h1 className="mb-2 text-2xl font-bold text-text-primary">Xem lại thông tin</h1>
+      <p className="mb-6 text-text-secondary">Vui lòng kiểm tra lại thông tin trước khi gửi hồ sơ.</p>
 
       <div className="mb-6 space-y-4">
         {/* Email */}
@@ -42,12 +42,12 @@ export default function OwnerReviewSubmit({ application, onSubmit, isLoading }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Mail className="h-5 w-5 text-blue-500" />
-              <span className="font-semibold text-zinc-800">Email</span>
+              <span className="font-semibold text-text-primary">Email</span>
             </div>
             <StatusBadge verified={application.emailVerified ?? false} />
           </div>
           {application.email && (
-            <p className="ml-7 mt-2 text-sm text-zinc-600">{application.email}</p>
+            <p className="ml-7 mt-2 text-sm text-text-secondary">{application.email}</p>
           )}
         </div>
 
@@ -56,12 +56,12 @@ export default function OwnerReviewSubmit({ application, onSubmit, isLoading }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BadgeCheck className="h-5 w-5 text-green-600" />
-              <span className="font-semibold text-zinc-800">CCCD</span>
+              <span className="font-semibold text-text-primary">CCCD</span>
             </div>
             <StatusBadge verified={application.nationalIdVerified} />
           </div>
           {application.nationalIdVerified && (
-            <div className="ml-7 mt-2 grid gap-1 text-sm text-zinc-600">
+            <div className="ml-7 mt-2 grid gap-1 text-sm text-text-secondary">
               <p>Họ và tên: {application.fullName}</p>
               <p>Số CCCD: {application.nationalIdNumber}</p>
             </div>
@@ -73,7 +73,7 @@ export default function OwnerReviewSubmit({ application, onSubmit, isLoading }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <FileBadge className="h-5 w-5 text-amber-500" />
-              <span className="font-semibold text-zinc-800">GPLX</span>
+              <span className="font-semibold text-text-primary">GPLX</span>
             </div>
             <StatusBadge verified={application.driverLicenseVerified ?? false} />
           </div>
@@ -84,23 +84,23 @@ export default function OwnerReviewSubmit({ application, onSubmit, isLoading }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Landmark className="h-5 w-5 text-green-600" />
-              <span className="font-semibold text-zinc-800">Ngân hàng</span>
+              <span className="font-semibold text-text-primary">Ngân hàng</span>
             </div>
             <StatusBadge verified={application.bankInfoCompleted} />
           </div>
           {application.bankInfoCompleted && (
-            <div className="ml-7 mt-2 space-y-2 text-sm text-zinc-600">
+            <div className="ml-7 mt-2 space-y-2 text-sm text-text-secondary">
               <div className="flex items-center gap-2">
-                <Landmark className="h-4 w-4 shrink-0 text-zinc-400" />
-                <span><span className="font-medium text-zinc-700">Ngân hàng:</span> {application.bankName}</span>
+                <Landmark className="h-4 w-4 shrink-0 text-text-muted" />
+                <span><span className="font-medium text-text-primary">Ngân hàng:</span> {application.bankName}</span>
               </div>
               <div className="flex items-center gap-2">
-                <CreditCard className="h-4 w-4 shrink-0 text-zinc-400" />
-                <span><span className="font-medium text-zinc-700">Số tài khoản:</span> {application.bankAccountNumber}</span>
+                <CreditCard className="h-4 w-4 shrink-0 text-text-muted" />
+                <span><span className="font-medium text-text-primary">Số tài khoản:</span> {application.bankAccountNumber}</span>
               </div>
               <div className="flex items-center gap-2">
-                <User className="h-4 w-4 shrink-0 text-zinc-400" />
-                <span><span className="font-medium text-zinc-700">Chủ tài khoản:</span> {application.bankAccountHolderName}</span>
+                <User className="h-4 w-4 shrink-0 text-text-muted" />
+                <span><span className="font-medium text-text-primary">Chủ tài khoản:</span> {application.bankAccountHolderName}</span>
               </div>
             </div>
           )}

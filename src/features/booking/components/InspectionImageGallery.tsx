@@ -22,13 +22,13 @@ export default function InspectionImageGallery({ images }: { images: CheckInOutI
   return <>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Ảnh biên bản">
       {images.map((image, index) => <button key={image.id} type="button" aria-label={`Xem ảnh biên bản ${index + 1}`} onClick={() => setSelected(index)}
-        className="overflow-hidden rounded-md border border-slate-200 bg-slate-100 text-left">
+        className="overflow-hidden rounded-md border border-ui-border bg-surface-subtle text-left">
         <div className="aspect-[4/3] w-full"><FittedImage url={image.imageUrl} alt={`Ảnh biên bản ${index + 1}`} className="block h-full w-full" /></div>
-        <span className="block bg-white px-3 py-2 text-xs text-slate-600">Ảnh {index + 1} · Bấm để phóng to</span>
+        <span className="block bg-surface-card px-3 py-2 text-xs text-text-secondary">Ảnh {index + 1} · Bấm để phóng to</span>
       </button>)}
     </div>
     <Modal isOpen={!!photo} title={`Ảnh biên bản ${selected == null ? "" : selected + 1}/${images.length}`} onClose={() => setSelected(null)} className="max-w-6xl">
-      {photo ? <div className="space-y-3"><div className="h-[65vh] w-full rounded bg-slate-100"><FittedImage url={photo.imageUrl} alt="Ảnh biên bản phóng to" className="block h-full w-full" /></div>
+      {photo ? <div className="space-y-3"><div className="h-[65vh] w-full rounded bg-surface-subtle"><FittedImage url={photo.imageUrl} alt="Ảnh biên bản phóng to" className="block h-full w-full" /></div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <button type="button" disabled={selected === 0} onClick={() => setSelected(i => Math.max(0, (i ?? 0) - 1))}>Ảnh trước</button>
           <a href={photo.imageUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand-700">Mở ảnh gốc</a>

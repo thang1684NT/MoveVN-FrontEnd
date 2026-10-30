@@ -1,3 +1,5 @@
+import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, Inbox, ListFilter, RotateCcw, Search } from "lucide-react";
 import type { ComponentType, FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
@@ -73,7 +75,7 @@ const toneClasses = {
   blue: "bg-blue-50 text-blue-700 ring-blue-100",
   brand: "bg-brand-50 text-brand-700 ring-brand-100",
   emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  slate: "bg-slate-100 text-slate-700 ring-slate-200",
+  slate: "bg-surface-subtle text-text-secondary ring-slate-200",
 };
 
 export default function StaffSupportTicketListPage() {
@@ -179,7 +181,7 @@ export default function StaffSupportTicketListPage() {
       <DashboardHeader
         eyebrow="Staff support"
         title="Ticket hỗ trợ"
-        description="Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ từ khách hàng trong một bảng làm việc dành cho staff."
+        description="Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ từ khách thuê và chủ xe."
       />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -196,32 +198,26 @@ export default function StaffSupportTicketListPage() {
                 setPage(1);
               }}
               className={[
-                "rounded-md border bg-white p-4 text-left shadow-sm shadow-slate-950/5 transition hover:-translate-y-0.5",
-                isActive ? "border-brand-300 ring-2 ring-brand-100" : "border-slate-200 hover:border-slate-300 hover:shadow-md",
+                "rounded-md border bg-surface-card p-4 text-left shadow-sm shadow-slate-950/5 transition hover:-translate-y-0.5",
+                isActive ? "border-brand-300 ring-2 ring-brand-100" : "border-ui-border hover:border-ui-border-strong hover:shadow-md",
               ].join(" ")}
             >
               <div className="flex items-center justify-between gap-3">
                 <span className={`inline-flex h-10 w-10 items-center justify-center rounded-md ring-1 ${toneClasses[card.tone]}`}>
                   <Icon className="h-4 w-4" />
                 </span>
-                <span className="text-2xl font-semibold tracking-tight text-slate-950">{isStatsLoading ? "..." : stats[card.key]}</span>
+                <span className="text-2xl font-semibold tracking-tight text-text-primary">{isStatsLoading ? "..." : stats[card.key]}</span>
               </div>
-              <p className="mt-3 text-sm font-semibold text-slate-950">{card.label}</p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">{card.description}</p>
+              <p className="mt-3 text-sm font-semibold text-text-primary">{card.label}</p>
+              <p className="mt-1 text-xs leading-5 text-text-muted">{card.description}</p>
             </button>
           );
         })}
       </div>
 
-      <SectionPanel
-        title="Danh sách ticket"
-        description="Kết hợp bộ lọc trạng thái, danh mục, ưu tiên và từ khóa để tìm đúng ticket cần xử lý."
-        action={<span className="text-sm font-semibold text-slate-500">{totalCount} ticket</span>}
-        contentClassName="space-y-4"
-      >
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+      <><OperationsFilterPanel title="Bộ lọc ticket"><div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex flex-wrap items-center gap-3">
-            <FormDropdown
+            <OperationsFilterField label="Trạng thái"><FormDropdown
               value={statusFilter}
               onChange={(value) => {
                 setStatusFilter(value);
@@ -230,8 +226,8 @@ export default function StaffSupportTicketListPage() {
               options={supportTicketStatusOptions}
               className="!mt-0 w-44"
               triggerClassName="h-10 !min-h-10 font-medium"
-            />
-            <FormDropdown
+            /></OperationsFilterField>
+            <OperationsFilterField label="Danh mục"><FormDropdown
               value={categoryFilter}
               onChange={(value) => {
                 setCategoryFilter(value);
@@ -240,8 +236,8 @@ export default function StaffSupportTicketListPage() {
               options={[{ value: "", label: "Tất cả danh mục" }, ...supportTicketCategoryOptions]}
               className="!mt-0 w-48"
               triggerClassName="h-10 !min-h-10 font-medium"
-            />
-            <FormDropdown
+            /></OperationsFilterField>
+            <OperationsFilterField label="Mức ưu tiên"><FormDropdown
               value={priorityFilter}
               onChange={(value) => {
                 setPriorityFilter(value);
@@ -250,19 +246,19 @@ export default function StaffSupportTicketListPage() {
               options={[{ value: "", label: "Tất cả ưu tiên" }, ...supportTicketPriorityOptions]}
               className="!mt-0 w-44"
               triggerClassName="h-10 !min-h-10 font-medium"
-            />
+            /></OperationsFilterField>
           </div>
 
           <form onSubmit={submitSearch} className="flex w-full gap-2 xl:w-auto">
-            <div className="relative min-w-0 flex-1 xl:w-80">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <OperationsFilterField label="Từ khóa"><div className="relative min-w-0 flex-1 xl:w-80">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <input
                 value={keywordDraft}
                 onChange={(event) => setKeywordDraft(event.target.value)}
-                placeholder="Tìm mã, tiêu đề, khách hàng"
-                className="h-10 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                placeholder="Tìm mã, tiêu đề, người gửi"
+                className="h-10 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
-            </div>
+            </div></OperationsFilterField>
             <Button type="submit" variant="secondary">
               <Search className="h-4 w-4" />
               Tìm
@@ -272,7 +268,14 @@ export default function StaffSupportTicketListPage() {
               Xóa lọc
             </Button>
           </form>
-        </div>
+        </div></OperationsFilterPanel>
+<SectionPanel
+        title="Danh sách ticket"
+        description="Kết hợp bộ lọc trạng thái, danh mục, ưu tiên và từ khóa để tìm đúng ticket cần xử lý."
+        action={<span className="text-sm font-semibold text-text-muted">{totalCount} ticket</span>}
+        contentClassName="space-y-4"
+      >
+
 
         {isLoading ? (
           <div className="flex min-h-[300px] items-center justify-center">
@@ -281,8 +284,8 @@ export default function StaffSupportTicketListPage() {
         ) : items.length === 0 ? (
           <EmptyState title="Không có ticket" description="Ticket phù hợp bộ lọc sẽ xuất hiện tại đây." />
         ) : (
-          <div className="overflow-hidden rounded-md border border-slate-200">
-            <table className="w-full table-fixed text-left text-sm">
+          <div className="overflow-hidden rounded-md border border-ui-border">
+            <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[880px] ops-data-table w-full table-fixed text-left text-sm">
               <colgroup>
                 <col className="w-[14%]" />
                 <col className="w-[14%]" />
@@ -294,10 +297,10 @@ export default function StaffSupportTicketListPage() {
                 <col className="w-[5%]" />
                 <col className="w-[5%]" />
               </colgroup>
-              <thead className="bg-gradient-to-r from-brand-50 via-white to-sky-50 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700">
+              <thead className="bg-gradient-to-r from-brand-50 via-white to-sky-50 text-caption font-bold uppercase tracking-[0.08em] text-text-secondary">
                 <tr>
                   <th className="whitespace-nowrap px-3 py-4">Mã ticket</th>
-                  <th className="whitespace-nowrap px-3 py-4">Khách hàng</th>
+                  <th className="whitespace-nowrap px-3 py-4">Người gửi</th>
                   <th className="whitespace-nowrap px-3 py-4">Tiêu đề</th>
                   <th className="whitespace-nowrap px-3 py-4">Danh mục</th>
                   <th className="whitespace-nowrap px-3 py-4">Ưu tiên</th>
@@ -307,18 +310,18 @@ export default function StaffSupportTicketListPage() {
                   <th className="whitespace-nowrap px-3 py-4 text-right">Xử lý</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ui-border">
                 {items.map((item) => (
-                  <tr key={item.id} className="transition hover:bg-slate-50/70">
-                    <td className="px-3 py-4 align-top font-mono text-xs font-bold text-slate-950">
+                  <tr key={item.id} className="transition hover:bg-surface-base/70">
+                    <td className="px-3 py-4 align-top font-mono text-xs font-bold text-text-primary">
                       <p className="truncate">{item.ticketNumber}</p>
                     </td>
-                    <td className="px-3 py-4 align-top text-slate-700">
+                    <td className="px-3 py-4 align-top text-text-secondary">
                       <p className="line-clamp-2">{item.customerName}</p>
                     </td>
                     <td className="px-3 py-4 align-top">
-                      <p className="line-clamp-2 font-semibold text-slate-950">{item.subject}</p>
-                      <p className="mt-1 text-xs text-slate-500">{formatSupportTicketDateTime(item.lastMessageAt ?? item.createdAt)}</p>
+                      <p className="line-clamp-2 font-semibold text-text-primary">{item.subject}</p>
+                      <p className="mt-1 text-xs text-text-muted">{formatSupportTicketDateTime(item.lastMessageAt ?? item.createdAt)}</p>
                     </td>
                     <td className="px-3 py-4 align-top">
                       <StatusBadge>{supportTicketCategoryLabels[item.category] ?? item.category}</StatusBadge>
@@ -331,10 +334,10 @@ export default function StaffSupportTicketListPage() {
                     <td className="px-3 py-4 align-top">
                       <StatusBadge tone={getStatusTone(item.status)}>{supportTicketStatusLabels[item.status] ?? item.status}</StatusBadge>
                     </td>
-                    <td className="px-3 py-4 align-top text-slate-700">
+                    <td className="px-3 py-4 align-top text-text-secondary">
                       <p className="line-clamp-2">{item.assignedStaffName ?? "Chưa nhận"}</p>
                     </td>
-                    <td className="px-3 py-4 text-center align-top text-slate-700">{item.messageCount}</td>
+                    <td className="px-3 py-4 text-center align-top text-text-secondary">{item.messageCount}</td>
                     <td className="px-3 py-4 text-right align-top">
                       <Link to={`/support-tickets/${item.id}`}>
                         <Button variant="ghost" size="sm" className="px-2" title="Xử lý ticket">
@@ -346,34 +349,34 @@ export default function StaffSupportTicketListPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
 
         {totalPages > 1 ? (
           <div className="flex items-center justify-center gap-2">
-            <button
+            <button aria-label="Trang trước"
               type="button"
               onClick={() => goToPage(page - 1)}
               disabled={page <= 1}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="min-w-24 text-center text-sm font-semibold text-slate-700">
+            <span className="min-w-24 text-center text-sm font-semibold text-text-secondary">
               {page}/{totalPages}
             </span>
-            <button
+            <button aria-label="Trang sau"
               type="button"
               onClick={() => goToPage(page + 1)}
               disabled={page >= totalPages}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         ) : null}
-      </SectionPanel>
+      </SectionPanel></>
     </div>
   );
 }
