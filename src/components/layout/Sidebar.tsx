@@ -211,7 +211,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     <aside
       aria-label="Điều hướng tài khoản"
       onClick={(event) => { if ((event.target as HTMLElement).closest("a")) onNavigate?.(); }}
-      className={`${mobile ? "flex min-h-0 w-full flex-1 flex-col" : "hidden md:sticky md:top-16 md:flex md:h-[calc(100dvh-4rem)] md:shrink-0 md:flex-col md:self-start"} border-r border-ui-border bg-surface-card ${!mobile ? (collapsed ? "w-[var(--sidebar-collapsed)]" : "w-[var(--sidebar-expanded)]") : ""}`}
+      className={`${mobile ? "flex min-h-0 w-full flex-1 flex-col" : "hidden md:sticky md:top-14 md:flex md:h-[calc(100dvh-3.5rem)] md:shrink-0 md:flex-col md:self-start"} border-r border-ui-border bg-surface-card ${!mobile ? (collapsed ? "w-[var(--sidebar-collapsed)]" : "w-[var(--sidebar-expanded)]") : ""}`}
     >
       <nav className="flex min-h-0 flex-1 flex-col p-3">
         <div className="sidebar-scrollbar -mr-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden pr-2 pb-3">

@@ -1,4 +1,4 @@
-.notification-trigger { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; overflow: visible; border: 1px solid var(--color-border, #e2e8f0); border-radius: 11px; color: var(--color-text-secondary); background: transparent; transition: background-color .15s, border-color .15s; }
+.notification-trigger { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex-shrink: 0; overflow: visible; border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; color: var(--color-text-secondary); background: transparent; transition: background-color .15s, border-color .15s; }
 .notification-trigger:hover, .notification-trigger--open { color: #9333ea; background: #faf5ff; border-color: #e9d5ff; }
 .notification-badge { position: absolute; top: -6px; right: -7px; display: flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #e11d48; color: white; font-size: 9px; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
 .notification-panel { position: absolute; right: 0; top: calc(100% + 12px); z-index: 80; display: flex; flex-direction: column; width: 400px; max-width: calc(100vw - 32px); max-height: min(620px, calc(100dvh - 96px)); overflow: hidden; border: 1px solid #e9e1f4; border-radius: 18px; background: #fff; box-shadow: 0 16px 48px -12px #1e103238, 0 2px 8px #1e10320a; }
@@ -61,7 +61,8 @@
 .dark .notification-category-icon--violet, .dark .notification-empty-icon { background: #352446; color: #c084fc; }
 .dark .notification-priority { background: #432435; color: #fda4af; }
 @media (max-width: 639px) {
-  .notification-panel { position: fixed; top: 72px; left: 12px; right: 12px; width: auto; max-width: none; max-height: calc(100dvh - 88px); }
+  .notification-trigger { width: 32px; height: 32px; border-radius: 9px; }
+  .notification-panel { position: fixed; top: 52px; left: 12px; right: 12px; width: auto; max-width: none; max-height: calc(100dvh - 68px); }
   .notification-card { padding: 14px 12px; gap: 10px; }
   .notification-category-icon { width: 34px; height: 34px; border-radius: 10px; }
 }

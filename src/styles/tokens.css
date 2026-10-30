@@ -47,7 +47,7 @@
   --container-wide: 90rem;
   --sidebar-expanded: 16rem;
   --sidebar-collapsed: 4.5rem;
-  --header-height: 4rem;
+  --header-height: 3.5rem;
   /* Main copy, supporting copy and metadata share one readable hierarchy. */
   --text-primary-rgb: 17 24 39;
   --text-secondary-rgb: 55 65 81;

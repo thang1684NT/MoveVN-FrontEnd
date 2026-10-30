@@ -58,5 +58,5 @@
   .dark .ops-hero h1 { color: #e9d5ff; }
   .dark .ops-hero-icon { color: #d8b4fe; background: #581c8740; box-shadow: inset 0 0 0 1px #7e22ce66; }
   .dark .ops-panel-heading h2 > svg { color: #c084fc; }
-  @media (max-width: 639px) { .ops-hero { gap: .625rem; padding: 1rem; } .ops-hero h1 { font-size: 1.25rem; } .ops-hero-icon { flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem; } .ops-panel-heading, .ops-panel-body { padding: 1rem; } }
+  @media (max-width: 639px) { .ops-hero { gap: .5rem; padding: .75rem .875rem; } .ops-hero h1 { font-size: 1rem; } .ops-hero h1 + p { font-size: .6875rem; line-height: 1.45; margin-top: .125rem; } .ops-hero-icon { flex-basis: 2rem; width: 2rem; height: 2rem; border-radius: .625rem; } .ops-panel-heading, .ops-panel-body { padding: 1rem; } }
 }

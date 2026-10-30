@@ -195,7 +195,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
     >
       <button ref={triggerRef} type="button" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? panelId : undefined} aria-describedby={`${panelId}-count`}
         onClick={toggleNotifications} className={cx("notification-trigger", notificationsOpen && "notification-trigger--open")} data-variant={isPublic ? "public" : "dashboard"}>
-        <Bell className="h-5 w-5" aria-hidden="true" />
+        <Bell className="h-4.5 w-4.5" aria-hidden="true" />
         {notificationUnreadCount > 0 && <span className="notification-badge" aria-hidden="true">{notificationUnreadCount > 99 ? "99+" : notificationUnreadCount}</span>}
       </button>
       <span id={`${panelId}-count`} className="sr-only">{notificationUnreadCount} thông báo chưa đọc</span>
