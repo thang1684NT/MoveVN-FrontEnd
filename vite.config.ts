@@ -5,7 +5,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 // https://vite.dev/config/
 export default defineConfig({
   build: {
-    sourcemap: 'hidden',
+    // Không phát .map ra production: sourcemap từng làm lộ toàn bộ mã nguồn
+    // qua /assets/*.js.map. Debug production dùng log + Sentry thay vì map công khai.
+    sourcemap: false,
   },
   server: {
     port: 5173,
