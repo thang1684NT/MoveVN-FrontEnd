@@ -69,6 +69,8 @@ import ReviewCard from "@/features/review/components/ReviewCard";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import SponsorStatementPanel from "@/features/promotions/components/SponsorStatementPanel";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
+import { useGpsPublishStore } from "@/features/tracking/gpsPublishStore";
+import GpsPublishBanner from "@/features/tracking/components/GpsPublishBanner";
 
 function BookingDetailSkeleton() {
   return (
@@ -595,6 +597,18 @@ export default function BookingDetailPage() {
       setActualReturnAt(deviceHandoverTime());
     }
   }, [booking?.id, booking?.status]);
+
+  // Kích hoạt chia sẻ GPS khi khách thuê mở booking đang chạy (như mobile kích hoạt ở TripDetail).
+  // KHÔNG gỡ khi rời trang — publisher tự ngừng khi server từ chối (chuyến đã kết thúc/khả dụng).
+  useEffect(() => {
+    const isCustomerHere = Boolean(booking && user
+      && user.userId === booking.customerId
+      && user.roles.includes("Customer"));
+    if (!isCustomerHere) return;
+    if (booking!.status === "InProgress" || booking!.status === "Returning") {
+      useGpsPublishStore.getState().setActivePublishBooking(booking!.id);
+    }
+  }, [booking, user]);
 
   if (isLoading) return <BookingDetailSkeleton />;
   if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
@@ -1156,6 +1170,10 @@ export default function BookingDetailPage() {
                   </div>
                 </div>
               </div>
+
+              {isCustomer && ["InProgress", "Returning"].includes(booking.status) && (
+                <GpsPublishBanner bookingId={booking.id} />
+              )}
 
               {isOwner && ["InProgress", "Returning"].includes(booking.status) && (
                 <Link

@@ -8,6 +8,7 @@ import {
   Menu,
   Moon,
   Sun,
+  Wallet,
   X,
 } from "lucide-react";
 import NotificationMenu from "@/components/layout/NotificationMenu";
@@ -15,6 +16,7 @@ import AccountDropdown from "@/components/layout/AccountDropdown";
 import UserAvatar from "@/components/common/UserAvatar";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath } from "@/features/auth/utils/roleRedirect";
+import { getMyWallet } from "@/features/wallets/services/walletService";
 import useClickOutside from "@/hooks/useClickOutside";
 import { usePresenceConnection } from "@/features/presence/usePresenceConnection";
 import BrandLogo from "@/components/common/BrandLogo";
@@ -48,6 +50,17 @@ export default function PublicLayout() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [cmsNav, setCmsNav] = useState<CmsPageNavigationItem[]>([]);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setWalletBalance(null);
+      return;
+    }
+    getMyWallet()
+      .then((w) => setWalletBalance(Number.isFinite(w.balance) ? w.balance : null))
+      .catch(() => {}); // Ví chưa tồn tại — bỏ qua lỗi
+  }, [user]);
 
 
   const navItems = [
@@ -98,14 +111,14 @@ export default function PublicLayout() {
     <div>
       <a href="#main-content" className="ui-skip-link">Đến nội dung chính</a>
       <div className="flex min-h-screen flex-col bg-surface-card text-text-primary transition-colors duration-300 dark:bg-surface-base dark:text-text-primary">
-        <nav className={`sticky top-0 z-40 h-16 border-b transition-all duration-300 transform-gpu ${
+        <nav className={`sticky top-0 z-40 h-10 border-b transition-all duration-300 transform-gpu sm:h-14 ${
           isScrolled
             ? "border-ui-border/80 bg-surface-card/95 shadow-md backdrop-blur-xl dark:border-ui-border dark:bg-surface-base"
             : "border-ui-border bg-surface-card/90 backdrop-blur-md dark:border-ui-border dark:bg-surface-base"
         }`}>
           <div className="mx-auto flex h-full w-full items-center justify-between px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4 lg:px-12 2xl:px-16">
             <Link to="/" className="flex shrink-0 items-center justify-self-start rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500" aria-label="MoveVN">
-              <BrandLogo dark={darkMode} />
+              <BrandLogo dark={darkMode} className="w-[80px] min-[360px]:w-[92px] sm:w-[160px]" />
             </Link>
 
             <div className="hidden items-center justify-self-center gap-4 whitespace-nowrap text-sm font-medium text-text-secondary dark:text-text-secondary lg:flex">
@@ -128,18 +141,28 @@ export default function PublicLayout() {
             </div>
 
             <div className="hidden min-w-0 items-center justify-self-end gap-2.5 lg:flex">
+              <NotificationMenu variant="public" />
+
               <button
                 type="button"
                 onClick={() => setDarkMode((value) => !value)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-ui-border text-text-secondary transition hover:border-brand-300 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-600 dark:hover:text-brand-200"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border text-text-secondary transition hover:border-brand-300 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-600 dark:hover:text-brand-200"
                 aria-label={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
               >
-                {darkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
               {isSignedIn ? (
                 <>
-                  <NotificationMenu variant="public" />
+                  {walletBalance !== null && (
+                    <Link
+                      to="/account/wallet"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
+                    >
+                      <Wallet className="h-3.5 w-3.5" />
+                      <span>{new Intl.NumberFormat("vi-VN").format(walletBalance)}đ</span>
+                    </Link>
+                  )}
 
                   <div ref={accountRef} className="relative"
                     onBlur={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setAccountOpen(false); }}
@@ -151,9 +174,9 @@ export default function PublicLayout() {
                       aria-expanded={accountOpen}
                       aria-controls={accountOpen ? accountMenuId : undefined}
                       title={user?.fullName}
-                      className="inline-flex h-10 items-center gap-2 rounded-md border border-ui-border bg-surface-card py-1 pl-1 pr-3 text-sm font-semibold text-text-primary shadow-sm transition hover:border-brand-300 dark:border-ui-border dark:bg-surface-base dark:text-text-primary dark:hover:border-brand-600"
+                      className="inline-flex h-9 items-center gap-2 rounded-md border border-ui-border bg-surface-card py-1 pl-1 pr-3 text-sm font-semibold text-text-primary shadow-sm transition hover:border-brand-300 dark:border-ui-border dark:bg-surface-base dark:text-text-primary dark:hover:border-brand-600"
                     >
-                      <UserAvatar key={`${user?.userId}:${user?.avatarUrl}`} fullName={user?.fullName} avatarUrl={user?.avatarUrl} alt="" className="h-7 w-7 text-xs" />
+                      <UserAvatar key={`${user?.userId}:${user?.avatarUrl}`} fullName={user?.fullName} avatarUrl={user?.avatarUrl} alt="" className="h-6 w-6 text-xs" />
                       <span className="hidden max-w-32 truncate xl:inline" title={user?.fullName}>{user?.fullName}</span>
                       <ChevronDown className="h-4 w-4 shrink-0" />
                     </button>
@@ -178,7 +201,7 @@ export default function PublicLayout() {
                 onClick={() => setMenuOpen((value) => !value)}
                 aria-expanded={menuOpen}
                 aria-controls="public-mobile-navigation"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-ui-border text-text-primary dark:border-ui-border dark:text-text-primary"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border text-text-primary dark:border-ui-border dark:text-text-primary sm:h-9 sm:w-9"
                 aria-label="Mở menu"
               >
                 {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -187,7 +210,7 @@ export default function PublicLayout() {
           </div>
 
           {menuOpen ? (
-            <div id="public-mobile-navigation" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-ui-border bg-surface-card px-4 py-4 shadow-lg dark:border-ui-border dark:bg-surface-base lg:hidden">
+            <div id="public-mobile-navigation" className="max-h-[calc(100dvh-2.5rem)] overflow-y-auto border-t border-ui-border bg-surface-card px-3 py-3 shadow-lg dark:border-ui-border dark:bg-surface-base sm:max-h-[calc(100dvh-3.5rem)] sm:px-4 sm:py-4 lg:hidden">
               <div className="flex flex-col gap-2">
                 {navItems.map((item) => (
                   <NavLink
@@ -196,7 +219,7 @@ export default function PublicLayout() {
                     end={item.href === "/"}
                     onClick={() => setMenuOpen(false)}
                     className={({ isActive }: { isActive: boolean }) =>
-                      `rounded-md px-4 py-2.5 text-sm font-bold transition ${
+                      `rounded-md px-3 py-2 text-[13px] font-bold transition ${
                         isActive
                           ? "bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-200"
                           : "text-text-secondary hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
@@ -208,11 +231,22 @@ export default function PublicLayout() {
                 ))}
               </div>
 
+              {isSignedIn && walletBalance !== null && (
+                <Link
+                  to="/account/wallet"
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ui-border text-[13px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-ui-border dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                >
+                  <Wallet className="h-4 w-4" />
+                  {new Intl.NumberFormat("vi-VN").format(walletBalance)}đ
+                </Link>
+              )}
+
               <div className="mt-4 flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setDarkMode((value) => !value)}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-ui-border text-sm font-bold text-text-secondary dark:border-ui-border dark:text-text-secondary"
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ui-border text-[13px] font-bold text-text-secondary dark:border-ui-border dark:text-text-secondary"
                 >
                   {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                   {darkMode ? "Sáng" : "Tối"}
@@ -221,7 +255,7 @@ export default function PublicLayout() {
                   <Link
                     to={dashboardPath}
                     onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full text-sm font-bold ui-primary"
+                    className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-[13px] font-bold ui-primary"
                   >
                     Khu vực của tôi
                   </Link>
@@ -229,7 +263,7 @@ export default function PublicLayout() {
                   <Link
                     to="/login"
                     onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full text-sm font-bold ui-primary"
+                    className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-[13px] font-bold ui-primary"
                   >
                     Đăng nhập
                   </Link>

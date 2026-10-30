@@ -31,7 +31,7 @@ export default function MainLayout() {
         <Header darkMode={darkMode} onToggleTheme={() => setDarkMode((current) => !current)} onOpenNavigation={() => setNavigationOpen(true)} navigationOpen={navigationOpen} />
         <div className="flex min-w-0">
           <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((prev) => !prev)} />
-          <main id="main-content" tabIndex={-1} className="mx-auto min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <main id="main-content" tabIndex={-1} className="mx-auto min-h-[calc(100dvh-2.5rem)] min-w-0 w-full max-w-[1440px] flex-1 px-4 py-4 sm:min-h-[calc(100dvh-3.5rem)] sm:px-6 lg:px-8 lg:py-8">
             <MemberWorkspace><OperationsWorkspace><Outlet /></OperationsWorkspace></MemberWorkspace>
           </main>
         </div>
@@ -39,8 +39,8 @@ export default function MainLayout() {
       {navigationOpen && (
         <div className="fixed inset-0 z-[110] bg-slate-950/50 md:hidden" onClick={() => setNavigationOpen(false)}>
           <div ref={drawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="navigation-title" className="flex h-dvh w-[min(288px,calc(100vw-32px))] flex-col bg-surface-card shadow-xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-ui-border px-4">
-              <h2 id="navigation-title" className="text-lg font-semibold">Điều hướng</h2>
+            <div className="flex h-10 shrink-0 items-center justify-between border-b border-ui-border px-4 sm:h-14">
+              <h2 id="navigation-title" className="text-sm font-semibold sm:text-base">Điều hướng</h2>
               <button type="button" className="ui-icon-button" aria-label="Đóng menu" onClick={() => setNavigationOpen(false)}><X className="h-5 w-5" /></button>
             </div>
             <Sidebar mobile collapsed={false} onToggle={() => setNavigationOpen(false)} onNavigate={() => setNavigationOpen(false)} />

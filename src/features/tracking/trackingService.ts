@@ -3,12 +3,20 @@ import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 import type {
   GpsLivePositionResponse,
+  GpsPointRequest,
+  GpsPointsAcceptedResponse,
   GpsRoadPathResponse,
   GpsRoutePointResponse,
   GpsTrackingSessionResponse,
   GpsTripSummaryResponse,
   RequestGpsEnableResponse,
 } from "./types";
+
+/** Khách thuê (web) gửi một lô điểm GPS đang có trên tay cho chủ xe theo dõi. */
+export async function postGpsPoints(bookingId: number, points: GpsPointRequest[]): Promise<GpsPointsAcceptedResponse> {
+  const res = await apiClient.post<ApiResponse<GpsPointsAcceptedResponse>>(endpoints.tracking.postLocation(bookingId), { points });
+  return res.data.data!;
+}
 
 export async function getGpsLivePosition(bookingId: number): Promise<GpsLivePositionResponse> {
   const res = await apiClient.get<ApiResponse<GpsLivePositionResponse>>(endpoints.tracking.live(bookingId));
