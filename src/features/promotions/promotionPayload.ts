@@ -107,8 +107,11 @@ export function buildCreatePromotionPayload(form: PromotionFormState): CreatePro
     vehicleType: form.vehicleType,
     whoBears: form.whoBears,
     ownerBearsPercent: form.whoBears === "Shared" ? Number(form.ownerBearsPercent) : undefined,
+    // Scope and funding are independent: an owner-scoped SYSTEM promotion is a
+    // valid combination (platform pays, only that owner's vehicles can use it).
+    // Only a global campaign drops the owner id.
     ownerId:
-      form.whoBears !== "System" && !form.sendToAllOwners && form.ownerId
+      !form.sendToAllOwners && form.ownerId
         ? Number(form.ownerId)
         : undefined,
     startAt: toUtcIso(form.startAt) ?? form.startAt,
