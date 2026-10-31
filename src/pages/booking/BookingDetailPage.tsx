@@ -70,10 +70,12 @@ import ReviewCard from "@/features/review/components/ReviewCard";
 import StarRatingInput from "@/features/review/components/StarRatingInput";
 import SponsorStatementPanel from "@/features/promotions/components/SponsorStatementPanel";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
+import { useGpsPublishStore } from "@/features/tracking/gpsPublishStore";
+import GpsPublishBanner from "@/features/tracking/components/GpsPublishBanner";
 
 function BookingDetailSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="booking-detail-compact mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       <div className="flex items-center justify-between">
         <Skeleton className="h-8 w-24" />
         <Skeleton className="h-6 w-32 rounded-full" />
@@ -598,6 +600,18 @@ export default function BookingDetailPage() {
     }
   }, [booking?.id, booking?.status]);
 
+  // Kích hoạt chia sẻ GPS khi khách thuê mở booking đang chạy (như mobile kích hoạt ở TripDetail).
+  // KHÔNG gỡ khi rời trang — publisher tự ngừng khi server từ chối (chuyến đã kết thúc/khả dụng).
+  useEffect(() => {
+    const isCustomerHere = Boolean(booking && user
+      && user.userId === booking.customerId
+      && user.roles.includes("Customer"));
+    if (!isCustomerHere) return;
+    if (booking!.status === "InProgress" || booking!.status === "Returning") {
+      useGpsPublishStore.getState().setActivePublishBooking(booking!.id);
+    }
+  }, [booking, user]);
+
   if (isLoading) return <BookingDetailSkeleton />;
   if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
@@ -998,7 +1012,7 @@ export default function BookingDetailPage() {
   </>;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className="booking-detail-compact mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Navigation Top */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-surface-subtle text-text-secondary font-medium">
@@ -1159,6 +1173,10 @@ export default function BookingDetailPage() {
                 </div>
               </div>
 
+              {isCustomer && ["InProgress", "Returning"].includes(booking.status) && (
+                <GpsPublishBanner bookingId={booking.id} />
+              )}
+
               {isOwner && ["InProgress", "Returning"].includes(booking.status) && (
                 <Link
                   to={`/owner/bookings/${booking.id}/tracking`}
@@ -1166,6 +1184,16 @@ export default function BookingDetailPage() {
                 >
                   <MapPin className="h-4 w-4" />
                   Xem vị trí xe theo thời gian thực (GPS)
+                </Link>
+              )}
+
+              {isOwner && booking.status === "Completed" && (
+                <Link
+                  to={`/owner/bookings/${booking.id}/playback`}
+                  className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
+                >
+                  <MapPin className="h-4 w-4" />
+                  Xem hành trình chuyến đi
                 </Link>
               )}
 

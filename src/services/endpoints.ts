@@ -158,8 +158,11 @@ export const endpoints = {
     cancel: (id: number) => `/api/bookings/${id}/cancel`,
   },
   tracking: {
+    postLocation: (bookingId: number) => `/api/tracking/${bookingId}/location`,
     live: (bookingId: number) => `/api/tracking/${bookingId}/live`,
     route: (bookingId: number) => `/api/tracking/${bookingId}/route`,
+    routeRoad: (bookingId: number) => `/api/tracking/${bookingId}/route/road`,
+    summary: (bookingId: number) => `/api/tracking/${bookingId}/summary`,
     session: (bookingId: number) => `/api/tracking/${bookingId}/session`,
     requestGps: (bookingId: number) => `/api/tracking/${bookingId}/request-gps`,
     address: (bookingId: number) => `/api/tracking/${bookingId}/address`,

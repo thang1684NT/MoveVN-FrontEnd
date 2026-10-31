@@ -31,6 +31,10 @@ export interface ApplyPromotionResponse {
   systemPaidAmount: number;
   ownerPaidAmount: number;
   finalAmount: number;
+  /** Rental amount the discount was computed on (server-priced when dates were sent). */
+  rentalAmount: number;
+  /** True when `rentalAmount` came from the server pricing quote, not the client. */
+  pricedByServer: boolean;
 }
 
 export interface PromotionUsage {
@@ -44,6 +48,9 @@ export interface PromotionUsage {
   systemPaidAmount: number;
   ownerPaidAmount: number;
   createdAt: string;
+  isReleased: boolean;
+  releasedAt?: string | null;
+  releaseReason?: string | null;
 }
 
 export interface SponsorObligationLine {

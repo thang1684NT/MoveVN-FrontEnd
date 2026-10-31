@@ -1,10 +1,12 @@
+import AvailabilityAlertForm from "@/features/availabilityAlerts/AvailabilityAlertForm";
 import { isWholeDayUnavailable, isPickupUnavailable, rentalAvailabilityError, rentalTimestamp, TURNAROUND_MESSAGE } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, Car, Bike, AlertCircle, MapPin, Gauge, BadgeInfo, Image as ImageIcon, CheckCircle, Phone, CalendarCheck, Star, CalendarDays, ChevronLeft, ChevronRight, User, Clock, ExternalLink, TicketPercent, Tag, X, Wallet, PenLine, CreditCard, DollarSign, Settings, Info } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, useLocation, Link } from "react-router-dom";
 import { createPricingQuote, getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
 import type { PricingQuoteResponse } from "@/features/vehicles/types";
 import type { VehicleResponse, VehicleImageResponse, BusyPeriod } from "@/features/vehicles/types";
+import { calcPricePreview } from "@/features/booking/bookingPricing";
 import { showToast } from "@/components/common/toastStore";
 import { Skeleton } from "@/components/common/Skeleton";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -53,30 +55,16 @@ function parseRentalDateTimeParam(value: string) {
     return { date: new Date(Number(year), Number(month) - 1, Number(day)), hour: null as string | null };
   }
 
-  const parsed = new Date(value);
+  const parsed = new Date(rentalTimestamp(value) + 7 * 3600000);
   if (Number.isNaN(parsed.getTime())) return null;
   return {
-    date: new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()),
-    hour: `${String(parsed.getHours()).padStart(2, "0")}:${String(parsed.getMinutes()).padStart(2, "0")}`,
+    date: new Date(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()),
+    hour: `${String(parsed.getUTCHours()).padStart(2, "0")}:${String(parsed.getUTCMinutes()).padStart(2, "0")}`,
   };
 }
 
 function formatCurrencyVND(n: number) {
   return new Intl.NumberFormat("vi-VN").format(n) + "đ";
-}
-
-const discountTiers: { min: number; max: number; pct: number }[] = [
-  { min: 3, max: 3, pct: 5 },
-  { min: 5, max: 6, pct: 10 },
-  { min: 7, max: 29, pct: 15 },
-  { min: 30, max: Infinity, pct: 25 },
-];
-
-function getDiscountPercent(days: number) {
-  for (const t of discountTiers) {
-    if (days >= t.min && days <= t.max) return t.pct;
-  }
-  return 0;
 }
 
 type SelectionState = { start: Date | null; end: Date | null };
@@ -217,6 +205,7 @@ export default function VehicleDetailPage() {
   const vehicleListQuery = searchParams.toString();
   const vehicleListTarget = `/vehicle${vehicleListQuery ? `?${vehicleListQuery}` : ""}`;
   const token = useAuthStore((state) => state.token);
+  const location = useLocation();
   const user = useAuthStore((state) => state.user);
   const [vehicle, setVehicle] = useState<VehicleResponse | null>(null);
   const [vehicleLoadError, setVehicleLoadError] = useState<string | null>(null);
@@ -251,7 +240,7 @@ export default function VehicleDetailPage() {
 
   const [promoCode, setPromoCode] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
-  const [promoResult, setPromoResult] = useState<{ discountAmount: number; code: string } | null>(null);
+  const [promoResult, setPromoResult] = useState<{ discountAmount: number; code: string; rentalAmount?: number } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
 
   const [walletVouchers, setWalletVouchers] = useState<VoucherClaimResponse[]>([]);
@@ -271,7 +260,7 @@ export default function VehicleDetailPage() {
     setAvailabilityLoading(true);
     setAvailabilityError(false);
     getVehicleAvailability(Number(id)).then((d) => { if (!d) throw new Error("Missing availability"); setBusyPeriods(d.busyPeriods); }).catch(() => setAvailabilityError(true)).finally(() => setAvailabilityLoading(false));
-  }, [id]);
+  }, [id, location.key]);
 
   async function handleReplyReview(reviewId: number, comment: string, version?: number) {
     const updated = await replyReview(reviewId, comment, version);
@@ -327,6 +316,15 @@ export default function VehicleDetailPage() {
     return calculateRentalDays(startDateISO, endDateISO);
   }, [startDateISO, endDateISO]);
 
+  // A validated voucher is priced for a specific rental window (tier discount,
+  // min order, percent value). When the window changes the old preview is no
+  // longer valid, so drop it instead of showing a discount the server will not
+  // apply on submit.
+  useEffect(() => {
+    setPromoResult(null);
+    setPromoError(null);
+  }, [startDateISO, endDateISO]);
+
   const dateError = availabilityError ? "Không tải được lịch xe. Vui lòng tải lại trang trước khi đặt." : rentalAvailabilityError(startDateISO, endDateISO, busyPeriods);
 
   useEffect(() => {
@@ -359,24 +357,19 @@ export default function VehicleDetailPage() {
     return calcDeliveryPreview(vehicle?.latitude, vehicle?.longitude, pickupCoords, effectiveConfig);
   }, [vehicle, pickupCoords, effectiveConfig]);
 
+  // Pricing must come from the same helper checkout uses, otherwise the detail
+  // page drifts from the charged amount (e.g. the 4-day 5% tier disappeared
+  // here because this page kept its own stale tier table).
   const pricePreview = useMemo(() => {
     if (!vehicle || totalDays <= 0) return null;
-    const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
-    const base = pricingQuote?.totalDynamicPrice ?? displayPrice * totalDays;
-    const discPct = getDiscountPercent(totalDays);
-    const discAmt = Math.round(base * discPct / 100);
-    const afterDisc = base - discAmt;
-    const promoAmt = promoResult?.discountAmount ?? 0;
     const deliveryFee = deliveryPreview && !deliveryPreview.overMax ? deliveryPreview.fee : 0;
-    const total = Math.max(afterDisc - promoAmt, 0) + deliveryFee;
-    const feeValue = (vehicle as any).platformFeeValue ?? 10;
-    const fee = (vehicle as any).platformFeeType === "Fixed"
-      ? Math.min(Math.max(feeValue, (vehicle as any).platformFeeMinFee ?? 0), (vehicle as any).platformFeeMaxFee ?? Infinity)
-      : Math.round(Math.min(Math.max(total * feeValue / 100, (vehicle as any).platformFeeMinFee ?? 0), (vehicle as any).platformFeeMaxFee ?? total));
-    const depositPercent = Math.max(20, vehicle.depositPercent || 0);
-    const deposit = Math.round(total * depositPercent / 100);
-    const remaining = Math.max(total - deposit, 0);
-    return { base, discPct, discAmt, fee, deposit, depositPercent, remaining, total, displayPrice, deliveryFee };
+    return calcPricePreview(
+      { ...vehicle, pricePerDay: vehicle.currentPricePerDay ?? vehicle.pricePerDay },
+      totalDays,
+      pricingQuote,
+      promoResult?.discountAmount ?? 0,
+      deliveryFee,
+    );
   }, [vehicle, totalDays, promoResult, pricingQuote, deliveryPreview]);
 
   const handleValidatePromo = useCallback(async () => {
@@ -386,11 +379,23 @@ export default function VehicleDetailPage() {
     setPromoResult(null);
     try {
       const { apiClient } = await import("@/services/apiClient");
-      const base = pricePreview ? (pricePreview.base - pricePreview.discAmt + (promoResult?.discountAmount ?? 0)) : 0;
-      const res = await apiClient.post("/api/promotions/validate", { code: promoCode.trim(), vehicleId: Number(id), totalAmount: base });
+      const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
+      // Dates make the backend price the order itself, so the preview can never
+      // be steered by a client-supplied amount.
+      const res = await apiClient.post("/api/promotions/validate", {
+        code: promoCode.trim(),
+        vehicleId: Number(id),
+        totalAmount: base,
+        startDate: startDateISO || undefined,
+        endDate: endDateISO || undefined,
+      });
       const payload = res.data;
       if (payload?.data?.success) {
-        setPromoResult({ discountAmount: payload.data.discountAmount, code: payload.data.code });
+        setPromoResult({
+          discountAmount: payload.data.discountAmount,
+          code: payload.data.code,
+          rentalAmount: payload.data.rentalAmount,
+        });
       } else {
         setPromoError(payload?.data?.message || payload?.message || "Mã không hợp lệ.");
       }
@@ -400,7 +405,7 @@ export default function VehicleDetailPage() {
     } finally {
       setPromoLoading(false);
     }
-  }, [promoCode, id, totalDays, pricePreview, promoResult]);
+  }, [promoCode, id, totalDays, pricePreview, startDateISO, endDateISO]);
 
   const handleLoadWallet = useCallback(async () => {
     if (walletOpen) { setWalletOpen(false); return; }
@@ -755,6 +760,7 @@ export default function VehicleDetailPage() {
 
             <p className="mt-3 text-xs text-text-muted">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến. Khoảng này không tính vào tiền thuê.</p>
             {dateError && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{dateError}</p>}
+            <div className="mt-4"><AvailabilityAlertForm key={id} vehicleId={Number(id)} ownerId={vehicle.ownerId} startDate={startDateISO} endDate={endDateISO} /></div>
             <hr className="my-4 border-ui-border dark:border-ui-border" />
 
             {(selection.start || selection.end) && (

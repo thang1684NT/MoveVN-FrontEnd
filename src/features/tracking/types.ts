@@ -70,3 +70,45 @@ export type GpsPosition = {
 };
 
 export type GpsConnectionStatus = "offline" | "connecting" | "connected";
+
+export type GpsLatLngPoint = { latitude: number; longitude: number };
+
+export type GpsRoadPathResponse = {
+  bookingId: number;
+  /** true: đã map matching theo đường phố (OSRM); false: fallback nối thẳng các điểm. */
+  matched: boolean;
+  path: GpsLatLngPoint[];
+};
+
+export type GpsTripSummaryResponse = {
+  bookingId: number;
+  distanceKm: number;
+  maxSpeedKmh: number;
+  avgSpeedKmh: number;
+  pointCount: number;
+  signalLostCount: number;
+  startedAt: string | null;
+  endedAt: string | null;
+  /** true: đọc từ TripSummaries; false: tính tạm từ log Mongo (chuyến chưa kết thúc). */
+  persisted: boolean;
+};
+
+export type GpsPointStatus = "ok" | "gps_off" | "no_network";
+
+export type GpsPointRequest = {
+  latitude: number;
+  longitude: number;
+  speedKmh?: number | null;
+  accuracyMeters?: number | null;
+  heading?: number | null;
+  isMock?: boolean;
+  status?: GpsPointStatus;
+  clientTimestamp?: string;
+};
+
+export type GpsPointsAcceptedResponse = {
+  bookingId: number;
+  sessionId: number;
+  acceptedCount: number;
+  trackingActive: boolean;
+};

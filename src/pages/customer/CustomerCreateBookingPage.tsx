@@ -62,8 +62,16 @@ export default function CustomerCreateBookingPage() {
 
   const [promoCode, setPromoCode] = useState("");
   const [promoLoading, setPromoLoading] = useState(false);
-  const [promoResult, setPromoResult] = useState<{ discountAmount: number; code: string; message?: string } | null>(null);
+  const [promoResult, setPromoResult] = useState<{ discountAmount: number; code: string; rentalAmount?: number; message?: string } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
+
+  // A validated voucher is priced for a specific rental window (tier discount,
+  // min order, percent value). Changing the dates invalidates that preview, so
+  // drop it instead of showing a discount the backend will not apply.
+  useEffect(() => {
+    setPromoResult(null);
+    setPromoError(null);
+  }, [startDate, endDate]);
 
   const [walletVouchers, setWalletVouchers] = useState<VoucherClaimResponse[]>([]);
   const [walletOpen, setWalletOpen] = useState(false);
@@ -137,11 +145,23 @@ export default function CustomerCreateBookingPage() {
     setPromoResult(null);
     try {
       const { apiClient } = await import("@/services/apiClient");
-      const base = pricePreview ? (pricePreview.base - pricePreview.discAmt + (promoResult?.discountAmount ?? 0)) : 0;
-      const res = await apiClient.post("/api/promotions/validate", { code: promoCode.trim(), vehicleId, totalAmount: base });
+      const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
+      // Send the rental window so the backend prices the order itself and the
+      // discount preview is computed on the same amount the booking will use.
+      const res = await apiClient.post("/api/promotions/validate", {
+        code: promoCode.trim(),
+        vehicleId,
+        totalAmount: base,
+        startDate,
+        endDate,
+      });
       const payload = res.data;
       if (payload?.data?.success) {
-        setPromoResult({ discountAmount: payload.data.discountAmount, code: payload.data.code });
+        setPromoResult({
+          discountAmount: payload.data.discountAmount,
+          code: payload.data.code,
+          rentalAmount: payload.data.rentalAmount,
+        });
       } else {
         setPromoError(payload?.data?.message || payload?.message || "Mã không hợp lệ.");
       }
@@ -152,7 +172,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setPromoLoading(false);
     }
-  }, [promoCode, vehicleId, totalDays, pricePreview, promoResult]);
+  }, [promoCode, vehicleId, totalDays, pricePreview, startDate, endDate]);
 
   const handleLoadWallet = useCallback(async () => {
     if (walletOpen) { setWalletOpen(false); return; }
@@ -183,10 +203,20 @@ export default function CustomerCreateBookingPage() {
           try {
             const { apiClient } = await import("@/services/apiClient");
             const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
-            const res = await apiClient.post("/api/promotions/validate", { code: v.code, vehicleId, totalAmount: base });
+            const res = await apiClient.post("/api/promotions/validate", {
+              code: v.code,
+              vehicleId,
+              totalAmount: base,
+              startDate,
+              endDate,
+            });
             const payload = res.data;
             if (payload?.data?.success) {
-              setPromoResult({ discountAmount: payload.data.discountAmount, code: payload.data.code });
+              setPromoResult({
+                discountAmount: payload.data.discountAmount,
+                code: payload.data.code,
+                rentalAmount: payload.data.rentalAmount,
+              });
             } else {
               setPromoError(payload?.data?.message || payload?.message || "Mã không hợp lệ.");
             }

@@ -28,7 +28,7 @@ function Comparison({ current, previous }: { current: number; previous: number }
   return <span className="text-xs text-text-secondary">{change === null ? current === 0 ? "Không phát sinh ở cả hai kỳ" : "Kỳ trước chưa phát sinh" : `${change > 0 ? "+" : ""}${change.toFixed(1)}% so với kỳ trước`}</span>;
 }
 
-export default function StatisticalReportsPage({ section = "overview" }: { section?: Exclude<ReportSection, "exports"> }) {
+export default function StatisticalReportsPage({ section = "overview" }: { section?: Exclude<ReportSection, "exports" | "vehicleDetails"> }) {
   const location = useLocation();
   const reportsPath = location.pathname.startsWith("/staff/") ? "/staff/reports" : "/admin/reports";
   const currentSection = reportSections.find(item => item.id === section)!;

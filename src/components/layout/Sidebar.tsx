@@ -1,6 +1,7 @@
 import {
   ArrowLeftFromLine,
   BarChart3,
+  BellRing,
   CalendarCheck,
   ChevronDown,
   ChevronLeft,
@@ -106,6 +107,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     mainItems.push({ to: "/customer/voucher-wallet", label: "Ví voucher", icon: Wallet });
     mainItems.push({ to: "/customer/promotions", label: "Khuyến mãi", icon: TicketPercent });
     mainItems.push({ to: "/customer/favorites", label: "Xe yêu thích", icon: Heart });
+    mainItems.push({ to: "/availability-alerts", label: "Thông báo xe trống", icon: BellRing });
     mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
     if (!user?.roles?.includes("Owner")) {
       mainItems.push({ to: "/become-owner", label: "Đăng ký làm chủ xe", icon: UserPlus });
@@ -125,6 +127,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });
     mainItems.push({ to: "/owner/promotions", label: "Khuyến mãi", icon: TicketPercent });
     mainItems.push({ to: "/owner/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
+    mainItems.push({ to: "/availability-alerts", label: "Thông báo xe trống", icon: BellRing });
     mainItems.push({ to: "/", label: "Về trang chủ", icon: Home });
   }
 
@@ -208,7 +211,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     <aside
       aria-label="Điều hướng tài khoản"
       onClick={(event) => { if ((event.target as HTMLElement).closest("a")) onNavigate?.(); }}
-      className={`${mobile ? "flex min-h-0 w-full flex-1 flex-col" : "hidden md:sticky md:top-16 md:flex md:h-[calc(100dvh-4rem)] md:shrink-0 md:flex-col md:self-start"} border-r border-ui-border bg-surface-card ${!mobile ? (collapsed ? "w-[var(--sidebar-collapsed)]" : "w-[var(--sidebar-expanded)]") : ""}`}
+      className={`${mobile ? "flex min-h-0 w-full flex-1 flex-col" : "hidden md:sticky md:top-14 md:flex md:h-[calc(100dvh-3.5rem)] md:shrink-0 md:flex-col md:self-start"} border-r border-ui-border bg-surface-card ${!mobile ? (collapsed ? "w-[var(--sidebar-collapsed)]" : "w-[var(--sidebar-expanded)]") : ""}`}
     >
       <nav className="flex min-h-0 flex-1 flex-col p-3">
         <div className="sidebar-scrollbar -mr-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overflow-x-hidden pr-2 pb-3">
