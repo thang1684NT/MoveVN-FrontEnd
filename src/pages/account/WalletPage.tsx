@@ -35,6 +35,8 @@ import type {
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { formatTransactionType } from "@/features/admin/auditLogLabels";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
+import PayOsQrModal from "@/features/payments/components/PayOsQrModal";
+import type { CreatePaymentLinkResponse } from "@/features/payments/services/paymentService";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -130,6 +132,7 @@ export default function WalletPage() {
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState<number | "">("");
   const [isSubmittingTopUp, setIsSubmittingTopUp] = useState(false);
+  const [payOsModal, setPayOsModal] = useState<{ payment: CreatePaymentLinkResponse; amount: number; description: string } | null>(null);
 
   // Withdrawal Modal
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
@@ -220,7 +223,8 @@ export default function WalletPage() {
       const { createTopUpPaymentLink } = await import("@/features/payments/services/paymentService");
       const res = await createTopUpPaymentLink(Number(topUpAmount), window.location.href);
       if (res.checkoutUrl) {
-        window.location.href = res.checkoutUrl;
+        setPayOsModal({ payment: res, amount: Number(topUpAmount), description: "Nạp tiền vào ví MoveVN" });
+        setIsTopUpOpen(false);
       }
     } catch (err) {
       showToast({ type: "error", title: "Lỗi thanh toán", message: "Không thể tạo liên kết thanh toán lúc này." });
@@ -589,6 +593,14 @@ export default function WalletPage() {
       </div>
 
       {/* TopUp Modal */}
+      <PayOsQrModal
+        isOpen={payOsModal !== null}
+        onClose={() => setPayOsModal(null)}
+        payment={payOsModal?.payment ?? null}
+        amount={payOsModal?.amount ?? 0}
+        description={payOsModal?.description ?? ""}
+        onPaid={() => void loadData()}
+      />
       {isTopUpOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
           <Card className="w-full max-w-md bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border">

@@ -50,7 +50,8 @@ import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, requestSettlement, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
 import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
-import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
+import type { BookingTopUpPendingResponse, CreatePaymentLinkResponse } from "@/features/payments/services/paymentService";
+import PayOsQrModal from "@/features/payments/components/PayOsQrModal";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
@@ -190,6 +191,7 @@ export default function BookingDetailPage() {
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
   const [isReportingReturn, setIsReportingReturn] = useState(false);
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
+  const [payOsModal, setPayOsModal] = useState<{ payment: CreatePaymentLinkResponse; amount: number; description: string } | null>(null);
   const [showOwnerCancelModal, setShowOwnerCancelModal] = useState(false);
   const [ownerCancelReason, setOwnerCancelReason] = useState("");
   const [showStaffCheckInModal, setShowStaffCheckInModal] = useState(false);
@@ -298,7 +300,7 @@ export default function BookingDetailPage() {
     try {
       const result = await createPaymentLink(booking.id, window.location.href);
       if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
+        setPayOsModal({ payment: result, amount: booking.depositAmount, description: "Đặt cọc giữ xe" });
       } else {
         showToast({ type: "success", title: "Đã thanh toán", message: "Cọc đã được xác nhận. Đang cập nhật trạng thái..." });
         void load();
@@ -493,7 +495,7 @@ export default function BookingDetailPage() {
     try {
       const result = await createBookingTopUpLink(booking.id, window.location.href);
       if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
+        setPayOsModal({ payment: result, amount: pendingTopUp.amount, description: "Cọc bổ sung khi gia hạn hợp đồng" });
       } else {
         showToast({ type: "success", title: "Đã thanh toán", message: "Cọc bổ sung đã được xác nhận. Đang cập nhật..." });
         void load();
@@ -1751,6 +1753,14 @@ export default function BookingDetailPage() {
       </>}
 
       <CheckoutConfirmation booking={booking} report={checkoutToConfirm} busy={isConfirmingCheckOut} onClose={() => setCheckoutToConfirm(null)} onConfirm={(report, method) => void handleConfirmCheckOut(report, method)} />
+      <PayOsQrModal
+        isOpen={payOsModal !== null}
+        onClose={() => setPayOsModal(null)}
+        payment={payOsModal?.payment ?? null}
+        amount={payOsModal?.amount ?? 0}
+        description={payOsModal?.description ?? ""}
+        onPaid={() => void load()}
+      />
       <Modal isOpen={revisionReport !== null} title="Không đồng ý biên bản nhận xe" onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
         <div className="space-y-4">
           <p className="text-sm text-text-secondary">Ghi rõ số km, nhiên liệu, ảnh hoặc tình trạng xe cần sửa. Chuyến chỉ bắt đầu khi bạn đồng ý biên bản mới.</p>
