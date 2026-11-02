@@ -1,6 +1,6 @@
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
-import type { Promotion, ApplyPromotionResponse, BookingSponsorStatement, SponsorAttributionSummary, SponsorBudgetSnapshot, FeeReceivable } from "../types";
+import type { Promotion, ApplyPromotionResponse, BookingSponsorStatement, SponsorAttributionSummary, SponsorBudgetSnapshot, FeeReceivable, PromotionOwnerOption, PromotionParticipation } from "../types";
 import type { CreatePromotionPayload, UpdatePromotionPayload } from "../promotionPayload";
 
 const BASE = "/api/promotions";
@@ -80,12 +80,40 @@ export async function adminApprovePromotion(id: number) {
 
 export async function adminRejectPromotion(id: number) {
   const res = await apiClient.post<any>(`${BASE}/${id}/admin-reject`);
+  return res.data.data as Promotion;
+}
+
+export async function getActivePromotions(vehicleId?: number) {
+  const res = await apiClient.get<any>(`${BASE}/active`, {
+    params: vehicleId ? { vehicleId } : undefined,
+  });
   return res.data.data as Promotion[];
 }
 
-export async function getActivePromotions() {
-  const res = await apiClient.get<any>(`${BASE}/active`);
+/** Owner picker for the Admin promotion form (never a raw numeric owner id). */
+export async function getPromotionOwnerOptions() {
+  const res = await apiClient.get<any>(`${BASE}/owners`);
+  return res.data.data as PromotionOwnerOption[];
+}
+
+/** Admin-published global campaigns the current owner is invited to join. */
+export async function getPromotionInvitations() {
+  const res = await apiClient.get<any>(`${BASE}/invitations`);
   return res.data.data as Promotion[];
+}
+
+export async function getPromotionParticipation(promotionId: number) {
+  const res = await apiClient.get<any>(`${BASE}/${promotionId}/participation`);
+  return (res.data.data as PromotionParticipation | null) ?? null;
+}
+
+/**
+ * The backend derives the owner from the token; callers can never opt in on
+ * behalf of another owner.
+ */
+export async function setPromotionParticipation(promotionId: number, accept: boolean) {
+  const res = await apiClient.post<any>(`${BASE}/${promotionId}/participation`, { accept });
+  return res.data.data as Promotion;
 }
 
 export async function getSponsorStatement(bookingId: number) {

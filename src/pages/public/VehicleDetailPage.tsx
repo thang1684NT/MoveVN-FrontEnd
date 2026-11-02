@@ -1005,6 +1005,12 @@ export default function VehicleDetailPage() {
                   >
                     <Wallet className="h-3 w-3" /> Chọn từ ví voucher
                   </button>
+                  <Link
+                    to={`/customer/promotions?vehicleId=${vehicle.id}`}
+                    className="flex items-center gap-1 text-caption font-medium text-brand-600 hover:text-brand-700"
+                  >
+                    <TicketPercent className="h-3 w-3" /> Xem ưu đãi áp dụng cho xe này
+                  </Link>
                   {walletOpen && (
                     <div className="rounded-lg border border-ui-border bg-surface-base p-2 space-y-1.5 max-h-40 overflow-y-auto">
                       {walletLoading ? (

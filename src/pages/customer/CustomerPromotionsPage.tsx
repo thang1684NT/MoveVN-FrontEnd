@@ -1,6 +1,6 @@
 import { ArrowRight, CalendarDays, Car, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Search, Sparkles, TicketPercent } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import ImageLightbox from "@/components/common/ImageLightbox";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -235,33 +235,56 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
   );
 }
 
+function scopeLabel(promotion: Promotion) {
+  if (promotion.scope === "OwnerSpecific" || promotion.ownerId != null) {
+    return promotion.ownerName
+      ? `Chỉ áp dụng cho xe của ${promotion.ownerName}`
+      : "Chỉ áp dụng cho xe của một chủ xe";
+  }
+  if (promotion.scope === "GlobalOwnerCampaign") {
+    return "Chiến dịch chung · cần chủ xe đăng ký tham gia";
+  }
+  if (promotion.scope === "GlobalSharedCampaign") {
+    return "Chiến dịch chung chia sẻ · cần chủ xe đăng ký tham gia";
+  }
+  return "Áp dụng toàn hệ thống";
+}
+
 function PromotionCard({ promotion, onOpen }: { promotion: Promotion; onOpen: (promotion: Promotion) => void }) {
   const startsLater = new Date(promotion.startAt).getTime() > Date.now();
   const ended = Boolean(promotion.endAt && new Date(promotion.endAt).getTime() < Date.now());
 
   return (
-    <VoucherTicketCard
-      data={{
-        key: String(promotion.id),
-        code: promotion.code,
-        name: promotion.name,
-        description: promotion.description,
-        discountType: promotion.discountType,
-        discountValue: promotion.discountValue,
-        maxDiscountAmount: promotion.maxDiscountAmount,
-        minOrderAmount: promotion.minOrderAmount,
-        vehicleType: promotion.vehicleType,
-        endAt: promotion.endAt,
-        usageCount: promotion.usageCount,
-        maxUsageCount: promotion.maxUsageCount,
-        status: ended ? "ended" : startsLater ? "upcoming" : "active",
-      }}
-      onOpenDetail={() => onOpen(promotion)}
-    />
+    <div className="space-y-1.5">
+      <VoucherTicketCard
+        data={{
+          key: String(promotion.id),
+          code: promotion.code,
+          name: promotion.name,
+          description: promotion.description,
+          discountType: promotion.discountType,
+          discountValue: promotion.discountValue,
+          maxDiscountAmount: promotion.maxDiscountAmount,
+          minOrderAmount: promotion.minOrderAmount,
+          vehicleType: promotion.vehicleType,
+          endAt: promotion.endAt,
+          usageCount: promotion.usageCount,
+          maxUsageCount: promotion.maxUsageCount,
+          status: ended ? "ended" : startsLater ? "upcoming" : "active",
+        }}
+        onOpenDetail={() => onOpen(promotion)}
+      />
+      <p className="px-1 text-xs text-text-muted dark:text-text-muted">{scopeLabel(promotion)}</p>
+    </div>
   );
 }
 
 export default function CustomerPromotionsPage() {
+  const [searchParams] = useSearchParams();
+  const parsedVehicleId = Number(searchParams.get("vehicleId"));
+  const vehicleId =
+    Number.isInteger(parsedVehicleId) && parsedVehicleId > 0 ? parsedVehicleId : undefined;
+
   const [items, setItems] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -278,7 +301,7 @@ export default function CustomerPromotionsPage() {
     setError(null);
 
     Promise.all([
-      getActivePromotions(),
+      getActivePromotions(vehicleId),
       getHomepageBanners().catch(() => [] as HomepageBanner[]),
     ])
       .then(([promotions, bannerList]) => {
@@ -294,7 +317,7 @@ export default function CustomerPromotionsPage() {
       });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [vehicleId]);
 
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("vi");
@@ -425,7 +448,11 @@ export default function CustomerPromotionsPage() {
                 Các ưu đãi đang diễn ra
                 <span className="rounded-full bg-violet-100 px-2.5 py-1 text-caption font-bold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">{filtered.length}</span>
               </h2>
-              <p className="mt-1 text-xs text-text-muted dark:text-text-muted">Chọn một voucher để xem điều kiện và cách nhận.</p>
+              <p className="mt-1 text-xs text-text-muted dark:text-text-muted">
+                {vehicleId
+                  ? "Đang lọc ưu đãi theo xe bạn đã chọn."
+                  : "Chọn một voucher để xem điều kiện và cách nhận."}
+              </p>
             </div>
             {expiringOnly && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Đang lọc ưu đãi sắp hết hạn</span>}
           </div>

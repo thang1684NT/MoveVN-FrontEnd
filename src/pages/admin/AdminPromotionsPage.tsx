@@ -10,9 +10,9 @@ import Button from "@/components/common/Button";
 import FormDropdown from "@/components/common/FormDropdown";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
-import { createPromotion, deletePromotion, getPromotions, togglePromotion, updatePromotion, adminApprovePromotion, adminRejectPromotion } from "@/features/promotions/services/promotionService";
+import { createPromotion, deletePromotion, getPromotions, getPromotionOwnerOptions, togglePromotion, updatePromotion, adminApprovePromotion, adminRejectPromotion } from "@/features/promotions/services/promotionService";
 import SponsorBudgetCard from "@/features/promotions/components/SponsorBudgetCard";
-import type { Promotion } from "@/features/promotions/types";
+import type { Promotion, PromotionOwnerOption } from "@/features/promotions/types";
 import {
   buildCreatePromotionPayload,
   buildUpdatePromotionPayload,
@@ -44,6 +44,43 @@ const WHO_BEAR_OPTIONS = [
   { value: "Owner", label: "Chủ xe" },
   { value: "Shared", label: "Chia sẻ" },
 ];
+
+// Scope and WhoBears are different axes:
+// - Scope decides WHICH vehicles may use the code.
+// - WhoBears decides WHO pays for the discount.
+// A global campaign (OwnerId = null) only takes effect for an owner after that
+// owner opts in; an owner-specific code is limited to that owner's vehicles.
+type PromotionScopeMode = "System" | "GlobalCampaign" | "OwnerSpecific";
+
+const SCOPE_OPTIONS = [
+  { value: "System", label: "Toàn hệ thống (nền tảng chịu)" },
+  { value: "GlobalCampaign", label: "Chiến dịch chung (chủ xe tự đăng ký)" },
+  { value: "OwnerSpecific", label: "Một chủ xe cụ thể" },
+];
+
+function deriveScopeMode(item: Promotion): PromotionScopeMode {
+  if (item.scope === "OwnerSpecific" || item.ownerId != null) return "OwnerSpecific";
+  if (item.scope === "GlobalOwnerCampaign" || item.scope === "GlobalSharedCampaign") {
+    return "GlobalCampaign";
+  }
+  return item.whoBears === "System" && item.ownerId == null ? "System" : "GlobalCampaign";
+}
+
+function formatScope(item: Promotion) {
+  if (item.scope === "OwnerSpecific" || item.ownerId != null) {
+    return item.ownerName ? `Chủ xe: ${item.ownerName}` : `Chủ xe #${item.ownerId}`;
+  }
+  if (item.scope === "GlobalOwnerCampaign") return "Chiến dịch chung (chủ xe chịu)";
+  if (item.scope === "GlobalSharedCampaign") return "Chiến dịch chung (chia sẻ)";
+  return "Toàn hệ thống";
+}
+
+function participationSummary(item: Promotion) {
+  const isGlobalCampaign =
+    item.scope === "GlobalOwnerCampaign" || item.scope === "GlobalSharedCampaign";
+  if (!isGlobalCampaign) return null;
+  return `Tham gia ${item.acceptedOwnerCount ?? 0} · Từ chối ${item.rejectedOwnerCount ?? 0} · Rút ${item.withdrawnOwnerCount ?? 0} · Chờ ${item.pendingOwnerCount ?? 0}`;
+}
 
 function formatDiscount(item: Promotion) {
   const value =
@@ -98,7 +135,9 @@ export default function AdminPromotionsPage() {
   const [whoBears, setWhoBears] = useState("System");
   const [ownerBearsPercent, setOwnerBearsPercent] = useState("");
   const [ownerId, setOwnerId] = useState("");
-  const [sendToAllOwners, setSendToAllOwners] = useState(false);
+  const [scopeMode, setScopeMode] = useState<PromotionScopeMode>("System");
+  const [ownerOptions, setOwnerOptions] = useState<PromotionOwnerOption[]>([]);
+  const [ownerOptionsError, setOwnerOptionsError] = useState<string | null>(null);
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
   const [maxUsageCount, setMaxUsageCount] = useState("100");
@@ -131,6 +170,21 @@ export default function AdminPromotionsPage() {
   useEffect(() => {
     void load(1);
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const options = await getPromotionOwnerOptions();
+        if (!cancelled) setOwnerOptions(options);
+      } catch {
+        if (!cancelled) setOwnerOptionsError("Không thể tải danh sách chủ xe.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const pageNumbers = useMemo(() => {
     const pages: (number | "...")[] = [];
@@ -168,6 +222,8 @@ export default function AdminPromotionsPage() {
     setVehicleType("All");
     setWhoBears("System");
     setOwnerBearsPercent("");
+    setOwnerId("");
+    setScopeMode("System");
     setStartAt("");
     setEndAt("");
     setMaxUsageCount("100");
@@ -193,7 +249,7 @@ export default function AdminPromotionsPage() {
     setWhoBears(item.whoBears);
     setOwnerBearsPercent(item.ownerBearsPercent != null ? String(item.ownerBearsPercent) : "");
     setOwnerId(item.ownerId != null ? String(item.ownerId) : "");
-    setSendToAllOwners(item.ownerId == null && item.whoBears !== "System");
+    setScopeMode(deriveScopeMode(item));
     setStartAt(toDatetimeLocal(item.startAt));
     setEndAt(toDatetimeLocal(item.endAt));
     setMaxUsageCount(String(item.maxUsageCount));
@@ -241,15 +297,22 @@ export default function AdminPromotionsPage() {
       setFormError("Vui lòng chọn ngày bắt đầu.");
       return;
     }
-    if (whoBears === "Shared") {
+    // Scope decides the owner boundary. Global campaigns never carry an owner
+    // id: each owner opts in for their own vehicles.
+    const effectiveWhoBears = scopeMode === "System" ? "System" : whoBears;
+    if (effectiveWhoBears === "Shared") {
       const obp = Number(ownerBearsPercent);
       if (isNaN(obp) || obp <= 0 || obp >= 100) {
         setFormError("Phần trăm chủ xe chịu phải lớn hơn 0 và nhỏ hơn 100.");
         return;
       }
     }
-    if (whoBears !== "System" && !sendToAllOwners && !ownerId.trim()) {
-      setFormError("Vui lòng nhập ID chủ xe hoặc chọn 'Gửi tất cả chủ xe'.");
+    if (scopeMode === "OwnerSpecific" && !ownerId.trim()) {
+      setFormError("Vui lòng chọn chủ xe được áp dụng.");
+      return;
+    }
+    if (scopeMode === "GlobalCampaign" && effectiveWhoBears === "System") {
+      setFormError("Chiến dịch chung phải do chủ xe hoặc chia sẻ chi phí, không phải nền tảng.");
       return;
     }
     const parsedMaxDiscount = parseOptionalAmount(maxDiscountAmount);
@@ -286,10 +349,10 @@ export default function AdminPromotionsPage() {
       maxDiscountAmount,
       minOrderAmount,
       vehicleType,
-      whoBears,
+      whoBears: effectiveWhoBears,
       ownerBearsPercent,
-      ownerId,
-      sendToAllOwners,
+      ownerId: scopeMode === "OwnerSpecific" ? ownerId : "",
+      sendToAllOwners: scopeMode === "GlobalCampaign",
       startAt,
       endAt,
       maxUsageCount,
@@ -362,7 +425,15 @@ export default function AdminPromotionsPage() {
   // The maximum discount cap is meaningful for both Fixed and Percentage
   // vouchers (it can limit an over-large fixed discount), so always show it.
   const showMaxDiscount = true;
-  const showOwnerPercent = whoBears === "Shared";
+  const effectiveWhoBears = scopeMode === "System" ? "System" : whoBears;
+  const showOwnerPercent = effectiveWhoBears === "Shared";
+  const whoBearOptions =
+    scopeMode === "GlobalCampaign"
+      ? WHO_BEAR_OPTIONS.filter((option) => option.value !== "System")
+      : WHO_BEAR_OPTIONS;
+  // OwnerId is part of the promotion identity and cannot be changed after
+  // creation (bookings snapshot the scope). Create a new code instead.
+  const scopeLocked = !!editItem;
 
   return (
     <div className="space-y-5">
@@ -430,14 +501,15 @@ export default function AdminPromotionsPage() {
 
 
         <div className="ops-table-scroll overflow-x-auto">
-          <table className="min-w-[1200px] ops-data-table w-full table-fixed divide-y divide-ui-border text-center text-sm">
-            <caption className="sr-only">Danh sách khuyến mãi, mức giảm và trạng thái phê duyệt</caption>
-            <colgroup><col className="w-[11%]" /><col className="w-[21%]" /><col className="w-[10%]" /><col className="w-[13%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[8%]" /><col className="w-[14%]" /><col className="w-[9%]" /></colgroup>
+          <table className="min-w-[1320px] ops-data-table w-full table-fixed divide-y divide-ui-border text-center text-sm">
+            <caption className="sr-only">Danh sách khuyến mãi, phạm vi áp dụng, mức giảm và trạng thái phê duyệt</caption>
+            <colgroup><col className="w-[10%]" /><col className="w-[17%]" /><col className="w-[9%]" /><col className="w-[16%]" /><col className="w-[11%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[8%]" /><col className="w-[8%]" /></colgroup>
             <thead className="bg-surface-base text-xs font-semibold text-text-muted">
               <tr>
                 <th scope="col" className="px-3 py-3 text-left">Mã</th>
                 <th scope="col" className="px-3 py-3 text-left">Tên khuyến mãi</th>
                 <th scope="col" className="px-3 py-3 whitespace-nowrap">Giảm giá</th>
+                <th scope="col" className="px-3 py-3 text-left">Phạm vi</th>
                 <th scope="col" className="px-3 py-3">Bên chịu phí</th>
                 <th scope="col" className="px-3 py-3 whitespace-nowrap">Loại xe</th>
                 <th scope="col" className="px-3 py-3 whitespace-nowrap">Sử dụng</th>
@@ -452,6 +524,15 @@ export default function AdminPromotionsPage() {
                   <td className="px-3 py-3 text-left font-mono text-xs font-semibold text-brand-700 dark:text-brand-300"><span className="block truncate" title={item.code}>{item.code}</span></td>
                   <td className="px-3 py-3 text-left font-semibold text-text-primary"><span className="line-clamp-2 leading-6" title={item.name}>{item.name}</span></td>
                   <td className="px-3 py-3"><p className="whitespace-nowrap font-semibold tabular-nums text-brand-700 dark:text-brand-300">{formatDiscount(item)}</p><p className="mt-1 text-xs text-text-secondary">{DISCOUNT_TYPE_OPTIONS.find(option => option.value === item.discountType)?.label ?? "Khác"}</p></td>
+                  <td className="px-3 py-3 text-left">
+                    <p className="font-medium leading-5" title={formatScope(item)}>{formatScope(item)}</p>
+                    {item.ownerId != null && item.ownerName && (
+                      <p className="mt-1 text-xs text-text-secondary">#{item.ownerId}</p>
+                    )}
+                    {participationSummary(item) && (
+                      <p className="mt-1 text-xs leading-5 text-text-secondary">{participationSummary(item)}</p>
+                    )}
+                  </td>
                   <td className="px-3 py-3"><p className="font-medium">{formatWhoBears(item)}</p>{item.whoBears === "Shared" && item.ownerBearsPercent != null && <p className="mt-1 text-xs leading-5 text-text-secondary">Chủ xe {item.ownerBearsPercent}%<br />MoveVN {100 - item.ownerBearsPercent}%</p>}</td>
                   <td className="px-3 py-3 whitespace-nowrap">{formatVehicleType(item.vehicleType)}</td>
                   <td className="px-3 py-3 whitespace-nowrap tabular-nums">
@@ -496,7 +577,7 @@ export default function AdminPromotionsPage() {
               ))}
               {!isLoading && items.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-text-muted">
+                  <td colSpan={10} className="px-4 py-8 text-center text-text-muted">
                     Không có dữ liệu.
                   </td>
                 </tr>
@@ -664,20 +745,60 @@ export default function AdminPromotionsPage() {
             </OperationsField>
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
+                Phạm vi áp dụng <span className="text-red-500">*</span>
+              </label>
+              <FormDropdown
+                value={scopeMode}
+                disabled={scopeLocked}
+                onChange={(v) => {
+                  const next = v as PromotionScopeMode;
+                  setScopeMode(next);
+                  setOwnerBearsPercent("");
+                  if (next === "System") {
+                    setWhoBears("System");
+                    setOwnerId("");
+                  } else if (next === "GlobalCampaign") {
+                    setOwnerId("");
+                    if (whoBears === "System") setWhoBears("Owner");
+                  }
+                }}
+                options={SCOPE_OPTIONS}
+              />
+              {scopeLocked && (
+                <span className="mt-1 block text-xs text-text-muted">
+                  Không thể đổi phạm vi sau khi tạo mã. Hãy tạo mã mới nếu cần phạm vi khác.
+                </span>
+              )}
+            </OperationsField>
+          </div>
+
+          {scopeMode !== "System" && (
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">
                 Ai chịu chi phí <span className="text-red-500">*</span>
               </label>
               <FormDropdown
-                value={whoBears}
+                value={effectiveWhoBears}
                 onChange={(v) => {
                   setWhoBears(v);
-    setOwnerBearsPercent("");
-    setOwnerId("");
-    setSendToAllOwners(false);
+                  setOwnerBearsPercent("");
                 }}
-                options={WHO_BEAR_OPTIONS}
+                options={whoBearOptions}
               />
             </OperationsField>
-          </div>
+          )}
+
+          {scopeMode === "System" && (
+            <div className="rounded-md border border-ui-border bg-surface-base px-3 py-2 text-xs text-text-muted">
+              Nền tảng chịu toàn bộ chi phí; mã áp dụng cho mọi chủ xe, không cần đăng ký tham gia.
+            </div>
+          )}
+
+          {scopeMode === "GlobalCampaign" && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+              Chiến dịch chung: chỉ xe của chủ xe đã đăng ký tham gia mới dùng được mã. Chủ xe chưa đăng ký sẽ thấy trạng thái "Chờ đăng ký".
+            </div>
+          )}
 
           {showOwnerPercent && (
             <OperationsField>
@@ -699,43 +820,28 @@ export default function AdminPromotionsPage() {
             </OperationsField>
           )}
 
-          {whoBears !== "System" && (
-            <>
-              <OperationsField className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="sendAllOwners"
-                  checked={sendToAllOwners}
-                  onChange={(e) => {
-                    setSendToAllOwners(e.target.checked);
-                    if (e.target.checked) setOwnerId("");
-                  }}
-                  className="h-4 w-4 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500"
-                />
-                <label htmlFor="sendAllOwners" className="text-sm font-medium text-text-secondary">
-                  Gửi tất cả chủ xe
-                </label>
-              </OperationsField>
-
-              {!sendToAllOwners && (
-                <OperationsField>
-                  <label className="block text-sm font-medium text-text-secondary">
-                    ID Chủ xe <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    value={ownerId}
-                    onChange={(e) => setOwnerId(e.target.value)}
-                    placeholder="VD: 5"
-                    className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
-                  />
-                  <span className="mt-1 block text-xs text-text-muted">
-                    Nhập ID chủ xe để mã áp dụng cho xe của họ.
-                  </span>
-                </OperationsField>
+          {scopeMode === "OwnerSpecific" && (
+            <OperationsField>
+              <label className="block text-sm font-medium text-text-secondary">
+                Chủ xe áp dụng <span className="text-red-500">*</span>
+              </label>
+              <FormDropdown
+                value={ownerId}
+                disabled={scopeLocked}
+                onChange={setOwnerId}
+                placeholder="Chọn chủ xe"
+                options={ownerOptions.map((owner) => ({
+                  value: String(owner.id),
+                  label: `${owner.fullName}${owner.phone ? ` · ${owner.phone}` : ""}`,
+                }))}
+              />
+              <span className="mt-1 block text-xs text-text-muted">
+                Chỉ xe thuộc chủ xe này mới dùng được mã, bất kể ai chịu chi phí.
+              </span>
+              {ownerOptionsError && (
+                <span className="mt-1 block text-xs text-red-600">{ownerOptionsError}</span>
               )}
-            </>
+            </OperationsField>
           )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

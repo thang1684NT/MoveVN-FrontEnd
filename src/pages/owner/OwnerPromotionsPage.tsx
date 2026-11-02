@@ -8,6 +8,8 @@ import {
   createPromotion,
   getMyPromotions,
   getPendingPromotions,
+  getPromotionInvitations,
+  setPromotionParticipation,
   approvePromotion,
   rejectPromotion,
 } from "@/features/promotions/services/promotionService";
@@ -17,6 +19,7 @@ import {
   MAX_PROMOTION_CODE_LENGTH,
   MAX_PROMOTION_DESCRIPTION_LENGTH,
   MAX_PROMOTION_NAME_LENGTH,
+  toUtcIso,
 } from "@/features/promotions/promotionPayload";
 import { showToast } from "@/components/common/toastStore";
 
@@ -65,9 +68,19 @@ function StatusBadge({ status }: { status: string }) {
   return null;
 }
 
+// Absence of a participation row means "Pending": the owner has not opted in
+// yet, so the campaign cannot be used on their vehicles.
+function ParticipationBadge({ status }: { status?: string }) {
+  if (status === "Accepted") return <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"><CheckCircle className="h-3 w-3" />Đang tham gia</span>;
+  if (status === "Rejected") return <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700"><XCircle className="h-3 w-3" />Đã từ chối</span>;
+  if (status === "Withdrawn") return <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">Đã rút tham gia</span>;
+  return <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Chờ đăng ký</span>;
+}
+
 export default function OwnerPromotionsPage() {
-  const [tab, setTab] = useState<"pending" | "mine">("pending");
+  const [tab, setTab] = useState<"pending" | "invitations" | "mine">("invitations");
   const [pending, setPending] = useState<Promotion[]>([]);
+  const [invitations, setInvitations] = useState<Promotion[]>([]);
   const [mine, setMine] = useState<Promotion[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<number | null>(null);
@@ -111,10 +124,22 @@ export default function OwnerPromotionsPage() {
     }
   }, []);
 
+  const fetchInvitations = useCallback(async () => {
+    setLoading(true);
+    try {
+      setInvitations(await getPromotionInvitations());
+    } catch {
+      showToast({ type: "error", title: "Lỗi", message: "Không thể tải chiến dịch mời." });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (tab === "pending") fetchPending();
-    else fetchMine();
-  }, [tab, fetchPending, fetchMine]);
+    if (tab === "pending") void fetchPending();
+    else if (tab === "invitations") void fetchInvitations();
+    else void fetchMine();
+  }, [tab, fetchPending, fetchInvitations, fetchMine]);
 
   const handleApprove = useCallback(async (id: number) => {
     setActionId(id);
@@ -138,6 +163,33 @@ export default function OwnerPromotionsPage() {
       setPending((prev) => prev.filter((p) => p.id !== id));
     } catch (err: any) {
       const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message || "Lỗi từ chối.";
+      showToast({ type: "error", title: "Lỗi", message: msg });
+    } finally {
+      setActionId(null);
+    }
+  }, []);
+
+  const handleParticipation = useCallback(async (promotion: Promotion, accept: boolean) => {
+    setActionId(promotion.id);
+    try {
+      const updated = await setPromotionParticipation(promotion.id, accept);
+      setInvitations((prev) =>
+        prev.map((p) =>
+          p.id === updated.id
+            ? { ...p, participationStatus: updated.participationStatus }
+            : p,
+        ),
+      );
+      showToast({
+        type: "success",
+        title: accept ? "Đã tham gia" : "Đã rút tham gia",
+        message: accept
+          ? "Xe của bạn đã có thể sử dụng mã này."
+          : "Xe của bạn sẽ không dùng được mã này cho các booking mới.",
+      });
+    } catch (err: any) {
+      const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message
+        || (accept ? "Không thể tham gia chiến dịch." : "Không thể rút khỏi chiến dịch.");
       showToast({ type: "error", title: "Lỗi", message: msg });
     } finally {
       setActionId(null);
@@ -192,8 +244,8 @@ export default function OwnerPromotionsPage() {
         vehicleType,
         whoBears,
         ownerBearsPercent: whoBears === "Shared" ? Number(ownerBearsPercent) : undefined,
-        startAt,
-        endAt: endAt || undefined,
+        startAt: toUtcIso(startAt) ?? startAt,
+        endAt: toUtcIso(endAt) ?? undefined,
         maxUsageCount: muc,
       });
       showToast({ type: "success", title: "Thành công", message: "Đã tạo mã khuyến mãi. Chờ admin duyệt." });
@@ -222,6 +274,12 @@ export default function OwnerPromotionsPage() {
       </div>
 
       <div className="mb-6 flex gap-1 rounded-lg bg-surface-subtle p-1">
+        <button
+          onClick={() => setTab("invitations")}
+          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${tab === "invitations" ? "bg-surface-card text-brand-700 shadow-sm" : "text-text-secondary hover:text-text-primary"}`}
+        >
+          Chiến dịch mời ({invitations.length})
+        </button>
         <button
           onClick={() => setTab("pending")}
           className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors ${tab === "pending" ? "bg-surface-card text-brand-700 shadow-sm" : "text-text-secondary hover:text-text-primary"}`}
@@ -280,6 +338,67 @@ export default function OwnerPromotionsPage() {
             ))}
           </div>
         )
+      ) : tab === "invitations" ? (
+        invitations.length === 0 ? (
+          <Alert variant="info" title="Không có chiến dịch mời">Hiện chưa có chiến dịch khuyến mãi chung nào mời bạn tham gia.</Alert>
+        ) : (
+          <div className="space-y-4">
+            <Alert variant="info" title="Cách hoạt động">
+              Chiến dịch chung chỉ áp dụng cho xe của chủ xe đã đăng ký tham gia. Bạn có thể rút tham gia khi chưa có booking nào dùng mã; các booking đã phát sinh vẫn giữ nguyên nghĩa vụ tài chính.
+            </Alert>
+            {invitations.map((p) => {
+              const accepted = p.participationStatus === "Accepted";
+              const unavailableLabel = !p.isActive
+                ? "Đã tạm dừng"
+                : p.endAt && new Date(p.endAt) < new Date()
+                  ? "Đã hết hạn"
+                  : null;
+              return (
+                <div key={p.id} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-bold text-brand-700">
+                          <Tag className="h-3 w-3" />{p.code}
+                        </span>
+                        <span className="font-semibold text-text-primary">{p.name}</span>
+                        <ParticipationBadge status={p.participationStatus} />
+                      </div>
+                      {p.description && <p className="text-sm text-text-muted">{p.description}</p>}
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
+                        <span className="flex items-center gap-1">
+                          <TicketPercent className="h-3.5 w-3.5 text-green-600" />
+                          Giảm {formatDiscount(p)}
+                          {p.maxDiscountAmount ? ` (tối đa ${formatCurrency(p.maxDiscountAmount)})` : ""}
+                        </span>
+                        <span>Phí: {formatWhoBears(p)}</span>
+                        <span>Xe: {formatVehicleType(p.vehicleType)}</span>
+                        {p.minOrderAmount && <span>Đơn tối thiểu: {formatCurrency(p.minOrderAmount)}</span>}
+                        <span>Hiệu lực: {new Date(p.startAt).toLocaleDateString("vi-VN")}{p.endAt ? ` - ${new Date(p.endAt).toLocaleDateString("vi-VN")}` : " (không giới hạn)"}</span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {unavailableLabel ? (
+                        <Button variant="secondary" disabled title="Chiến dịch không còn nhận đăng ký tham gia.">
+                          {unavailableLabel}
+                        </Button>
+                      ) : accepted ? (
+                        <Button variant="secondary" isLoading={actionId === p.id} onClick={() => handleParticipation(p, false)}>
+                          Rút tham gia
+                        </Button>
+                      ) : (
+                        <Button variant="primary" isLoading={actionId === p.id} onClick={() => handleParticipation(p, true)}>
+                          <CheckCircle className="h-4 w-4" />
+                          {p.participationStatus === "Rejected" || p.participationStatus === "Withdrawn" ? "Tham gia lại" : "Tham gia"}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )
       ) : (
         mine.length === 0 ? (
           <Alert variant="info" title="Chưa có mã">Bạn chưa tạo mã khuyến mãi nào.</Alert>
@@ -296,6 +415,12 @@ export default function OwnerPromotionsPage() {
                     <span className="text-sm text-text-muted">Giảm {formatDiscount(p)}</span>
                   </div>
                   <StatusBadge status={p.approvalStatus} />
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+                  <span>Phạm vi: chỉ xe của bạn</span>
+                  <span>Phí: {formatWhoBears(p)}</span>
+                  <span>Xe: {formatVehicleType(p.vehicleType)}</span>
+                  <span>Sử dụng: {p.usageCount}/{p.maxUsageCount}</span>
                 </div>
               </div>
             ))}
