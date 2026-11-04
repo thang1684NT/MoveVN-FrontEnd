@@ -1,0 +1,47 @@
+{
+  "loader": "Đang tải thông tin tài khoản...",
+  "roles": {
+    "Admin": "Quản trị",
+    "Staff": "Nhân viên",
+    "Owner": "Chủ xe",
+    "Customer": "Khách hàng"
+  },
+  "verified": "Đã xác minh",
+  "unverified": "Chưa xác minh",
+  "viewProfile": "Xem hồ sơ",
+  "identityTitle": "Xác minh danh tính",
+  "details": "Chi tiết",
+  "items": {
+    "email": "Email",
+    "cccd": "CCCD",
+    "license": "GPLX",
+    "bank": "Ngân hàng"
+  },
+  "quickLinks": {
+    "wallet": {
+      "title": "Ví của tôi",
+      "description": "Quản lý số dư và giao dịch"
+    },
+    "password": {
+      "title": "Đổi mật khẩu",
+      "description": "Cập nhật mật khẩu tài khoản"
+    },
+    "pin": {
+      "title": "Đổi mã PIN",
+      "description": "Cập nhật mã PIN bảo mật",
+      "notSet": "Chưa thiết lập"
+    },
+    "sessions": {
+      "title": "Phiên đăng nhập",
+      "description": "Quản lý thiết bị đã đăng nhập"
+    },
+    "cccd": {
+      "title": "Xác thực CCCD",
+      "description": "Căn cước công dân"
+    },
+    "bank": {
+      "title": "Thông tin ngân hàng",
+      "description": "Quản lý tài khoản thụ hưởng"
+    }
+  }
+}

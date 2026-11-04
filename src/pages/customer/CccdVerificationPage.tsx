@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   BadgeCheck,
   Calendar,
@@ -21,8 +22,10 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
 import { toApiError } from "@/features/auth/services/authService";
 import MaskedDocumentValue from "@/features/pin/components/MaskedDocumentValue";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 export default function CccdVerificationPage() {
+  const { t } = useTranslation("accountVerification");
   const navigate = useNavigate();
   const { application, isLoading, error, handleOcrVerification } = useOwnerApplication("upload");
   const [verified, setVerified] = useState(false);
@@ -72,11 +75,11 @@ export default function CccdVerificationPage() {
         return;
       }
       setRejected(true);
-      showToast({ type: "error", title: "Xác thực CCCD thất bại", message: "Ảnh không hợp lệ hoặc không rõ, vui lòng thử lại." });
+      showToast({ type: "error", title: t("cccd.toastErrorTitle"), message: t("cccd.toastErrorMessage") });
     } catch (err) {
       setRejected(true);
       const apiError = toApiError(err);
-      showToast({ type: "error", title: "Xác thực CCCD thất bại", message: apiError.message });
+      showToast({ type: "error", title: t("cccd.toastErrorTitle"), message: apiError.message });
     }
   }
 
@@ -106,37 +109,37 @@ export default function CccdVerificationPage() {
     return (
       <div className="mx-auto w-full max-w-5xl space-y-6">
         <DashboardHeader
-          eyebrow="Identity check"
-          title="CCCD đã được xác thực"
-          description="Thông tin căn cước công dân của bạn đã được hệ thống ghi nhận và sẵn sàng dùng cho quy trình thuê xe hoặc đăng ký chủ xe."
-          actions={<StatusBadge tone="emerald">Đã xác minh</StatusBadge>}
+          eyebrow={t("cccd.eyebrow")}
+          title={t("cccd.verifiedTitle")}
+          description={t("cccd.verifiedDescription")}
+          actions={<StatusBadge tone="emerald">{t("cccd.verifiedBadge")}</StatusBadge>}
         />
 
-        <SectionPanel title="Thông tin đã xác thực" description="Dữ liệu được dùng để đối chiếu hồ sơ và hạn chế rủi ro giao dịch.">
+        <SectionPanel title={t("cccd.infoTitle")} description={t("cccd.infoDescription")}>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px]">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Họ và tên</p>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("cccd.fullName")}</p>
                 <p className="mt-1 font-semibold text-text-primary">{application?.fullName ?? "-"}</p>
               </div>
               <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Số CCCD</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("cccd.idNumber")}</p>
                     <p className="mt-1 flex items-center gap-2 font-semibold text-text-primary">
                       <Hash className="h-4 w-4 text-text-muted" />
                       <MaskedDocumentValue documentType="CCCD" value={application?.nationalIdNumber ?? null} />
                     </p>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Ngày xác thực</p>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("cccd.verifiedAt")}</p>
                 <p className="mt-1 flex items-center gap-2 font-semibold text-text-primary">
                   <Calendar className="h-4 w-4 text-text-muted" />
-                  {application?.createdAt ? new Date(application.createdAt).toLocaleDateString("vi-VN") : "-"}
+                  {application?.createdAt ? new Date(application.createdAt).toLocaleDateString(getFormatLocale()) : "-"}
                 </p>
               </div>
               <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3">
                 <p className="flex items-start gap-2 text-sm font-medium text-emerald-700">
                   <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  CCCD đã được xác thực và lưu trữ an toàn.
+                  {t("cccd.storedNote")}
                 </p>
               </div>
             </div>
@@ -144,9 +147,9 @@ export default function CccdVerificationPage() {
             {application?.frontImageUrl ? (
               <div>
                 <div className="aspect-[16/10] overflow-hidden rounded-md border border-ui-border bg-surface-subtle">
-                  <img src={application.frontImageUrl} alt="CCCD mặt trước" className="h-full w-full object-cover" />
+                  <img src={application.frontImageUrl} alt={t("cccd.imageAlt")} className="h-full w-full object-cover" />
                 </div>
-                <p className="mt-2 text-center text-xs font-medium text-text-muted">Ảnh CCCD đã lưu</p>
+                <p className="mt-2 text-center text-xs font-medium text-text-muted">{t("cccd.imageSaved")}</p>
               </div>
             ) : null}
           </div>
@@ -160,17 +163,17 @@ export default function CccdVerificationPage() {
     return (
       <div className="mx-auto w-full max-w-4xl space-y-6">
         <DashboardHeader
-          eyebrow="Identity check"
-          title="CCCD đang chờ duyệt"
-          description="Ảnh CCCD của bạn đã được gửi lên hệ thống. Staff sẽ kiểm tra và cập nhật kết quả trong thời gian sớm nhất."
-          actions={<StatusBadge tone="amber">Chờ duyệt</StatusBadge>}
+          eyebrow={t("cccd.eyebrow")}
+          title={t("cccd.pendingTitle")}
+          description={t("cccd.pendingDescription")}
+          actions={<StatusBadge tone="amber">{t("cccd.pendingBadge")}</StatusBadge>}
         />
 
-        <SectionPanel title="Trạng thái hồ sơ" description="Bạn có thể quay lại trang này để kiểm tra tiến độ.">
+        <SectionPanel title={t("cccd.pendingPanelTitle")} description={t("cccd.pendingPanelDescription")}>
           <div className="flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 p-4">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
             <p className="text-sm leading-6 text-amber-800">
-              Hồ sơ cần staff đối chiếu thủ công. Trong thời gian chờ duyệt, bạn không cần upload lại nếu ảnh đã rõ và đúng giấy tờ.
+              {t("cccd.pendingNote")}
             </p>
           </div>
         </SectionPanel>
@@ -182,17 +185,17 @@ export default function CccdVerificationPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <DashboardHeader
-        eyebrow="Identity check"
-        title="Tải lên CCCD / CMND"
-        description="Upload ảnh mặt trước rõ nét để hệ thống đọc OCR và chuyển staff duyệt khi cần. Ảnh tốt giúp hồ sơ được xử lý nhanh hơn."
-        actions={<StatusBadge tone={rejected ? "rose" : "amber"}>{rejected ? "Cần thử lại" : "Chưa xác minh"}</StatusBadge>}
+        eyebrow={t("cccd.eyebrow")}
+        title={t("cccd.uploadTitle")}
+        description={t("cccd.uploadDescription")}
+        actions={<StatusBadge tone={rejected ? "rose" : "amber"}>{rejected ? t("cccd.retryBadge") : t("cccd.unverifiedBadge")}</StatusBadge>}
       />
 
       {rejected && error ? (
         <div className="flex items-start gap-3 rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           <Info className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">Không thể xác thực CCCD</p>
+            <p className="font-semibold">{t("cccd.uploadErrorTitle")}</p>
             <p className="mt-1 leading-6">{error}</p>
           </div>
         </div>
@@ -200,9 +203,9 @@ export default function CccdVerificationPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         {[
-          { label: "Chụp rõ giấy tờ", desc: "Không lóa, không mất góc", icon: IdCard },
-          { label: "Upload một mặt", desc: "Mặt trước CCCD/CMND", icon: CloudUpload },
-          { label: "Bảo mật dữ liệu", desc: "Dùng cho xác minh hồ sơ", icon: Lock },
+          { label: t("cccd.tip1Title"), desc: t("cccd.tip1Description"), icon: IdCard },
+          { label: t("cccd.tip2Title"), desc: t("cccd.tip2Description"), icon: CloudUpload },
+          { label: t("cccd.tip3Title"), desc: t("cccd.tip3Description"), icon: Lock },
         ].map((item) => (
           <div key={item.label} className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
             <div className="flex items-center gap-3">
@@ -219,7 +222,7 @@ export default function CccdVerificationPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <SectionPanel title="Ảnh mặt trước CCCD" description="Kéo thả ảnh vào khung hoặc chọn từ máy tính của bạn.">
+        <SectionPanel title={t("cccd.frontPanelTitle")} description={t("cccd.frontPanelDescription")}>
           <div
             onClick={() => document.getElementById("frontImageInput")?.click()}
             onDragOver={(event) => {
@@ -243,7 +246,7 @@ export default function CccdVerificationPage() {
           >
             {frontPreview ? (
               <>
-                <img src={frontPreview} alt="CCCD mặt trước" className="h-full max-h-[420px] w-full object-contain p-3" />
+                <img src={frontPreview} alt={t("cccd.imageAlt")} className="h-full max-h-[420px] w-full object-contain p-3" />
                 <button
                   type="button"
                   onClick={(event) => {
@@ -258,8 +261,8 @@ export default function CccdVerificationPage() {
             ) : (
               <div className="px-6 text-center">
                 <CloudUpload className="mx-auto h-12 w-12 text-slate-300 transition group-hover:text-brand-500" />
-                <p className="mt-4 text-base font-semibold text-text-secondary">Kéo thả ảnh vào đây hoặc nhấn để chọn</p>
-                <p className="mt-1 text-sm text-text-muted">Hỗ trợ JPG, PNG. Nên dùng ảnh rõ nét, đủ sáng.</p>
+                <p className="mt-4 text-base font-semibold text-text-secondary">{t("cccd.dropzoneTitle")}</p>
+                <p className="mt-1 text-sm text-text-muted">{t("cccd.dropzoneDescription")}</p>
               </div>
             )}
             <input type="file" accept="image/*" className="hidden" id="frontImageInput" onChange={(event) => {
@@ -269,13 +272,13 @@ export default function CccdVerificationPage() {
           </div>
         </SectionPanel>
 
-        <SectionPanel title="Hướng dẫn ảnh hợp lệ" description="Ảnh càng rõ thì AI và staff xử lý càng nhanh.">
+        <SectionPanel title={t("cccd.guideTitle")} description={t("cccd.guideDescription")}>
           <div className="space-y-3">
             {[
-              "Đặt giấy tờ nằm gọn trong khung hình, không bị mất góc.",
-              "Tránh ánh sáng chói hoặc bóng đổ che chữ.",
-              "Chụp trên nền phẳng, tương phản tốt.",
-              "Không dùng ảnh bị mờ, rung hoặc đã chỉnh sửa quá nhiều.",
+              t("cccd.guideItem1"),
+              t("cccd.guideItem2"),
+              t("cccd.guideItem3"),
+              t("cccd.guideItem4"),
             ].map((text) => (
               <div key={text} className="flex items-start gap-2">
                 <span className="mt-0.5 rounded-full bg-emerald-50 p-1 text-emerald-700 ring-1 ring-emerald-100">
@@ -288,7 +291,7 @@ export default function CccdVerificationPage() {
           <div className="mt-5 rounded-md border border-ui-border bg-surface-base p-3">
             <p className="flex items-start gap-2 text-sm leading-6 text-text-secondary">
               <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-              Dữ liệu giấy tờ được dùng cho xác minh tài khoản và kiểm soát rủi ro giao dịch.
+              {t("cccd.privacyNote")}
             </p>
           </div>
         </SectionPanel>
@@ -298,12 +301,12 @@ export default function CccdVerificationPage() {
         {rejected ? (
           <Button onClick={resetUploads}>
             <Shield className="h-4 w-4" />
-            Thử lại
+            {t("cccd.retry")}
           </Button>
         ) : (
           <Button size="lg" disabled={!frontFile} isLoading={isLoading} onClick={() => void handleSubmit()}>
             <BadgeCheck className="h-5 w-5" />
-            Xác thực CCCD
+            {t("cccd.submit")}
           </Button>
         )}
       </div>

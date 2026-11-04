@@ -40,7 +40,8 @@ function chunkLinks<T>(items: T[]): T[][] {
 
 
 export default function PublicLayout() {
-  const { t } = useTranslation(["layout", "common"]);
+  const { t, i18n } = useTranslation(["layout", "common"]);
+  const language = i18n.resolvedLanguage;
   useEffect(() => {
     document.body.classList.add("public-theme");
     return () => document.body.classList.remove("public-theme");
@@ -75,12 +76,10 @@ export default function PublicLayout() {
   ];
 
   useEffect(() => {
-    getCmsPageNavigation()
-      .then(setCmsNav)
-      .catch((err) => {
-        console.error("Failed to load CMS navigation", err);
-      });
+    getCmsPageNavigation().then(setCmsNav).catch(() => {});
+  }, [language]);
 
+  useEffect(() => {
     const handleScroll = () => {
       const scrolled = window.scrollY > 20;
       setIsScrolled((prev) => (prev !== scrolled ? scrolled : prev));

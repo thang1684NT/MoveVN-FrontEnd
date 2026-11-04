@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AlertCircle, CheckCircle2, CreditCard, FileBadge, IdCard, KeyRound, Landmark, Mail, Monitor, ShieldCheck } from "lucide-react";
 import Alert from "@/components/common/Alert";
 import PageLoader from "@/components/common/PageLoader";
@@ -16,30 +17,32 @@ import { getPinStatus } from "@/features/pin/services/pinService";
 import type { VerifyPinResult } from "@/features/pin/hooks/usePinReveal";
 
 const roleLabels: Record<string, string> = {
-  Admin: "Quản trị",
-  Staff: "Nhân viên",
-  Owner: "Chủ xe",
-  Customer: "Khách hàng",
+  Admin: "roles.Admin",
+  Staff: "roles.Staff",
+  Owner: "roles.Owner",
+  Customer: "roles.Customer",
 };
 
 function VerifiedBadge({ verified }: { verified: boolean }) {
+  const { t } = useTranslation("account");
   if (verified) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
         <CheckCircle2 className="h-3 w-3" />
-        Đã xác minh
+        {t("verified")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
       <AlertCircle className="h-3 w-3" />
-      Chưa xác minh
+      {t("unverified")}
     </span>
   );
 }
 
 export default function AccountPage() {
+  const { t } = useTranslation("account");
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [apiError, setApiError] = useState("");
@@ -109,7 +112,7 @@ export default function AccountPage() {
   }
 
   if (isLoading) {
-    return <PageLoader label="Đang tải thông tin tài khoản..." />;
+    return <PageLoader label={t("loader")} />;
   }
 
   return (
@@ -141,7 +144,7 @@ export default function AccountPage() {
                 };
                 return (
                   <span key={role} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${colorMap[role] || "bg-surface-base text-text-secondary ring-slate-200"}`}>
-                    {roleLabels[role] || role}
+                    {roleLabels[role] ? t(roleLabels[role]) : role}
                   </span>
                 );
               })}
@@ -152,24 +155,24 @@ export default function AccountPage() {
             to="/account/profile"
             className="inline-flex items-center gap-2 self-start rounded-lg border border-ui-border bg-surface-card px-4 py-2 text-sm font-semibold text-text-secondary transition hover:bg-surface-base hover:text-brand-700 sm:self-center"
           >
-            Xem hồ sơ
+            {t("viewProfile")}
           </Link>
         </div>
       </div>
 
       <div className="rounded-xl border border-ui-border bg-surface-card p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-text-primary">Xác minh danh tính</h2>
+          <h2 className="text-base font-semibold text-text-primary">{t("identityTitle")}</h2>
           <Link to="/account/verification" className="text-sm font-medium text-brand-700 hover:text-brand-800">
-            Chi tiết
+            {t("details")}
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            { icon: Mail, label: "Email", verified: user?.isEmailVerified ?? false },
-            { icon: IdCard, label: "CCCD", verified: ownerApp?.nationalIdVerified ?? false },
-            { icon: FileBadge, label: "GPLX", verified: driverLicense?.verified ?? false },
-            { icon: Landmark, label: "Ngân hàng", verified: ownerApp?.bankInfoCompleted ?? false },
+            { icon: Mail, label: t("items.email"), verified: user?.isEmailVerified ?? false },
+            { icon: IdCard, label: t("items.cccd"), verified: ownerApp?.nationalIdVerified ?? false },
+            { icon: FileBadge, label: t("items.license"), verified: driverLicense?.verified ?? false },
+            { icon: Landmark, label: t("items.bank"), verified: ownerApp?.bankInfoCompleted ?? false },
           ].map((item) => (
             <div key={item.label} className="flex items-center gap-3 rounded-lg border border-ui-border bg-surface-base/50 p-3">
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.verified ? "bg-emerald-100" : "bg-surface-subtle"}`}>
@@ -185,19 +188,19 @@ export default function AccountPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <QuickLink to="/account/wallet" icon={CreditCard} title="Ví của tôi" description="Quản lý số dư và giao dịch" color="emerald" />
-        <QuickLink to="/account/security/password" icon={KeyRound} title="Đổi mật khẩu" description="Cập nhật mật khẩu tài khoản" color="orange" />
+        <QuickLink to="/account/wallet" icon={CreditCard} title={t("quickLinks.wallet.title")} description={t("quickLinks.wallet.description")} color="emerald" />
+        <QuickLink to="/account/security/password" icon={KeyRound} title={t("quickLinks.password.title")} description={t("quickLinks.password.description")} color="orange" />
         <QuickLink
           icon={ShieldCheck}
-          title="Đổi mã PIN"
-          description="Cập nhật mã PIN bảo mật"
+          title={t("quickLinks.pin.title")}
+          description={t("quickLinks.pin.description")}
           color="purple"
-          badge={isPinSet === false ? "Chưa thiết lập" : undefined}
+          badge={isPinSet === false ? t("quickLinks.pin.notSet") : undefined}
           onClick={handlePinAction}
         />
-        <QuickLink to="/account/security/sessions" icon={Monitor} title="Phiên đăng nhập" description="Quản lý thiết bị đã đăng nhập" color="blue" />
-        <QuickLink to="/account/verification/cccd" icon={IdCard} title="Xác thực CCCD" description="Căn cước công dân" color="purple" />
-        <QuickLink to="/account/bank" icon={Landmark} title="Thông tin ngân hàng" description="Quản lý tài khoản thụ hưởng" color="emerald" />
+        <QuickLink to="/account/security/sessions" icon={Monitor} title={t("quickLinks.sessions.title")} description={t("quickLinks.sessions.description")} color="blue" />
+        <QuickLink to="/account/verification/cccd" icon={IdCard} title={t("quickLinks.cccd.title")} description={t("quickLinks.cccd.description")} color="purple" />
+        <QuickLink to="/account/bank" icon={Landmark} title={t("quickLinks.bank.title")} description={t("quickLinks.bank.description")} color="emerald" />
       </div>
 
       <PinChangeModal

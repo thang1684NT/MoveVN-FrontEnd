@@ -1,0 +1,26 @@
+{
+  "eyebrow": "Cách hoạt động",
+  "titlePrefix": "Từ tìm xe đến đặt xe trong ",
+  "titleHighlight": "một luồng",
+  "titleSuffix": " rõ ràng",
+  "description": "Luồng công khai của MoveVN tập trung vào việc giúp khách thuê ra quyết định nhanh, giảm bất ngờ về giá và đưa người dùng vào đúng bước tiếp theo.",
+  "cta": "Bắt đầu tìm xe",
+  "steps": {
+    "search": {
+      "title": "1. Tìm xe",
+      "text": "Lọc theo loại xe, khu vực, hãng xe và ngân sách để chọn phương tiện phù hợp."
+    },
+    "check": {
+      "title": "2. Kiểm tra thông tin",
+      "text": "Xem ảnh, giá thuê, tiền cọc, địa điểm và các thông tin cơ bản trước khi đặt."
+    },
+    "book": {
+      "title": "3. Đặt lịch",
+      "text": "Đăng nhập, tạo yêu cầu thuê xe và theo dõi trạng thái trong khu vực tài khoản."
+    },
+    "handover": {
+      "title": "4. Nhận và trả xe",
+      "text": "Làm việc với chủ xe theo lịch đã xác nhận, kiểm tra xe và hoàn tất chuyến đi."
+    }
+  }
+}

@@ -8,8 +8,9 @@ import { getCmsPageNavigation, getCmsPageBySlug } from "@/features/cms/services/
 import type { CmsPageNavigationItem, CmsPageResponse } from "@/features/cms/types";
 
 export default function PolicyPage() {
-  const { t } = useTranslation("policy");
+  const { t, i18n } = useTranslation("policy");
   const { slug } = useParams<{ slug: string }>();
+  const language = i18n.resolvedLanguage;
 
   const [navItems, setNavItems] = useState<CmsPageNavigationItem[]>([]);
   const [page, setPage] = useState<CmsPageResponse | null | undefined>(undefined);
@@ -17,7 +18,7 @@ export default function PolicyPage() {
 
   useEffect(() => {
     getCmsPageNavigation().then(setNavItems).catch(() => {});
-  }, []);
+  }, [language]);
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -26,7 +27,7 @@ export default function PolicyPage() {
     getCmsPageBySlug(slug)
       .then((data) => setPage(data ?? null))
       .catch(() => setLoadError(true));
-  }, [slug]);
+  }, [slug, language]);
 
   useEffect(() => {
     load();

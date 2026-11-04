@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import FormField from "@/components/common/FormField";
 import { VIETNAM_BANKS } from "@/features/owner/data/banks";
@@ -18,6 +19,7 @@ export default function BankInfoForm({
   initialAccountNumber = "",
   initialHolderName = "",
 }: BankInfoFormProps) {
+  const { t } = useTranslation("accountVerification");
   const [selectedBank, setSelectedBank] = useState(initialBankName);
   const [accountNumber, setAccountNumber] = useState(initialAccountNumber);
   const [accountHolderName, setAccountHolderName] = useState(initialHolderName);
@@ -38,15 +40,15 @@ export default function BankInfoForm({
 
   return (
     <div>
-      <h2 className="mb-4 text-lg font-semibold text-text-primary">Thông tin ngân hàng</h2>
+      <h2 className="mb-4 text-lg font-semibold text-text-primary">{t("bank.form.title")}</h2>
       <p className="mb-5 text-sm text-text-secondary">
-        Nhập thông tin tài khoản ngân hàng để nhận thanh toán.
+        {t("bank.form.description")}
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="bank" className="mb-1.5 block text-sm font-semibold text-text-primary">
-            Ngân hàng thụ hưởng
+            {t("bank.form.bankLabel")}
           </label>
           <select
             id="bank"
@@ -54,7 +56,7 @@ export default function BankInfoForm({
             onChange={(e) => setSelectedBank(e.target.value)}
             className="h-11 w-full rounded-md border border-zinc-200 bg-surface-card px-3 text-sm text-text-primary outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
           >
-            <option value="">-- Chọn ngân hàng --</option>
+            <option value="">{t("bank.form.selectBank")}</option>
             {VIETNAM_BANKS.map((bank) => (
               <option key={bank.code} value={bank.name}>
                 {bank.name}
@@ -64,24 +66,24 @@ export default function BankInfoForm({
         </div>
 
         <FormField
-          label="Số tài khoản"
+          label={t("bank.form.accountNumber")}
           name="accountNumber"
           value={accountNumber}
           onChange={(e) => setAccountNumber(e.target.value)}
-          placeholder="Nhập số tài khoản ngân hàng"
+          placeholder={t("bank.form.accountNumberPlaceholder")}
         />
 
         <FormField
-          label="Chủ tài khoản"
+          label={t("bank.form.holder")}
           name="accountHolderName"
           value={accountHolderName}
           onChange={(e) => setAccountHolderName(e.target.value)}
-          placeholder="Nhập tên chủ tài khoản"
+          placeholder={t("bank.form.holderPlaceholder")}
         />
 
         <div className="flex gap-3">
           <Button type="submit" className="flex-1" disabled={!isValid} isLoading={isLoading}>
-            Lưu thông tin
+            {t("bank.form.save")}
           </Button>
         </div>
       </form>

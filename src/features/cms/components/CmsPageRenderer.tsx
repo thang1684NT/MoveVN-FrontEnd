@@ -45,8 +45,9 @@ export default function CmsPageRenderer({
   error,
   onRetry,
 }: CmsPageRendererProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navHeadingLabel = navHeading ?? t("list");
+  const showViCaption = i18n.resolvedLanguage === "en" && page?.resolvedLocale === "vi";
   const mainRef = useRef<HTMLDivElement>(null);
 
   const parsed = useMemo(
@@ -199,6 +200,9 @@ export default function CmsPageRenderer({
                   {page.description ? (
                     <p className="mt-2 text-sm leading-7 text-text-secondary dark:text-text-muted">{page.description}</p>
                   ) : null}
+                  {showViCaption ? (
+                    <p className="mt-1 text-caption text-text-muted dark:text-text-muted">{t("originalInVietnamese")}</p>
+                  ) : null}
                 </div>
                 {parsed.sections.map((section) => (
                   <SectionRenderer key={section.id} section={section} />
@@ -209,6 +213,9 @@ export default function CmsPageRenderer({
                 <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{page.title}</h1>
                 {page.description ? (
                   <p className="mt-2 text-sm leading-7 text-text-secondary dark:text-text-muted">{page.description}</p>
+                ) : null}
+                {showViCaption ? (
+                  <p className="mt-1 text-caption text-text-muted dark:text-text-muted">{t("originalInVietnamese")}</p>
                 ) : null}
                 <div className="mt-6">
                   <EmptyState

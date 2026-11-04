@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
 import { X } from "lucide-react";
 import Header from "@/components/layout/Header";
@@ -10,6 +11,7 @@ import OperationsWorkspace, { OperationsProvider } from "@/components/operations
 import MemberWorkspace from "@/components/dashboard/MemberWorkspace";
 
 export default function MainLayout() {
+  const { t } = useTranslation("layout");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useTheme();
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -26,7 +28,7 @@ export default function MainLayout() {
   return (
     <OperationsProvider>
     <div className="dashboard-shell min-h-screen bg-surface-base text-text-primary">
-      <a href="#main-content" className="ui-skip-link">Đến nội dung chính</a>
+      <a href="#main-content" className="ui-skip-link">{t("dashboard.skipToContent")}</a>
       <div {...(navigationOpen ? { inert: "" } : {})}>
         <Header darkMode={darkMode} onToggleTheme={() => setDarkMode((current) => !current)} onOpenNavigation={() => setNavigationOpen(true)} navigationOpen={navigationOpen} />
         <div className="flex min-w-0">
@@ -40,8 +42,8 @@ export default function MainLayout() {
         <div className="fixed inset-0 z-[110] bg-slate-950/50 md:hidden" onClick={() => setNavigationOpen(false)}>
           <div ref={drawerRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="navigation-title" className="flex h-dvh w-[min(288px,calc(100vw-32px))] flex-col bg-surface-card shadow-xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex h-10 shrink-0 items-center justify-between border-b border-ui-border px-4 sm:h-14">
-              <h2 id="navigation-title" className="text-sm font-semibold sm:text-base">Điều hướng</h2>
-              <button type="button" className="ui-icon-button" aria-label="Đóng menu" onClick={() => setNavigationOpen(false)}><X className="h-5 w-5" /></button>
+              <h2 id="navigation-title" className="text-sm font-semibold sm:text-base">{t("dashboard.navigationTitle")}</h2>
+              <button type="button" className="ui-icon-button" aria-label={t("dashboard.closeMenu")} onClick={() => setNavigationOpen(false)}><X className="h-5 w-5" /></button>
             </div>
             <Sidebar mobile collapsed={false} onToggle={() => setNavigationOpen(false)} onNavigate={() => setNavigationOpen(false)} />
           </div>

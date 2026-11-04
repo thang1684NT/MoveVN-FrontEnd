@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "home": "Home",
+    "vehicles": "Rent a car",
+    "howItWorks": "How it works",
+    "forOwners": "For owners",
+    "support": "Support",
+    "language": "Language",
+    "switchToEnglish": "Switch to English",
+    "switchToVietnamese": "Switch to Vietnamese"
+  },
+  "openMenu": "Open menu",
+  "login": "Sign in",
+  "myArea": "My dashboard"
+}

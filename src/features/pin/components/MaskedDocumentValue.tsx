@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Eye, EyeOff } from "lucide-react";
 import Button from "@/components/common/Button";
 import PinSetupModal from "@/features/pin/components/PinSetupModal";
@@ -22,6 +23,7 @@ export default function MaskedDocumentValue({
   revealDisabled = false,
   revealDisabledHint,
 }: MaskedDocumentValueProps) {
+  const { t } = useTranslation("accountSecurity");
   const [showForgot, setShowForgot] = useState(false);
   const {
     plaintext,
@@ -40,8 +42,8 @@ export default function MaskedDocumentValue({
   } = usePinReveal(documentType, vehicleType);
 
   const eyeTitle = revealDisabled
-    ? (revealDisabledHint ?? "Chưa có dữ liệu để hiển thị.")
-    : (isPinSet ? "Hiển thị bằng mã PIN" : "Thiết lập mã PIN để hiển thị");
+    ? (revealDisabledHint ?? t("pin.masked.noData"))
+    : (isPinSet ? t("pin.masked.reveal") : t("pin.masked.setupToReveal"));
 
   return (
     <span className="inline-flex items-center gap-2">
@@ -49,9 +51,9 @@ export default function MaskedDocumentValue({
         <>
           <span className="font-mono font-semibold text-text-primary dark:text-text-primary">{plaintext}</span>
           <span className="text-xs font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
-            Đang hiển thị · {secondsLeft}s
+            {t("pin.masked.showing", { seconds: secondsLeft })}
           </span>
-          <Button variant="ghost" size="sm" onClick={hide} title="Ẩn" className="h-6 w-6 p-0">
+          <Button variant="ghost" size="sm" onClick={hide} title={t("pin.masked.hide")} className="h-6 w-6 p-0">
             <EyeOff className="h-3.5 w-3.5" />
           </Button>
         </>

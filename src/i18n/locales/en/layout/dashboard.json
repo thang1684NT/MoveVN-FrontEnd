@@ -1,0 +1,79 @@
+{
+  "dashboard": {
+    "skipToContent": "Skip to main content",
+    "navigationTitle": "Navigation",
+    "closeMenu": "Close menu",
+    "openNavigation": "Open menu",
+    "navAria": "Account navigation",
+    "expandSidebar": "Expand navigation sidebar",
+    "collapseSidebar": "Collapse navigation sidebar",
+    "collapseMenu": "Collapse menu",
+    "workspace": {
+      "accountEyebrow": "YOUR ACCOUNT",
+      "accountTitle": "Manage account",
+      "operationsEyebrow": "WORKSPACE",
+      "adminTitle": "System administration",
+      "staffTitle": "Operations & support",
+      "ownerEyebrow": "OWNER SPACE",
+      "ownerTitle": "Rental management",
+      "customerTitle": "Your MoveVN journey"
+    },
+    "main": {
+      "violations": "Violation reports",
+      "bookingHistory": "Rental history",
+      "voucherHunt": "Voucher hunt",
+      "voucherWallet": "Voucher wallet",
+      "promotions": "Promotions",
+      "favorites": "Favorite vehicles",
+      "availabilityAlerts": "Availability alerts",
+      "messages": "Messages",
+      "becomeOwner": "Become an owner",
+      "disputes": "Disputes",
+      "support": "Support",
+      "home": "Back to home",
+      "fleetStatistics": "Fleet statistics",
+      "fleetCalendar": "Fleet calendar",
+      "rentalRequests": "Rental requests"
+    },
+    "profile": {
+      "groups": {
+        "account": "Account",
+        "wallet": "Wallet",
+        "verification": "Verification",
+        "security": "Security",
+        "system": "System"
+      },
+      "items": {
+        "overview": "Overview",
+        "profile": "Personal profile",
+        "bank": "Bank account",
+        "transactions": "Transaction history",
+        "withdrawals": "Withdrawal requests",
+        "verificationOverview": "Verification overview",
+        "cccd": "National ID",
+        "driversLicense": "Driver's licence",
+        "password": "Password",
+        "sessions": "Sign-in sessions",
+        "home": "Back to home",
+        "logout": "Sign out"
+      }
+    },
+    "memberNav": {
+      "ownerOverview": "Owner overview",
+      "connections": "Connection & support",
+      "overview": "Overview",
+      "fleet": "Fleet management",
+      "vehicles": "Manage vehicles",
+      "car": "Cars",
+      "motorbike": "Motorbikes",
+      "offers": "Offers & utilities",
+      "trips": "Your trips",
+      "vouchers": "Offers & vouchers",
+      "explore": "Explore"
+    },
+    "submenu": {
+      "collapse": "Collapse",
+      "expand": "Expand"
+    }
+  }
+}

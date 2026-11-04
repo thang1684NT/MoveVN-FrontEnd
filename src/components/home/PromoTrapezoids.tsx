@@ -8,7 +8,7 @@ import Button from "@/components/common/Button";
  * Requires no props; images live in `public/images/`.
  */
 export default function PromoTrapezoids() {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation("promo");
   return (
     <div className="relative left-1/2 mb-16 mt-24 w-screen max-w-none -translate-x-1/2 px-4 sm:px-8">
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 bg-transparent sm:flex-row sm:items-start sm:justify-center">

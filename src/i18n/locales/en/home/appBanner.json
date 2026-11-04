@@ -1,0 +1,15 @@
+{
+  "appBanner": {
+    "eyebrow": "Mobile App",
+    "title": "MoveVN, by your side every step of the way.",
+    "description": "Manage your bookings, track document verification, and chat directly with vehicle owners — right from your pocket.",
+    "checkManage": "Manage your trips",
+    "checkChat": "Realtime messaging",
+    "checkNotify": "Instant notifications",
+    "appStoreAlert": "The App Store app is in the process of being released!",
+    "googlePlayAlert": "The Google Play app is in the process of being released!",
+    "downloadOn": "Download on",
+    "imageAlt": "MoveVN app interface",
+    "readyLabel": "Ready when you are"
+  }
+}

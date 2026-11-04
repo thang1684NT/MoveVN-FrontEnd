@@ -27,19 +27,13 @@ import {
   Wallet,
 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import type { UserRole } from "@/features/auth/types";
 import OperationsNavigation from "./OperationsNavigation";
 import MemberNavigation from "./MemberNavigation";
-
-const roleLabels: Record<UserRole, string> = {
-  Admin: "Quản trị",
-  Staff: "Nhân viên",
-  Owner: "Chủ xe",
-  Customer: "Khách hàng",
-};
 
 const roleIcons = {
   Admin: ShieldCheck,
@@ -83,6 +77,13 @@ function NavItem({ to, label, icon: Icon, collapsed, end, nested = false, tone =
 }
 
 export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigate }: { collapsed: boolean; onToggle: () => void; mobile?: boolean; onNavigate?: () => void }) {
+  const { t } = useTranslation("layout");
+  const roleLabels: Record<UserRole, string> = {
+    Admin: t("account.roles.Admin"),
+    Staff: t("account.roles.Staff"),
+    Owner: t("account.roles.Owner"),
+    Customer: t("account.roles.Customer"),
+  };
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const location = useLocation();
@@ -97,91 +98,91 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
   const isOperations = primaryRole === "Admin" || primaryRole === "Staff";
 
   const mainItems = [
-    { to: getDashboardPath([primaryRole]), label: roleLabels[primaryRole] ?? "Khu vực của tôi", icon: RoleIcon },
+    { to: getDashboardPath([primaryRole]), label: roleLabels[primaryRole] ?? t("myArea"), icon: RoleIcon },
   ];
 
   if (primaryRole === "Customer") {
-    mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
-    mainItems.push({ to: "/customer/bookings", label: "Lịch sử thuê xe", icon: CalendarCheck });
-    mainItems.push({ to: "/customer/voucher-hunt", label: "Săn mã", icon: TicketPercent });
-    mainItems.push({ to: "/customer/voucher-wallet", label: "Ví voucher", icon: Wallet });
-    mainItems.push({ to: "/customer/promotions", label: "Khuyến mãi", icon: TicketPercent });
-    mainItems.push({ to: "/customer/favorites", label: "Xe yêu thích", icon: Heart });
-    mainItems.push({ to: "/availability-alerts", label: "Thông báo xe trống", icon: BellRing });
-    mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
+    mainItems.push({ to: "/my-violations", label: t("dashboard.main.violations"), icon: Flag });
+    mainItems.push({ to: "/customer/bookings", label: t("dashboard.main.bookingHistory"), icon: CalendarCheck });
+    mainItems.push({ to: "/customer/voucher-hunt", label: t("dashboard.main.voucherHunt"), icon: TicketPercent });
+    mainItems.push({ to: "/customer/voucher-wallet", label: t("dashboard.main.voucherWallet"), icon: Wallet });
+    mainItems.push({ to: "/customer/promotions", label: t("dashboard.main.promotions"), icon: TicketPercent });
+    mainItems.push({ to: "/customer/favorites", label: t("dashboard.main.favorites"), icon: Heart });
+    mainItems.push({ to: "/availability-alerts", label: t("dashboard.main.availabilityAlerts"), icon: BellRing });
+    mainItems.push({ to: "/chat", label: t("dashboard.main.messages"), icon: MessageSquare });
     if (!user?.roles?.includes("Owner")) {
-      mainItems.push({ to: "/become-owner", label: "Đăng ký làm chủ xe", icon: UserPlus });
+      mainItems.push({ to: "/become-owner", label: t("dashboard.main.becomeOwner"), icon: UserPlus });
     }
-    mainItems.push({ to: "/customer/disputes", label: "Tranh chấp", icon: Scale });
-    mainItems.push({ to: "/customer/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
-    mainItems.push({ to: "/", label: "Về trang chủ", icon: Home });
+    mainItems.push({ to: "/customer/disputes", label: t("dashboard.main.disputes"), icon: Scale });
+    mainItems.push({ to: "/customer/support-tickets", label: t("dashboard.main.support"), icon: MessageSquare });
+    mainItems.push({ to: "/", label: t("dashboard.main.home"), icon: Home });
   }
 
 
   if (primaryRole === "Owner") {
-    mainItems.push({ to: "/owner/statistics", label: "Thống kê đội xe", icon: BarChart3 });
-    mainItems.push({ to: "/owner/calendar", label: "Lịch đội xe", icon: CalendarCheck });
-    mainItems.push({ to: "/my-violations", label: "Báo cáo vi phạm", icon: Flag });
-    mainItems.push({ to: "/owner/bookings", label: "Yêu cầu thuê", icon: CalendarCheck });
-    mainItems.push({ to: "/chat", label: "Tin nhắn", icon: MessageSquare });
-    mainItems.push({ to: "/owner/disputes", label: "Tranh chấp", icon: Scale });
-    mainItems.push({ to: "/owner/promotions", label: "Khuyến mãi", icon: TicketPercent });
-    mainItems.push({ to: "/owner/support-tickets", label: "Hỗ trợ", icon: MessageSquare });
-    mainItems.push({ to: "/availability-alerts", label: "Thông báo xe trống", icon: BellRing });
-    mainItems.push({ to: "/", label: "Về trang chủ", icon: Home });
+    mainItems.push({ to: "/owner/statistics", label: t("dashboard.main.fleetStatistics"), icon: BarChart3 });
+    mainItems.push({ to: "/owner/calendar", label: t("dashboard.main.fleetCalendar"), icon: CalendarCheck });
+    mainItems.push({ to: "/my-violations", label: t("dashboard.main.violations"), icon: Flag });
+    mainItems.push({ to: "/owner/bookings", label: t("dashboard.main.rentalRequests"), icon: CalendarCheck });
+    mainItems.push({ to: "/chat", label: t("dashboard.main.messages"), icon: MessageSquare });
+    mainItems.push({ to: "/owner/disputes", label: t("dashboard.main.disputes"), icon: Scale });
+    mainItems.push({ to: "/owner/promotions", label: t("dashboard.main.promotions"), icon: TicketPercent });
+    mainItems.push({ to: "/owner/support-tickets", label: t("dashboard.main.support"), icon: MessageSquare });
+    mainItems.push({ to: "/availability-alerts", label: t("dashboard.main.availabilityAlerts"), icon: BellRing });
+    mainItems.push({ to: "/", label: t("dashboard.main.home"), icon: Home });
   }
 
   const profileGroups = [
     {
       key: "account",
-      heading: "Tài khoản",
+      heading: t("dashboard.profile.groups.account"),
       icon: UserRound,
       tone: "brand",
       items: [
-        { to: "/account", label: "Tổng quan", icon: LayoutDashboard },
-        { to: "/account/profile", label: "Hồ sơ cá nhân", icon: UserRound },
+        { to: "/account", label: t("dashboard.profile.items.overview"), icon: LayoutDashboard },
+        { to: "/account/profile", label: t("dashboard.profile.items.profile"), icon: UserRound },
       ],
     },
     {
       key: "wallet",
-      heading: "Ví tiền",
+      heading: t("dashboard.profile.groups.wallet"),
       icon: Wallet,
       tone: "emerald",
       items: [
-        { to: "/account/bank", label: "Tài khoản ngân hàng", icon: Landmark },
-        { to: "/account/wallet?tab=transactions", label: "Lịch sử giao dịch", icon: ReceiptText },
-        ...(primaryRole === "Owner" ? [{ to: "/account/wallet?tab=withdrawals", label: "Yêu cầu rút tiền", icon: Wallet }] : []),
+        { to: "/account/bank", label: t("dashboard.profile.items.bank"), icon: Landmark },
+        { to: "/account/wallet?tab=transactions", label: t("dashboard.profile.items.transactions"), icon: ReceiptText },
+        ...(primaryRole === "Owner" ? [{ to: "/account/wallet?tab=withdrawals", label: t("dashboard.profile.items.withdrawals"), icon: Wallet }] : []),
       ],
     },
     {
       key: "verification",
-      heading: "Xác minh",
+      heading: t("dashboard.profile.groups.verification"),
       icon: ShieldCheck,
       tone: "sky",
       items: [
-        { to: "/account/verification", label: "Tổng quan xác minh", icon: ShieldCheck },
-        { to: "/account/verification/cccd", label: "CCCD / CMND", icon: IdCard },
-        { to: "/account/verification/drivers-license", label: "Giấy phép lái xe", icon: FileBadge },
+        { to: "/account/verification", label: t("dashboard.profile.items.verificationOverview"), icon: ShieldCheck },
+        { to: "/account/verification/cccd", label: t("dashboard.profile.items.cccd"), icon: IdCard },
+        { to: "/account/verification/drivers-license", label: t("dashboard.profile.items.driversLicense"), icon: FileBadge },
       ],
     },
     {
       key: "security",
-      heading: "Bảo mật",
+      heading: t("dashboard.profile.groups.security"),
       icon: KeyRound,
       tone: "amber",
       items: [
-        { to: "/account/security/password", label: "Mật khẩu", icon: KeyRound },
-        { to: "/account/security/sessions", label: "Phiên đăng nhập", icon: Monitor },
+        { to: "/account/security/password", label: t("dashboard.profile.items.password"), icon: KeyRound },
+        { to: "/account/security/sessions", label: t("dashboard.profile.items.sessions"), icon: Monitor },
       ],
     },
     {
       key: "system",
-      heading: "Hệ thống",
+      heading: t("dashboard.profile.groups.system"),
       icon: Home,
       tone: "rose",
       items: [
-        { to: "/", label: "Về trang chủ", icon: Home },
-        { to: "/logout", label: "Đăng xuất", icon: LogOut },
+        { to: "/", label: t("dashboard.profile.items.home"), icon: Home },
+        { to: "/logout", label: t("dashboard.profile.items.logout"), icon: LogOut },
       ],
     },
   ];
@@ -198,7 +199,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
   const items = isOwnerVerificationSection ? [] : mainItems;
 
   const backItem = isOwnerVerificationSection
-    ? { to: getDashboardPath([primaryRole]), label: roleLabels[primaryRole] ?? "Khu vực của tôi", icon: ArrowLeftFromLine }
+    ? { to: getDashboardPath([primaryRole]), label: roleLabels[primaryRole] ?? t("myArea"), icon: ArrowLeftFromLine }
     : null;
 
   useEffect(() => {
@@ -209,7 +210,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
 
   return (
     <aside
-      aria-label="Điều hướng tài khoản"
+      aria-label={t("dashboard.navAria")}
       onClick={(event) => { if ((event.target as HTMLElement).closest("a")) onNavigate?.(); }}
       className={`${mobile ? "flex min-h-0 w-full flex-1 flex-col" : "hidden md:sticky md:top-14 md:flex md:h-[calc(100dvh-3.5rem)] md:shrink-0 md:flex-col md:self-start"} border-r border-ui-border bg-surface-card ${!mobile ? (collapsed ? "w-[var(--sidebar-collapsed)]" : "w-[var(--sidebar-expanded)]") : ""}`}
     >
@@ -219,7 +220,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
             <div className={`ops-navigation${collapsed ? " ops-navigation--collapsed" : ""}`}>
               {!collapsed && <div className="ops-nav-workspace">
                 <span className="ops-nav-workspace-dot" aria-hidden="true" />
-                <div><p>TÀI KHOẢN CỦA BẠN</p><strong>Quản lý tài khoản</strong></div>
+                <div><p>{t("dashboard.workspace.accountEyebrow")}</p><strong>{t("dashboard.workspace.accountTitle")}</strong></div>
               </div>}
               <NavItem end collapsed={collapsed} to={backItem!.to} label={backItem!.label} icon={backItem!.icon} />
 
@@ -281,12 +282,12 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
           <button
             type="button"
             onClick={onToggle}
-            aria-label={mobile ? "Đóng menu" : collapsed ? "Mở rộng thanh điều hướng" : "Thu gọn thanh điều hướng"}
+            aria-label={mobile ? t("dashboard.closeMenu") : collapsed ? t("dashboard.expandSidebar") : t("dashboard.collapseSidebar")}
             aria-expanded={!collapsed}
             className="flex h-9 w-full items-center justify-center gap-2 rounded-md text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-secondary active:scale-[0.98] dark:text-text-muted dark:hover:bg-surface-elevated dark:hover:text-white"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            {!collapsed && <span className="text-xs">{mobile ? "Đóng menu" : "Thu gọn menu"}</span>}
+            {!collapsed && <span className="text-xs">{mobile ? t("dashboard.closeMenu") : t("dashboard.collapseMenu")}</span>}
           </button>
         </div>
       </nav>

@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check": "tsc -b --noEmit",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "test:assistant": "playwright test assistant.spec.ts"
   },
   "dependencies": {

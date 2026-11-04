@@ -1,0 +1,42 @@
+{
+  "report": {
+    "loginToReport": "Đăng nhập để báo cáo",
+    "button": "Báo cáo {{target}}",
+    "targets": {
+      "User": "tài khoản",
+      "Vehicle": "xe",
+      "Booking": "booking"
+    },
+    "dialogTitle": "Gửi báo cáo vi phạm",
+    "thanksTitle": "Cảm ơn bạn đã phản ánh",
+    "received": "Đã tiếp nhận báo cáo. Bộ phận kiểm duyệt sẽ xác minh trước khi kết luận.",
+    "trackReport": "Theo dõi báo cáo đã gửi",
+    "close": "Đóng",
+    "targetReported": "{{target}} được báo cáo",
+    "disclaimer": "Chỉ gửi thông tin có căn cứ. Báo cáo không đồng nghĩa với đã vi phạm.",
+    "bookingNotice": "Báo cáo này ghi nhận hành vi vi phạm. Nếu yêu cầu hoàn tiền, bồi thường hoặc phản đối biên bản, hãy dùng mục Tranh chấp. Gửi báo cáo không tự hủy booking hoặc thay đổi thanh toán.",
+    "reasonLabel": "Lý do báo cáo *",
+    "reasonLoading": "Đang tải lý do...",
+    "reasonPlaceholder": "Chọn lý do",
+    "reloadReasons": "Tải lại lý do",
+    "descriptionLabel": "Mô tả sự việc *",
+    "descriptionPlaceholder": "Nêu hành vi, thời điểm xảy ra và thông tin giúp xác minh (20–4000 ký tự).",
+    "charCount": "{{current}} / 4.000 ký tự · Tối thiểu 20 ký tự",
+    "evidence": "Bằng chứng",
+    "evidenceHint": "Ảnh JPG, PNG, WebP tối đa 5 MB/ảnh. Tránh tải thông tin nhạy cảm không liên quan.",
+    "evidenceAlt": "Bằng chứng {{index}}",
+    "removeEvidenceAria": "Xóa bằng chứng {{index}}",
+    "captureTitle": "Chụp ảnh bằng chứng",
+    "uploading": "Đang tải ảnh...",
+    "evidenceFull": "Đã đủ 5 ảnh bằng chứng",
+    "addEvidence": "Thêm ảnh bằng chứng",
+    "cancel": "Hủy",
+    "submit": "Gửi báo cáo",
+    "errors": {
+      "descriptionShort": "Mô tả cần ít nhất 20 ký tự để bộ phận kiểm duyệt xác minh.",
+      "invalidImage": "Chọn ảnh JPG, PNG hoặc WebP không quá 5 MB.",
+      "network": "Không kết nối được máy chủ. Vui lòng thử lại.",
+      "generic": "Không thực hiện được thao tác. Vui lòng thử lại."
+    }
+  }
+}

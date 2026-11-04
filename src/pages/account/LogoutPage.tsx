@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import PageLoader from "@/components/common/PageLoader";
 import { showToast } from "@/components/common/toastStore";
@@ -8,6 +9,7 @@ import { stopNotificationConnection } from "@/features/notifications/notificatio
 import { stopPresenceConnection } from "@/features/presence/presenceConnection";
 
 export default function LogoutPage() {
+  const { t } = useTranslation("accountSecurity");
   const navigate = useNavigate();
   const refreshToken = useAuthStore((state) => state.token?.refreshToken);
   const hasRun = useRef(false);
@@ -27,7 +29,7 @@ export default function LogoutPage() {
         }
       } finally {
         clearSession();
-        showToast({ type: "success", title: "Đã đăng xuất", message: "Phiên đăng nhập của bạn đã kết thúc." });
+        showToast({ type: "success", title: t("logout.successTitle"), message: t("logout.successMessage") });
         navigate("/login", { replace: true });
       }
     }
@@ -35,5 +37,5 @@ export default function LogoutPage() {
     void signOut();
   }, [navigate, refreshToken]);
 
-  return <PageLoader label="Đang đăng xuất..." />;
+  return <PageLoader label={t("logout.loader")} />;
 }

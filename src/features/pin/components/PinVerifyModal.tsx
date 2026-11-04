@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Lock, ShieldCheck } from "lucide-react";
 import Button from "@/components/common/Button";
 import PinDigitBoxes from "@/features/pin/components/PinDigitBoxes";
@@ -39,13 +40,14 @@ export default function PinVerifyModal({
   remainingAttempts,
   description,
 }: PinVerifyModalProps) {
+  const { t } = useTranslation("accountSecurity");
   const [pin, setPin] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [attemptsLeft, setAttemptsLeft] = useState<number | null>(null);
 
   const isLocked = lockoutSeconds !== null;
-  const documentLabel = documentType === "CCCD" ? "Căn cước công dân" : "Giấy phép lái xe";
+  const documentLabel = documentType === "CCCD" ? t("pin.documentCccd") : t("pin.documentGplx");
   const wasOpenRef = useRef(open);
   const wasLockedRef = useRef(isLocked);
 
@@ -117,8 +119,8 @@ export default function PinVerifyModal({
       setAttemptsLeft(remaining);
       setErrorMessage(
         remaining !== null && remaining > 0
-          ? `${result.message ?? "Mã PIN không chính xác."} Còn ${remaining} lần thử.`
-          : (result.message ?? "Mã PIN không chính xác."),
+          ? t("pin.verify.withAttempts", { message: result.message ?? t("pin.incorrect"), remaining })
+          : (result.message ?? t("pin.incorrect")),
       );
     } catch (error) {
       setErrorMessage(getFriendlyPinMessage(error));
@@ -136,18 +138,18 @@ export default function PinVerifyModal({
               <Lock className="h-5 w-5" />
             </span>
             <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">
-              PIN đã bị khóa
+              {t("pin.verify.lockedTitle")}
             </h2>
             <p className="mt-1 text-sm text-text-muted dark:text-text-muted">
-              Bạn đã nhập sai PIN quá nhiều lần.
+              {t("pin.verify.lockedDescription")}
             </p>
-            <p className="mt-4 text-sm font-medium text-text-secondary dark:text-text-secondary">Thử lại sau</p>
+            <p className="mt-4 text-sm font-medium text-text-secondary dark:text-text-secondary">{t("pin.verify.retryAfter")}</p>
             <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-text-primary dark:text-text-primary">
               {formatCountdown(lockoutSeconds ?? 0)}
             </p>
             <div className="mt-6 flex justify-end">
               <Button type="button" variant="secondary" onClick={onClose}>
-                Đóng
+                {t("pin.close")}
               </Button>
             </div>
           </div>
@@ -155,15 +157,15 @@ export default function PinVerifyModal({
           <>
             <div className="mb-1 flex items-center justify-center gap-2">
               <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-              <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Nhập mã PIN</h2>
+              <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">{t("pin.verify.title")}</h2>
             </div>
             <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
-              {description ?? <>Mã PIN dùng để hiển thị chi tiết giấy tờ {documentLabel} của bạn.</>}
+              {description ?? t("pin.verify.description", { document: documentLabel })}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <PinDigitBoxes
-                label="Mã PIN"
+                label={t("pin.verify.pinLabel")}
                 value={pin}
                 onChange={handlePinChange}
                 hasError={errorMessage !== null}
@@ -173,7 +175,7 @@ export default function PinVerifyModal({
               />
 
               <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
-                {pin.length} / {PIN_DIGIT_COUNT}
+                {t("pin.verify.counter", { current: pin.length, total: PIN_DIGIT_COUNT })}
               </p>
 
               {errorMessage !== null && (
@@ -184,7 +186,7 @@ export default function PinVerifyModal({
 
               {attemptsLeft !== null && attemptsLeft > 0 && errorMessage === null && (
                 <p className="text-center text-xs text-text-muted dark:text-text-muted">
-                  Còn {attemptsLeft} lần thử.
+                  {t("pin.verify.attemptsLeft", { count: attemptsLeft })}
                 </p>
               )}
 
@@ -195,21 +197,21 @@ export default function PinVerifyModal({
                     onClick={onForgotPin}
                     className="text-sm text-brand-600 hover:underline dark:text-brand-400"
                   >
-                    Quên mã PIN?
+                    {t("pin.verify.forgot")}
                   </button>
                 </p>
               )}
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="secondary" onClick={onClose}>
-                  Hủy
+                  {t("pin.cancel")}
                 </Button>
                 <Button
                   type="submit"
                   isLoading={isSubmitting}
                   disabled={pin.length !== PIN_DIGIT_COUNT}
                 >
-                  Xác nhận
+                  {t("pin.verify.confirm")}
                 </Button>
               </div>
             </form>
