@@ -1,7 +1,8 @@
 import AvailabilityAlertForm from "@/features/availabilityAlerts/AvailabilityAlertForm";
-import { isWholeDayUnavailable, isPickupUnavailable, rentalAvailabilityError, rentalTimestamp, TURNAROUND_MESSAGE } from "@/features/vehicles/rentalAvailability";
+import { isWholeDayUnavailable, isPickupUnavailable, rentalAvailabilityError, rentalTimestamp, type RentalAvailabilityMessages } from "@/features/vehicles/rentalAvailability";
 import { ArrowLeft, Car, Bike, AlertCircle, MapPin, Gauge, BadgeInfo, Image as ImageIcon, CheckCircle, Phone, CalendarCheck, Star, CalendarDays, ChevronLeft, ChevronRight, User, Clock, ExternalLink, TicketPercent, Tag, X, Wallet, PenLine, CreditCard, DollarSign, Settings, Info } from "lucide-react";
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams, useLocation, Link } from "react-router-dom";
 import { createPricingQuote, getPublicVehicleById, getPublicVehicleImages, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
 import type { PricingQuoteResponse } from "@/features/vehicles/types";
@@ -28,8 +29,10 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
 
-const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
-const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const MONTHS_VI = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const DAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function formatDate(date: Date): string {
   const y = date.getFullYear();
@@ -38,12 +41,12 @@ function formatDate(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-function formatShort(date: Date): string {
-  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+function formatShort(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function formatDisplay(date: Date): string {
-  return date.toLocaleDateString("vi-VN", {
+function formatDisplay(date: Date, locale: string): string {
+  return date.toLocaleDateString(locale, {
     weekday: "long", year: "numeric", month: "long", day: "numeric",
   });
 }
@@ -63,8 +66,8 @@ function parseRentalDateTimeParam(value: string) {
   };
 }
 
-function formatCurrencyVND(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+function formatCurrencyVND(n: number, locale: string, symbol: string) {
+  return new Intl.NumberFormat(locale).format(n) + symbol;
 }
 
 type SelectionState = { start: Date | null; end: Date | null };
@@ -75,6 +78,9 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
   selection: SelectionState;
   onSelect: (date: Date) => void;
 }) {
+  const { t, i18n } = useTranslation("vehicleDetail");
+  const months = i18n.resolvedLanguage === "en" ? MONTHS_EN : MONTHS_VI;
+  const weekDays = i18n.resolvedLanguage === "en" ? DAYS_EN : DAYS_VI;
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = new Date();
@@ -141,22 +147,22 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">
           <CalendarDays className="mr-1.5 inline h-4 w-4" />
-          Lịch khả dụng
+          {t("calendar.title")}
         </h2>
       </div>
       <div className="flex items-center justify-between mb-3">
         <button type="button" onClick={onPrev} className="rounded p-1 text-text-muted dark:text-text-muted hover:bg-surface-subtle dark:bg-surface-elevated"><ChevronLeft className="h-4 w-4" /></button>
-        <span className="text-sm font-medium text-text-secondary dark:text-text-secondary">{MONTHS[month]} {year}</span>
+        <span className="text-sm font-medium text-text-secondary dark:text-text-secondary">{months[month]} {year}</span>
         <button type="button" onClick={onNext} className="rounded p-1 text-text-muted dark:text-text-muted hover:bg-surface-subtle dark:bg-surface-elevated"><ChevronRight className="h-4 w-4" /></button>
       </div>
       <div className="grid grid-cols-7 gap-y-1 text-center">
-        {DAYS.map((d) => <div key={d} className="text-xs font-medium text-text-muted dark:text-text-muted py-1">{d}</div>)}
+        {weekDays.map((d) => <div key={d} className="text-xs font-medium text-text-muted dark:text-text-muted py-1">{d}</div>)}
         {days}
       </div>
       <div className="mt-3 flex items-center gap-4 text-xs text-text-muted dark:text-text-muted">
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> Ngày đã chọn</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100" /> Trong khoảng</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-red-100" /> Đã đặt/Chặn</span>
+        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> {t("calendar.selectedDay")}</span>
+        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100" /> {t("calendar.inRange")}</span>
+        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-red-100" /> {t("calendar.busy")}</span>
       </div>
     </div>
   );
@@ -199,6 +205,15 @@ function VehicleDetailSkeleton() {
 }
 
 export default function VehicleDetailPage() {
+  const { t, i18n } = useTranslation("vehicleDetail");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const currencySymbol = t("common:currencySymbol");
+  const money = useCallback((value: number) => formatCurrencyVND(value, locale, currencySymbol), [locale, currencySymbol]);
+  const availabilityMessages = useMemo<RentalAvailabilityMessages>(() => ({
+    endBeforeStart: t("booking.errors.endBeforeStart"),
+    pickupInFuture: t("common:rentalPicker.pickupInFuture"),
+    turnaround: t("common:rentalPicker.turnaround"),
+  }), [t]);
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -252,7 +267,7 @@ export default function VehicleDetailPage() {
     setVehicleLoadError(null);
     getPublicVehicleById(Number(id))
       .then((data) => setVehicle(data))
-      .catch(() => setVehicleLoadError("Không thể tải thông tin xe."));
+      .catch(() => setVehicleLoadError(t("loadError")));
     setImagesLoading(true);
     getPublicVehicleImages(Number(id)).then(setVehicleImages).catch(() => {}).finally(() => setImagesLoading(false));
     setReviewsLoading(true);
@@ -260,12 +275,12 @@ export default function VehicleDetailPage() {
     setAvailabilityLoading(true);
     setAvailabilityError(false);
     getVehicleAvailability(Number(id)).then((d) => { if (!d) throw new Error("Missing availability"); setBusyPeriods(d.busyPeriods); }).catch(() => setAvailabilityError(true)).finally(() => setAvailabilityLoading(false));
-  }, [id, location.key]);
+  }, [id, location.key, t]);
 
   async function handleReplyReview(reviewId: number, comment: string, version?: number) {
     const updated = await replyReview(reviewId, comment, version);
     setReviews((current) => current.map((review) => review.id === updated.id ? updated : review));
-    showToast({ type: "success", title: "Đã lưu phản hồi", message: "Phản hồi đánh giá đã được cập nhật." });
+    showToast({ type: "success", title: t("reviews.replySavedTitle"), message: t("reviews.replySavedMessage") });
   }
 
   useEffect(() => {
@@ -296,17 +311,17 @@ export default function VehicleDetailPage() {
     if (!selection.start || selection.end || date < selection.start) {
       const available = [pickupHour, ...hours].find(hour => rentalTimestamp(day + "T" + hour) > Date.now()
         && !isPickupUnavailable(day + "T" + hour, busyPeriods));
-      if (!available) { showToast({ type: "error", title: "Không còn giờ nhận phù hợp", message: TURNAROUND_MESSAGE }); return; }
+      if (!available) { showToast({ type: "error", title: t("booking.errors.noPickupHourTitle"), message: availabilityMessages.turnaround }); return; }
       setPickupHour(available);
       setSelection({ start: date, end: null });
       return;
     }
     const start = formatDate(selection.start) + "T" + pickupHour;
-    const available = [returnHour, ...hours].find(hour => !rentalAvailabilityError(start, day + "T" + hour, busyPeriods));
-    if (!available) { showToast({ type: "error", title: "Không có giờ trả phù hợp", message: TURNAROUND_MESSAGE }); return; }
+    const available = [returnHour, ...hours].find(hour => !rentalAvailabilityError(start, day + "T" + hour, busyPeriods, availabilityMessages));
+    if (!available) { showToast({ type: "error", title: t("booking.errors.noReturnHourTitle"), message: availabilityMessages.turnaround }); return; }
     setReturnHour(available);
     setSelection({ start: selection.start, end: date });
-  }, [busyPeriods, selection, pickupHour, returnHour]);
+  }, [busyPeriods, selection, pickupHour, returnHour, t, availabilityMessages]);
 
   const startDateISO = useMemo(() => selection.start ? formatDate(selection.start) + "T" + pickupHour : "", [selection.start, pickupHour]);
   const endDateISO = useMemo(() => selection.end ? formatDate(selection.end) + "T" + returnHour : "", [selection.end, returnHour]);
@@ -325,7 +340,7 @@ export default function VehicleDetailPage() {
     setPromoError(null);
   }, [startDateISO, endDateISO]);
 
-  const dateError = availabilityError ? "Không tải được lịch xe. Vui lòng tải lại trang trước khi đặt." : rentalAvailabilityError(startDateISO, endDateISO, busyPeriods);
+  const dateError = availabilityError ? t("booking.errors.availabilityLoad") : rentalAvailabilityError(startDateISO, endDateISO, busyPeriods, availabilityMessages);
 
   useEffect(() => {
     if (!id || !startDateISO || !endDateISO || dateError) {
@@ -397,15 +412,15 @@ export default function VehicleDetailPage() {
           rentalAmount: payload.data.rentalAmount,
         });
       } else {
-        setPromoError(payload?.data?.message || payload?.message || "Mã không hợp lệ.");
+        setPromoError(payload?.data?.message || payload?.message || t("booking.errors.invalidPromo"));
       }
     } catch (err: any) {
-      const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message || "Không thể kiểm tra mã.";
+      const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message || t("booking.errors.promoCheckFailed");
       setPromoError(msg);
     } finally {
       setPromoLoading(false);
     }
-  }, [promoCode, id, totalDays, pricePreview, startDateISO, endDateISO]);
+  }, [promoCode, id, totalDays, pricePreview, startDateISO, endDateISO, t]);
 
   const handleLoadWallet = useCallback(async () => {
     if (walletOpen) { setWalletOpen(false); return; }
@@ -416,11 +431,11 @@ export default function VehicleDetailPage() {
       const data = await getVoucherWallet();
       setWalletVouchers(data.filter(v => !v.usedAt));
     } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể tải ví voucher." });
+      showToast({ type: "error", title: t("booking.errors.walletLoadTitle"), message: t("booking.errors.walletLoadMessage") });
     } finally {
       setWalletLoading(false);
     }
-  }, [walletOpen, walletVouchers.length]);
+  }, [walletOpen, walletVouchers.length, t]);
 
   function handleSelectVoucher(v: VoucherClaimResponse) {
     setPromoCode(v.code);
@@ -432,23 +447,23 @@ export default function VehicleDetailPage() {
   const handleSubmitBooking = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (availabilityLoading || dateError) {
-      setBookingError(dateError || "Đang tải lịch xe, vui lòng chờ.");
+      setBookingError(dateError || t("booking.errors.availabilityLoading"));
       return;
     }
     if (!id || !startDateISO || !endDateISO || !pickupAddress.trim()) {
-      setBookingError("Vui lòng chọn ngày và nhập địa chỉ nhận xe.");
+      setBookingError(t("booking.errors.missingDatesAddress"));
       return;
     }
     if (!pickupCoords) {
-      setBookingError("Vui lòng chọn địa chỉ nhận xe từ danh sách gợi ý để xác định khoảng cách giao xe.");
+      setBookingError(t("booking.errors.missingCoords"));
       return;
     }
     if (deliveryPreview?.overMax) {
-      setBookingError(`Điểm nhận xe vượt quá phạm vi giao xe (${effectiveConfig.maxKm} km). Vui lòng chọn địa điểm nhận gần hơn.`);
+      setBookingError(t("booking.errors.overMax", { max: effectiveConfig.maxKm }));
       return;
     }
     if (new Date(endDateISO) <= new Date(startDateISO)) {
-      setBookingError("Ngày trả phải sau ngày nhận.");
+      setBookingError(t("booking.errors.endBeforeStart"));
       return;
     }
     setIsSubmitting(true);
@@ -469,18 +484,18 @@ export default function VehicleDetailPage() {
         promotionCode: promoResult ? promoCode.trim() : undefined,
       });
       const followUp = result.status === "Approved"
-        ? "Chủ xe đã duyệt. Vui lòng thanh toán cọc để hoàn tất."
-        : "Yêu cầu đã gửi. Chủ xe sẽ xác nhận trong 24 giờ.";
-      showToast({ type: "success", title: "Đặt xe thành công", message: followUp });
+        ? t("booking.successApproved")
+        : t("booking.successPending");
+      showToast({ type: "success", title: t("booking.successTitle"), message: followUp });
       navigate(`/booking/${result.id}`);
     } catch (err: any) {
       const data = err?.response?.data;
-      const msg = data?.errors?.length ? data.errors.join(", ") : data?.message || err?.message || "Không thể tạo booking.";
+      const msg = data?.errors?.length ? data.errors.join(", ") : data?.message || err?.message || t("booking.errors.createFailed");
       setBookingError(msg);
     } finally {
       setIsSubmitting(false);
     }
-  }, [availabilityLoading, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
+  }, [availabilityLoading, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate, t]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -494,7 +509,7 @@ export default function VehicleDetailPage() {
                 </div>
                 <p className="mt-4 text-sm text-red-600">{vehicleLoadError}</p>
                 <button type="button" onClick={() => navigate(vehicleListTarget)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800">
-                  <ArrowLeft className="h-4 w-4" /> Quay lại
+                  <ArrowLeft className="h-4 w-4" /> {t("back")}
                 </button>
               </div>
             </div>
@@ -508,7 +523,7 @@ export default function VehicleDetailPage() {
   const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
   const previewItems = vehicleImages.map((img, idx) => ({
     url: img.imageUrl,
-    label: img.isPrimary ? "Ảnh chính" : `Ảnh ${idx + 1}`,
+    label: img.isPrimary ? t("photos.primary") : t("photos.numbered", { index: idx + 1 }),
   }));
   const avgRating = reviews.length > 0
     ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
@@ -523,7 +538,7 @@ export default function VehicleDetailPage() {
     <div className="min-h-screen bg-gradient-to-br from-app-page-start via-white to-app-page-end pb-16 text-text-primary dark:text-white transition-colors duration-300 dark:from-app-dark-start dark:via-black dark:to-app-dark-end dark:text-white">
       <div className="mx-auto max-w-6xl space-y-4 px-4 pt-6">
       <div className="flex items-start gap-3 sm:items-center">
-        <button type="button" aria-label="Quay lại danh sách xe" onClick={() => navigate(vehicleListTarget)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ui-border dark:border-ui-border text-text-muted dark:text-text-muted transition-all hover:bg-surface-subtle dark:bg-surface-elevated hover:text-text-secondary dark:text-text-secondary">
+        <button type="button" aria-label={t("backToListAria")} onClick={() => navigate(vehicleListTarget)} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ui-border dark:border-ui-border text-text-muted dark:text-text-muted transition-all hover:bg-surface-subtle dark:bg-surface-elevated hover:text-text-secondary dark:text-text-secondary">
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="min-w-0 flex-1">
@@ -543,10 +558,10 @@ export default function VehicleDetailPage() {
             <span className="text-slate-300">|</span>
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${vehicle.vehicleType === "Car" ? "bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400" : "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400"}`}>
               {vehicle.vehicleType === "Car" ? <Car className="h-3 w-3" /> : <Bike className="h-3 w-3" />}
-              {vehicle.vehicleType === "Car" ? "Ô tô" : "Xe máy"}
+              {vehicle.vehicleType === "Car" ? t("common:car") : t("common:motorbike")}
             </span>
             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-green-50 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
-              <CheckCircle className="h-3 w-3" /> Đã xác minh
+              <CheckCircle className="h-3 w-3" /> {t("verified")}
             </span>
           </div>
         </div>
@@ -590,51 +605,54 @@ export default function VehicleDetailPage() {
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle dark:bg-surface-elevated">
                 <Car className="h-3.5 w-3.5 text-[color:var(--color-action)] dark:text-brand-300" />
               </div>
-              <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">Thông tin xe</h2>
+              <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("infoTitle")}</h2>
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Biển số</label>
+                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("info.licensePlate")}</label>
                 <p className="mt-1 font-semibold text-text-primary dark:text-text-secondary">{vehicle.licensePlate}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Dòng xe</label>
+                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("info.model")}</label>
                 <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{vehicle.brandName} {vehicle.modelName}</p>
                 {vehicle.variantName && <p className="text-xs text-text-muted dark:text-text-muted">{vehicle.variantName}</p>}
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Năm sản xuất</label>
+                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("info.year")}</label>
                 <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{vehicle.year}</p>
               </div>
               {vehicle.odometerKm != null && (
                 <div>
-                  <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><Gauge className="h-3 w-3" /> Số km đã đi</label>
-                  <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{vehicle.odometerKm.toLocaleString("vi-VN")} km</p>
+                  <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><Gauge className="h-3 w-3" /> {t("info.odometer")}</label>
+                  <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{vehicle.odometerKm.toLocaleString(locale)} km</p>
                 </div>
               )}
               <div>
-                <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><User className="h-3 w-3" /> Chủ xe</label>
-                <button type="button" onClick={() => navigate(`/users/${vehicle.ownerId}`)} className="mt-1 font-medium text-brand-700 hover:text-brand-800 hover:underline">{vehicle.ownerName || `Chủ xe #${vehicle.ownerId}`}</button>
+                <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><User className="h-3 w-3" /> {t("info.owner")}</label>
+                <button type="button" onClick={() => navigate(`/users/${vehicle.ownerId}`)} className="mt-1 font-medium text-brand-700 hover:text-brand-800 hover:underline">{vehicle.ownerName || t("info.ownerFallback", { id: vehicle.ownerId })}</button>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Loại xe</label>
+                <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("info.type")}</label>
                 <p className="mt-1">
                   {vehicle.vehicleType === "Car" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 dark:bg-sky-900/30 px-2.5 py-1 text-xs font-medium text-sky-700 dark:text-sky-400"><Car className="h-3 w-3" /> Ô tô</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 dark:bg-sky-900/30 px-2.5 py-1 text-xs font-medium text-sky-700 dark:text-sky-400"><Car className="h-3 w-3" /> {t("common:car")}</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-900/30 px-2.5 py-1 text-xs font-medium text-violet-700 dark:text-violet-400"><Bike className="h-3 w-3" /> Xe máy</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 dark:bg-violet-900/30 px-2.5 py-1 text-xs font-medium text-violet-700 dark:text-violet-400"><Bike className="h-3 w-3" /> {t("common:motorbike")}</span>
                   )}
                 </p>
               </div>
               <div className="col-span-2">
-                <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><MapPin className="h-3 w-3" /> Địa điểm</label>
+                <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><MapPin className="h-3 w-3" /> {t("info.location")}</label>
                 <p className="mt-1 text-sm text-text-primary dark:text-text-secondary">{vehicle.address}</p>
                 {vehicle.areaName && <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">{vehicle.areaName}</p>}
               </div>
               {vehicle.description && (
                 <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Mô tả</label>
+                  <label className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("info.description")}</label>
                   <p className="mt-1 text-sm leading-relaxed text-text-secondary dark:text-text-muted">{vehicle.description}</p>
+                  {i18n.resolvedLanguage === "en" && vehicle.resolvedLocale === "vi" ? (
+                    <p className="mt-1 text-caption text-text-muted dark:text-text-muted">{t("info.originalInVietnamese")}</p>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -645,7 +663,7 @@ export default function VehicleDetailPage() {
                   <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-surface-subtle dark:bg-surface-elevated">
                     <BadgeInfo className="h-3 w-3 text-[color:var(--color-action)] dark:text-brand-300" />
                   </div>
-                  <span className="text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">Tính năng ({vehicle.features.length})</span>
+                  <span className="text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("info.features", { total: vehicle.features.length })}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {vehicle.features.map((f) => (
@@ -666,7 +684,7 @@ export default function VehicleDetailPage() {
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle dark:bg-surface-elevated">
                 <MapPin className="h-3.5 w-3.5 text-[color:var(--color-action)] dark:text-brand-300" />
                 </div>
-                <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">Vị trí</h2>
+                <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("locationTitle")}</h2>
               </div>
               <p className="mb-3 text-sm text-text-secondary dark:text-text-secondary">{vehicle.address}</p>
               <a
@@ -676,7 +694,7 @@ export default function VehicleDetailPage() {
                 className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-ui-border dark:border-ui-border px-3 py-2 text-xs font-medium text-text-secondary dark:text-text-secondary transition-colors hover:bg-surface-base dark:bg-surface-elevated hover:text-text-primary dark:text-white"
               >
                 <MapPin className="h-3.5 w-3.5" />
-                Mở Google Maps
+                {t("openGoogleMaps")}
                 <ExternalLink className="h-3 w-3 text-text-muted dark:text-text-muted" />
               </a>
               <VehicleLocationMap
@@ -695,11 +713,11 @@ export default function VehicleDetailPage() {
                 <Star className="h-3.5 w-3.5 text-yellow-500" />
               </div>
               <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">
-                Đánh giá khách hàng
+                {t("reviews.title")}
                 {!reviewsLoading && avgRating != null && (
                   <span className="ml-2 text-sm font-normal text-text-muted dark:text-text-muted">
                     <Star className="mr-0.5 inline h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
-                    {avgRating.toFixed(1)} ({reviews.length} đánh giá)
+                    {t("reviews.summary", { rating: avgRating.toFixed(1), total: reviews.length })}
                   </span>
                 )}
               </h2>
@@ -726,12 +744,12 @@ export default function VehicleDetailPage() {
                 ))}
                 {reviews.length > reviewLimit && (
                   <button type="button" onClick={() => setReviewLimit((v) => Math.min(v + 5, reviews.length))} className="text-sm font-semibold text-brand-700 hover:text-brand-800">
-                    Xem thêm đánh giá
+                    {t("reviews.loadMore")}
                   </button>
                 )}
               </div>
             ) : (
-              <p className="text-sm text-text-muted dark:text-text-muted">Chưa có đánh giá nào.</p>
+              <p className="text-sm text-text-muted dark:text-text-muted">{t("reviews.empty")}</p>
             )}
           </div>
         </div>
@@ -739,26 +757,26 @@ export default function VehicleDetailPage() {
         <div className="space-y-4">
           <div className="rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated p-5 shadow-sm [&_label]:font-semibold [&_label]:text-text-primary">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">Giá thuê</h2>
+              <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("pricing.rentPrice")}</h2>
               <p className="text-2xl font-bold text-brand-700 dark:text-brand-400">
-                {displayPrice.toLocaleString("vi-VN")}đ<span className="text-sm font-normal text-text-muted dark:text-text-muted">/ngày</span>
+                {t("pricing.perDay", { price: money(displayPrice) })}
               </p>
             </div>
-            <p className="mt-1 text-xs text-emerald-700">Giá đã bao gồm phí nền tảng.</p>
+            <p className="mt-1 text-xs text-emerald-700">{t("pricing.includedFee")}</p>
             <div className="mt-2 rounded-lg bg-surface-base dark:bg-surface-elevated p-3 text-xs text-text-secondary dark:text-text-muted space-y-1.5">
               <div>
-                <span className="font-semibold text-text-secondary dark:text-text-secondary">Tiền cọc: </span>
-                {vehicle.depositPercent > 0 ? `${vehicle.depositPercent}% tổng tiền thuê` : "Không yêu cầu"}
+                <span className="font-semibold text-text-secondary dark:text-text-secondary">{t("pricing.deposit")} </span>
+                {vehicle.depositPercent > 0 ? t("pricing.depositPercent", { percent: vehicle.depositPercent }) : t("pricing.notRequired")}
               </div>
               {vehicle.securityRequiresDeposit && (
                 <div>
-                  <span className="font-semibold text-text-secondary dark:text-text-secondary">Thế chấp: </span>
-                  {vehicle.securityDepositAmount > 0 ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} VNĐ` : "Không yêu cầu"}
+                  <span className="font-semibold text-text-secondary dark:text-text-secondary">{t("pricing.collateral")} </span>
+                  {vehicle.securityDepositAmount > 0 ? t("pricing.collateralAmount", { amount: new Intl.NumberFormat(locale).format(vehicle.securityDepositAmount) }) : t("pricing.notRequired")}
                 </div>
               )}
             </div>
 
-            <p className="mt-3 text-xs text-text-muted">Xe cần 60 phút kiểm tra, vệ sinh giữa hai chuyến. Khoảng này không tính vào tiền thuê.</p>
+            <p className="mt-3 text-xs text-text-muted">{t("pricing.turnaroundNote")}</p>
             {dateError && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{dateError}</p>}
             <div className="mt-4"><AvailabilityAlertForm key={id} vehicleId={Number(id)} ownerId={vehicle.ownerId} startDate={startDateISO} endDate={endDateISO} /></div>
             <hr className="my-4 border-ui-border dark:border-ui-border" />
@@ -769,13 +787,13 @@ export default function VehicleDetailPage() {
                 <span>
                   {selection.start && (
                     <span className="font-medium text-text-primary dark:text-text-secondary">
-                      {formatDisplay(selection.start)} {pickupHour}
+                      {formatDisplay(selection.start, locale)} {pickupHour}
                     </span>
                   )}
                   {selection.start && selection.end && <span> → </span>}
                   {selection.end && (
                     <span className="font-medium text-text-primary dark:text-text-secondary">
-                      {formatDisplay(selection.end)} {returnHour}
+                      {formatDisplay(selection.end, locale)} {returnHour}
                     </span>
                   )}
                 </span>
@@ -812,69 +830,69 @@ export default function VehicleDetailPage() {
 
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-text-primary">Nhận xe</span>
+                <span className="font-semibold text-text-primary">{t("pricing.pickup")}</span>
                 <span className="font-medium text-text-primary">
-                  {selection.start ? `${formatShort(selection.start)} ${pickupHour}` : "Chưa chọn"}
+                  {selection.start ? `${formatShort(selection.start, locale)} ${pickupHour}` : t("pricing.notSelected")}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-text-primary">Trả xe</span>
+                <span className="font-semibold text-text-primary">{t("pricing.return")}</span>
                 <span className="font-medium text-text-primary">
-                  {selection.end ? `${formatShort(selection.end)} ${returnHour}` : "Chưa chọn"}
+                  {selection.end ? `${formatShort(selection.end, locale)} ${returnHour}` : t("pricing.notSelected")}
                 </span>
               </div>
               <hr className="border-ui-border dark:border-ui-border" />
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-text-primary">Số ngày</span>
-                <span className="font-medium text-text-primary dark:text-text-secondary">{totalDays > 0 ? `${totalDays} ngày` : "-"}</span>
+                <span className="font-semibold text-text-primary">{t("pricing.days")}</span>
+                <span className="font-medium text-text-primary dark:text-text-secondary">{totalDays > 0 ? t("pricing.daysCount", { days: totalDays }) : "-"}</span>
               </div>
               {pricePreview ? (
                 <>
                   <div className="flex justify-between">
-                    <span className="font-semibold text-text-primary">{vehicle.brandName} {vehicle.modelName} ({totalDays} ngày)</span>
-                    <span className="font-medium text-text-primary">{formatCurrencyVND(pricePreview.base)}</span>
+                    <span className="font-semibold text-text-primary">{t("pricing.lineItemDays", { name: `${vehicle.brandName} ${vehicle.modelName}`, days: totalDays })}</span>
+                    <span className="font-medium text-text-primary">{money(pricePreview.base)}</span>
                   </div>
-                  {quoteLoading && <p className="text-xs text-text-muted">Đang tính giá theo từng ngày...</p>}
+                  {quoteLoading && <p className="text-xs text-text-muted">{t("pricing.quoteLoading")}</p>}
                   {pricingQuote?.dailyPrices.map((day) => (
                     <div key={day.rentalDate} className="flex justify-between text-xs text-text-muted">
-                      <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
-                      <span>{formatCurrencyVND(day.finalDailyPrice)}</span>
+                      <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString(locale)} · {day.appliedRuleNames.join(", ")}</span>
+                      <span>{money(day.finalDailyPrice)}</span>
                     </div>
                   ))}
                   {pricePreview.discPct > 0 && (
                     <div className="flex justify-between">
-                      <span className="text-text-muted">Giảm giá ({pricePreview.discPct}%)</span>
-                      <span className="font-medium text-green-600">-{formatCurrencyVND(pricePreview.discAmt)}</span>
+                      <span className="text-text-muted">{t("pricing.discount", { percent: pricePreview.discPct })}</span>
+                      <span className="font-medium text-green-600">-{money(pricePreview.discAmt)}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-xs">
-                    <span className="font-semibold text-text-primary">Phí nền tảng (đã gồm trong giá)</span>
-                    <span className="text-text-muted">{formatCurrencyVND(pricePreview.fee)}</span>
+                    <span className="font-semibold text-text-primary">{t("pricing.platformFee")}</span>
+                    <span className="text-text-muted">{money(pricePreview.fee)}</span>
                   </div>
                   {promoResult && (
                     <div className="flex justify-between">
                       <span className="flex items-center gap-1 text-green-600">
                         <Tag className="h-3 w-3" /> {promoResult.code}
                       </span>
-                      <span className="font-medium text-green-600">-{formatCurrencyVND(promoResult.discountAmount)}</span>
+                      <span className="font-medium text-green-600">-{money(promoResult.discountAmount)}</span>
                     </div>
                   )}
                   {pricePreview.deliveryFee > 0 && (
                     <div className="flex justify-between">
-                      <span className="font-semibold text-text-primary">Phí giao xe tận nơi ({deliveryPreview?.distanceKm ?? "-"} km)</span>
-                      <span className="font-medium text-text-primary">+{formatCurrencyVND(pricePreview.deliveryFee)}</span>
+                      <span className="font-semibold text-text-primary">{t("pricing.deliveryFee", { distance: deliveryPreview?.distanceKm ?? "-" })}</span>
+                      <span className="font-medium text-text-primary">+{money(pricePreview.deliveryFee)}</span>
                     </div>
                   )}
                   <hr className="border-ui-border" />
                   <div className="flex items-center justify-between text-lg font-bold text-brand-700">
-                    <span>Tổng cộng</span>
-                    <span>{formatCurrencyVND(pricePreview.total)}</span>
+                    <span>{t("pricing.total")}</span>
+                    <span>{money(pricePreview.total)}</span>
                   </div>
                 </>
               ) : (
                 <div className="flex items-center justify-between text-lg font-bold text-brand-700 dark:text-brand-400">
-                  <span>Tổng</span>
-                  <span>{(displayPrice * totalDays).toLocaleString("vi-VN")}đ</span>
+                  <span>{t("pricing.totalShort")}</span>
+                  <span>{money(displayPrice * totalDays)}</span>
                 </div>
               )}
             </div>
@@ -883,11 +901,11 @@ export default function VehicleDetailPage() {
 
             {!token || !user ? (
               <Button type="button" onClick={() => navigate("/login")} className="w-full">
-                <Phone className="h-4 w-4" /> Đăng nhập để đặt xe
+                <Phone className="h-4 w-4" /> {t("booking.loginToBook")}
               </Button>
             ) : !selection.start || !selection.end ? (
               <Button type="button" disabled className="w-full">
-                <CalendarCheck className="h-4 w-4" /> Chọn ngày trên lịch
+                <CalendarCheck className="h-4 w-4" /> {t("booking.chooseDates")}
               </Button>
             ) : (
               <form onSubmit={handleSubmitBooking} className="space-y-4">
@@ -897,7 +915,7 @@ export default function VehicleDetailPage() {
 
                 <div className="flex gap-3">
                   <div className="flex-1 space-y-1.5">
-                    <label className="text-xs font-semibold text-text-secondary">Giờ nhận xe</label>
+                    <label className="text-xs font-semibold text-text-secondary">{t("booking.pickupHour")}</label>
                     <select
                       value={pickupHour}
                       onChange={(e) => setPickupHour(e.target.value)}
@@ -909,14 +927,14 @@ export default function VehicleDetailPage() {
                     </select>
                   </div>
                   <div className="flex-1 space-y-1.5">
-                    <label className="text-xs font-semibold text-text-secondary">Giờ trả xe</label>
+                    <label className="text-xs font-semibold text-text-secondary">{t("booking.returnHour")}</label>
                     <select
                       value={returnHour}
                       onChange={(e) => setReturnHour(e.target.value)}
                       className="w-full rounded-lg border border-ui-border bg-surface-base px-2 py-1.5 text-xs text-text-primary outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     >
                       {Array.from({ length: 24 }, (_, i) => i).map((h) => (
-                        <option key={h} disabled={!selection.end || Boolean(rentalAvailabilityError(startDateISO, formatDate(selection.end) + "T" + String(h).padStart(2, "0") + ":00", busyPeriods))} value={`${String(h).padStart(2, "0")}:00`}>{`${String(h).padStart(2, "0")}:00`}</option>
+                        <option key={h} disabled={!selection.end || Boolean(rentalAvailabilityError(startDateISO, formatDate(selection.end) + "T" + String(h).padStart(2, "0") + ":00", busyPeriods, availabilityMessages))} value={`${String(h).padStart(2, "0")}:00`}>{`${String(h).padStart(2, "0")}:00`}</option>
                       ))}
                     </select>
                   </div>
@@ -931,29 +949,29 @@ export default function VehicleDetailPage() {
                       setPickupAddress(addr.address);
                       setPickupCoords(addr.latitude !== null && addr.longitude !== null ? { lat: addr.latitude, lng: addr.longitude } : null);
                     }}
-                    label="Địa chỉ nhận xe *"
-                    placeholder="Nhập địa chỉ nhận xe"
+                    label={t("booking.pickupAddress")}
+                    placeholder={t("booking.pickupAddressPlaceholder")}
                   />
                   {pickupAddress.trim() && !pickupCoords && (
-                    <p className="text-caption font-medium text-amber-600">Vui lòng chọn địa chỉ từ danh sách gợi ý để xác định khoảng cách giao xe.</p>
+                    <p className="text-caption font-medium text-amber-600">{t("booking.pickFromSuggestions")}</p>
                   )}
                   {vehicle && (vehicle.latitude == null || vehicle.longitude == null) && (
                     <p className="rounded-md bg-surface-base px-2.5 py-1.5 text-caption text-text-muted ring-1 ring-inset ring-slate-200">
-                      Xe chưa có tọa độ vị trí nên chưa tính được khoảng cách giao xe.
+                      {t("booking.noCoords")}
                     </p>
                   )}
                   {vehicle?.latitude != null && vehicle?.longitude != null && pickupCoords && deliveryPreview && (
                     deliveryPreview.overMax ? (
                       <p className="rounded-md bg-red-50 px-2.5 py-1.5 text-caption font-medium text-red-700 ring-1 ring-inset ring-red-200">
-                        Điểm nhận xe cách vị trí xe {deliveryPreview.distanceKm} km, vượt quá {effectiveConfig.maxKm} km cho phép. Vui lòng chọn địa điểm gần hơn.
+                        {t("booking.overMax", { distance: deliveryPreview.distanceKm, max: effectiveConfig.maxKm })}
                       </p>
                     ) : (
                       <p className="rounded-md bg-surface-base px-2.5 py-1.5 text-caption text-text-secondary ring-1 ring-inset ring-slate-200">
-                        Cách vị trí xe <strong>{deliveryPreview.distanceKm} km</strong>
+                        {t("booking.distance", { distance: deliveryPreview.distanceKm })}
                         {deliveryPreview.fee > 0 ? (
-                          <> · Phí giao xe <strong className="text-text-primary">{formatCurrencyVND(deliveryPreview.fee)}</strong></>
+                          <> · {t("booking.deliveryFeeInline", { fee: money(deliveryPreview.fee) })}</>
                         ) : (
-                          <> · <span className="font-medium text-emerald-700">Miễn phí giao xe (trong {effectiveConfig.freeKm} km)</span></>
+                          <> · <span className="font-medium text-emerald-700">{t("booking.freeDelivery", { km: effectiveConfig.freeKm })}</span></>
                         )}
                       </p>
                     )
@@ -968,13 +986,13 @@ export default function VehicleDetailPage() {
                       setReturnAddress(addr.address);
                       setReturnCoords(addr.latitude !== null && addr.longitude !== null ? { lat: addr.latitude, lng: addr.longitude } : null);
                     }}
-                    label="Địa chỉ trả xe"
-                    placeholder="Trả cùng địa chỉ nhận"
+                    label={t("booking.returnAddress")}
+                    placeholder={t("booking.returnAddressPlaceholder")}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-text-secondary">Mã khuyến mãi</label>
+                  <label className="text-xs font-semibold text-text-secondary">{t("booking.promoCode")}</label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
                       <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-muted" />
@@ -982,7 +1000,7 @@ export default function VehicleDetailPage() {
                         type="text"
                         value={promoCode}
                         onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); setPromoError(null); }}
-                        placeholder="Nhập mã..."
+                        placeholder={t("booking.promoPlaceholder")}
                         className="w-full rounded-lg border border-ui-border bg-surface-base pl-8 pr-2 py-1.5 text-xs uppercase text-text-primary placeholder:text-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
                     </div>
@@ -994,7 +1012,7 @@ export default function VehicleDetailPage() {
                       onClick={handleValidatePromo}
                       className="px-3 py-1.5 text-xs rounded-lg"
                     >
-                      Áp dụng
+                      {t("booking.apply")}
                     </Button>
                   </div>
                   {promoError && <p className="text-caption text-red-500">{promoError}</p>}
@@ -1003,20 +1021,20 @@ export default function VehicleDetailPage() {
                     onClick={handleLoadWallet}
                     className="flex items-center gap-1 text-caption font-medium text-brand-600 hover:text-brand-700"
                   >
-                    <Wallet className="h-3 w-3" /> Chọn từ ví voucher
+                    <Wallet className="h-3 w-3" /> {t("booking.chooseFromWallet")}
                   </button>
                   <Link
                     to={`/customer/promotions?vehicleId=${vehicle.id}`}
                     className="flex items-center gap-1 text-caption font-medium text-brand-600 hover:text-brand-700"
                   >
-                    <TicketPercent className="h-3 w-3" /> Xem ưu đãi áp dụng cho xe này
+                    <TicketPercent className="h-3 w-3" /> {t("booking.viewPromotions")}
                   </Link>
                   {walletOpen && (
                     <div className="rounded-lg border border-ui-border bg-surface-base p-2 space-y-1.5 max-h-40 overflow-y-auto">
                       {walletLoading ? (
                         <LoadingSpinner />
                       ) : walletVouchers.length === 0 ? (
-                        <p className="text-caption text-text-muted text-center py-1">Ví trống. <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">Đi săn mã!</Link></p>
+                        <p className="text-caption text-text-muted text-center py-1">{t("booking.walletEmpty")} <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">{t("booking.huntVouchers")}</Link></p>
                       ) : (
                         walletVouchers.map(v => (
                           <button
@@ -1031,7 +1049,7 @@ export default function VehicleDetailPage() {
                               <span className="text-text-muted">{v.name}</span>
                             </div>
                             <span className="font-bold text-brand-700">
-                              {v.discountType === "Fixed" ? formatCurrencyVND(v.discountValue) : `-${v.discountValue}%`}
+                              {v.discountType === "Fixed" ? money(v.discountValue) : `-${v.discountValue}%`}
                             </span>
                           </button>
                         ))
@@ -1044,7 +1062,7 @@ export default function VehicleDetailPage() {
                         <TicketPercent className="h-3 w-3" /> {promoResult.code}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-bold text-green-700">-{formatCurrencyVND(promoResult.discountAmount)}</span>
+                        <span className="font-bold text-green-700">-{money(promoResult.discountAmount)}</span>
                         <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); }} className="text-text-muted hover:text-red-500">
                           <X className="h-3 w-3" />
                         </button>
@@ -1055,36 +1073,36 @@ export default function VehicleDetailPage() {
 
                 {pricePreview && (
                   <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 space-y-1.5 text-xs">
-                    <p className="font-bold text-blue-800">Lịch thanh toán</p>
+                    <p className="font-bold text-blue-800">{t("booking.paymentSchedule")}</p>
                     <div className="flex justify-between">
-                      <span className="text-blue-700">Đặt cọc ({pricePreview.depositPercent}%)</span>
-                      <span className="font-bold text-blue-900">{formatCurrencyVND(pricePreview.deposit)}</span>
+                      <span className="text-blue-700">{t("booking.depositLine", { percent: pricePreview.depositPercent })}</span>
+                      <span className="font-bold text-blue-900">{money(pricePreview.deposit)}</span>
                     </div>
                     {pricePreview.remaining > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-blue-700">Thu khi giao xe</span>
-                        <span className="font-bold text-blue-900">{formatCurrencyVND(pricePreview.remaining)}</span>
+                        <span className="text-blue-700">{t("booking.dueOnDelivery")}</span>
+                        <span className="font-bold text-blue-900">{money(pricePreview.remaining)}</span>
                       </div>
                     )}
-                    <p className="text-caption text-blue-600">Khách đặt cọc qua PayOS. Số còn lại thu khi giao xe.</p>
+                    <p className="text-caption text-blue-600">{t("booking.payosNote")}</p>
                   </div>
                 )}
 
                 {vehicle.securityRequiresDeposit && (vehicle.securityDepositAmount ?? 0) > 0 && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-1 text-xs">
-                    <p className="font-bold text-amber-800">Thế chấp với chủ xe</p>
+                    <p className="font-bold text-amber-800">{t("booking.collateralTitle")}</p>
                     <div className="flex justify-between">
-                      <span className="text-amber-700">Khi nhận xe</span>
-                      <span className="font-bold text-amber-900">{formatCurrencyVND(vehicle.securityDepositAmount!)}</span>
+                      <span className="text-amber-700">{t("booking.onPickup")}</span>
+                      <span className="font-bold text-amber-900">{money(vehicle.securityDepositAmount!)}</span>
                     </div>
-                    <p className="text-caption text-amber-600">Thỏa thuận trực tiếp với chủ xe. MoveVN không thu giữ.</p>
+                    <p className="text-caption text-amber-600">{t("booking.collateralNote")}</p>
                   </div>
                 )}
 
                 <div>
-                  <label className="text-xs font-semibold text-text-secondary block mb-1">Ghi chú (tuỳ chọn)</label>
+                  <label className="text-xs font-semibold text-text-secondary block mb-1">{t("booking.noteLabel")}</label>
                   <textarea
-                    placeholder="Yêu cầu đặc biệt..."
+                    placeholder={t("booking.notePlaceholder")}
                     value={customerNote}
                     onChange={(e) => setCustomerNote(e.target.value)}
                     className="w-full rounded-lg border border-ui-border bg-surface-base px-3 py-2 text-xs outline-none resize-none h-16 focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -1099,7 +1117,7 @@ export default function VehicleDetailPage() {
                   className="w-full h-11 rounded-xl text-sm"
                 >
                   <span className="flex items-center gap-2">
-                    Hoàn tất đặt xe
+                    {t("booking.submit")}
                     {!isSubmitting && <CreditCard className="w-4 h-4" />}
                   </span>
                 </Button>
@@ -1113,7 +1131,7 @@ export default function VehicleDetailPage() {
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle dark:bg-surface-elevated">
                   <ImageIcon className="h-3.5 w-3.5 text-[color:var(--color-action)] dark:text-brand-300" />
                 </div>
-                <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">Tất cả ảnh ({vehicleImages.length})</h2>
+                <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("photos.allTitle", { total: vehicleImages.length })}</h2>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {vehicleImages.map((img, idx) => (

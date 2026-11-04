@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, X, FileQuestion } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import useDialogFocus from "@/hooks/useDialogFocus";
 
 export type ImagePreviewItem = {
@@ -27,6 +28,7 @@ export default function ImagePreviewModal({
   src,
   title,
 }: ImagePreviewModalProps) {
+  const { t } = useTranslation();
   const [imgError, setImgError] = useState(false);
 
   const modalImages = src ? [{ url: src, label: title }] : images;
@@ -42,30 +44,30 @@ export default function ImagePreviewModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex h-dvh w-screen items-center justify-center bg-black/85 p-4" onClick={onClose}>
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || image.label || "Xem ảnh"} className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={(event) => event.stopPropagation()}>
-        <button type="button" aria-label="Đóng ảnh" onClick={onClose} className="absolute right-0 top-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || image.label || t("imagePreview.dialog")} className="relative flex max-h-full w-full max-w-5xl flex-col items-center" onClick={(event) => event.stopPropagation()}>
+        <button type="button" aria-label={t("imagePreview.close")} onClick={onClose} className="absolute right-0 top-0 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
           <X className="h-5 w-5" />
         </button>
         {canNavigate && (
-          <button type="button" aria-label="Ảnh trước" onClick={previous} className="absolute left-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
+          <button type="button" aria-label={t("imagePreview.previous")} onClick={previous} className="absolute left-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
             <ChevronLeft className="h-6 w-6" />
           </button>
         )}
         {imgError ? (
           <div className="flex flex-col items-center justify-center rounded-lg bg-slate-800 p-12 shadow-2xl">
             <FileQuestion className="mb-3 h-16 w-16 text-text-muted" />
-            <p className="text-sm text-text-muted">Không thể tải hình ảnh</p>
+            <p className="text-sm text-text-muted">{t("imagePreview.loadError")}</p>
           </div>
         ) : (
           <img src={image.url} alt={image.label ?? ""} onError={() => setImgError(true)} className="max-h-[82dvh] max-w-full rounded-lg object-contain shadow-2xl" />
         )}
         {canNavigate && (
-          <button type="button" aria-label="Ảnh sau" onClick={next} className="absolute right-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
+          <button type="button" aria-label={t("imagePreview.next")} onClick={next} className="absolute right-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">
             <ChevronRight className="h-6 w-6" />
           </button>
         )}
         <div className="mt-3 rounded-full bg-black/60 px-3 py-1 text-sm text-white">
-          {image.label ?? `Ảnh ${safeIndex + 1}`} {canNavigate ? `(${safeIndex + 1}/${safeImages.length})` : ""}
+          {image.label ?? t("imagePreview.imageAlt", { index: safeIndex + 1 })} {canNavigate ? `(${safeIndex + 1}/${safeImages.length})` : ""}
         </div>
       </div>
     </div>,

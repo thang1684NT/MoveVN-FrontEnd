@@ -4,6 +4,18 @@ export const TURNAROUND_MESSAGE = "Xe cần 60 phút để kiểm tra, vệ sinh
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
+export type RentalAvailabilityMessages = {
+  endBeforeStart: string;
+  pickupInFuture: string;
+  turnaround: string;
+};
+
+const DEFAULT_MESSAGES: RentalAvailabilityMessages = {
+  endBeforeStart: "Thời gian trả xe phải sau thời gian nhận xe.",
+  pickupInFuture: "Giờ nhận xe phải ở tương lai.",
+  turnaround: TURNAROUND_MESSAGE,
+};
+
 // datetime-local in the booking API represents Vietnam wall time; ISO timestamps
 // returned by the server carry their own offset.
 export function rentalTimestamp(value: string): number {
@@ -26,14 +38,19 @@ export function isPickupUnavailable(value: string, periods: BusyPeriod[]): boole
   return unavailableIntervals(periods).some(([s, e]) => time >= s && time < e);
 }
 
-export function rentalAvailabilityError(start: string, end: string, periods: BusyPeriod[]): string {
+export function rentalAvailabilityError(
+  start: string,
+  end: string,
+  periods: BusyPeriod[],
+  messages: RentalAvailabilityMessages = DEFAULT_MESSAGES,
+): string {
   if (!start || !end) return "";
   const from = rentalTimestamp(start), until = rentalTimestamp(end);
   if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from)
-    return "Thời gian trả xe phải sau thời gian nhận xe.";
+    return messages.endBeforeStart;
   if (from <= Date.now())
-    return "Giờ nhận xe phải ở tương lai.";
-  return unavailableIntervals(periods).some(([s, e]) => from < e && until > s) ? TURNAROUND_MESSAGE : "";
+    return messages.pickupInFuture;
+  return unavailableIntervals(periods).some(([s, e]) => from < e && until > s) ? messages.turnaround : "";
 }
 
 export function isWholeDayUnavailable(date: string, periods: BusyPeriod[]): boolean {

@@ -1,28 +1,35 @@
 import { CalendarDays, LayoutDashboard, LogOut, TicketPercent, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import UserAvatar from "@/components/common/UserAvatar";
 import type { AuthUser, UserRole } from "@/features/auth/types";
 import "./accountDropdown.css";
 
-const roleLabels: Record<UserRole, string> = { Customer: "Khách hàng", Owner: "Chủ xe", Staff: "Nhân viên", Admin: "Quản trị" };
 type AccountLink = { to: string; label: string; icon: LucideIcon; tone: "sky" | "emerald" | "orange" | "violet" };
 
 export default function AccountDropdown({ user, dashboardPath, onClose, id }: { user: AuthUser; dashboardPath: string; onClose: () => void; id: string }) {
+  const { t } = useTranslation("layout");
+  const roleLabels: Record<UserRole, string> = {
+    Customer: t("account.roles.Customer"),
+    Owner: t("account.roles.Owner"),
+    Staff: t("account.roles.Staff"),
+    Admin: t("account.roles.Admin"),
+  };
   const groups: { label: string; items: AccountLink[] }[] = [
-    { label: "Chuyến đi", items: [
-      ...(user.roles.includes("Customer") ? [{ to: "/customer/bookings", label: "Lịch sử thuê xe", icon: CalendarDays, tone: "sky" as const }] : []),
-      ...(user.roles.includes("Owner") ? [{ to: "/owner/bookings", label: "Yêu cầu thuê", icon: CalendarDays, tone: "sky" as const }] : []),
+    { label: t("account.groups.trip"), items: [
+      ...(user.roles.includes("Customer") ? [{ to: "/customer/bookings", label: t("account.items.myBookings"), icon: CalendarDays, tone: "sky" as const }] : []),
+      ...(user.roles.includes("Owner") ? [{ to: "/owner/bookings", label: t("account.items.ownerRequests"), icon: CalendarDays, tone: "sky" as const }] : []),
     ] },
-    { label: "Ví & ưu đãi", items: [
-      { to: "/account/wallet", label: "Ví của tôi", icon: Wallet, tone: "emerald" },
-      ...(user.roles.includes("Customer") ? [{ to: "/customer/voucher-wallet", label: "Ví voucher", icon: TicketPercent, tone: "orange" as const }] : []),
+    { label: t("account.groups.walletOffers"), items: [
+      { to: "/account/wallet", label: t("account.items.myWallet"), icon: Wallet, tone: "emerald" },
+      ...(user.roles.includes("Customer") ? [{ to: "/customer/voucher-wallet", label: t("account.items.voucherWallet"), icon: TicketPercent, tone: "orange" as const }] : []),
     ] },
-    { label: "Tài khoản", items: [
-      { to: dashboardPath, label: "Khu vực của tôi", icon: LayoutDashboard, tone: "violet" },
-      { to: "/account", label: "Hồ sơ tài khoản", icon: UserRound, tone: "violet" },
+    { label: t("account.groups.account"), items: [
+      { to: dashboardPath, label: t("account.items.myArea"), icon: LayoutDashboard, tone: "violet" },
+      { to: "/account", label: t("account.items.myProfile"), icon: UserRound, tone: "violet" },
     ] },
   ];
-  return <div id={id} className="account-dropdown" aria-label="Tùy chọn tài khoản">
+  return <div id={id} className="account-dropdown" aria-label={t("account.menuLabel")}>
     <div className="account-dropdown-profile">
       <div className="flex items-center gap-3">
         <UserAvatar key={`${user.userId}:${user.avatarUrl}`} fullName={user.fullName} avatarUrl={user.avatarUrl} alt="" className="h-11 w-11 text-base ring-4 ring-white/80 dark:ring-brand-950/50" />
@@ -45,6 +52,6 @@ export default function AccountDropdown({ user, dashboardPath, onClose, id }: { 
         })}
       </section>)}
     </div>
-    <div className="account-dropdown-footer"><Link to="/logout" onClick={onClose} className="account-dropdown-link account-dropdown-logout"><span className="account-link-icon" aria-hidden="true"><LogOut size={16} /></span><span>Đăng xuất</span></Link></div>
+    <div className="account-dropdown-footer"><Link to="/logout" onClick={onClose} className="account-dropdown-link account-dropdown-logout"><span className="account-link-icon" aria-hidden="true"><LogOut size={16} /></span><span>{t("account.items.logout")}</span></Link></div>
   </div>;
 }

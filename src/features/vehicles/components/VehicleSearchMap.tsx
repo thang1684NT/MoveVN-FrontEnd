@@ -1,6 +1,7 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -61,7 +62,6 @@ function fetchMapResult(key: string, params: SearchParams, aiQuery: string, aiFi
   mapResultCache.set(key, { promise: pending, expiresAt: 0 });
   return pending;
 }
-const money = new Intl.NumberFormat("vi-VN");
 // Same Lucide Car/Bike shapes used by OwnerVehicleAddPage, kept as SVG markup for Leaflet's divIcon.
 function lucideSvg(paths: string, size: number, strokeWidth = 2) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -82,26 +82,25 @@ function isLocated(vehicle: VehicleListItemResponse): vehicle is LocatedVehicle 
     && Math.abs(vehicle.latitude) <= 90 && Math.abs(vehicle.longitude) <= 180;
 }
 
-function formatPrice(price: number) {
-  return `${money.format(Math.round(price))} ₫`;
+function formatPrice(price: number, locale: string, symbol: string) {
+  return `${new Intl.NumberFormat(locale).format(Math.round(price))}${symbol}`;
 }
 
-function markerIcon(vehicle: LocatedVehicle, selected: boolean) {
-  const price = vehicle.averageDailyPrice ?? vehicle.pricePerDay;
+function markerIcon(vehicle: LocatedVehicle, selected: boolean, priceLabel: string) {
   const vehicleSvg = vehicle.vehicleType === "Motorbike" ? bikeSvg : carSvg;
   return L.divIcon({
     className: "",
-    html: `<span style="display:flex;align-items:center;flex-direction:column;width:124px;filter:drop-shadow(0 4px 7px #1e1b4b55)"><span style="display:grid;place-items:center;width:50px;height:46px;border:2px solid ${selected ? "#f59e0b" : "#7c3aed"};border-radius:16px;background:white;color:${selected ? "#b45309" : "#7c3aed"}">${vehicleSvg}</span><span style="margin-top:3px;white-space:nowrap;border-radius:8px;background:${selected ? "#92400e" : "#5b21b6"};color:white;padding:4px 7px;font:700 11px sans-serif">${money.format(Math.round(price))} ₫/ngày</span></span>`,
+    html: `<span style="display:flex;align-items:center;flex-direction:column;width:124px;filter:drop-shadow(0 4px 7px #1e1b4b55)"><span style="display:grid;place-items:center;width:50px;height:46px;border:2px solid ${selected ? "#f59e0b" : "#7c3aed"};border-radius:16px;background:white;color:${selected ? "#b45309" : "#7c3aed"}">${vehicleSvg}</span><span style="margin-top:3px;white-space:nowrap;border-radius:8px;background:${selected ? "#92400e" : "#5b21b6"};color:white;padding:4px 7px;font:700 11px sans-serif">${priceLabel}</span></span>`,
     iconSize: [124, 72],
     iconAnchor: [62, 23],
     popupAnchor: [0, -22],
   });
 }
 
-function clusterIcon(count: number, selected: boolean) {
+function clusterIcon(selected: boolean, countLabel: string) {
   return L.divIcon({
     className: "",
-    html: `<span style="position:relative;display:grid;place-items:center;width:52px;height:48px;border:2px solid ${selected ? "#f59e0b" : "#7c3aed"};border-radius:16px;background:white;color:${selected ? "#b45309" : "#7c3aed"};box-shadow:0 4px 10px #1e1b4b55">${carSvg}<span style="position:absolute;right:-12px;top:-10px;border:1px solid #fff;border-radius:7px;background:#5b21b6;color:#fff;padding:2px 5px;font:700 10px sans-serif">${count} xe</span></span>`,
+    html: `<span style="position:relative;display:grid;place-items:center;width:52px;height:48px;border:2px solid ${selected ? "#f59e0b" : "#7c3aed"};border-radius:16px;background:white;color:${selected ? "#b45309" : "#7c3aed"};box-shadow:0 4px 10px #1e1b4b55">${carSvg}<span style="position:absolute;right:-12px;top:-10px;border:1px solid #fff;border-radius:7px;background:#5b21b6;color:#fff;padding:2px 5px;font:700 10px sans-serif">${countLabel}</span></span>`,
     iconSize: [52, 48],
     iconAnchor: [26, 24],
   });
@@ -133,9 +132,13 @@ function PriceMarkers({ vehicles, queryString, selectedVehicleId, onSelect }: {
   selectedVehicleId: number | null;
   onSelect: (id: number) => void;
 }) {
+  const { t, i18n } = useTranslation("vehicleList");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const currencySymbol = t("common:currencySymbol");
   const map = useMap();
   const [zoom, setZoom] = useState(map.getZoom());
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  const perDay = (price: number) => t("map.perDay", { price: formatPrice(price ?? 0, locale, currencySymbol) });
 
   const groups = useMemo(() => {
     const cells = new Map<string, LocatedVehicle[]>();
@@ -155,18 +158,18 @@ function PriceMarkers({ vehicles, queryString, selectedVehicleId, onSelect }: {
     if (group.length > 1) {
       return (
         <Marker key={key} position={[latitude, longitude]}
-          icon={clusterIcon(group.length, group.some((vehicle) => vehicle.id === selectedVehicleId))}
+          icon={clusterIcon(group.some((vehicle) => vehicle.id === selectedVehicleId), String(group.length))}
           eventHandlers={{ click: () => {
             if (zoom < 18) map.setView([latitude, longitude], Math.min(zoom + 2, 18));
             else onSelect(group[0].id);
           } }}>
           {zoom >= 18 && <Popup minWidth={220}>
             <div className="max-h-64 space-y-2 overflow-y-auto">
-              <p className="font-semibold">{group.length} xe tại vị trí này</p>
+              <p className="font-semibold">{t("map.vehiclesAtLocation", { total: group.length })}</p>
               {group.map((vehicle) => <Link key={vehicle.id}
                 to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`}
                 className="block rounded-md border border-ui-border p-2 text-sm text-violet-700">
-                {vehicle.brandName} {vehicle.modelName} · {formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}/ngày
+                {vehicle.brandName} {vehicle.modelName} · {perDay(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}
               </Link>)}
             </div>
           </Popup>}
@@ -177,16 +180,16 @@ function PriceMarkers({ vehicles, queryString, selectedVehicleId, onSelect }: {
     const vehicle = group[0];
     return (
       <Marker key={vehicle.id} position={[vehicle.latitude, vehicle.longitude]}
-        icon={markerIcon(vehicle, vehicle.id === selectedVehicleId)}
+        icon={markerIcon(vehicle, vehicle.id === selectedVehicleId, perDay(vehicle.averageDailyPrice ?? vehicle.pricePerDay))}
         eventHandlers={{ click: () => onSelect(vehicle.id) }}>
         <Popup minWidth={230}>
           <div className="w-56 space-y-2">
             {vehicle.featuredImage && <img src={vehicle.featuredImage} alt="" className="h-28 w-full rounded-md object-cover" />}
             <p className="font-semibold text-text-primary">{vehicle.brandName} {vehicle.modelName}</p>
-            <p className="text-sm font-semibold text-violet-700">{formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}/ngày</p>
-            {vehicle.totalDynamicPrice != null && <p className="text-xs text-text-secondary">Tổng tiền thuê: {formatPrice(vehicle.totalDynamicPrice)}</p>}
-            {vehicle.distanceKm != null && <p className="text-xs text-text-secondary">Cách điểm chọn {vehicle.distanceKm.toFixed(1)} km</p>}
-            <Link to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`} className="inline-block rounded-md bg-violet-700 px-3 py-2 text-xs font-semibold !text-white">Xem xe</Link>
+            <p className="text-sm font-semibold text-violet-700">{perDay(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}</p>
+            {vehicle.totalDynamicPrice != null && <p className="text-xs text-text-secondary">{t("map.totalRental", { amount: formatPrice(vehicle.totalDynamicPrice, locale, currencySymbol) })}</p>}
+            {vehicle.distanceKm != null && <p className="text-xs text-text-secondary">{t("map.distanceFromPickup", { distance: vehicle.distanceKm.toFixed(1) })}</p>}
+            <Link to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`} className="inline-block rounded-md bg-violet-700 px-3 py-2 text-xs font-semibold !text-white">{t("common:viewVehicle")}</Link>
           </div>
         </Popup>
       </Marker>
@@ -206,6 +209,9 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
   radiusKm: number;
   queryString: string;
 }) {
+  const { t, i18n } = useTranslation("vehicleList");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const currencySymbol = t("common:currencySymbol");
   const mapCenter = center
     && Number.isFinite(center.latitude) && Number.isFinite(center.longitude)
     && Math.abs(center.latitude) <= 90 && Math.abs(center.longitude) <= 180
@@ -264,11 +270,11 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
   return (
     <div className="relative isolate z-0 overflow-hidden rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-border px-4 py-3 text-sm dark:border-ui-border">
-        <span className="font-semibold">Bản đồ xe {loading && <LoadingSpinner className="ml-2 inline-block h-4 w-4" />}</span>
-        <span className="text-text-muted dark:text-text-muted">{vehicles.length} xe có vị trí / {totalCount} xe phù hợp</span>
+        <span className="font-semibold">{t("map.mapTitle")} {loading && <LoadingSpinner className="ml-2 inline-block h-4 w-4" />}</span>
+        <span className="text-text-muted dark:text-text-muted">{t("map.mapCount", { located: vehicles.length, total: totalCount })}</span>
       </div>
-      {error && <p className="px-4 py-2 text-sm text-red-600">Không tải được xe trên bản đồ. Hãy thử lại bộ lọc.</p>}
-      {!mapCenter && <p className="px-4 py-2 text-xs text-text-muted">Chọn địa chỉ nhận xe trong bộ lọc để xem vòng tròn bán kính.</p>}
+      {error && <p className="px-4 py-2 text-sm text-red-600">{t("map.loadError")}</p>}
+      {!mapCenter && <p className="px-4 py-2 text-xs text-text-muted">{t("map.choosePickupForRadius")}</p>}
       <div className="grid lg:h-[72vh] lg:min-h-[560px] lg:max-h-[820px] lg:grid-cols-2">
         <div className="min-h-0 min-w-0">
           <MapContainer center={mapCenter ? [mapCenter.latitude, mapCenter.longitude] : [16.05, 108.1]} zoom={mapCenter ? 11 : 6}
@@ -279,7 +285,7 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
               pathOptions={{ color: "#7c3aed", fillColor: "#a78bfa", fillOpacity: 0.07, weight: 2 }} />}
             {mapCenter && <Marker position={[mapCenter.latitude, mapCenter.longitude]} icon={pickupIcon} zIndexOffset={1000}>
               <Popup>
-                <p className="font-semibold text-text-primary">Điểm nhận xe bạn chọn</p>
+                <p className="font-semibold text-text-primary">{t("map.pickupPoint")}</p>
                 {pickupAddress && <p className="text-xs text-text-secondary">{pickupAddress}</p>}
               </Popup>
             </Marker>}
@@ -291,8 +297,8 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
         </div>
         <div className="flex min-h-0 flex-col border-t border-ui-border dark:border-ui-border lg:border-l lg:border-t-0">
           <div className="border-b border-ui-border px-4 py-3 dark:border-ui-border">
-            <p className="font-semibold text-text-primary dark:text-white">Danh sách xe trên bản đồ</p>
-            <p className="text-xs text-text-muted dark:text-text-muted">Chọn xe để xem vị trí trên bản đồ</p>
+            <p className="font-semibold text-text-primary dark:text-white">{t("map.listTitle")}</p>
+            <p className="text-xs text-text-muted dark:text-text-muted">{t("map.listHint")}</p>
           </div>
           <div className="max-h-[58vh] min-h-0 flex-1 space-y-2 overflow-y-auto p-3 lg:max-h-none">
             {vehicles.map((vehicle) => {
@@ -304,29 +310,29 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
                     : "border-ui-border bg-surface-card hover:border-violet-200 dark:border-ui-border dark:bg-surface-elevated"}`}>
                   <button type="button" onClick={() => selectFromList(vehicle)}
                     className="flex w-full items-center gap-3 text-left"
-                    aria-label={`Xem vị trí ${vehicle.brandName} ${vehicle.modelName} trên bản đồ`}>
+                    aria-label={t("map.viewLocationAria", { title: `${vehicle.brandName} ${vehicle.modelName}` })}>
                     {vehicle.featuredImage
                       ? <img src={vehicle.featuredImage} alt="" loading="lazy" className="h-20 w-24 shrink-0 rounded-lg object-cover" />
-                      : <span className="grid h-20 w-24 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-700">{vehicle.vehicleType === "Motorbike" ? "Xe máy" : "Ô tô"}</span>}
+                      : <span className="grid h-20 w-24 shrink-0 place-items-center rounded-lg bg-violet-100 text-violet-700">{vehicle.vehicleType === "Motorbike" ? t("common:motorbike") : t("common:car")}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-text-primary dark:text-white">{vehicle.brandName} {vehicle.modelName} {vehicle.year}</span>
-                      <span className="mt-1 block text-sm font-bold text-violet-700 dark:text-violet-300">{formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay)}/ngày</span>
-                      {vehicle.distanceKm != null && <span className="mt-1 block text-xs text-text-muted dark:text-text-muted">Cách điểm chọn {vehicle.distanceKm.toFixed(1)} km</span>}
+                      <span className="mt-1 block text-sm font-bold text-violet-700 dark:text-violet-300">{t("map.perDay", { price: formatPrice(vehicle.averageDailyPrice ?? vehicle.pricePerDay, locale, currencySymbol) })}</span>
+                      {vehicle.distanceKm != null && <span className="mt-1 block text-xs text-text-muted dark:text-text-muted">{t("map.distanceFromPickup", { distance: vehicle.distanceKm.toFixed(1) })}</span>}
                     </span>
                   </button>
                   <div className="mt-2 flex items-center justify-between gap-2 border-t border-ui-border pt-2 text-xs dark:border-ui-border">
-                    <span className="text-text-muted dark:text-text-muted">Tổng tiền thuê: {formatPrice(vehicle.totalDynamicPrice ?? vehicle.pricePerDay)}</span>
+                    <span className="text-text-muted dark:text-text-muted">{t("map.totalRental", { amount: formatPrice(vehicle.totalDynamicPrice ?? vehicle.pricePerDay, locale, currencySymbol) })}</span>
                     <Link to={`/vehicle/${vehicle.id}${queryString ? `?${queryString}` : ""}`}
-                      className="shrink-0 font-semibold text-violet-700 hover:underline dark:text-violet-300">Xem chi tiết</Link>
+                      className="shrink-0 font-semibold text-violet-700 hover:underline dark:text-violet-300">{t("map.viewDetails")}</Link>
                   </div>
                 </div>
               );
             })}
-            {!loading && !error && vehicles.length === 0 && <p className="px-2 py-4 text-sm text-text-secondary">Chưa có xe phù hợp có vị trí trên bản đồ.</p>}
+            {!loading && !error && vehicles.length === 0 && <p className="px-2 py-4 text-sm text-text-secondary">{t("map.empty")}</p>}
           </div>
         </div>
       </div>
-      {totalCount > MAX_MAP_VEHICLES && <p className="px-4 py-2 text-xs text-text-muted">Đang hiển thị tối đa {MAX_MAP_VEHICLES} xe đầu tiên. Thu hẹp bộ lọc để xem thêm xe.</p>}
+      {totalCount > MAX_MAP_VEHICLES && <p className="px-4 py-2 text-xs text-text-muted">{t("map.limitNotice", { max: MAX_MAP_VEHICLES })}</p>}
     </div>
   );
 }

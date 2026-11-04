@@ -16,10 +16,10 @@ export function alertTimestamp(value: string) {
   if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return NaN;
   return Date.parse(offset ? value : `${value}+07:00`);
 }
-export function alertPeriodError(start: string, end: string, now = Date.now()) {
+export function alertPeriodError(start: string, end: string, now = Date.now(), message = "Chọn ngày nhận ở tương lai và ngày trả sau ngày nhận.") {
   const from = alertTimestamp(start), until = alertTimestamp(end);
   return !Number.isFinite(from) || !Number.isFinite(until) || from <= now || until <= from
-    ? "Chọn ngày nhận ở tương lai và ngày trả sau ngày nhận." : "";
+    ? message : "";
 }
 export function formatAlertDate(value: string) {
   return new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }).format(new Date(alertTimestamp(value)));

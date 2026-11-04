@@ -1,3 +1,7 @@
+import i18n from "@/i18n";
+
+const t = (key: string, options?: Record<string, string>) => i18n.t(`validation.${key}`, options);
+
 export function isRequired(value: unknown) {
   return value !== null && value !== undefined && String(value).trim().length > 0;
 }
@@ -12,11 +16,11 @@ export function isSixDigitOtp(value: string) {
 
 export function validateFullName(value: string) {
   if (!isRequired(value)) {
-    return "Vui lòng nhập họ và tên.";
+    return t("fullNameRequired");
   }
 
   if (value.trim().length > 200) {
-    return "Họ và tên không được vượt quá 200 ký tự.";
+    return t("fullNameTooLong");
   }
 
   return "";
@@ -24,27 +28,29 @@ export function validateFullName(value: string) {
 
 export function validateEmail(value: string) {
   if (!isRequired(value)) {
-    return "Vui lòng nhập email.";
+    return t("emailRequired");
   }
 
   if (value.trim().length > 256) {
-    return "Email không được vượt quá 256 ký tự.";
+    return t("emailTooLong");
   }
 
   if (!isEmail(value)) {
-    return "Email không đúng định dạng.";
+    return t("emailInvalid");
   }
 
   return "";
 }
 
-export function validatePassword(value: string, label = "Mật khẩu") {
+export function validatePassword(value: string, label?: string) {
+  const resolvedLabel = (label ?? t("passwordLabel")).trim();
+  const lowerLabel = resolvedLabel.toLocaleLowerCase(i18n.resolvedLanguage === "en" ? "en" : "vi");
   if (!isRequired(value)) {
-    return `Vui lòng nhập ${label.toLowerCase()}.`;
+    return t("passwordRequired", { label: lowerLabel });
   }
 
   if (value.length < 8) {
-    return `${label} phải có ít nhất 8 ký tự.`;
+    return t("passwordMinLength", { label: resolvedLabel });
   }
 
   return "";
@@ -52,11 +58,11 @@ export function validatePassword(value: string, label = "Mật khẩu") {
 
 export function validateConfirmPassword(password: string, confirmPassword: string) {
   if (!isRequired(confirmPassword)) {
-    return "Vui lòng nhập lại mật khẩu.";
+    return t("confirmPasswordRequired");
   }
 
   if (password !== confirmPassword) {
-    return "Mật khẩu xác nhận không khớp.";
+    return t("confirmPasswordMismatch");
   }
 
   return "";
@@ -64,11 +70,11 @@ export function validateConfirmPassword(password: string, confirmPassword: strin
 
 export function validateOtp(value: string) {
   if (!isRequired(value)) {
-    return "Vui lòng nhập mã OTP.";
+    return t("otpRequired");
   }
 
   if (!isSixDigitOtp(value)) {
-    return "Mã OTP phải gồm đúng 6 chữ số.";
+    return t("otpLength");
   }
 
   return "";
@@ -76,11 +82,11 @@ export function validateOtp(value: string) {
 
 export function validatePhone(value: string) {
   if (!isRequired(value)) {
-    return "Vui lòng nhập số điện thoại.";
+    return t("phoneRequired");
   }
 
   if (!/^0\d{9}$/.test(value.trim())) {
-    return "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0.";
+    return t("phoneInvalid");
   }
 
   return "";

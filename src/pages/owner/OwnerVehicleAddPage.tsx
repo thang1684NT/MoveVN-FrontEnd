@@ -5,6 +5,7 @@ import FormDropdown from "@/components/common/FormDropdown";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
+import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDescriptionEnField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { completeVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
@@ -37,6 +38,7 @@ export default function OwnerVehicleAddPage() {
   const [licensePlate, setLicensePlate] = useState("");
   const [odometerKm, setOdometerKm] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionEn, setDescriptionEn] = useState("");
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -353,6 +355,7 @@ export default function OwnerVehicleAddPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -666,6 +669,11 @@ export default function OwnerVehicleAddPage() {
                 request={descriptionSuggestionRequest}
                 label="Mô tả thêm"
                 placeholder="Mô tả thêm về xe của bạn..."
+              />
+              <VehicleDescriptionEnField
+                value={descriptionEn}
+                onChange={setDescriptionEn}
+                viText={description}
               />
             </div>
           )}

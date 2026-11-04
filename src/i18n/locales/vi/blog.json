@@ -1,0 +1,26 @@
+{
+  "list": {
+    "eyebrow": "Góc hỏi đáp & cẩm nang",
+    "title": "Cẩm nang đồng hành cùng mọi chuyến đi",
+    "description": "Kinh nghiệm chọn xe, nhận xe và chuẩn bị hành trình được MoveVN tổng hợp để bạn chủ động hơn từ lúc đặt xe đến khi trở về.",
+    "count": "{{count}} bài viết mới nhất",
+    "featured": "Bài viết nổi bật",
+    "readTime": "{{count}} phút đọc",
+    "readArticle": "Đọc bài viết",
+    "discover": "Khám phá thêm",
+    "latest": "Bài viết mới từ MoveVN",
+    "minutes": "{{count}} phút",
+    "readMore": "Đọc tiếp"
+  },
+  "detail": {
+    "back": "Trở lại cẩm nang",
+    "readTime": "{{count}} phút đọc",
+    "intro": "MoveVN tổng hợp những hướng dẫn thực tế để bạn chuẩn bị chuyến đi rõ ràng, an toàn và chủ động hơn.",
+    "ctaTitle": "Sẵn sàng cho hành trình tiếp theo?",
+    "ctaDescription": "Chọn khu vực và thời gian để xem các xe đang sẵn sàng trên MoveVN.",
+    "ctaButton": "Tìm xe phù hợp",
+    "relatedEyebrow": "Đọc tiếp",
+    "relatedTitle": "Bài viết liên quan",
+    "viewAll": "Xem tất cả"
+  }
+}

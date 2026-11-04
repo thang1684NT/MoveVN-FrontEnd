@@ -1,0 +1,257 @@
+{
+  "hero": {
+    "badge": "Cùng bạn trên mọi hành trình",
+    "titleLine1": "Chọn chiếc xe phù hợp.",
+    "titleLine2": "Chủ động mọi chuyến đi.",
+    "subtitle": "Tìm ô tô hoặc xe máy, chọn lịch thuê và kết nối với chủ xe trong một hành trình rõ ràng.",
+    "primaryCta": "Tìm xe cho chuyến đi",
+    "secondaryCta": "Cách đặt xe",
+    "trustClearInfo": "Thông tin thuê rõ ràng",
+    "trustTrack": "Theo dõi trên web và mobile",
+    "trustOffers": "Khám phá ưu đãi",
+    "selectSlide": "Chọn ảnh banner {{index}}"
+  },
+  "callout": {
+    "owners": {
+      "overlayTitle": "Sẵn sàng cho chuyến thuê đầu tiên?",
+      "eyebrow": "Bắt đầu cùng MoveVN",
+      "title": "Đưa xe của bạn lên nền tảng",
+      "steps": {
+        "profile": "Đăng ký chủ xe và hoàn thiện hồ sơ xác thực.",
+        "vehicle": "Bổ sung thông tin xe, hình ảnh, giá thuê và điều kiện nhận xe.",
+        "review": "Theo dõi kết quả duyệt và quản lý yêu cầu thuê trong khu vực chủ xe."
+      },
+      "ctaManage": "Quản lý xe của tôi",
+      "ctaDashboard": "Mở khu vực của tôi",
+      "ctaStart": "Bắt đầu làm chủ xe"
+    },
+    "support": {
+      "eyebrow": "Kết nối đội ngũ hỗ trợ",
+      "title": "Bạn chưa tìm được câu trả lời?",
+      "description": "Gửi thông tin về booking, thanh toán hoặc tài khoản để đội ngũ MoveVN tiếp nhận và hỗ trợ.",
+      "ticketOperatorTitle": "Quản lý yêu cầu hỗ trợ",
+      "ticketTitle": "Gửi yêu cầu hỗ trợ",
+      "ticketOperatorDescription": "Tiếp nhận, phản hồi và theo dõi các ticket cần xử lý.",
+      "ticketDescription": "Mô tả vấn đề, đính kèm bằng chứng và theo dõi phản hồi trong ticket.",
+      "ticketCta": "Mở khu vực hỗ trợ",
+      "ticketSignInCta": "Đăng nhập để gửi yêu cầu",
+      "emailTitle": "Liên hệ qua email",
+      "emailDescription": "Bạn cũng có thể liên hệ qua email. Hãy ghi mã booking hoặc mã ticket nếu đã có."
+    }
+  },
+  "trapezoids": {
+    "ownerTitle": "Cho thuê xe trên MoveVN.",
+    "ownerDescription": "Đăng xe nhàn rỗi để gia tăng thu nhập hàng tháng với quy trình kiểm duyệt minh bạch.",
+    "ownerCta": "Dành cho chủ xe",
+    "supportTitle": "Cần hỗ trợ thêm?",
+    "supportDescription": "Liên hệ đội ngũ hỗ trợ qua trung tâm hỗ trợ hoặc hotline 1900 6868.",
+    "supportCta": "Liên hệ hỗ trợ"
+  },
+  "search": {
+    "locationLabel": "Địa điểm thuê xe",
+    "provincePlaceholder": "Tỉnh/Thành phố",
+    "wardAriaLabel": "Phường hoặc xã",
+    "wardPlaceholder": "Phường/Xã",
+    "startLabel": "Ngày nhận xe",
+    "endLabel": "Ngày trả xe",
+    "submit": "TÌM XE",
+    "errors": {
+      "missingFields": "Vui lòng chọn địa điểm thuê và ngày giờ thuê.",
+      "endBeforeStart": "Thời gian trả xe phải sau thời gian nhận xe."
+    }
+  },
+  "promos": {
+    "eyebrow": "Ưu đãi nổi bật",
+    "title": "Chương Trình Khuyến Mãi",
+    "subtitle": "Khám phá các ưu đãi đặc quyền từ MoveVN cho chuyến đi sắp tới.",
+    "viewAll": "Săn tất cả voucher",
+    "ctaLabel": "Xem ngay",
+    "loadingAriaLabel": "Đang tải khuyến mãi",
+    "regionLabel": "Chương trình khuyến mãi",
+    "prevBanner": "Banner trước",
+    "nextBanner": "Banner tiếp theo",
+    "bannerPosition": "Vị trí banner",
+    "modal": {
+      "defaultTitle": "Chi tiết khuyến mãi",
+      "eyebrow": "Chi tiết ưu đãi",
+      "close": "Đóng",
+      "viewBannerImage": "Xem ảnh banner",
+      "movevnBadge": "Ưu đãi MoveVN",
+      "discountLabel": "Giảm",
+      "fallbackDescription": "Ưu đãi MoveVN đang diễn ra.",
+      "applicableTo": "Áp dụng cho {{vehicle}}.",
+      "codeLabel": "Mã ưu đãi",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "usedPercent": "Đã dùng {{percent}}%",
+      "usageCount": "{{used}}/{{maxUsage}} lượt",
+      "validityLabel": "Thời hạn",
+      "untilDate": "Đến {{date}}",
+      "fromDate": "Từ {{date}}",
+      "unlimited": "Không giới hạn",
+      "vehicleFieldLabel": "Phương tiện",
+      "allVehicles": "Tất cả xe",
+      "allVehiclesLower": "tất cả xe",
+      "conditionsTitle": "Điều kiện áp dụng",
+      "conditionDiscount": "Giảm {{discount}} trên mỗi chuyến đi hợp lệ.",
+      "conditionDiscountMax": "Giảm {{discount}} trên mỗi chuyến đi hợp lệ, tối đa {{maxDiscountAmount}}.",
+      "conditionMinOrder": "Chỉ áp dụng cho đơn chuyến đi có giá trị tối thiểu {{minOrderAmount}}.",
+      "conditionNoMinOrder": "Không yêu cầu giá trị đơn chuyến đi tối thiểu.",
+      "conditionVehicle": "Áp dụng cho {{vehicle}} của MoveVN.",
+      "conditionUsageLimit": "Số lượt phát hành giới hạn {{maxUsage}} lượt, hiện đã dùng {{usage}} lượt.",
+      "conditionOncePerAccount": "Mỗi tài khoản chỉ được dùng tối đa 1 lần cho mỗi mã ưu đãi.",
+      "conditionNoStacking": "Không áp dụng đồng thời với chương trình ưu đãi khác và không quy đổi được thành tiền mặt.",
+      "opening": "Đang mở...",
+      "ctaDefault": "Săn voucher ngay"
+    }
+  },
+  "destinations": {
+    "eyebrow": "Khám Phá Điểm Đến",
+    "title": "Địa Điểm Nổi Bật",
+    "subtitle": "Chọn điểm đến, tìm chiếc xe phù hợp và bắt đầu hành trình theo nhịp của riêng bạn.",
+    "viewAll": "Xem tất cả xe",
+    "lovedBadge": "Điểm đến được yêu thích",
+    "items": {
+      "hanoi": {
+        "name": "Hà Nội",
+        "description": "Những chuyến đi qua phố cổ và ngoại ô xanh mát."
+      },
+      "hcm": {
+        "name": "TP. Hồ Chí Minh",
+        "description": "Khám phá nhịp sống sôi động theo cách riêng của bạn."
+      },
+      "danang": {
+        "name": "Đà Nẵng",
+        "description": "Từ biển xanh đến những cung đường quanh bán đảo."
+      },
+      "nhatrang": {
+        "name": "Nha Trang",
+        "description": "Chủ động hành trình biển nắng cùng chiếc xe phù hợp."
+      },
+      "dalat": {
+        "name": "Đà Lạt",
+        "description": "Đón sương sớm và những cung đèo đầy cảm hứng."
+      },
+      "phuquoc": {
+        "name": "Phú Quốc",
+        "description": "Tự do đi dọc bờ biển và khám phá đảo ngọc."
+      }
+    }
+  },
+  "features": {
+    "eyebrow": "Tiêu Chuẩn MoveVN",
+    "title": "Sự Khác Biệt Cho Trải Nghiệm Thuê Xe",
+    "subtitle": "Cung cấp giải pháp di chuyển minh bạch, chuyên nghiệp và đáng tin cậy trên nền tảng công nghệ tối ưu.",
+    "items": {
+      "transparency": {
+        "title": "Thông tin minh bạch",
+        "text": "Xem thông tin xe, điều kiện thuê và đánh giá trước khi đặt chuyến."
+      },
+      "payment": {
+        "title": "Thanh Toán Đa Dạng",
+        "text": "Thanh toán rõ ràng, linh hoạt qua các phương thức bảo mật trên MoveVN."
+      },
+      "delivery": {
+        "title": "Giao Xe Tận Nơi",
+        "text": "Chọn điểm nhận xe thuận tiện tại sân bay, nhà ga hoặc ngay tại nhà."
+      },
+      "variety": {
+        "title": "Đa Dạng Dòng Xe",
+        "text": "Từ xe máy gọn nhẹ đến sedan và SUV cho mọi nhu cầu di chuyển."
+      },
+      "paperwork": {
+        "title": "Thủ Tục Đơn Giản",
+        "text": "Xác thực nhanh, hợp đồng rõ ràng và mọi thông tin đều được lưu trên ứng dụng."
+      },
+      "support": {
+        "title": "Hỗ Trợ Trọn Hành Trình",
+        "text": "Theo dõi lịch nhận trả xe và nhận hỗ trợ xuyên suốt chuyến đi của bạn."
+      }
+    }
+  },
+  "services": {
+    "title": "Dịch Vụ Nổi Bật Của MoveVN",
+    "subtitle": "Linh hoạt lựa chọn theo đúng nhu cầu cho công việc hoặc du lịch cá nhân.",
+    "selfDrive": {
+      "alt": "Thuê Xe Tự Lái",
+      "title": "Thuê Xe Tự Lái",
+      "description": "Tự do điều khiển hành trình riêng tư bên gia đình, phong cách, tiện dụng với kho xe đa dạng.",
+      "cta": "Tìm xe tự lái"
+    },
+    "withDriver": {
+      "alt": "Thuê Xe Có Tài Xế",
+      "title": "Thuê Xe Có Tài Xế",
+      "description": "Tài xế chuyên nghiệp, lịch sự, phục vụ nhu cầu đưa đón đối tác quan trọng, công tác hoặc đường dài.",
+      "cta": "Đặt xe tài xế"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "Quy Trình Hoạt Động",
+    "title": "Hướng Dẫn Đặt Xe Đơn Giản",
+    "subtitle": "Bắt đầu hành trình của bạn chỉ với bốn bước rõ ràng, minh bạch và dễ theo dõi.",
+    "steps": {
+      "book": {
+        "title": "Đặt xe",
+        "desc": "Chọn dòng xe, điểm nhận và thời gian phù hợp với kế hoạch của bạn."
+      },
+      "pickup": {
+        "title": "Nhận xe",
+        "desc": "Nhận xe tại điểm hẹn, kiểm tra xe và hoàn tất xác nhận nhanh chóng."
+      },
+      "drive": {
+        "title": "Di chuyển",
+        "desc": "Tận hưởng hành trình với chi phí minh bạch và hỗ trợ khi cần thiết."
+      },
+      "return": {
+        "title": "Trả xe",
+        "desc": "Bàn giao xe theo lịch hẹn và khép lại chuyến đi thật nhẹ nhàng."
+      }
+    }
+  },
+  "featuredVehicles": {
+    "title": "Xe Nổi Bật Gợi Ý Cho Bạn",
+    "subtitle": "Khám phá những chiếc xe đang có trên MoveVN.",
+    "viewAll": "Xem tất cả xe",
+    "errorTitle": "Chưa tải được danh sách xe",
+    "errorDescription": "Bạn có thể mở trang tìm xe để tải lại danh sách.",
+    "emptyTitle": "Chưa có xe để hiển thị",
+    "emptyDescription": "Vui lòng quay lại sau hoặc thay đổi khu vực tìm kiếm.",
+    "emptyAction": "Tìm xe"
+  },
+  "dualCta": {
+    "renter": {
+      "eyebrow": "Dành Cho Người Thuê",
+      "title": "Hiểu rõ mọi bước trước khi bắt đầu hành trình.",
+      "description": "Giá thuê minh bạch, quy trình dễ theo dõi và hỗ trợ luôn sẵn sàng trong suốt chuyến đi.",
+      "cta": "Khám Phá Quy Trình",
+      "imageAlt": "Đặt xe nhanh chóng trên MoveVN"
+    },
+    "owner": {
+      "eyebrow": "Dành Cho Chủ Xe",
+      "title": "Biến chiếc xe nhàn rỗi thành nguồn thu chủ động.",
+      "description": "Niêm yết xe nhanh, chủ động lựa chọn khách và quản lý thu nhập trên một nền tảng duy nhất.",
+      "cta": "Đăng Ký Cho Thuê",
+      "imageAlt": "Đăng xe và quản lý thu nhập trên MoveVN"
+    }
+  },
+  "appBanner": {
+    "eyebrow": "Ứng Dụng Di Động",
+    "title": "MoveVN đồng hành trong từng chặng đường.",
+    "description": "Quản lý lịch thuê, theo dõi xác thực giấy tờ và trò chuyện trực tiếp với chủ xe ngay trong tầm tay.",
+    "checkManage": "Quản lý chuyến đi",
+    "checkChat": "Nhắn tin realtime",
+    "checkNotify": "Thông báo tức thời",
+    "appStoreAlert": "Ứng dụng App Store đang trong quá trình phát hành!",
+    "googlePlayAlert": "Ứng dụng Google Play đang trong quá trình phát hành!",
+    "downloadOn": "Tải trên",
+    "imageAlt": "Giao diện ứng dụng MoveVN",
+    "readyLabel": "Sẵn sàng đồng hành"
+  },
+  "blog": {
+    "eyebrow": "Góc hỏi đáp & cẩm nang",
+    "title": "Kinh nghiệm cho hành trình trọn vẹn",
+    "subtitle": "Những hướng dẫn thực tế về chọn xe, nhận xe và chuẩn bị chuyến đi từ MoveVN.",
+    "viewAll": "Xem tất cả bài viết",
+    "readMore": "Đọc bài viết"
+  }
+}

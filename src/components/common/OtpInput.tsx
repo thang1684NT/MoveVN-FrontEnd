@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 
 type OtpInputProps = {
   disabled?: boolean;
@@ -14,11 +15,13 @@ export default function OtpInput({
   disabled = false,
   error,
   id = "otp",
-  label = "Mã OTP",
+  label,
   length = 6,
   onChange,
   value,
 }: OtpInputProps) {
+  const { t } = useTranslation("common");
+  const resolvedLabel = label ?? t("otp.label");
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length }, (_, index) => value[index] ?? "");
 
@@ -31,7 +34,7 @@ export default function OtpInput({
 
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
-      <legend className="text-sm font-semibold text-text-primary">{label}</legend>
+      <legend className="text-sm font-semibold text-text-primary">{resolvedLabel}</legend>
       <div className="flex gap-2" id={id}>
         {digits.map((digit, index) => (
           <input
@@ -39,7 +42,7 @@ export default function OtpInput({
             ref={(node) => {
               refs.current[index] = node;
             }}
-            aria-label={`Ký tự OTP ${index + 1}`}
+            aria-label={t("otp.digitAria", { index: index + 1 })}
             aria-invalid={Boolean(error)}
             autoComplete={index === 0 ? "one-time-code" : "off"}
             className={[

@@ -1,3 +1,5 @@
+import { blogPostsEn } from "./blogPosts.en";
+
 export type BlogSection = {
   heading: string;
   paragraphs: string[];
@@ -244,6 +246,10 @@ export const blogPosts: BlogPost[] = [
   },
 ];
 
-export function findBlogPost(slug?: string) {
-  return blogPosts.find((post) => post.slug === slug);
+export function getBlogPosts(language?: string) {
+  return language === "en" ? blogPostsEn : blogPosts;
+}
+
+export function findBlogPost(slug: string | undefined, language?: string) {
+  return getBlogPosts(language).find((post) => post.slug === slug);
 }

@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import FormField from "@/components/common/FormField";
@@ -10,6 +11,7 @@ import { getFriendlyAuthError } from "@/features/auth/utils/authErrors";
 import { validateEmail } from "@/utils/validation";
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState("");
@@ -28,7 +30,7 @@ export default function ForgotPasswordPage() {
     setIsSubmitting(true);
     try {
       await forgotPassword({ email: email.trim() });
-      showToast({ type: "success", title: "Đã gửi OTP", message: "Vui lòng kiểm tra email để đặt lại mật khẩu." });
+      showToast({ type: "success", title: t("forgot.successTitle"), message: t("forgot.successMessage") });
       navigate(`/reset-password?email=${encodeURIComponent(email.trim())}`, { replace: true });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
@@ -38,24 +40,24 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout title="Quên mật khẩu" description="Nhập email tài khoản để nhận mã OTP đặt lại mật khẩu.">
+    <AuthLayout title={t("forgot.title")} description={t("forgot.description")}>
       <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
         {apiError ? <Alert variant="error">{apiError}</Alert> : null}
         <FormField
           autoComplete="email"
           error={emailError}
-          label="Email"
+          label={t("fields.email")}
           name="email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="ban@email.com"
+          placeholder={t("placeholders.email")}
           type="email"
           value={email}
         />
         <Button className="w-full" isLoading={isSubmitting} size="lg" type="submit">
-          Gửi OTP
+          {t("forgot.submit")}
         </Button>
         <Link className="text-center text-sm font-semibold text-brand-700 hover:text-brand-800" replace to="/login">
-          Quay lại đăng nhập
+          {t("forgot.backToLogin")}
         </Link>
       </form>
     </AuthLayout>

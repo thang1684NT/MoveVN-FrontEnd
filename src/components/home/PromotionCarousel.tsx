@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import PromotionDetailModal from "@/components/home/PromotionDetailModal";
 
@@ -33,6 +34,7 @@ interface PromotionCarouselProps {
  * 2 trên tablet, 1 trên mobile. Click banner mở popup chi tiết.
  */
 export default function PromotionCarousel({ slides, intervalMs = 5000 }: PromotionCarouselProps) {
+  const { t } = useTranslation("home");
   const trackRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
@@ -100,7 +102,7 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
           onScroll={updateNav}
           role="region"
           aria-roledescription="carousel"
-          aria-label="Chương trình khuyến mãi"
+          aria-label={t("promos.regionLabel")}
           className={`hide-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth ${
             count < 3 ? "justify-center" : ""
           }`}
@@ -133,7 +135,7 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
             type="button"
             onClick={() => scrollByCard(-1)}
             disabled={!canPrev}
-            aria-label="Banner trước"
+            aria-label={t("promos.prevBanner")}
             className="absolute -left-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-purple-700 shadow-md transition-all hover:scale-110 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 md:inline-flex dark:bg-surface-elevated dark:text-purple-300"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -142,12 +144,12 @@ export default function PromotionCarousel({ slides, intervalMs = 5000 }: Promoti
             type="button"
             onClick={() => scrollByCard(1)}
             disabled={!canNext}
-            aria-label="Banner tiếp theo"
+            aria-label={t("promos.nextBanner")}
             className="absolute -right-3 top-[calc(50%-14px)] hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-purple-700 shadow-md transition-all hover:scale-110 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:scale-100 md:inline-flex dark:bg-surface-elevated dark:text-purple-300"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
-          <div className="mt-4 flex items-center justify-center gap-1.5" role="tablist" aria-label="Vị trí banner">
+          <div className="mt-4 flex items-center justify-center gap-1.5" role="tablist" aria-label={t("promos.bannerPosition")}>
             {Array.from({ length: pageCount }).map((_, i) => (
               <span
                 key={i}

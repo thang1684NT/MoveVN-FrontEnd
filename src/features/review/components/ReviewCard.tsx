@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Star, User } from "lucide-react";
 import type { ReviewResponse } from "../reviewService";
 import ReviewReplyBox from "./ReviewReplyBox";
 
 export default function ReviewCard({ review, canReply = false, onReply }: { review: ReviewResponse; canReply?: boolean; onReply?: (comment: string, version?: number) => Promise<void> }) {
+  const { i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
   return (
     <article id={`review-${review.id}`} className="min-w-0 border-b border-ui-border pb-4 last:border-0 last:pb-0 dark:border-ui-border">
       <div className="mb-1.5 flex items-center gap-2.5">
@@ -24,7 +27,7 @@ export default function ReviewCard({ review, canReply = false, onReply }: { revi
             ))}
           </div>
         </div>
-        <span className="text-xs text-text-muted">{new Date(review.createdAt).toLocaleDateString("vi-VN")}</span>
+        <span className="text-xs text-text-muted">{new Date(review.createdAt).toLocaleDateString(locale)}</span>
       </div>
       {review.comment && <p className="whitespace-pre-wrap break-words text-sm text-text-secondary dark:text-text-secondary sm:ml-10">{review.comment}</p>}
       <ReviewReplyBox reply={review.reply} canReply={canReply} onSubmit={onReply} />

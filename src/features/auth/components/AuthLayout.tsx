@@ -2,8 +2,10 @@ import { useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import heroUrl from "@/assets/auth-hero-movevn.png";
 import BrandLogo from "@/components/common/BrandLogo";
+import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 import useTheme from "@/hooks/useTheme";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import { useAuthModal } from "./AuthModalContext";
@@ -12,6 +14,7 @@ import "./authPopup.css";
 type AuthLayoutProps = { children: ReactNode; description: string; title: string };
 
 export default function AuthLayout({ children, description, title }: AuthLayoutProps) {
+  const { t } = useTranslation("auth");
   const [darkMode] = useTheme();
   const modal = useAuthModal();
   const navigate = useNavigate();
@@ -26,7 +29,10 @@ export default function AuthLayout({ children, description, title }: AuthLayoutP
           <header className="auth-popup-heading">
             <div className="mb-4 flex items-center justify-between gap-3">
               <BrandLogo dark={darkMode} className="w-[144px] sm:w-[160px]" />
-              <button type="button" className="auth-popup-close" aria-label="Đóng cửa sổ tài khoản" onClick={close}><X size={19} /></button>
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher />
+                <button type="button" className="auth-popup-close" aria-label={t("closeDialog")} onClick={close}><X size={19} /></button>
+              </div>
             </div>
             <h1 id={headingId} className="text-2xl font-bold text-text-primary">{title}</h1>
             <p className="mt-1.5 text-sm text-text-secondary">{description}</p>

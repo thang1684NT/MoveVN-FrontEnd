@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import EmptyState from "@/components/common/EmptyState";
 import SectionRenderer from "@/features/cms/components/SectionRenderer";
 import { useScrollSpyActiveId } from "@/features/cms/hooks/useScrollSpy";
@@ -40,10 +41,12 @@ export default function CmsPageRenderer({
   navItems,
   basePath,
   heroTitle,
-  navHeading = "Danh s\u00E1ch",
+  navHeading,
   error,
   onRetry,
 }: CmsPageRendererProps) {
+  const { t } = useTranslation();
+  const navHeadingLabel = navHeading ?? t("list");
   const mainRef = useRef<HTMLDivElement>(null);
 
   const parsed = useMemo(
@@ -94,10 +97,10 @@ export default function CmsPageRenderer({
           <aside className="lg:w-[260px] shrink-0">
             <nav className="lg:sticky lg:top-24 space-y-1 rounded-xl border border-ui-border bg-surface-card p-4 dark:border-ui-border dark:bg-surface-base/70">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted">
-                {navHeading}
+                {navHeadingLabel}
               </h3>
               {navItems.length === 0 && (
-                <p className="text-sm text-text-muted">{"\u0110ang t\u1EA3i..."}</p>
+                <p className="text-sm text-text-muted">{t("loading")}</p>
               )}
               {navItems.map((item) => (
                 <NavLink
@@ -118,7 +121,7 @@ export default function CmsPageRenderer({
                 <>
                   <hr className="my-2 border-ui-border dark:border-ui-border" />
                   <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted">
-                    {"M\u1EE5c l\u1EE5c"}
+                    {t("tableOfContents")}
                   </h3>
                   {showSidebarToc
                     ? parsed.sections
@@ -173,7 +176,7 @@ export default function CmsPageRenderer({
             ) : status === "error" ? (
               <div className="py-20 text-center">
                 <p className="text-text-muted">
-                  {error || "Kh\u00F4ng th\u1EC3 t\u1EA3i n\u1ED9i dung. Vui l\u00F2ng th\u1EED l\u1EA1i."}
+                  {error || t("contentLoadError")}
                 </p>
                 {onRetry && (
                   <button
@@ -181,13 +184,13 @@ export default function CmsPageRenderer({
                     onClick={onRetry}
                     className="mt-4 rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700"
                   >
-                    {"Th\u1EED l\u1EA1i"}
+                    {t("retry")}
                   </button>
                 )}
               </div>
             ) : page === null ? (
               <p className="py-20 text-center text-text-muted">
-                {"Kh\u00F4ng t\u00ECm th\u1EA5y n\u1ED9i dung."}
+                {t("contentNotFound")}
               </p>
             ) : parsed.sections.length > 0 ? (
               <div className="space-y-6">
@@ -210,7 +213,7 @@ export default function CmsPageRenderer({
                 <div className="mt-6">
                   <EmptyState
                     title={page.title}
-                    description={"N\u1ED9i dung \u0111ang \u0111\u01B0\u1EE3c c\u1EADp nh\u1EADt."}
+                    description={t("contentUpdating")}
                   />
                 </div>
               </div>

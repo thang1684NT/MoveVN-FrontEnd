@@ -1,5 +1,6 @@
 import { Loader2, MapPin } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import useClickOutside from "@/hooks/useClickOutside";
 import useDebounce from "@/hooks/useDebounce";
 import { autocompleteGoongPlaces, getGoongPlaceDetail } from "@/features/locations/services/locationService";
@@ -28,11 +29,14 @@ export default function AddressAutocomplete({
   onChange,
   onSelect,
   onManualChange,
-  label = "Địa chỉ chi tiết",
-  placeholder = "Nhập địa chỉ để tìm gợi ý",
+  label,
+  placeholder,
   disabled = false,
   resolveCoordinates = true,
 }: AddressAutocompleteProps) {
+  const { t } = useTranslation();
+  const resolvedLabel = label ?? t("addressLabel");
+  const resolvedPlaceholder = placeholder ?? t("addressPlaceholder");
   const rootRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearchActive, setIsSearchActive] = useState(false);
@@ -68,7 +72,7 @@ export default function AddressAutocomplete({
       .catch(() => {
         if (ignore) return;
         setPredictions([]);
-        setError("Không tải được gợi ý địa chỉ.");
+        setError(t("addressSuggestError"));
         setIsOpen(true);
       })
       .finally(() => {
@@ -112,16 +116,16 @@ export default function AddressAutocomplete({
       setIsOpen(false);
       setIsSearchActive(false);
     } catch {
-      setError("Không lấy được tọa độ địa chỉ.");
+      setError(t("addressCoordsError"));
       setIsOpen(true);
     } finally {
       setIsSelecting(false);
     }
-  }, [onChange, onSelect, resolveCoordinates]);
+  }, [onChange, onSelect, resolveCoordinates, t]);
 
   return (
     <div ref={rootRef} className="relative space-y-1">
-      <label className="block text-sm font-medium text-text-secondary">{label}</label>
+      <label className="block text-sm font-medium text-text-secondary">{resolvedLabel}</label>
       <div className="relative">
         <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
         <input
@@ -137,7 +141,7 @@ export default function AddressAutocomplete({
             if (predictions.length > 0 || error) setIsOpen(true);
           }}
           disabled={disabled}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           className="h-10 w-full rounded-lg border border-ui-border-strong px-9 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:cursor-not-allowed disabled:bg-surface-subtle"
         />
         {(isLoading || isSelecting) && (

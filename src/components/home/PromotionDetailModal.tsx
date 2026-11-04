@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { CalendarDays, Car, Check, Clock3, Copy, Expand, TicketPercent, X } from "lucide-react";
 import { cn } from "@/utils/cn";
 import ImageLightbox from "@/components/common/ImageLightbox";
@@ -19,18 +20,18 @@ export type PromotionDetailSlide = Omit<PromotionSlide, "image"> & {
   maxUsageCount?: number | null;
 };
 
-function formatDiscount(slide: PromotionDetailSlide) {
+function formatDiscount(slide: PromotionDetailSlide, locale: string, symbol: string) {
   if (slide.discountValue == null) return null;
-  if (slide.discountType === "Fixed") return `${Number(slide.discountValue).toLocaleString("vi-VN")}đ`;
+  if (slide.discountType === "Fixed") return `${Number(slide.discountValue).toLocaleString(locale)}${symbol}`;
   return `${slide.discountValue}%`;
 }
 
-function formatCurrency(value: number) {
-  return `${new Intl.NumberFormat("vi-VN").format(value)}đ`;
+function formatCurrency(value: number, locale: string, symbol: string) {
+  return `${new Intl.NumberFormat(locale).format(value)}${symbol}`;
 }
 
 /** Rút gọn mức giảm cho thẻ nhỏ: 50000 -> 50k, 1500 -> 1.5k, 500 -> 500đ. */
-function formatStubDiscount(slide: PromotionDetailSlide) {
+function formatStubDiscount(slide: PromotionDetailSlide, symbol: string) {
   if (slide.discountValue == null) return "—";
   if (slide.discountType === "Percentage") return `${slide.discountValue}%`;
   const value = Number(slide.discountValue);
@@ -38,21 +39,14 @@ function formatStubDiscount(slide: PromotionDetailSlide) {
     const thousands = value / 1000;
     return `${Number.isInteger(thousands) ? thousands : thousands.toFixed(1)}k`;
   }
-  return `${value}đ`;
+  return `${value}${symbol}`;
 }
 
-function formatVehicleType(vehicleType?: string | null) {
-  if (vehicleType === "Motorbike") return "Xe máy";
-  if (vehicleType === "Car") return "Ô tô";
-  if (vehicleType === "All") return "Tất cả xe";
-  return null;
-}
-
-function formatDate(value?: string | null) {
+function formatDate(value: string | null | undefined, locale: string) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 interface PromotionDetailModalProps {
@@ -62,21 +56,32 @@ interface PromotionDetailModalProps {
 
 export default function PromotionDetailModal({ slide, onClose }: PromotionDetailModalProps) {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation("home");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const currencySymbol = t("common:currencySymbol");
   const [claimed, setClaimed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [previewImage, setPreviewImage] = useState(false);
   const timer = useRef<number | null>(null);
-  const discount = slide ? formatDiscount(slide) : null;
-  const vehicleLabel = formatVehicleType(slide?.vehicleType);
-  const startLabel = formatDate(slide?.startAt);
-  const endLabel = formatDate(slide?.endAt);
+  const discount = slide ? formatDiscount(slide, locale, currencySymbol) : null;
+  const vehicleLabel = !slide?.vehicleType
+    ? null
+    : slide.vehicleType === "Motorbike"
+      ? t("common:motorbike")
+      : slide.vehicleType === "Car"
+        ? t("common:car")
+        : slide.vehicleType === "All"
+          ? t("promos.modal.allVehicles")
+          : null;
+  const startLabel = formatDate(slide?.startAt, locale);
+  const endLabel = formatDate(slide?.endAt, locale);
   const code = slide?.code || null;
   const usagePercent = slide?.maxUsageCount && slide.maxUsageCount > 0 && slide.usageCount != null
     ? Math.min(100, Math.max(0, (slide.usageCount / slide.maxUsageCount) * 100))
     : null;
 
   // Banner gắn promotion dùng tên campaign làm tên ưu đãi chính.
-  const effectiveTitle = slide?.promotionName || slide?.popupTitle || slide?.title || "Chi tiết khuyến mãi";
+  const effectiveTitle = slide?.promotionName || slide?.popupTitle || slide?.title || t("promos.modal.defaultTitle");
   // Tiêu đề campaign của banner chỉ hiện ở thẻ mini khi khác tên ưu đãi để tránh lặp.
   const bannerHeadline = slide?.title && slide.title !== effectiveTitle ? slide.title : null;
   const hasPromotion = slide?.promotionId != null && (slide.code != null || slide.promotionName != null);
@@ -132,23 +137,35 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
   if (discount) {
     conditions.push(
       slide.maxDiscountAmount != null && slide.maxDiscountAmount > 0
-        ? `Giảm ${discount} trên mỗi chuyến đi hợp lệ, tối đa ${formatCurrency(slide.maxDiscountAmount)}.`
-        : `Giảm ${discount} trên mỗi chuyến đi hợp lệ.`,
+        ? t("promos.modal.conditionDiscountMax", {
+            discount,
+            maxDiscountAmount: formatCurrency(slide.maxDiscountAmount, locale, currencySymbol),
+          })
+        : t("promos.modal.conditionDiscount", { discount }),
     );
   }
   conditions.push(
     slide.minOrderAmount != null && slide.minOrderAmount > 0
-      ? `Chỉ áp dụng cho đơn chuyến đi có giá trị tối thiểu ${formatCurrency(slide.minOrderAmount)}.`
-      : "Không yêu cầu giá trị đơn chuyến đi tối thiểu.",
+      ? t("promos.modal.conditionMinOrder", {
+          minOrderAmount: formatCurrency(slide.minOrderAmount, locale, currencySymbol),
+        })
+      : t("promos.modal.conditionNoMinOrder"),
   );
-  if (vehicleLabel) conditions.push(`Áp dụng cho ${vehicleLabel.toLocaleLowerCase("vi")} của MoveVN.`);
-  if (usagePercent !== null) {
+  if (vehicleLabel) {
     conditions.push(
-      `Số lượt phát hành giới hạn ${slide.maxUsageCount?.toLocaleString("vi-VN")} lượt, hiện đã dùng ${slide.usageCount?.toLocaleString("vi-VN")} lượt.`,
+      t("promos.modal.conditionVehicle", { vehicle: vehicleLabel.toLocaleLowerCase(locale) }),
     );
   }
-  conditions.push("Mỗi tài khoản chỉ được dùng tối đa 1 lần cho mỗi mã ưu đãi.");
-  conditions.push("Không áp dụng đồng thời với chương trình ưu đãi khác và không quy đổi được thành tiền mặt.");
+  if (usagePercent !== null) {
+    conditions.push(
+      t("promos.modal.conditionUsageLimit", {
+        maxUsage: slide.maxUsageCount!.toLocaleString(locale),
+        usage: slide.usageCount!.toLocaleString(locale),
+      }),
+    );
+  }
+  conditions.push(t("promos.modal.conditionOncePerAccount"));
+  conditions.push(t("promos.modal.conditionNoStacking"));
 
   const modal = createPortal(
     <div
@@ -167,13 +184,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
             <TicketPercent className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-caption font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">Chi tiết ưu đãi</p>
+            <p className="text-caption font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">{t("promos.modal.eyebrow")}</p>
             <h2 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-text-primary dark:text-white">{effectiveTitle}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("promos.modal.close")}
             className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text-muted transition hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-text-secondary"
           >
             <X className="h-4 w-4" />
@@ -187,13 +204,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
                 {bannerHeadline ? (
                   <p className="text-sm font-bold leading-snug text-white">{bannerHeadline}</p>
                 ) : (
-                  <span className="text-caption font-bold uppercase tracking-[0.16em] text-amber-300">Ưu đãi MoveVN</span>
+                  <span className="text-caption font-bold uppercase tracking-[0.16em] text-amber-300">{t("promos.modal.movevnBadge")}</span>
                 )}
                 {slide.image && (
                   <button
                     type="button"
                     onClick={(event) => { event.stopPropagation(); setPreviewImage(true); }}
-                    aria-label="Xem ảnh banner"
+                    aria-label={t("promos.modal.viewBannerImage")}
                     className="group relative -mr-1 -mt-1 h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-white/25 bg-white/10 transition hover:border-white/60"
                   >
                     <img src={slide.image} alt="" aria-hidden="true" className="h-full w-full object-cover" />
@@ -206,17 +223,19 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
 
               <div className="mt-2.5 flex items-start gap-2.5">
                 <div className="flex w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-lg border border-white/20 bg-white/15 px-1 py-1.5">
-                  <span className="text-caption font-bold uppercase leading-none text-amber-300">Giảm</span>
-                  <span className="mt-0.5 max-w-full truncate text-sm font-bold leading-none">{formatStubDiscount(slide)}</span>
+                  <span className="text-caption font-bold uppercase leading-none text-amber-300">{t("promos.modal.discountLabel")}</span>
+                  <span className="mt-0.5 max-w-full truncate text-sm font-bold leading-none">{formatStubDiscount(slide, currencySymbol)}</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   {slide.popupDescription ? (
                     <p className="line-clamp-3 text-caption leading-4 text-white/85">{slide.popupDescription}</p>
                   ) : (
-                    <p className="text-caption leading-4 text-white/85">Ưu đãi MoveVN đang diễn ra.</p>
+                    <p className="text-caption leading-4 text-white/85">{t("promos.modal.fallbackDescription")}</p>
                   )}
                   <p className="mt-1 text-caption font-semibold text-white/70">
-                    Áp dụng cho {vehicleLabel ? vehicleLabel.toLocaleLowerCase("vi") : "tất cả xe"}.
+                    {t("promos.modal.applicableTo", {
+                      vehicle: vehicleLabel ? vehicleLabel.toLocaleLowerCase(locale) : t("promos.modal.allVehiclesLower"),
+                    })}
                   </p>
                 </div>
               </div>
@@ -226,7 +245,7 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           {code && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50/70 px-3 py-2 dark:border-brand-500/30 dark:bg-brand-500/10">
               <div className="min-w-0">
-                <p className="text-caption font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">Mã ưu đãi</p>
+                <p className="text-caption font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">{t("promos.modal.codeLabel")}</p>
                 <p className="truncate font-mono text-sm font-bold tracking-[0.12em] text-text-primary dark:text-white">{code}</p>
               </div>
               <button
@@ -235,7 +254,7 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-caption font-bold text-white transition hover:bg-brand-700"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? "Đã sao chép" : "Sao chép"}
+                {copied ? t("promos.modal.copied") : t("promos.modal.copy")}
               </button>
             </div>
           )}
@@ -243,9 +262,12 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           {usagePercent !== null && (
             <div>
               <div className="mb-1 flex items-center justify-between text-caption font-semibold text-text-muted">
-                <span>Đã dùng {Math.round(usagePercent)}%</span>
+                <span>{t("promos.modal.usedPercent", { percent: Math.round(usagePercent) })}</span>
                 <span className="text-brand-700 dark:text-brand-300">
-                  {slide.usageCount?.toLocaleString("vi-VN")}/{slide.maxUsageCount?.toLocaleString("vi-VN")} lượt
+                  {t("promos.modal.usageCount", {
+                    used: slide.usageCount!.toLocaleString(locale),
+                    maxUsage: slide.maxUsageCount!.toLocaleString(locale),
+                  })}
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-elevated">
@@ -257,25 +279,29 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg border border-ui-border bg-surface-base p-2.5">
               <span className="flex items-center gap-1 text-caption font-medium text-text-muted">
-                <CalendarDays className="h-3 w-3" /> Thời hạn
+                <CalendarDays className="h-3 w-3" /> {t("promos.modal.validityLabel")}
               </span>
               <span className="mt-0.5 block text-caption font-bold leading-4 text-text-primary dark:text-text-primary">
-                {endLabel ? `Đến ${endLabel}` : startLabel ? `Từ ${startLabel}` : "Không giới hạn"}
+                {endLabel
+                  ? t("promos.modal.untilDate", { date: endLabel })
+                  : startLabel
+                    ? t("promos.modal.fromDate", { date: startLabel })
+                    : t("promos.modal.unlimited")}
               </span>
             </div>
             <div className="rounded-lg border border-ui-border bg-surface-base p-2.5">
               <span className="flex items-center gap-1 text-caption font-medium text-text-muted">
-                <Car className="h-3 w-3" /> Phương tiện
+                <Car className="h-3 w-3" /> {t("promos.modal.vehicleFieldLabel")}
               </span>
               <span className="mt-0.5 block text-caption font-bold leading-4 text-text-primary dark:text-text-primary">
-                {vehicleLabel ?? "Tất cả xe"}
+                {vehicleLabel ?? t("promos.modal.allVehicles")}
               </span>
             </div>
           </div>
 
           <div>
             <h3 className="flex items-center gap-1.5 text-caption font-bold uppercase tracking-wider text-text-primary dark:text-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> Điều kiện áp dụng
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-500" /> {t("promos.modal.conditionsTitle")}
             </h3>
             <ul className="mt-1.5 space-y-1 text-caption leading-4 text-text-secondary dark:text-text-secondary">
               {conditions.map((condition) => (
@@ -294,7 +320,7 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
             onClick={onClose}
             className="rounded-lg border border-ui-border bg-surface-card px-3.5 py-2 text-xs font-semibold text-text-secondary transition hover:bg-surface-subtle dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
           >
-            Đóng
+            {t("promos.modal.close")}
           </button>
           {hasPromotion && (
             <button
@@ -307,9 +333,9 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
               )}
             >
               {claimed ? (
-                <>Đang mở... <Check className="h-3.5 w-3.5 animate-pulse" /></>
+                <>{t("promos.modal.opening")} <Check className="h-3.5 w-3.5 animate-pulse" /></>
               ) : (
-                <><Clock3 className="h-3.5 w-3.5" /> {slide.popupCtaLabel || "Săn voucher ngay"}</>
+                <><Clock3 className="h-3.5 w-3.5" /> {slide.popupCtaLabel || t("promos.modal.ctaDefault")}</>
               )}
             </button>
           )}

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/common/Skeleton";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
+import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDescriptionEnField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { getCatalogAreas, getCatalogFeatures, getVehicleById, getVehiclePricing, updateVehicle, updateVehiclePricing } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
@@ -81,6 +82,7 @@ export default function OwnerVehicleEditPage() {
   const [licensePlate, setLicensePlate] = useState("");
   const [odometerKm, setOdometerKm] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionEn, setDescriptionEn] = useState("");
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -138,6 +140,7 @@ export default function OwnerVehicleEditPage() {
       setLicensePlate(vehicleData.licensePlate);
       setOdometerKm(vehicleData.odometerKm?.toString() ?? "");
       setDescription(vehicleData.description ?? "");
+      setDescriptionEn(vehicleData.descriptionEn ?? "");
       setAddress(vehicleData.address);
       setLatitude(vehicleData.latitude ?? null);
       setLongitude(vehicleData.longitude ?? null);
@@ -230,6 +233,7 @@ export default function OwnerVehicleEditPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -263,6 +267,7 @@ export default function OwnerVehicleEditPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -299,6 +304,7 @@ export default function OwnerVehicleEditPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -445,6 +451,11 @@ export default function OwnerVehicleEditPage() {
                 onChange={setDescription}
                 request={descriptionSuggestionRequest}
                 placeholder="Mô tả thêm về xe..."
+              />
+              <VehicleDescriptionEnField
+                value={descriptionEn}
+                onChange={setDescriptionEn}
+                viText={description}
               />
             </div>
           )}

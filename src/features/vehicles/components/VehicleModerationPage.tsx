@@ -1453,6 +1453,12 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                   <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-text-secondary">{vehicle.description}</p>
                 </div>
               )}
+              {vehicle.descriptionEn && (
+                <div className="col-span-2">
+                  <span className="text-xs font-medium text-text-muted">Mô tả tiếng Anh</span>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-text-secondary">{vehicle.descriptionEn}</p>
+                </div>
+              )}
             </div>
           </div>
 
