@@ -25,8 +25,14 @@ export interface Promotion {
   maxUsageCount: number;
   usageCount: number;
   isActive: boolean;
-  approvalStatus: "Approved" | "Pending" | "Rejected";
+  /**
+   * PendingAdmin: an admin created a platform-funded (System/Shared) voucher and a
+   * DIFFERENT admin must approve it before it reaches owners or goes live.
+   */
+  approvalStatus: "Approved" | "Pending" | "PendingAdmin" | "Rejected";
   createdByRole: "Admin" | "Owner";
+  /** Admin account that created the voucher; null for legacy/owner-created rows. */
+  createdByUserId?: number | null;
   createdAt: string;
 
   /** Read-only scope projection computed by the backend. */

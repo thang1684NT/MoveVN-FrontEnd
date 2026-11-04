@@ -52,6 +52,30 @@
     }
   },
   {
+    "name": "voucher lowers the platform fee base and delivery is excluded",
+    "days": 1,
+    "vehicle": {
+      "pricePerDay": 1000000,
+      "depositPercent": 20,
+      "platformFeeType": "Percent",
+      "platformFeeValue": 10
+    },
+    "quote": null,
+    "promo": 200000,
+    "delivery": 30000,
+    "expected": {
+      "base": 1000000,
+      "discPct": 0,
+      "discAmt": 0,
+      "fee": 80000,
+      "deposit": 166000,
+      "depositPercent": 20,
+      "remaining": 664000,
+      "total": 830000,
+      "deliveryFee": 30000
+    }
+  },
+  {
     "name": "weekly fixed fee",
     "days": 7,
     "vehicle": {

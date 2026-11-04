@@ -34,19 +34,20 @@ export async function togglePromotion(id: number) {
   return res.data.data as { isActive: boolean };
 }
 
+/**
+ * Preview a voucher against server pricing. The backend deliberately ignores any
+ * client-supplied amount, so the caller MUST provide vehicle + rental window; the
+ * returned discount is what checkout will actually charge.
+ */
 export async function validatePromotion(
   code: string,
   vehicleId: number,
-  totalAmount: number,
-  startDate?: string,
-  endDate?: string,
+  startDate: string,
+  endDate: string,
 ) {
-  // When a rental window is supplied the backend ignores `totalAmount` and prices
-  // the order itself, so the preview matches what checkout will charge.
   const res = await apiClient.post<any>(`${BASE}/validate`, {
     code,
     vehicleId,
-    totalAmount,
     startDate,
     endDate,
   });

@@ -25,10 +25,9 @@ export function calcPricePreview(vehicle: PriceVehicle, totalDays: number, quote
     const deliveryFee = deliveryAmount;
     const total = Math.max(afterDisc - promoAmt, 0) + deliveryFee;
 
-    // Phí nền tảng tính trên số tiền TRƯỚC áp voucher và TRƯỚC phí giao xe,
-    // khớp với BookingService.CalculatePlatformFee trên backend
-    // (tính trên afterDiscount, trước khi trừ voucher và cộng phí giao).
-    const feeBase = afterDisc;
+    // Phí nền tảng tính trên số tiền thuê THỰC THU sau voucher và TRƯỚC phí
+    // giao xe, khớp với BookingService.CalculatePlatformFee trên backend.
+    const feeBase = Math.max(afterDisc - promoAmt, 0);
     const feeValue = vehicle.platformFeeValue ?? 10;
     const fee = vehicle.platformFeeType === "Fixed"
         ? Math.min(Math.max(feeValue, vehicle.platformFeeMinFee ?? 0), vehicle.platformFeeMaxFee ?? Infinity)

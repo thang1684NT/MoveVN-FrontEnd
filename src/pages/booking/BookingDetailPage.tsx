@@ -49,7 +49,7 @@ import { Skeleton } from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, requestSettlement, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
-import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
+import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp, createRemainingPaymentLink, payRemainingWithWallet } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -190,6 +190,8 @@ export default function BookingDetailPage() {
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
   const [isReportingReturn, setIsReportingReturn] = useState(false);
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
+  const [isPayingRemaining, setIsPayingRemaining] = useState(false);
+  const [isPayingRemainingWithWallet, setIsPayingRemainingWithWallet] = useState(false);
   const [showOwnerCancelModal, setShowOwnerCancelModal] = useState(false);
   const [ownerCancelReason, setOwnerCancelReason] = useState("");
   const [showStaffCheckInModal, setShowStaffCheckInModal] = useState(false);
@@ -258,7 +260,7 @@ export default function BookingDetailPage() {
 
   usePaymentStatusPolling({
     refresh: load,
-    successMessage: "Thanh toán cọc thành công!",
+    successMessage: "Thanh toán thành công!",
     extraParams: ["code"],
   });
 
@@ -484,6 +486,38 @@ export default function BookingDetailPage() {
       showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể thanh toán cọc bằng ví.") });
     } finally {
       setIsPayingWithWallet(false);
+    }
+  }
+
+  async function handlePayRemaining() {
+    if (!booking || isPayingRemaining) return;
+    setIsPayingRemaining(true);
+    try {
+      const result = await createRemainingPaymentLink(booking.id, window.location.href);
+      if (result.checkoutUrl) {
+        window.location.href = result.checkoutUrl;
+      } else {
+        showToast({ type: "success", title: "Đã thanh toán", message: "Phần còn lại đã được xác nhận. Đang cập nhật..." });
+        void load();
+      }
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán phần còn lại.") });
+    } finally {
+      setIsPayingRemaining(false);
+    }
+  }
+
+  async function handlePayRemainingWithWallet() {
+    if (!booking || isPayingRemainingWithWallet) return;
+    setIsPayingRemainingWithWallet(true);
+    try {
+      await payRemainingWithWallet(booking.id);
+      void load();
+      showToast({ type: "success", title: "Đã thanh toán", message: "Thanh toán phần còn lại bằng ví thành công!" });
+    } catch (err) {
+      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể thanh toán phần còn lại bằng ví.") });
+    } finally {
+      setIsPayingRemainingWithWallet(false);
     }
   }
 
@@ -1517,6 +1551,43 @@ export default function BookingDetailPage() {
                 );
               })()}
 
+              {/* Remaining balance: the customer can settle online instead of an
+                  untracked cash handover. The amount is always server-computed. */}
+              {isCustomer && booking.canPayRemaining && booking.remainingAmount > 0 && (
+                <div className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
+                  <div className="flex items-start gap-2">
+                    <Wallet className="h-5 w-5 shrink-0 text-brand-600 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-bold text-text-primary">Thanh toán phần còn lại</p>
+                      <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
+                        Còn <span className="font-bold text-brand-700">{formatCurrency(booking.remainingAmount)}</span> chưa thanh toán.
+                        Bạn có thể trả ngay bằng ví hoặc PayOS; khoản này được giữ an toàn và chủ xe chỉ nhận được phần đã thu.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button
+                      variant="primary"
+                      onClick={handlePayRemainingWithWallet}
+                      isLoading={isPayingRemainingWithWallet}
+                      disabled={isPayingRemaining}
+                      className="w-full font-bold shadow-sm"
+                    >
+                      <Wallet className="h-4 w-4 mr-1.5" /> Trả bằng ví
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={handlePayRemaining}
+                      isLoading={isPayingRemaining}
+                      disabled={isPayingRemainingWithWallet}
+                      className="w-full font-bold"
+                    >
+                      <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Owner Confirm Receipt */}
               {actions.confirmReceipt && (
                 <div className="space-y-4">
@@ -1607,7 +1678,7 @@ export default function BookingDetailPage() {
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-700">Lịch thanh toán thực tế</span>
                   {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status) ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
-                      <CheckCircle2 className="h-3 w-3" /> Đã đặt cọc
+                      <CheckCircle2 className="h-3 w-3" /> {booking.remainingAmount > 0 ? "Đã đặt cọc" : "Đã thanh toán đủ"}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
@@ -1634,15 +1705,15 @@ export default function BookingDetailPage() {
                     </div>
                   </div>
 
-                  {booking.totalAmount > booking.depositAmount && (
+                  {booking.remainingAmount > 0 && (
                     <div className="flex items-center justify-between p-3 bg-surface-base rounded-lg border border-ui-border shadow-sm">
                       <div className="space-y-0.5">
-                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">Còn lại trả khi nhận xe</p>
-                        <p className="text-caption text-text-muted">Trả trực tiếp cho chủ xe khi nhận bàn giao</p>
+                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">Còn lại chưa thanh toán</p>
+                        <p className="text-caption text-text-muted">Có thể thanh toán trực tuyến hoặc tại bước nhận xe</p>
                       </div>
                       <div className="text-right">
-                        <span className="text-base font-bold text-text-primary block leading-tight">
-                          {formatCurrency(booking.totalAmount - booking.depositAmount)}
+                        <span className="text-base font-bold text-brand-700 block leading-tight">
+                          {formatCurrency(booking.remainingAmount)}
                         </span>
                       </div>
                     </div>
@@ -1653,8 +1724,10 @@ export default function BookingDetailPage() {
                   <Info className="h-3.5 w-3.5 shrink-0 text-brand-650 mt-0.5" />
                   <span>
                     {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
-                      ? "Khách thuê đã thanh toán cọc thành công qua cổng PayOS. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe."
-                      : "Khách thuê thanh toán khoản cọc trực tuyến ở trên để hoàn tất giữ xe. Số còn lại sẽ trả trực tiếp cho chủ xe."}
+                      ? booking.remainingAmount > 0
+                        ? "Khách thuê đã thanh toán cọc. Khoản còn lại có thể thanh toán trực tuyến bằng ví/PayOS để chủ xe được giải ngân đủ."
+                        : "Khách thuê đã thanh toán đủ. Khoản tiền được giữ an toàn và giải ngân cho chủ xe sau khi hoàn tất."
+                      : "Khách thuê thanh toán khoản cọc trực tuyến ở trên để hoàn tất giữ xe. Số còn lại có thể thanh toán trực tuyến sau khi đặt cọc."}
                   </span>
                 </div>
               </div>
