@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import CmsPageRenderer from "@/features/cms/components/CmsPageRenderer";
 import { setCmsPageMeta } from "@/features/cms/utils/seo";
 import { getCmsPageNavigation, getCmsPageBySlug } from "@/features/cms/services/cmsService";
 import type { CmsPageNavigationItem, CmsPageResponse } from "@/features/cms/types";
 
-const LOAD_ERROR = "Kh\u00F4ng th\u1EC3 t\u1EA3i n\u1ED9i dung. Vui l\u00F2ng th\u1EED l\u1EA1i.";
-
 export default function GuidePage() {
+  const { t, i18n } = useTranslation(["policy", "common"]);
   const { slug } = useParams<{ slug: string }>();
+  const language = i18n.resolvedLanguage;
 
   const [navItems, setNavItems] = useState<CmsPageNavigationItem[]>([]);
   const [page, setPage] = useState<CmsPageResponse | null | undefined>(undefined);
@@ -16,7 +17,7 @@ export default function GuidePage() {
 
   useEffect(() => {
     getCmsPageNavigation("GUIDE").then(setNavItems).catch(() => {});
-  }, []);
+  }, [language]);
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -30,8 +31,8 @@ export default function GuidePage() {
         }
         setPage(data ?? null);
       })
-      .catch(() => setLoadError(LOAD_ERROR));
-  }, [slug]);
+      .catch(() => setLoadError(t("common:contentLoadError")));
+  }, [slug, language, t]);
 
   useEffect(() => {
     load();
@@ -55,7 +56,7 @@ export default function GuidePage() {
       page={page ?? null}
       navItems={navItems}
       basePath="/huong-dan"
-      heroTitle={"H\u01B0\u1EDBng d\u1EABn & Quy ch\u1EBF"}
+      heroTitle={t("guideHeroTitle")}
       error={loadError}
       onRetry={loadError ? load : undefined}
     />

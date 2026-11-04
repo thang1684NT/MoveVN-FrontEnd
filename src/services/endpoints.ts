@@ -64,6 +64,8 @@ export const endpoints = {
 
     cmsPages: "/api/admin/cms-pages",
     cmsPageById: (id: number) => `/api/admin/cms-pages/${id}`,
+    cmsPageTranslations: (id: number) => `/api/admin/cms-pages/${id}/translations`,
+    cmsPageTranslation: (id: number, locale: string) => `/api/admin/cms-pages/${id}/translations/${locale}`,
     cmsPagesSave: "/api/admin/cms-pages/save",
     cmsBannerUpload: "/api/admin/banners/upload",
 

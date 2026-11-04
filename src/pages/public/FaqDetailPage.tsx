@@ -7,7 +7,7 @@ import { getCmsPageNavigation, getCmsPageBySlug } from "@/features/cms/services/
 import type { CmsPageNavigationItem, CmsPageResponse } from "@/features/cms/types";
 
 export default function FaqDetailPage() {
-  const { t } = useTranslation("faq");
+  const { t, i18n } = useTranslation("faq");
   const { slug } = useParams<{ slug: string }>();
 
   const [navItems, setNavItems] = useState<CmsPageNavigationItem[]>([]);
@@ -31,7 +31,7 @@ export default function FaqDetailPage() {
           .catch(() => {});
       })
       .catch(() => setLoadError(t("detail.loadError")));
-  }, [slug, t]);
+  }, [slug, t, i18n.resolvedLanguage]);
 
   useEffect(() => {
     load();

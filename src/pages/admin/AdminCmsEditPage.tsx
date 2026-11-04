@@ -3,7 +3,7 @@ import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, ArrowDown, ArrowUp, Eye, FileText, ImagePlus, Link2, Trash2, Upload, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import RichTextEditor from "@/components/editor/RichTextEditor";
@@ -11,6 +11,7 @@ import {
   getAdminCmsPageById,
   getAdminCmsPages,
   saveAdminCmsPage,
+  saveAdminCmsPageTranslation,
 } from "@/features/admin/services/adminCmsService";
 import {
   MAX_PENDING_IMAGES,
@@ -36,49 +37,23 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import * as XLSX from "xlsx";
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-type Section = { id: string; title: string; content: string[] };
-
-type V2AccordionItem = { key: string; id: string; title: string; content: string };
-
-type V2Section =
-  | { key: string; id: string; type: "richtext"; title: string; content: string }
-  | { key: string; id: string; type: "accordion"; title: string; items: V2AccordionItem[] };
-
-type EditorMode = "sections" | "single" | "v2";
-
-let sectionCounter = 0;
-function generateId(title: string) {
-  const base = title
-    .toLowerCase()
-    .replace(/đ/g, "d")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return base || `section-${++sectionCounter}`;
-}
-
-function isHtmlContent(content: string): boolean {
-  const trimmed = content.trim();
-  return trimmed.startsWith("<") || !trimmed.startsWith("[");
-}
-
-function parseContent(content: string): Section[] {
-  try {
-    const parsed = JSON.parse(content);
-    if (Array.isArray(parsed)) {
-      const ids = new Set<string>();
-      return parsed.map((s: any) => {
-        const title = s.title ?? s.Title ?? "";
-        let id = s.id ?? s.Id ?? "";
-        if (!id || ids.has(id)) id = generateId(title);
-        ids.add(id);
-        return { id, title, content: s.content ?? s.Content ?? [] };
-      });
-    }
-  } catch { /* not JSON */ }
-  return [];
-}
+import {
+  generateId,
+  isHtmlContent,
+  isV2EnvelopeContent,
+  legacySectionsToV2,
+  parseContent,
+  sectionsToJson,
+  v2FromEnvelope,
+  v2ToEnvelopeJson,
+  v2Key,
+  validateV2Sections,
+  type EditorMode,
+  type Section,
+  type V2AccordionItem,
+  type V2Section,
+} from "@/features/cms/utils/editorContent";
+import CmsTranslationEditor, { type GetTranslationSourceResult, type TranslationSource } from "@/features/admin/components/CmsTranslationEditor";
 
 function toSlug(value: string): string {
   return value
@@ -90,137 +65,22 @@ function toSlug(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function sectionsToJson(sections: Section[]): string {
-  return JSON.stringify(
-    sections.map((s) => ({
-      id: s.id || generateId(s.title),
-      title: s.title,
-      content: s.content,
-    })),
-  );
-}
-
-let v2KeyCounter = 0;
-function v2Key() {
-  v2KeyCounter += 1;
-  return `v2-${Date.now().toString(36)}-${v2KeyCounter}`;
-}
-
-function isV2EnvelopeContent(content: string): boolean {
-  try {
-    const parsed: unknown = JSON.parse(content);
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return false;
-    const sections = (parsed as Record<string, unknown>).sections;
-    return Array.isArray(sections);
-  } catch {
-    return false;
-  }
-}
-
-function v2FromEnvelope(content: string): V2Section[] {
-  try {
-    const parsed = JSON.parse(content) as { sections?: unknown };
-    if (!Array.isArray(parsed.sections)) return [];
-    return parsed.sections
-      .filter((s): s is Record<string, unknown> => typeof s === "object" && s !== null)
-      .map((s) => {
-        const title = typeof s.title === "string" ? s.title : "";
-        const id = typeof s.id === "string" && s.id ? s.id : generateId(title || "section");
-        if (s.type === "accordion") {
-          const items: V2AccordionItem[] = Array.isArray(s.items)
-            ? (s.items as unknown[])
-                .filter((c): c is Record<string, unknown> => typeof c === "object" && c !== null)
-                .map((c) => ({
-                  key: v2Key(),
-                  id: typeof c.id === "string" && c.id ? c.id : generateId(typeof c.title === "string" ? c.title : "item"),
-                  title: typeof c.title === "string" ? c.title : "",
-                  content: typeof c.content === "string" ? c.content : "",
-                }))
-            : [];
-          return { key: v2Key(), id, type: "accordion", title, items } as V2Section;
-        }
-        return {
-          key: v2Key(),
-          id,
-          type: "richtext",
-          title,
-          content: typeof s.content === "string" ? s.content : "",
-        } as V2Section;
-      });
-  } catch {
-    return [];
-  }
-}
-
-function v2ToEnvelopeJson(sections: V2Section[]): string {
-  const usedIds = new Set<string>();
-  const uniqueId = (candidate: string, fallbackTitle: string) => {
-    let id = candidate.trim() || generateId(fallbackTitle);
-    let n = 2;
-    while (usedIds.has(id)) id = `${generateId(fallbackTitle)}-${n++}`;
-    usedIds.add(id);
-    return id;
-  };
-  return JSON.stringify({
-    version: 1,
-    sections: sections.map((s) => {
-      const id = uniqueId(s.id, s.title);
-      if (s.type === "accordion") {
-        const itemIds = new Set<string>();
-        return {
-          id,
-          type: "accordion",
-          title: s.title,
-          items: s.items.map((item) => {
-            let itemId = item.id.trim() || generateId(item.title);
-            let n = 2;
-            while (itemIds.has(itemId)) itemId = `${generateId(item.title)}-${n++}`;
-            itemIds.add(itemId);
-            return { id: itemId, title: item.title, content: item.content };
-          }),
-        };
-      }
-      return { id, type: "richtext", title: s.title, content: s.content };
-    }),
-  });
-}
-
-function legacySectionsToV2(sections: Section[]): V2Section[] {
-  return sections.map((s) => ({
-    key: v2Key(),
-    id: s.id || generateId(s.title),
-    type: "richtext" as const,
-    title: s.title,
-    content: s.content.join("\n"),
-  }));
-}
-
-function validateV2Sections(sections: V2Section[]): string | null {
-  if (!sections.length) return "Vui l\u00F2ng th\u00EAm \u00EDt nh\u1EA5t m\u1ED9t m\u1EE5c.";
-  for (let i = 0; i < sections.length; i++) {
-    const s = sections[i];
-    if (!s.title.trim()) return `M\u1EE5c ${i + 1} thi\u1EBFu ti\u00EAu \u0111\u1EC1.`;
-    if (s.type === "accordion") {
-      if (!s.items.length) return `M\u1EE5c "${s.title}" c\u1EA7n \u00EDt nh\u1EA5t m\u1ED9t m\u1EE5c con.`;
-      for (let j = 0; j < s.items.length; j++) {
-        if (!s.items[j].title.trim()) return `M\u1EE5c con ${j + 1} trong "${s.title}" thi\u1EBFu ti\u00EAu \u0111\u1EC1.`;
-      }
-    } else if (!s.content.trim()) {
-      return `M\u1EE5c "${s.title}" ch\u01B0a c\u00F3 n\u1ED9i dung.`;
-    }
-  }
-  return null;
-}
-
 export default function AdminCmsEditPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams<{ id: string }>();
   const editId = id ? Number(id) : null;
   const isEdit = editId !== null && !isNaN(editId);
+  // Draft carried over when the page was created but its EN save failed.
+  const initialEnDraft = (location.state as { enDraft?: TranslationSource } | null)?.enDraft ?? null;
 
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
+  // Create mode keeps the EN draft in the parent; it is saved right after the page is created.
+  const [enDraft, setEnDraft] = useState<TranslationSource | null>(null);
+  const [activeTab, setActiveTab] = useState<"vi" | "en">(initialEnDraft ? "en" : "vi");
+  const [enMounted, setEnMounted] = useState(!!initialEnDraft);
 
   const [formTitle, setFormTitle] = useState("");
   const [formSlug, setFormSlug] = useState("");
@@ -367,6 +227,46 @@ export default function AdminCmsEditPage() {
     }
     return htmls;
   }, [sections, singleContent, v2Sections]);
+
+  /** Serialize the current VI editor state. Shared by Save and "copy to EN". */
+  const buildViContent = useCallback((): { value?: string; error?: string } => {
+    if (editorMode === "v2") {
+      const v2Error = validateV2Sections(v2Sections);
+      if (v2Error) return { error: v2Error };
+      return { value: v2ToEnvelopeJson(v2Sections) };
+    }
+    if (editorMode === "single") {
+      if (!singleContent.trim()) return { error: "Vui lòng nhập nội dung." };
+      return { value: singleContent.trim() };
+    }
+    const validSections = sections.filter((s) => s.title.trim());
+    if (!validSections.length) return { error: "Vui lòng thêm ít nhất một section có tiêu đề." };
+    return { value: sectionsToJson(validSections) };
+  }, [editorMode, sections, singleContent, v2Sections]);
+
+  /** Nguồn cho tab EN: chặn copy nếu bản VI còn ảnh blob chưa tải lên Cloudinary. */
+  const getViTranslationSource = useCallback((): GetTranslationSourceResult => {
+    const built = buildViContent();
+    if (built.error || !built.value) {
+      return { ok: false, error: built.error ?? "Nội dung bản VI chưa hợp lệ." };
+    }
+    if (pendingRef.current.some((p) => built.value!.includes(p.previewUrl))) {
+      return {
+        ok: false,
+        error: isEdit
+          ? "Bản VI đang có ảnh chưa tải lên. Vui lòng bấm Lưu bản VI trước khi sao chép sang bản EN."
+          : "Trang mới đang có ảnh chờ tải lên nên chưa sao chép được sang EN. Hãy lưu trang VI trước, rồi thêm bản EN trong trang sửa.",
+      };
+    }
+    return {
+      ok: true,
+      source: {
+        title: formTitle.trim(),
+        description: formDescription.trim(),
+        content: built.value,
+      },
+    };
+  }, [buildViContent, formTitle, formDescription, isEdit]);
 
   // Drop pending files whose preview no longer appears in any editor (removed before Save).
   // They were never uploaded, so nothing needs cleanup besides revoking blob URLs.
@@ -605,19 +505,15 @@ export default function AdminCmsEditPage() {
   async function handleSave() {
     if (!formTitle.trim()) { setFormError("Vui lòng nhập tiêu đề."); titleRef.current?.focus(); return; }
 
-    let contentValue: string;
-    if (editorMode === "v2") {
-      const v2Error = validateV2Sections(v2Sections);
-      if (v2Error) { setFormError(v2Error); return; }
-      contentValue = v2ToEnvelopeJson(v2Sections);
-    } else if (editorMode === "single") {
-      if (!singleContent.trim()) { setFormError("Vui lòng nhập nội dung."); return; }
-      contentValue = singleContent.trim();
-    } else {
-      const validSections = sections.filter((s) => s.title.trim());
-      if (!validSections.length) { setFormError("Vui lòng thêm ít nhất một section có tiêu đề."); return; }
-      contentValue = sectionsToJson(validSections);
+    if (!isEdit && enDraft && (!enDraft.title.trim() || !enDraft.content.trim())) {
+      setActiveTab("en");
+      setFormError("Bản EN đang nhập dở. Vui lòng nhập đủ tiêu đề và nội dung tiếng Anh, hoặc xoá nội dung EN trước khi lưu.");
+      return;
     }
+
+    const built = buildViContent();
+    if (built.error || !built.value) { setFormError(built.error ?? "Nội dung chưa hợp lệ."); return; }
+    const contentValue = built.value;
 
     const displayOrder = formDisplayOrder.trim() === "" ? 0 : Number(formDisplayOrder);
     if (!Number.isInteger(displayOrder) || displayOrder < 0) {
@@ -709,7 +605,31 @@ export default function AdminCmsEditPage() {
         setFormError(`Đã lưu trang nhưng ${result.failedFiles.length} ảnh tải lên thất bại (${names}). Ảnh lỗi vẫn còn trong nội dung, bấm Lưu lại để thử lại.`);
         return;
       }
-      showToast({ type: "success", title: isEdit ? "Đã cập nhật" : "Đã tạo", message: "Trang CMS đã được lưu." });
+
+      // Create mode: the EN draft is saved right after the VI page exists.
+      if (!isEdit && enDraft) {
+        try {
+          await saveAdminCmsPageTranslation(result.page.id, "en", {
+            title: enDraft.title.trim(),
+            description: enDraft.description.trim() || null,
+            content: enDraft.content,
+          });
+        } catch (err) {
+          showToast({
+            type: "error",
+            title: "Đã tạo trang nhưng chưa lưu được bản EN",
+            message: getApiErrorMessage(err, "Bản dịch tiếng Anh chưa được lưu. Vui lòng lưu lại trong trang sửa."),
+          });
+          navigate(`/admin/cms-pages/${result.page.id}/edit`, { replace: true, state: { enDraft } });
+          return;
+        }
+      }
+
+      showToast({
+        type: "success",
+        title: isEdit ? "Đã cập nhật" : "Đã tạo",
+        message: !isEdit && enDraft ? "Trang CMS và bản dịch tiếng Anh đã được lưu." : "Trang CMS đã được lưu.",
+      });
       navigate("/admin/cms-pages");
     } catch (err) {
       if (getApiErrorCode(err) === "CMS_11003") {
@@ -747,7 +667,24 @@ export default function AdminCmsEditPage() {
       </OperationsHero>
 
       <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-6">
-        <div className="space-y-4">
+        <div className="mb-5 flex items-center gap-1 border-b border-ui-border">
+          <button
+            type="button"
+            onClick={() => setActiveTab("vi")}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${activeTab === "vi" ? "border-brand-600 text-brand-700" : "border-transparent text-text-muted hover:text-text-secondary"}`}
+          >
+            Tiếng Việt
+          </button>
+          <button
+            type="button"
+            onClick={() => { setActiveTab("en"); setEnMounted(true); }}
+            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${activeTab === "en" ? "border-brand-600 text-brand-700" : "border-transparent text-text-muted hover:text-text-secondary"}`}
+          >
+            English (EN)
+          </button>
+        </div>
+
+        <div className={activeTab === "vi" ? "space-y-4" : "hidden"}>
           {formError && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-red-600">{formError}</p>
@@ -1185,6 +1122,23 @@ export default function AdminCmsEditPage() {
             </div>
           </div>
         </div>
+
+        {enMounted && (
+          <div className={activeTab === "en" ? "" : "hidden"}>
+            {isEdit && editId !== null ? (
+              <CmsTranslationEditor
+                pageId={editId}
+                getSource={getViTranslationSource}
+                initialDraft={initialEnDraft}
+              />
+            ) : (
+              <CmsTranslationEditor
+                getSource={getViTranslationSource}
+                draft={{ value: enDraft, onChange: setEnDraft }}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

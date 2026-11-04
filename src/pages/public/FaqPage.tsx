@@ -109,7 +109,8 @@ function TopicSkeleton() {
 }
 
 export default function FaqPage() {
-  const { t } = useTranslation("faq");
+  const { t, i18n } = useTranslation("faq");
+  const language = i18n.resolvedLanguage;
   const activeRole = useAuthStore((s) => s.activeRole);
   const [tab, setTab] = useState<FaqTab>(activeRole === "Owner" ? "OWNER" : "CUSTOMER");
   const [topics, setTopics] = useState<CmsPageNavigationItem[]>([]);
@@ -123,7 +124,7 @@ export default function FaqPage() {
         setStatus("ready");
       })
       .catch(() => setStatus("error"));
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     setCmsPageMeta({
@@ -131,14 +132,13 @@ export default function FaqPage() {
       description: t("seo.description"),
       canonicalPath: "/faq",
     });
-    load("CUSTOMER");
-  }, [load, t]);
+    load(tab);
+  }, [load, t, tab]);
 
   function switchTab(next: FaqTab) {
     if (next === tab) return;
     setTab(next);
     setTopics([]);
-    load(next);
   }
 
   return (

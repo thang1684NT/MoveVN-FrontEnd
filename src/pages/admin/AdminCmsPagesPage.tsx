@@ -47,6 +47,34 @@ export function CmsStatusBadge({ status }: { status: string }) {
   );
 }
 
+function EnStatusBadge({ state }: { state?: string | null }) {
+  if (state === "ok") {
+    return (
+      <span
+        className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300"
+        title="Đã có bản dịch tiếng Anh"
+      >
+        EN ✓
+      </span>
+    );
+  }
+  if (state === "stale") {
+    return (
+      <span
+        className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300"
+        title="Bản VI đã được sửa sau lần lưu bản EN gần nhất"
+      >
+        EN cũ
+      </span>
+    );
+  }
+  return (
+    <span className="text-xs text-text-muted" title="Chưa có bản dịch tiếng Anh">
+      —
+    </span>
+  );
+}
+
 export default function AdminCmsPagesPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState<CmsPageListItem[]>([]);
@@ -215,18 +243,19 @@ export default function AdminCmsPagesPage() {
         </div>
 
         <div className="ops-table-scroll overflow-x-auto">
-          <table className="min-w-[880px] ops-data-table w-full table-fixed divide-y divide-ui-border text-sm">
+          <table className="min-w-[960px] ops-data-table w-full table-fixed divide-y divide-ui-border text-sm">
             <thead className="sticky top-0 z-10 bg-surface-base text-left text-xs font-semibold uppercase text-text-muted shadow-[0_1px_0_0_#e2e8f0]">
               <tr>
-                <th className="w-[22%] px-4 py-3">Tiêu đề</th>
-                <th className="w-[20%] px-4 py-3">Slug</th>
-                <th className="w-[10%] px-4 py-3">Loại</th>
-                <th className="w-[11%] px-4 py-3">Nhóm</th>
-                <th className="w-[11%] px-4 py-3">Trạng thái</th>
-                <th className="w-[6%] px-4 py-3">Thứ tự</th>
-                <th className="w-[7%] px-4 py-3">Kích hoạt</th>
-                <th className="w-[7%] px-4 py-3">Cập nhật</th>
-                <th className="w-[6%] px-4 py-3 text-center">Thao tác</th>
+                <th className="w-[20%] px-4 py-3">Tiêu đề</th>
+                <th className="w-[17%] px-4 py-3">Slug</th>
+                <th className="w-[9%] px-4 py-3">Loại</th>
+                <th className="w-[10%] px-4 py-3">Nhóm</th>
+                <th className="w-[10%] px-4 py-3">Trạng thái</th>
+                <th className="w-[8%] px-4 py-3">EN</th>
+                <th className="w-[5%] px-4 py-3">Thứ tự</th>
+                <th className="w-[6%] px-4 py-3">Kích hoạt</th>
+                <th className="w-[8%] px-4 py-3">Cập nhật</th>
+                <th className="w-[7%] px-4 py-3 text-center">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ui-border">
@@ -237,6 +266,7 @@ export default function AdminCmsPagesPage() {
                   <td className="truncate px-4 py-3 text-text-muted">{CONTENT_TYPE_LABELS[item.contentType ?? ""] ?? "-"}</td>
                   <td className="truncate px-4 py-3 text-text-muted">{CATEGORY_LABELS[item.category ?? ""] ?? "-"}</td>
                   <td className="px-4 py-3"><CmsStatusBadge status={item.status} /></td>
+                  <td className="px-4 py-3"><EnStatusBadge state={item.enState} /></td>
                   <td className="px-4 py-3 text-text-muted">{item.displayOrder}</td>
                   <td className="px-4 py-3">
                     <button type="button" onClick={() => handleToggleActive(item)} className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 ${item.isActive ? "bg-brand-600" : "bg-slate-300"}`} role="switch" aria-checked={item.isActive}>
@@ -257,7 +287,7 @@ export default function AdminCmsPagesPage() {
                 </tr>
               ))}
               {!isLoading && items.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-10 text-center text-sm text-text-muted">Không có trang CMS nào.</td></tr>
+                <tr><td colSpan={10} className="px-4 py-10 text-center text-sm text-text-muted">Không có trang CMS nào.</td></tr>
               )}
             </tbody>
           </table>
