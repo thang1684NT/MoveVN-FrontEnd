@@ -2,6 +2,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { LockKeyhole, Mail } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import FormField from "@/components/common/FormField";
@@ -21,6 +22,7 @@ type LoginErrors = {
 };
 
 export default function LoginPage() {
+  const { t } = useTranslation("auth");
   const modal = useAuthModal();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,7 +39,7 @@ export default function LoginPage() {
 
   async function handleGoogleCredentialSuccess(credential?: string) {
     if (!credential) {
-      setApiError("Đăng nhập Google thất bại. Vui lòng thử lại.");
+      setApiError(t("login.googleFailed"));
       return;
     }
     setApiError("");
@@ -46,7 +48,7 @@ export default function LoginPage() {
       // credential chính là Google ID token (JWT) — backend verify chữ ký + aud + exp + email_verified (C5-A).
       const result = await googleLogin(credential);
       setSession({ token: result.token, user: result.user });
-      showToast({ type: "success", title: "Đăng nhập thành công", message: `Chào mừng ${result.user.fullName}.` });
+      showToast({ type: "success", title: t("login.successTitle"), message: t("login.successMessage", { name: result.user.fullName }) });
       const fromState = location.state as { from?: { pathname?: string } } | null;
       navigate(fromState?.from?.pathname ?? modal?.returnTo ?? getDashboardPath(result.user.roles), { replace: true });
     } catch (error) {
@@ -62,7 +64,7 @@ export default function LoginPage() {
     const nextErrors: LoginErrors = {};
     nextErrors.email = validateEmail(email);
     if (!password) {
-      nextErrors.password = "Vui lòng nhập mật khẩu.";
+      nextErrors.password = t("login.passwordRequired");
     }
 
     Object.keys(nextErrors).forEach((key) => {
@@ -87,7 +89,7 @@ export default function LoginPage() {
     try {
       const result = await login({ email: email.trim(), password });
       setSession({ token: result.token, user: result.user });
-      showToast({ type: "success", title: "Đăng nhập thành công", message: `Chào mừng ${result.user.fullName}.` });
+      showToast({ type: "success", title: t("login.successTitle"), message: t("login.successMessage", { name: result.user.fullName }) });
 
       const fromState = location.state as { from?: { pathname?: string } } | null;
       navigate(fromState?.from?.pathname ?? modal?.returnTo ?? getDashboardPath(result.user.roles), { replace: true });
@@ -99,20 +101,20 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Đăng nhập" description="Chào mừng bạn quay lại MoveVN!">
+    <AuthLayout title={t("login.title")} description={t("login.description")}>
       <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
-        {expired ? <Alert variant="warning">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</Alert> : null}
+        {expired ? <Alert variant="warning">{t("login.expiredSession")}</Alert> : null}
         {apiError ? <Alert variant="error">{apiError}</Alert> : null}
 
         <FormField
           autoComplete="email"
           error={errors.email}
-          label="Email"
+          label={t("fields.email")}
           labelHidden
           leftIcon={<Mail className="h-4 w-4" />}
           name="email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="Nhập email của bạn"
+          placeholder={t("placeholders.emailLogin")}
           type="email"
           value={email}
           className="h-12 rounded-xl border-ui-border text-sm shadow-sm"
@@ -120,12 +122,12 @@ export default function LoginPage() {
         <PasswordField
           autoComplete="current-password"
           error={errors.password}
-          label="Mật khẩu"
+          label={t("fields.password")}
           labelHidden
           leftIcon={<LockKeyhole className="h-4 w-4" />}
           name="password"
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Nhập mật khẩu"
+          placeholder={t("placeholders.password")}
           value={password}
           className="h-12 rounded-xl border-ui-border text-sm shadow-sm"
         />
@@ -138,10 +140,10 @@ export default function LoginPage() {
               onChange={(event) => setRememberMe(event.target.checked)}
               type="checkbox"
             />
-            Ghi nhớ đăng nhập
+            {t("login.rememberMe")}
           </label>
           <Link className="font-semibold text-brand-700 hover:text-brand-800" replace to="/forgot-password">
-            Quên mật khẩu?
+            {t("login.forgotPassword")}
           </Link>
         </div>
 
@@ -152,12 +154,12 @@ export default function LoginPage() {
           size="lg"
           type="submit"
         >
-          Đăng nhập
+          {t("login.submit")}
         </Button>
 
         <div className="my-1 flex items-center gap-5 text-sm font-medium text-text-muted">
           <span className="h-px flex-1 bg-surface-subtle" />
-          <span>Hoặc tiếp tục với</span>
+          <span>{t("login.orContinueWith")}</span>
           <span className="h-px flex-1 bg-surface-subtle" />
         </div>
 
@@ -165,7 +167,7 @@ export default function LoginPage() {
           <div className={`flex justify-center ${isSubmitting ? "pointer-events-none opacity-70" : ""}`}>
             <GoogleLogin
               onSuccess={(credentialResponse) => handleGoogleCredentialSuccess(credentialResponse.credential)}
-              onError={() => setApiError("Đăng nhập Google thất bại. Vui lòng thử lại.")}
+              onError={() => setApiError(t("login.googleFailed"))}
               theme="outline"
               size="large"
               text="signin_with"
@@ -177,16 +179,16 @@ export default function LoginPage() {
         ) : (
           <div
             className="inline-flex h-12 items-center justify-center gap-3 rounded-xl border border-ui-border bg-surface-card text-sm font-semibold text-text-muted"
-            title="Thiếu VITE_GOOGLE_CLIENT_ID nên đăng nhập Google bị tắt"
+            title={t("login.googleDisabledTitle")}
           >
-            Google (chưa cấu hình)
+            {t("login.googleNotConfigured")}
           </div>
         )}
 
         <p className="pt-2 text-center text-sm font-medium text-text-secondary">
-          Chưa có tài khoản?{" "}
+          {t("login.noAccount")}{" "}
           <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" replace to="/register">
-            Đăng ký ngay
+            {t("login.registerNow")}
           </Link>
         </p>
       </form>

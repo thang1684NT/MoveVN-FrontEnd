@@ -18,8 +18,8 @@ export const actionLabels: Record<string, string> = { Claim: "Nhận xử lý", 
   Note: "Thêm ghi chú nội bộ", Reject: "Không đủ căn cứ vi phạm", ConfirmViolation: "Xác nhận vi phạm, ghi nhận kết luận", HideVehicle: "Xác nhận vi phạm và ẩn xe",
   WarnUser: "Xác nhận vi phạm và cảnh báo", SuspendAccount: "Xác nhận vi phạm và khóa tài khoản", Submitted: "Gửi báo cáo", InternalNote: "Ghi chú nội bộ",
   VehicleHidden: "Đã ẩn tin xe", AccountSuspended: "Đã khóa tài khoản", LiftVehicleRestriction: "Gỡ hạn chế đăng xe sau xác minh" };
-export const violationError = (e: unknown) => axios.isAxiosError(e)
-  ? String(e.response?.data?.message || "Không kết nối được máy chủ. Vui lòng thử lại.") : "Không thực hiện được thao tác. Vui lòng thử lại.";
+export const violationError = (e: unknown, networkMessage = "Không kết nối được máy chủ. Vui lòng thử lại.", genericMessage = "Không thực hiện được thao tác. Vui lòng thử lại.") => axios.isAxiosError(e)
+  ? String(e.response?.data?.message || networkMessage) : genericMessage;
 export async function reasons(signal?: AbortSignal) { return (await apiClient.get<ApiResponse<ViolationReason[]>>(`${base}/reasons`, { signal })).data.data!; }
 export async function listViolations(staff: boolean, params: Record<string, string | number | boolean>, signal?: AbortSignal) {
   return (await apiClient.get<ApiResponse<ViolationPage>>(`${base}/${staff ? "queue" : "my"}`, { params, signal })).data.data!;

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 
 export type PromoParagraphPart = {
@@ -35,6 +36,7 @@ export default function PromotionScrollModal({
   paragraphs,
   onClose,
 }: PromotionScrollModalProps) {
+  const { t } = useTranslation("common");
   useEffect(() => {
     if (!open) return;
     function handleKey(e: KeyboardEvent) {
@@ -62,7 +64,7 @@ export default function PromotionScrollModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("dialogClose")}
             className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow-md transition hover:bg-surface-card dark:bg-surface-elevated/90 dark:text-text-secondary"
           >
             <X className="h-4 w-4" />

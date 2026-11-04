@@ -10,6 +10,7 @@ import type { UpdateAdminVehicleRequest } from "@/features/admin/types";
 import type { CatalogArea, PricingSuggestionResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
+import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDescriptionEnField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 
 type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
@@ -51,6 +52,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const [engineNumber, setEngineNumber] = useState("");
   const [chassisNumber, setChassisNumber] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionEn, setDescriptionEn] = useState("");
   const [address, setAddress] = useState("");
   const [areaId, setAreaId] = useState<number | null>(null);
   const [latitude, setLatitude] = useState<number | undefined>(undefined);
@@ -220,6 +222,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
     setEngineNumber(doc?.ocrEngineNumber ?? "");
     setChassisNumber(doc?.ocrChassisNumber ?? "");
     setDescription(v.description ?? "");
+    setDescriptionEn(v.descriptionEn ?? "");
     setAddress(v.address);
     setLatitude(v.latitude ?? undefined);
     setLongitude(v.longitude ?? undefined);
@@ -397,7 +400,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
         odometerKm: odometerKm ? Number(odometerKm) : undefined,
         engineNumber: engineNumber || undefined,
         chassisNumber: chassisNumber || undefined,
-        description: description || undefined, address,
+        description: description || undefined,
+        descriptionEn: descriptionEn.trim() || null,
+        address,
         areaId: areaId!,
         latitude: latitude || undefined,
         longitude: longitude || undefined,
@@ -583,6 +588,11 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                 onChange={setDescription}
                 request={descriptionSuggestionRequest}
                 placeholder="Mô tả xe..."
+              />
+              <VehicleDescriptionEnField
+                value={descriptionEn}
+                onChange={setDescriptionEn}
+                viText={description}
               />
 
               {/* Cavet xe */}

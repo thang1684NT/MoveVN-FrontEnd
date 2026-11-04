@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import FormField from "@/components/common/FormField";
@@ -19,6 +20,7 @@ type ResetErrors = {
 };
 
 export default function ResetPasswordPage() {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
@@ -34,7 +36,7 @@ export default function ResetPasswordPage() {
     const nextErrors: ResetErrors = {
       email: validateEmail(email),
       otp: validateOtp(otp),
-      newPassword: validatePassword(newPassword, "Mật khẩu mới"),
+      newPassword: validatePassword(newPassword, t("reset.passwordLabel")),
       confirmPassword: validateConfirmPassword(newPassword, confirmPassword),
     };
 
@@ -58,7 +60,7 @@ export default function ResetPasswordPage() {
     setIsSubmitting(true);
     try {
       await resetPassword({ email: email.trim(), otp, newPassword, confirmPassword });
-      showToast({ type: "success", title: "Đặt lại mật khẩu thành công", message: "Bạn có thể đăng nhập bằng mật khẩu mới." });
+      showToast({ type: "success", title: t("reset.successTitle"), message: t("reset.successMessage") });
       navigate("/login", { replace: true });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
@@ -78,7 +80,7 @@ export default function ResetPasswordPage() {
     setIsResending(true);
     try {
       await resendOtp({ email: email.trim(), purpose: "ForgotPassword" });
-      showToast({ type: "success", title: "Đã gửi lại OTP", message: "Vui lòng kiểm tra email của bạn." });
+      showToast({ type: "success", title: t("reset.resendTitle"), message: t("reset.resendMessage") });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
     } finally {
@@ -87,16 +89,16 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthLayout title="Đặt lại mật khẩu" description="Nhập OTP và mật khẩu mới cho tài khoản MoveVN.">
+    <AuthLayout title={t("reset.title")} description={t("reset.description")}>
       <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
         {apiError ? <Alert variant="error">{apiError}</Alert> : null}
         <FormField
           autoComplete="email"
           error={errors.email}
-          label="Email"
+          label={t("fields.email")}
           name="email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="ban@email.com"
+          placeholder={t("placeholders.email")}
           type="email"
           value={email}
         />
@@ -104,7 +106,7 @@ export default function ResetPasswordPage() {
         <PasswordField
           autoComplete="new-password"
           error={errors.newPassword}
-          label="Mật khẩu mới"
+          label={t("fields.newPassword")}
           name="newPassword"
           onChange={(event) => setNewPassword(event.target.value)}
           value={newPassword}
@@ -112,19 +114,19 @@ export default function ResetPasswordPage() {
         <PasswordField
           autoComplete="new-password"
           error={errors.confirmPassword}
-          label="Xác nhận mật khẩu mới"
+          label={t("fields.confirmNewPassword")}
           name="confirmPassword"
           onChange={(event) => setConfirmPassword(event.target.value)}
           value={confirmPassword}
         />
         <Button className="w-full" isLoading={isSubmitting} size="lg" type="submit">
-          Đặt lại mật khẩu
+          {t("reset.submit")}
         </Button>
         <Button isLoading={isResending} onClick={handleResendOtp} type="button" variant="secondary">
-          Gửi lại OTP
+          {t("reset.resendOtp")}
         </Button>
         <Link className="text-center text-sm font-semibold text-brand-700 hover:text-brand-800" replace to="/login">
-          Quay lại đăng nhập
+          {t("reset.backToLogin")}
         </Link>
       </form>
     </AuthLayout>

@@ -10,6 +10,7 @@ import type { CreateAdminVehicleRequest, AdminVehicleOcrPreviewResponse } from "
 import type { CatalogArea, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
+import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDescriptionEnField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 
 type Props = { ownerId: number; ownerName?: string; onClose: () => void; onCreated: () => void; };
@@ -29,6 +30,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
   const [engineNumber, setEngineNumber] = useState("");
   const [chassisNumber, setChassisNumber] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionEn, setDescriptionEn] = useState("");
   const [address, setAddress] = useState("");
   const [areaId, setAreaId] = useState<number | null>(null);
   const [latitude, setLatitude] = useState<number | undefined>(undefined);
@@ -314,7 +316,9 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
         odometerKm: odometerKm ? Number(odometerKm) : undefined,
         engineNumber: engineNumber || undefined,
         chassisNumber: chassisNumber || undefined,
-        description: description || undefined, address,
+        description: description || undefined,
+        descriptionEn: descriptionEn.trim() || null,
+        address,
         areaId: areaId!,
         latitude: latitude || undefined,
         longitude: longitude || undefined,
@@ -456,6 +460,11 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
                 onChange={setDescription}
                 request={descriptionSuggestionRequest}
                 placeholder="Mô tả xe..."
+              />
+              <VehicleDescriptionEnField
+                value={descriptionEn}
+                onChange={setDescriptionEn}
+                viText={description}
               />
 
               {/* Divider */}

@@ -14,6 +14,8 @@ import {
 import NotificationMenu from "@/components/layout/NotificationMenu";
 import AccountDropdown from "@/components/layout/AccountDropdown";
 import UserAvatar from "@/components/common/UserAvatar";
+import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath } from "@/features/auth/utils/roleRedirect";
 import { getMyWallet } from "@/features/wallets/services/walletService";
@@ -38,6 +40,7 @@ function chunkLinks<T>(items: T[]): T[][] {
 
 
 export default function PublicLayout() {
+  const { t } = useTranslation(["layout", "common"]);
   useEffect(() => {
     document.body.classList.add("public-theme");
     return () => document.body.classList.remove("public-theme");
@@ -64,11 +67,11 @@ export default function PublicLayout() {
 
 
   const navItems = [
-    { href: "/", label: "Trang chủ" },
-    { href: "/vehicle", label: "Thuê xe" },
-    { href: "/how-it-works", label: "Cách hoạt động" },
-    { href: "/for-owners", label: "Chủ xe" },
-    { href: "/faq", label: "Hỗ trợ" },
+    { href: "/", label: t("layout:nav.home") },
+    { href: "/vehicle", label: t("layout:nav.vehicles") },
+    { href: "/how-it-works", label: t("layout:nav.howItWorks") },
+    { href: "/for-owners", label: t("layout:nav.forOwners") },
+    { href: "/faq", label: t("layout:nav.support") },
   ];
 
   useEffect(() => {
@@ -109,7 +112,7 @@ export default function PublicLayout() {
 
   return (
     <div>
-      <a href="#main-content" className="ui-skip-link">Đến nội dung chính</a>
+      <a href="#main-content" className="ui-skip-link">{t("common:skipToContent")}</a>
       <div className="flex min-h-screen flex-col bg-surface-card text-text-primary transition-colors duration-300 dark:bg-surface-base dark:text-text-primary">
         <nav className={`sticky top-0 z-40 h-10 border-b transition-all duration-300 transform-gpu sm:h-14 ${
           isScrolled
@@ -141,13 +144,15 @@ export default function PublicLayout() {
             </div>
 
             <div className="hidden min-w-0 items-center justify-self-end gap-2.5 lg:flex">
+              <LanguageSwitcher />
               <NotificationMenu variant="public" />
 
               <button
                 type="button"
                 onClick={() => setDarkMode((value) => !value)}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border text-text-secondary transition hover:border-brand-300 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-600 dark:hover:text-brand-200"
-                aria-label={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+                aria-label={darkMode ? t("layout:theme.toLight") : t("layout:theme.toDark")}
+                title={darkMode ? t("layout:theme.toLight") : t("layout:theme.toDark")}
               >
                 {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -170,7 +175,7 @@ export default function PublicLayout() {
                     <button
                       type="button"
                       onClick={() => setAccountOpen((value) => !value)}
-                      aria-label={`Tài khoản ${user?.fullName ?? "của tôi"}`}
+                      aria-label={t("layout:account.myAccount", { name: user?.fullName ?? t("layout:account.fullNameFallback") })}
                       aria-expanded={accountOpen}
                       aria-controls={accountOpen ? accountMenuId : undefined}
                       title={user?.fullName}
@@ -189,12 +194,13 @@ export default function PublicLayout() {
                   to="/login"
                   className="inline-flex h-10 items-center rounded-md px-4 text-sm font-bold transition ui-primary"
                 >
-                  Đăng nhập
+                  {t("layout:login")}
                 </Link>
               )}
             </div>
 
             <div className="flex items-center gap-2 lg:hidden">
+              <LanguageSwitcher className="h-8 w-8 sm:h-9 sm:w-9" />
               {isSignedIn ? <NotificationMenu variant="public" /> : null}
               <button
                 type="button"
@@ -202,7 +208,7 @@ export default function PublicLayout() {
                 aria-expanded={menuOpen}
                 aria-controls="public-mobile-navigation"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border text-text-primary dark:border-ui-border dark:text-text-primary sm:h-9 sm:w-9"
-                aria-label="Mở menu"
+                aria-label={t("layout:openMenu")}
               >
                 {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -249,7 +255,7 @@ export default function PublicLayout() {
                   className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ui-border text-[13px] font-bold text-text-secondary dark:border-ui-border dark:text-text-secondary"
                 >
                   {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                  {darkMode ? "Sáng" : "Tối"}
+                  {darkMode ? t("layout:theme.light") : t("layout:theme.dark")}
                 </button>
                 {isSignedIn ? (
                   <Link
@@ -257,7 +263,7 @@ export default function PublicLayout() {
                     onClick={() => setMenuOpen(false)}
                     className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-[13px] font-bold ui-primary"
                   >
-                    Khu vực của tôi
+                    {t("layout:myArea")}
                   </Link>
                 ) : (
                   <Link
@@ -265,7 +271,7 @@ export default function PublicLayout() {
                     onClick={() => setMenuOpen(false)}
                     className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-[13px] font-bold ui-primary"
                   >
-                    Đăng nhập
+                    {t("layout:login")}
                   </Link>
                 )}
               </div>
@@ -285,47 +291,47 @@ export default function PublicLayout() {
             <div>
               <BrandLogo dark={darkMode} className="w-[164px] sm:w-[176px]" />
               <p className="mt-4 text-sm leading-6">
-                Nền tảng thuê xe giúp kết nối khách hàng và chủ xe minh bạch, nhanh gọn.
+                {t("layout:footer.tagline")}
               </p>
             </div>
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">
-                Dịch vụ
+                {t("layout:footer.services")}
               </h3>
               <div className="mt-4 flex flex-col gap-3 text-sm">
                 <Link to="/vehicle?type=car" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Thuê ô tô
+                  {t("layout:footer.carRental")}
                 </Link>
                 <Link to="/vehicle?type=motorbike" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Thuê xe máy
+                  {t("layout:footer.motorbikeRental")}
                 </Link>
                 <Link to="/for-owners" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Đăng ký chủ xe
+                  {t("layout:footer.registerOwner")}
                 </Link>
               </div>
             </div>
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">
-                MoveVN
+                {t("layout:footer.movevn")}
               </h3>
               <div className="mt-4 flex flex-col gap-3 text-sm">
                 <Link to="/about" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Giới thiệu
+                  {t("layout:footer.about")}
                 </Link>
                 <Link to="/how-it-works" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Cách hoạt động
+                  {t("layout:footer.howItWorks")}
                 </Link>
                 <Link to="/for-owners" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Dành cho chủ xe
+                  {t("layout:footer.forOwners")}
                 </Link>
               </div>
             </div>
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">
-                Chính Sách
+                {t("layout:footer.policies")}
               </h3>
               <div className={policyChunks.length > 1 ? "mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2" : "mt-4 flex flex-col gap-3 text-sm"}>
                 {policyChunks.map((items, chunkIndex) => (
@@ -342,7 +348,7 @@ export default function PublicLayout() {
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">
-                Tìm Hiểu Thêm
+                {t("layout:footer.learnMore")}
               </h3>
               <div className={guideChunks.length > 1 ? "mt-4 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2" : "mt-4 flex flex-col gap-3 text-sm"}>
                 {guideChunks.map((items, chunkIndex) => (
@@ -359,11 +365,11 @@ export default function PublicLayout() {
 
             <div>
               <h3 className="text-sm font-bold uppercase tracking-wider text-text-primary dark:text-white">
-                Hỗ trợ
+                {t("layout:footer.support")}
               </h3>
               <div className="mt-4 flex flex-col gap-3 text-sm">
                 <Link to="/faq" className="hover:text-brand-600 dark:hover:text-brand-300">
-                  Hỏi và trả lời
+                  {t("layout:footer.qa")}
                 </Link>
                 <a href="mailto:support@movevn.com" className="hover:text-brand-600 dark:hover:text-brand-300">
                   support@movevn.com
@@ -371,7 +377,7 @@ export default function PublicLayout() {
                 <a href="tel:19006868" className="hover:text-brand-600 dark:hover:text-brand-300">
                   1900 6868
                 </a>
-                <span>Đà Nẵng, Việt Nam</span>
+                <span>{t("layout:footer.location")}</span>
               </div>
             </div>
           </div>

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import VehicleCard from "@/components/vehicles/VehicleCard";
@@ -131,6 +132,7 @@ function FilterDropdown({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const { t } = useTranslation("vehicleList");
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
   useEffect(() => {
@@ -166,7 +168,7 @@ function FilterDropdown({
         }
       >
         {label && <span className="text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{label}:</span>}
-        <span className={isMinimal ? "" : "font-semibold"}>{current?.label ?? "Đà Nẵng"}</span>
+        <span className={isMinimal ? "" : "font-semibold"}>{current?.label ?? t("dropdown.fallback")}</span>
         <ChevronDown className="h-4 w-4 text-text-muted dark:text-text-muted" />
       </button>
       {open && (
@@ -183,11 +185,11 @@ function FilterDropdown({
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Tìm tỉnh, quận hoặc phường..."
+                  placeholder={t("dropdown.searchPlaceholder")}
                   className="h-10 w-full rounded-lg border border-ui-border bg-surface-card/80 pl-9 pr-3 text-sm font-normal text-text-primary outline-none transition placeholder:text-text-muted focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-card/[0.06] dark:text-white"
                 />
               </div>
-              <p className="mt-1.5 px-1 text-xs text-text-muted">Có thể tìm không dấu, ví dụ “Da Nang”.</p>
+              <p className="mt-1.5 px-1 text-xs text-text-muted">{t("dropdown.searchHint")}</p>
             </div>
           ) : null}
 
@@ -212,7 +214,7 @@ function FilterDropdown({
             )) : (
               <div className="px-4 py-8 text-center">
                 <MapPin className="mx-auto h-5 w-5 text-slate-300 dark:text-text-muted" />
-                <p className="mt-2 text-sm text-text-muted dark:text-text-muted">Không tìm thấy khu vực phù hợp.</p>
+                <p className="mt-2 text-sm text-text-muted dark:text-text-muted">{t("dropdown.empty")}</p>
               </div>
             )}
           </div>
@@ -223,30 +225,30 @@ function FilterDropdown({
 }
 
 const carBodyTypes = [
-  { value: "Sedan", label: "Sedan" },
-  { value: "SUV", label: "SUV" },
-  { value: "Hatchback", label: "Hatchback" },
-  { value: "Coupe", label: "Coupe" },
-  { value: "Convertible", label: "Mui trần" },
-  { value: "Pickup", label: "Bán tải" },
-  { value: "MPV/Minivan", label: "MPV / Minivan" },
-  { value: "Wagon", label: "Wagon" },
+  { value: "Sedan", labelKey: "options.bodyTypes.sedan" },
+  { value: "SUV", labelKey: "options.bodyTypes.suv" },
+  { value: "Hatchback", labelKey: "options.bodyTypes.hatchback" },
+  { value: "Coupe", labelKey: "options.bodyTypes.coupe" },
+  { value: "Convertible", labelKey: "options.bodyTypes.convertible" },
+  { value: "Pickup", labelKey: "options.bodyTypes.pickup" },
+  { value: "MPV/Minivan", labelKey: "options.bodyTypes.mpv" },
+  { value: "Wagon", labelKey: "options.bodyTypes.wagon" },
 ];
 
 const seatCounts = ["2", "4", "5", "7", "8", "9", "16", "29", "30"];
 
 const transmissionOptions = [
-  { value: "Automatic", label: "Số tự động" },
-  { value: "Manual", label: "Số sàn" },
-  { value: "CVT", label: "CVT" },
-  { value: "DCT", label: "DCT" },
+  { value: "Automatic", labelKey: "options.transmission.automatic" },
+  { value: "Manual", labelKey: "options.transmission.manual" },
+  { value: "CVT", labelKey: "options.transmission.cvt" },
+  { value: "DCT", labelKey: "options.transmission.dct" },
 ];
 
 const sortOptions = [
-  { value: "price_asc", label: "Giá thấp đến cao" },
-  { value: "price_desc", label: "Giá cao đến thấp" },
-  { value: "rating_desc", label: "Đánh giá tốt nhất" },
-  { value: "distance_asc", label: "Gần bạn nhất" },
+  { value: "price_asc", labelKey: "options.sort.priceAsc" },
+  { value: "price_desc", labelKey: "options.sort.priceDesc" },
+  { value: "rating_desc", labelKey: "options.sort.ratingDesc" },
+  { value: "distance_asc", labelKey: "options.sort.distanceAsc" },
 ];
 
 function cx(...classes: Array<string | false | null | undefined>) {
@@ -308,12 +310,17 @@ function getLocationFromSearchParams(searchParams: URLSearchParams): CustomerLoc
     : null;
 }
 
-function formatRentalPeriod(startDate: string, endDate: string) {
+function formatRentalPeriod(
+  startDate: string,
+  endDate: string,
+  locale: string,
+  formatDays: (days: number) => string,
+) {
   const formatPart = (value: string) => value
-    ? new Date(value).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    ? new Date(value).toLocaleString(locale, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
     : "...";
   const rentalDays = calculateRentalDays(startDate, endDate);
-  return `${formatPart(startDate)} → ${formatPart(endDate)}${rentalDays > 0 ? ` · ${rentalDays} ngày` : ""}`;
+  return `${formatPart(startDate)} → ${formatPart(endDate)}${rentalDays > 0 ? ` · ${formatDays(rentalDays)}` : ""}`;
 }
 
 function FieldLabel({ children }: { children: ReactNode }) {
@@ -342,6 +349,9 @@ function PriceRangeFilter({
   onMinimumChange: (value: string) => void;
   onMaximumChange: (value: string) => void;
 }) {
+  const { t, i18n } = useTranslation("vehicleList");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const currencySymbol = t("common:currencySymbol");
   const selectedMinimum = Math.min(
     parseBoundedNumber(minimumValue, MIN_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
     parseBoundedNumber(maximumValue, MAX_PRICE_LIMIT, MIN_PRICE_LIMIT, MAX_PRICE_LIMIT),
@@ -374,15 +384,15 @@ function PriceRangeFilter({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <FieldLabel>Khoảng giá</FieldLabel>
+        <FieldLabel>{t("price.rangeLabel")}</FieldLabel>
         <span className="text-caption font-medium text-text-muted">
-          {selectedMinimum.toLocaleString("vi-VN")}đ – {selectedMaximum.toLocaleString("vi-VN")}đ
+          {selectedMinimum.toLocaleString(locale)}{currencySymbol} – {selectedMaximum.toLocaleString(locale)}{currencySymbol}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <label className="space-y-1">
-          <span className="text-caption font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Giá từ</span>
+          <span className="text-caption font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("price.from")}</span>
           <input
             type="number"
             min={MIN_PRICE_LIMIT}
@@ -396,7 +406,7 @@ function PriceRangeFilter({
           />
         </label>
         <label className="space-y-1">
-          <span className="text-caption font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">Giá đến</span>
+          <span className="text-caption font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("price.to")}</span>
           <input
             type="number"
             min={selectedMinimum}
@@ -428,7 +438,7 @@ function PriceRangeFilter({
               const nextValue = Math.min(Number(event.target.value), selectedMaximum);
               onMinimumChange(nextValue === MIN_PRICE_LIMIT ? "" : String(nextValue));
             }}
-            aria-label="Giá thấp nhất"
+            aria-label={t("price.minAria")}
             className={cx("filter-range-input", selectedMinimum >= MAX_PRICE_LIMIT - PRICE_STEP && "z-20")}
           />
           <input
@@ -441,13 +451,13 @@ function PriceRangeFilter({
               const nextValue = Math.max(Number(event.target.value), selectedMinimum);
               onMaximumChange(nextValue === MAX_PRICE_LIMIT ? "" : String(nextValue));
             }}
-            aria-label="Giá cao nhất"
+            aria-label={t("price.maxAria")}
             className="filter-range-input z-10"
           />
         </div>
         <div className="flex justify-between text-caption font-medium text-text-muted">
-          <span>0đ</span>
-          <span>2.000.000đ</span>
+          <span>0{currencySymbol}</span>
+          <span>{MAX_PRICE_LIMIT.toLocaleString(locale)}{currencySymbol}</span>
         </div>
       </div>
     </div>
@@ -455,6 +465,7 @@ function PriceRangeFilter({
 }
 
 function RadiusFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useTranslation("vehicleList");
   const numericValue = parseBoundedNumber(
     value,
     Number(DEFAULT_RADIUS_KM),
@@ -465,7 +476,7 @@ function RadiusFilter({ value, onChange }: { value: string; onChange: (value: st
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <FieldLabel>Bán kính tìm kiếm</FieldLabel>
+        <FieldLabel>{t("radius.label")}</FieldLabel>
         <label className="relative block w-28">
           <input
             type="number"
@@ -489,7 +500,7 @@ function RadiusFilter({ value, onChange }: { value: string; onChange: (value: st
         step={RADIUS_STEP_KM}
         value={numericValue}
         onChange={(event) => onChange(event.target.value)}
-        aria-label="Bán kính tìm kiếm"
+        aria-label={t("radius.aria")}
         className="single-range-input"
       />
       <div className="flex justify-between text-caption font-medium text-text-muted">
@@ -505,7 +516,7 @@ function PanelSelect({
   value,
   options,
   onChange,
-  placeholder = "Tất cả",
+  placeholder,
 }: {
   label: string;
   value: string;
@@ -513,6 +524,7 @@ function PanelSelect({
   onChange: (value: string) => void;
   placeholder?: string;
 }) {
+  const { t } = useTranslation("vehicleList");
   return (
     <div className="space-y-1.5">
       <FieldLabel>{label}</FieldLabel>
@@ -524,7 +536,7 @@ function PanelSelect({
           value ? "border-brand-300 bg-brand-50/70 dark:bg-brand-900/30 dark:border-brand-700" : "border-ui-border",
         )}
       >
-        <option value="">{placeholder}</option>
+        <option value="">{placeholder ?? t("options.all")}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -536,6 +548,9 @@ function PanelSelect({
 }
 
 export default function VehicleListPage() {
+  const { t, i18n } = useTranslation("vehicleList");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const currencySymbol = t("common:currencySymbol");
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const token = useAuthStore((state) => state.token);
@@ -700,6 +715,32 @@ export default function VehicleListPage() {
     [brands, typeFilter],
   );
 
+  const localizedFuelOptions = useMemo(
+    () => fuelTypeOptions.map((option) => ({
+      value: option.value,
+      label: t(`common:fuel.${option.value}`, { defaultValue: option.value }),
+    })),
+    [t],
+  );
+
+  const localizedMotorbikeOptions = useMemo(
+    () => motorbikeTypeOptions.map((option) => ({
+      value: option.value,
+      label: t(`common:bikeType.${option.value}`, { defaultValue: option.value }),
+    })),
+    [t],
+  );
+
+  const localizedCarBodyTypes = useMemo(
+    () => carBodyTypes.map((option) => ({ value: option.value, label: t(option.labelKey) })),
+    [t],
+  );
+
+  const localizedTransmissionOptions = useMemo(
+    () => transmissionOptions.map((option) => ({ value: option.value, label: t(option.labelKey) })),
+    [t],
+  );
+
   const provinceOptions = useMemo(() => {
     const seen = new Set<string>();
     return areas
@@ -758,8 +799,8 @@ export default function VehicleListPage() {
   const selectedAreaLabel = useMemo(() => {
     if (provinceFilter && districtFilter) return `${provinceFilter} - ${districtFilter}`;
     if (provinceFilter) return provinceFilter;
-    return "toàn quốc";
-  }, [provinceFilter, districtFilter]);
+    return t("results.allCountry");
+  }, [provinceFilter, districtFilter, t]);
 
   const selectedRentalDays = useMemo(
     () => calculateRentalDays(pickupDate, returnDate),
@@ -889,7 +930,7 @@ export default function VehicleListPage() {
     customerLocation ? radiusKm : "",
   ].filter(Boolean).length;
 
-  const formatPrice = (value: string) => `${Number(value || 0).toLocaleString("vi-VN")}đ`;
+  const formatPrice = (value: string) => `${Number(value || 0).toLocaleString(locale)}${currencySymbol}`;
 
   const getOptionLabel = (options: { value: string; label: string }[], value: string) =>
     options.find((option) => option.value === value)?.label ?? value;
@@ -913,7 +954,7 @@ export default function VehicleListPage() {
           clear: () => setDistrictFilter(""),
         }
       : null,
-    typeFilter ? { key: "type", label: typeFilter === "Car" ? "Ô tô" : "Xe máy", clear: () => changeVehicleType("") } : null,
+    typeFilter ? { key: "type", label: t(typeFilter === "Car" ? "options.car" : "options.motorbike"), clear: () => changeVehicleType("") } : null,
     brandFilter
       ? {
           key: "brand",
@@ -931,7 +972,7 @@ export default function VehicleListPage() {
     engineCapacityFilter
       ? {
           key: "engineCapacity",
-          label: `Dung tích: ${engineCapacityFilter}`,
+          label: t("filters.chipEngine", { value: engineCapacityFilter }),
           clear: () => setEngineCapacityFilter(""),
         }
       : null,
@@ -948,7 +989,7 @@ export default function VehicleListPage() {
     pickupDate || returnDate
       ? {
           key: "date",
-          label: formatRentalPeriod(pickupDate, returnDate),
+          label: formatRentalPeriod(pickupDate, returnDate, locale, (days) => t("rentalPeriod.days", { days })),
           clear: () => {
             setPickupDate("");
             setReturnDate("");
@@ -958,7 +999,7 @@ export default function VehicleListPage() {
     customerLocation
       ? {
           key: "nearby",
-          label: `${pickupAddress || "Địa chỉ nhận xe"} - ${radiusKm} km`,
+          label: `${pickupAddress || t("filters.chipPickupAddress")} - ${radiusKm} km`,
           clear: () => {
             setPickupAddress("");
             setCustomerLocation(null);
@@ -1190,7 +1231,7 @@ export default function VehicleListPage() {
           setItems([]);
           setTotalCount(0);
           setTotalPages(0);
-          setLocationError("Không xử lý được tìm kiếm AI. Hãy thử câu khác hoặc dùng bộ lọc thường.");
+          setLocationError(t("ai.error"));
         }
       } finally {
         if (requestAbortRef.current === controller) {
@@ -1222,6 +1263,7 @@ export default function VehicleListPage() {
       requestUrlSync,
       seatCountFilter,
       sortBy,
+      t,
       transmissionFilter,
     ],
   );
@@ -1396,7 +1438,7 @@ export default function VehicleListPage() {
 
     if (address.latitude == null || address.longitude == null) {
       setCustomerLocation(null);
-      setLocationError("Không lấy được tọa độ địa chỉ nhận xe.");
+      setLocationError(t("location.coordinatesError"));
       return;
     }
 
@@ -1448,7 +1490,7 @@ export default function VehicleListPage() {
               <MapPin className="h-5 w-5 shrink-0 text-[color:var(--color-action)] dark:text-brand-300" />
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="block whitespace-nowrap text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">
-                  Địa điểm thuê xe
+                  {t("searchBar.locationLabel")}
                 </span>
                 <FilterDropdown
                   label=""
@@ -1459,7 +1501,7 @@ export default function VehicleListPage() {
                   }}
                   className="!border-0 !p-0 !bg-transparent !shadow-none"
                   isMinimal
-                  options={[{ value: "", label: "Tất cả" }, ...provinceOptions]}
+                  options={[{ value: "", label: t("options.all") }, ...provinceOptions]}
                 />
                 <FilterDropdown
                   label=""
@@ -1467,7 +1509,7 @@ export default function VehicleListPage() {
                   onChange={(value) => updateFilter(setDistrictFilter, value)}
                   className="!border-0 !p-0 !bg-transparent !shadow-none"
                   isMinimal
-                  options={[{ value: "", label: "Tất cả phường/xã" }, ...(provinceFilter ? wardOptions : [])]}
+                  options={[{ value: "", label: t("options.allWards") }, ...(provinceFilter ? wardOptions : [])]}
                 />
               </span>
             </div>
@@ -1484,7 +1526,7 @@ export default function VehicleListPage() {
               type="button"
               onClick={handleSearch}
               className="m-2 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition active:scale-[0.98] ui-primary"
-              aria-label="Tìm xe"
+              aria-label={t("searchBar.searchAria")}
             >
               <Search className="h-5 w-5" />
             </button>
@@ -1504,7 +1546,7 @@ export default function VehicleListPage() {
                   type="search"
                   value={aiQuery}
                   onChange={(event) => setAiQuery(event.target.value)}
-                  placeholder="Tìm bằng AI: xe 7 chỗ dưới 1tr5, rộng rãi..."
+                  placeholder={t("ai.placeholderLong")}
                   className="h-10 min-w-0 flex-1 bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:text-text-muted dark:text-white"
                 />
                 {aiQuery ? (
@@ -1515,7 +1557,7 @@ export default function VehicleListPage() {
                       clearAiSearchState();
                     }}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition hover:bg-surface-card hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white"
-                    aria-label="Xóa tìm kiếm AI"
+                    aria-label={t("ai.clearAria")}
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1533,7 +1575,7 @@ export default function VehicleListPage() {
             {aiSearching && isLoading ? (
               <p className="mt-2 flex items-center gap-2 px-1 text-xs font-semibold text-text-muted dark:text-text-muted">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
-                AI đang tìm kiếm... {aiElapsed}s
+                {t("ai.searching", { seconds: aiElapsed })}
               </p>
             ) : aiActiveQuery ? (
               <p className={cx(
@@ -1541,12 +1583,12 @@ export default function VehicleListPage() {
                 aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-text-muted dark:text-text-muted",
               )}>
                 {aiMatched === false
-                  ? "Không có kết quả AI phù hợp, đang hiển thị danh sách theo bộ lọc hiện tại."
+                  ? t("ai.noMatch")
                   : `AI: ${aiSemanticQuery || aiActiveQuery}`}
               </p>
             ) : !hasValidRentalPeriod ? (
               <p className="mt-2 px-1 text-xs font-medium text-text-muted">
-                Chọn địa điểm và thời gian thuê trước khi dùng AI.
+                {t("ai.needsPeriod")}
               </p>
             ) : null}
           </div>
@@ -1560,9 +1602,9 @@ export default function VehicleListPage() {
               type="button"
               onClick={clearAllFilters}
               disabled={!hasResettableFilters}
-              title="Đặt lại bộ lọc phụ"
+              title={t("filters.resetAria")}
               className="inline-flex h-10 w-11 shrink-0 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-secondary shadow-sm transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
-              aria-label="Đặt lại bộ lọc phụ"
+              aria-label={t("filters.resetAria")}
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -1579,7 +1621,7 @@ export default function VehicleListPage() {
                 type="search"
                 value={aiQuery}
                 onChange={(event) => setAiQuery(event.target.value)}
-                placeholder="Tìm AI: xe 7 chỗ dưới 1tr5..."
+                placeholder={t("ai.placeholderShort")}
                 className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-text-primary outline-none placeholder:text-text-muted dark:text-white"
               />
               {aiQuery ? (
@@ -1590,7 +1632,7 @@ export default function VehicleListPage() {
                     clearAiSearchState();
                   }}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-muted transition hover:bg-surface-card hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white"
-                  aria-label="Xóa tìm kiếm AI"
+                  aria-label={t("ai.clearAria")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1599,26 +1641,26 @@ export default function VehicleListPage() {
                 type="submit"
                 disabled={!aiQuery.trim() || aiSearching || !hasValidRentalPeriod}
                 className="ui-primary inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition disabled:cursor-not-allowed disabled:opacity-45"
-                aria-label="Tìm bằng AI"
+                aria-label={t("ai.submitAria")}
               >
                 {aiSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
               </button>
             </form>
 
             <FilterDropdown
-              label="Loại xe"
+              label={t("filters.type")}
               onOpen={() => setAdvancedOpen(false)}
               closeSignal={quickFilterCloseSignal}
               value={typeFilter}
               onChange={changeVehicleType}
               options={[
-                { value: "", label: "Tất cả" },
-                { value: "Car", label: "Ô tô" },
-                { value: "Motorbike", label: "Xe máy" },
+                { value: "", label: t("options.all") },
+                { value: "Car", label: t("options.car") },
+                { value: "Motorbike", label: t("options.motorbike") },
               ]}
             />
             <FilterDropdown
-              label="Hãng xe"
+              label={t("filters.brand")}
               onOpen={() => setAdvancedOpen(false)}
               closeSignal={quickFilterCloseSignal}
               value={brandFilter}
@@ -1626,53 +1668,53 @@ export default function VehicleListPage() {
                 updateFilter(setBrandFilter, value);
                 setModelFilter("");
               }}
-              options={[{ value: "", label: "Tất cả" }, ...visibleBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))]}
+              options={[{ value: "", label: t("options.all") }, ...visibleBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))]}
             />
             <FilterDropdown
-              label="Nhiên liệu"
+              label={t("filters.fuel")}
               onOpen={() => setAdvancedOpen(false)}
               closeSignal={quickFilterCloseSignal}
               value={fuelTypeFilter}
               onChange={(value) => updateFilter(setFuelTypeFilter, value)}
-              options={[{ value: "", label: "Tất cả" }, ...fuelTypeOptions.filter((option) => typeFilter !== "Motorbike" || (option.value !== "Diesel" && option.value !== "Plug-in Hybrid"))]}
+              options={[{ value: "", label: t("options.all") }, ...localizedFuelOptions.filter((option) => typeFilter !== "Motorbike" || (option.value !== "Diesel" && option.value !== "Plug-in Hybrid"))]}
             />
             {typeFilter === "Motorbike" && (
               <FilterDropdown
-                label="Loại xe máy"
+                label={t("filters.bikeType")}
                 onOpen={() => setAdvancedOpen(false)}
                 closeSignal={quickFilterCloseSignal}
                 value={bikeTypeFilter}
                 onChange={(value) => updateFilter(setBikeTypeFilter, value)}
-                options={[{ value: "", label: "Tất cả" }, ...motorbikeTypeOptions]}
+                options={[{ value: "", label: t("options.all") }, ...localizedMotorbikeOptions]}
               />
             )}
             {typeFilter === "Car" && (
               <FilterDropdown
-                label="Kiểu thân"
+                label={t("filters.bodyType")}
                 onOpen={() => setAdvancedOpen(false)}
                 closeSignal={quickFilterCloseSignal}
                 value={bodyTypeFilter}
                 onChange={(value) => updateFilter(setBodyTypeFilter, value)}
-                options={[{ value: "", label: "Tất cả" }, ...carBodyTypes]}
+                options={[{ value: "", label: t("options.all") }, ...localizedCarBodyTypes]}
               />
             )}
             {typeFilter === "Car" && (
               <>
                 <FilterDropdown
-                  label="Hộp số"
+                  label={t("filters.transmission")}
                   onOpen={() => setAdvancedOpen(false)}
                   closeSignal={quickFilterCloseSignal}
                   value={transmissionFilter}
                   onChange={(value) => updateFilter(setTransmissionFilter, value)}
-                  options={[{ value: "", label: "Tất cả" }, ...transmissionOptions]}
+                  options={[{ value: "", label: t("options.all") }, ...localizedTransmissionOptions]}
                 />
                 <FilterDropdown
-                  label="Số chỗ"
+                  label={t("filters.seats")}
                   onOpen={() => setAdvancedOpen(false)}
                   closeSignal={quickFilterCloseSignal}
                   value={seatCountFilter}
                   onChange={(value) => updateFilter(setSeatCountFilter, value)}
-                  options={[{ value: "", label: "Tất cả" }, ...seatCounts.map((count) => ({ value: count, label: `${count} chỗ` }))]}
+                  options={[{ value: "", label: t("options.all") }, ...seatCounts.map((count) => ({ value: count, label: t("options.seats", { seats: count }) }))]}
                 />
               </>
             )}
@@ -1691,7 +1733,7 @@ export default function VehicleListPage() {
               )}
             >
               <SlidersHorizontal className="h-4 w-4" />
-              Bộ lọc
+              {t("filters.toggle")}
               {activeFilterCount > 0 ? <span className="text-xs">({activeFilterCount})</span> : null}
               <ChevronDown className={cx("h-4 w-4 transition", advancedOpen && "rotate-180")} />
             </button>
@@ -1706,7 +1748,7 @@ export default function VehicleListPage() {
           {aiSearching && isLoading ? (
             <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-text-muted dark:text-text-muted">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
-              AI đang tìm kiếm... {aiElapsed}s
+              {t("ai.searching", { seconds: aiElapsed })}
             </p>
           ) : aiActiveQuery ? (
             <p className={cx(
@@ -1714,7 +1756,7 @@ export default function VehicleListPage() {
               aiMatched === false ? "text-rose-600 dark:text-rose-300" : "text-text-muted dark:text-text-muted",
             )}>
               {aiMatched === false
-                ? "Không có kết quả AI phù hợp, đang hiển thị danh sách theo bộ lọc hiện tại."
+                ? t("ai.noMatch")
                 : `AI: ${aiSemanticQuery || aiActiveQuery}`}
             </p>
           ) : null}
@@ -1742,9 +1784,9 @@ export default function VehicleListPage() {
             <div className="rounded-2xl border border-ui-border bg-surface-card shadow-sm dark:bg-surface-elevated">
               <div className="grid gap-4 p-4 sm:p-5 lg:grid-cols-3">
               <section aria-labelledby="vehicle-filter-search" className="min-w-0 space-y-5 rounded-xl border border-ui-border bg-surface-base/40 p-4 dark:bg-surface-base/20">
-                <h3 id="vehicle-filter-search" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><Search className="h-4 w-4" />Tìm xe</h3>
+                <h3 id="vehicle-filter-search" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><Search className="h-4 w-4" />{t("filters.searchHeading")}</h3>
               <div className="space-y-1.5">
-                <FieldLabel>Từ khóa</FieldLabel>
+                <FieldLabel>{t("filters.keyword")}</FieldLabel>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted dark:text-text-muted" />
                   <input
@@ -1754,7 +1796,7 @@ export default function VehicleListPage() {
                     onKeyDown={(event) => {
                       if (event.key === "Enter") handleSearch();
                     }}
-                    placeholder="Tìm theo tên xe, hãng xe..."
+                    placeholder={t("filters.keywordPlaceholder")}
                     className="h-10 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-3 text-sm font-medium outline-none transition placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
                   />
                 </div>
@@ -1762,41 +1804,41 @@ export default function VehicleListPage() {
 
               {!typeFilter && (
                 <p className="rounded-lg bg-brand-50/60 px-3 py-2 text-xs leading-6 text-text-secondary dark:bg-brand-950/30 dark:text-text-secondary">
-                  Chọn ô tô hoặc xe máy để xem bộ lọc theo loại xe.
+                  {t("filters.typeHint")}
                 </p>
               )}
               <PanelSelect
-                label="Dòng xe"
+                label={t("filters.model")}
                 value={modelFilter}
                 onChange={(value) => updateFilter(setModelFilter, value)}
-                placeholder={!brandFilter ? "Chọn hãng trước" : "Tất cả dòng xe"}
+                placeholder={!brandFilter ? t("filters.chooseBrandFirst") : t("filters.allModels")}
                 options={models.map((model) => ({ value: String(model.id), label: model.name }))}
               />
               {typeFilter === "Car" && (
                 <PanelSelect
-                  label="Kiểu thân"
+                  label={t("filters.bodyType")}
                   value={bodyTypeFilter}
                   onChange={(value) => updateFilter(setBodyTypeFilter, value)}
-                  options={carBodyTypes}
+                  options={localizedCarBodyTypes}
                 />
               )}
 
               {typeFilter === "Motorbike" && (
                 <>
                   <PanelSelect
-                    label="Loại xe máy"
+                    label={t("filters.bikeType")}
                     value={bikeTypeFilter}
                     onChange={(value) => updateFilter(setBikeTypeFilter, value)}
-                    options={motorbikeTypeOptions}
+                    options={localizedMotorbikeOptions}
                   />
                   <div className="space-y-1.5">
-                    <FieldLabel>Dung tích động cơ</FieldLabel>
+                    <FieldLabel>{t("filters.engineCapacity")}</FieldLabel>
                     <input
                       type="text"
-                      aria-label="Dung tích động cơ"
+                      aria-label={t("filters.engineCapacity")}
                       value={engineCapacityFilter}
                       onChange={(event) => updateFilter(setEngineCapacityFilter, event.target.value)}
-                      placeholder="VD: 125cc"
+                      placeholder={t("filters.engineCapacityPlaceholder")}
                       className="h-10 w-full rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium outline-none transition placeholder:text-text-muted focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-white"
                     />
                   </div>
@@ -1804,7 +1846,7 @@ export default function VehicleListPage() {
               )}
               </section>
               <section aria-labelledby="vehicle-filter-budget" className="min-w-0 space-y-5 rounded-xl border border-ui-border bg-surface-base/40 p-4 dark:bg-surface-base/20">
-                <h3 id="vehicle-filter-budget" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><SlidersHorizontal className="h-4 w-4" />Ngân sách</h3>
+                <h3 id="vehicle-filter-budget" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><SlidersHorizontal className="h-4 w-4" />{t("filters.budget")}</h3>
               <PriceRangeFilter
                 minimumValue={minPrice}
                 maximumValue={maxPrice}
@@ -1813,7 +1855,7 @@ export default function VehicleListPage() {
               />
               </section>
               <section aria-labelledby="vehicle-filter-location" className="min-w-0 space-y-5 rounded-xl border border-ui-border bg-surface-base/40 p-4 dark:bg-surface-base/20">
-                <h3 id="vehicle-filter-location" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><MapPin className="h-4 w-4" />Vị trí & khoảng cách</h3>
+                <h3 id="vehicle-filter-location" className="flex items-center gap-2 border-b border-brand-100 pb-3 text-sm font-semibold text-brand-700 dark:border-ui-border dark:text-brand-300"><MapPin className="h-4 w-4" />{t("filters.location")}</h3>
               <div className="space-y-1.5 [&_label]:!font-semibold [&_label]:!text-[color:var(--color-primary-hover)] dark:[&_label]:!text-brand-300">
                 <AddressAutocomplete
                   value={pickupAddress}
@@ -1823,8 +1865,8 @@ export default function VehicleListPage() {
                   }}
                   onSelect={handlePickupAddressSelect}
                   onManualChange={handlePickupAddressManualChange}
-                  label="Địa chỉ nhận xe"
-                  placeholder="Nhập địa chỉ để tìm xe gần bạn"
+                  label={t("filters.pickupAddress")}
+                  placeholder={t("filters.pickupAddressPlaceholder")}
                 />
               </div>
 
@@ -1842,7 +1884,7 @@ export default function VehicleListPage() {
                   className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-ui-border px-3 text-xs font-semibold text-text-secondary transition hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-elevated"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  Xóa bộ lọc
+                  {t("filters.reset")}
                 </button>
                 <button
                   type="button"
@@ -1850,7 +1892,7 @@ export default function VehicleListPage() {
                   className="ui-primary inline-flex min-h-11 min-w-[9rem] sm:flex-none items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold transition"
                 >
                   <Search className="h-4 w-4" />
-                  Áp dụng
+                  {t("filters.apply")}
                 </button>
               </div>
             </div>
@@ -1862,41 +1904,43 @@ export default function VehicleListPage() {
         <div className="mb-6 flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600 dark:text-brand-400">
-              {viewMode === "map" ? "Bản đồ phương tiện" : "Danh sách phương tiện"}
+              {viewMode === "map" ? t("results.eyebrowMap") : t("results.eyebrowList")}
             </p>
             <h1 className="mt-1 text-xl font-bold tracking-tight text-text-primary dark:text-white">
-              Xe phù hợp tại {selectedAreaLabel}
+              {t("results.title", { area: selectedAreaLabel })}
             </h1>
             {isSearchReady ? (
               <p className="mt-1 text-sm font-medium text-text-muted dark:text-text-muted">
-                Tìm thấy {totalCount} xe sẵn có{selectedRentalDays > 0 ? ` cho ${selectedRentalDays} ngày thuê` : ""}
+                {selectedRentalDays > 0
+                  ? t("results.countFoundDays", { total: totalCount, days: selectedRentalDays })
+                  : t("results.countFound", { total: totalCount })}
               </p>
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
-            <div className="inline-flex rounded-lg border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-elevated" aria-label="Chế độ xem xe">
+            <div className="inline-flex rounded-lg border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-elevated" aria-label={t("results.viewModeAria")}>
               <button type="button" onClick={() => { setViewMode("list"); requestUrlSync(); }}
                 aria-pressed={viewMode === "list"}
                 className={cx("inline-flex min-h-9 items-center gap-1.5 !rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors", viewMode === "list" ? "ui-primary" : "text-text-secondary hover:bg-surface-subtle")}>
-                <List className="h-4 w-4" /> Danh sách
+                <List className="h-4 w-4" /> {t("results.list")}
               </button>
               <button type="button" onClick={() => { setViewMode("map"); requestUrlSync(); }}
                 aria-pressed={viewMode === "map"}
                 className={cx("inline-flex min-h-9 items-center gap-1.5 !rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors", viewMode === "map" ? "ui-primary" : "text-text-secondary hover:bg-surface-subtle")}>
-                <Map className="h-4 w-4" /> Bản đồ
+                <Map className="h-4 w-4" /> {t("results.map")}
               </button>
             </div>
             <label className="flex w-full items-center gap-2 text-sm font-medium text-text-muted dark:text-text-muted sm:w-auto">
-              <span className="hidden sm:inline">Sắp xếp</span>
+              <span className="hidden sm:inline">{t("results.sort")}</span>
               <select
                 value={sortBy}
                 onChange={(event) => updateFilter(setSortBy, event.target.value)}
                 className="h-10 min-w-0 flex-1 rounded-lg border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary sm:flex-none"
               >
-                <option value="">Mới nhất</option>
+                <option value="">{t("results.newest")}</option>
                 {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value} disabled={option.value === "distance_asc" && !customerLocation}>{option.label}</option>
+                  <option key={option.value} value={option.value} disabled={option.value === "distance_asc" && !customerLocation}>{t(option.labelKey)}</option>
                 ))}
               </select>
             </label>
@@ -1907,7 +1951,7 @@ export default function VehicleListPage() {
           <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-12 text-center shadow-sm dark:border-ui-border dark:bg-surface-elevated">
             <MapPin className="h-16 w-16 text-brand-300 dark:text-brand-700" />
             <p className="mt-4 text-base font-semibold text-text-secondary dark:text-text-secondary">
-              Vui lòng chọn địa điểm thuê và ngày giờ thuê.
+              {t("results.missingPeriod")}
             </p>
           </div>
         ) : viewMode === "map" ? (
@@ -1932,14 +1976,14 @@ export default function VehicleListPage() {
         ) : items.length === 0 ? (
           <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-12 text-center shadow-sm dark:border-ui-border dark:bg-surface-elevated">
             <Car className="h-16 w-16 text-slate-300 dark:text-text-muted" />
-            <p className="mt-4 text-sm font-semibold text-text-secondary">Chưa có xe phù hợp</p>
-            <p className="mt-2 text-xs text-text-muted">Hãy điều chỉnh bộ lọc hoặc mở rộng khoảng giá/ngày thuê.</p>
+            <p className="mt-4 text-sm font-semibold text-text-secondary">{t("results.emptyTitle")}</p>
+            <p className="mt-2 text-xs text-text-muted">{t("results.emptyDescription")}</p>
             <button
               type="button"
               onClick={clearAllFilters}
               className="ui-primary mt-6 inline-flex h-10 items-center justify-center rounded-md px-5 text-xs font-semibold transition"
             >
-              Đặt lại bộ lọc
+              {t("results.emptyAction")}
             </button>
           </div>
         ) : (
@@ -1956,7 +2000,7 @@ export default function VehicleListPage() {
                   vehicle={vehicle}
                   onOpen={() => navigate(detailTarget)}
                   onBook={() => navigate(bookingTarget)}
-                  bookLabel={token && user ? "Đặt ngay" : "Thuê ngay"}
+                  bookLabel={token && user ? t("vehicleCard.bookNow") : t("vehicleCard.rentNow")}
                   isFavorite={favoriteIds.has(vehicle.id)}
                   favoriteLoading={favoriteLoadingId === vehicle.id}
                   onToggleFavorite={() => void toggleFavorite(vehicle.id)}
@@ -1969,7 +2013,7 @@ export default function VehicleListPage() {
         {viewMode === "list" && totalPages > 1 ? (
           <div className="mt-10 flex items-center justify-between border-t border-ui-border px-1 pt-6 dark:border-ui-border">
             <div className="text-xs font-medium text-text-muted dark:text-text-muted">
-              Trang {page} / {totalPages}
+              {t("results.page", { page, total: totalPages })}
             </div>
             <div className="flex items-center gap-1">
               <button

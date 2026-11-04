@@ -1,6 +1,20 @@
+import i18n from "@/i18n";
 import { toApiError } from "@/features/auth/services/authService";
 
-const errorMessages: Record<string, string> = {
+/**
+ * Map mã lỗi API → message thân thiện. Bản tiếng Việt giữ làm fallback;
+ * bản dịch theo ngôn ngữ hiện tại đọc từ namespace `auth` (key `errors.<CODE>`),
+ * do agent phụ trách auth thêm vào khi dịch.
+ */
+const errorCodes = [
+  "401", "403", "404", "422", "429", "500",
+  "AUTH_1001", "AUTH_1002", "AUTH_1003", "AUTH_1004", "AUTH_1005", "AUTH_1006",
+  "AUTH_1010", "AUTH_1011", "AUTH_1012", "AUTH_1013", "AUTH_1014",
+  "AUTH_1020", "AUTH_1021", "AUTH_1030", "AUTH_1031", "AUTH_1040", "AUTH_1007",
+  "NETWORK",
+] as const;
+
+const fallbackVietnamese: Record<string, string> = {
   "401": "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
   "403": "Bạn không có quyền thực hiện thao tác này.",
   "404": "Không tìm thấy dữ liệu phù hợp.",
@@ -29,13 +43,13 @@ const errorMessages: Record<string, string> = {
 
 export function getFriendlyAuthError(error: unknown) {
   const apiError = toApiError(error);
-  if (errorMessages[apiError.code]) {
-    return errorMessages[apiError.code];
+  if ((errorCodes as readonly string[]).includes(apiError.code)) {
+    return i18n.t(`errors.${apiError.code}`, { ns: "auth", defaultValue: fallbackVietnamese[apiError.code] });
   }
 
   if (apiError.message && apiError.message !== "Yêu cầu không thành công." && apiError.message !== "Đã có lỗi xảy ra. Vui lòng thử lại.") {
     return apiError.message;
   }
 
-  return "Yêu cầu không thành công. Vui lòng thử lại.";
+  return i18n.t("errors.UNKNOWN", { ns: "auth", defaultValue: "Yêu cầu không thành công. Vui lòng thử lại." });
 }

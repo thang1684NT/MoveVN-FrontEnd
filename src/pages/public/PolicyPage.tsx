@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import CmsPageRenderer from "@/features/cms/components/CmsPageRenderer";
 import { setCmsPageMeta } from "@/features/cms/utils/seo";
 import { splitCmsNav } from "@/features/cms/utils/navigation";
 import { getCmsPageNavigation, getCmsPageBySlug } from "@/features/cms/services/cmsService";
 import type { CmsPageNavigationItem, CmsPageResponse } from "@/features/cms/types";
 
-const LOAD_ERROR = "Kh\u00F4ng th\u1EC3 t\u1EA3i n\u1ED9i dung. Vui l\u00F2ng th\u1EED l\u1EA1i.";
-
 export default function PolicyPage() {
+  const { t } = useTranslation("policy");
   const { slug } = useParams<{ slug: string }>();
 
   const [navItems, setNavItems] = useState<CmsPageNavigationItem[]>([]);
   const [page, setPage] = useState<CmsPageResponse | null | undefined>(undefined);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     getCmsPageNavigation().then(setNavItems).catch(() => {});
@@ -22,10 +22,10 @@ export default function PolicyPage() {
   const load = useCallback(() => {
     if (!slug) return;
     setPage(undefined);
-    setLoadError(null);
+    setLoadError(false);
     getCmsPageBySlug(slug)
       .then((data) => setPage(data ?? null))
-      .catch(() => setLoadError(LOAD_ERROR));
+      .catch(() => setLoadError(true));
   }, [slug]);
 
   useEffect(() => {
@@ -45,8 +45,7 @@ export default function PolicyPage() {
       page={page ?? null}
       navItems={policyNav}
       basePath="/policies"
-      heroTitle={"Ch\u00EDnh s\u00E1ch & Quy \u0111\u1ECBnh"}
-      error={loadError}
+      heroTitle={t("heroTitle")}
       onRetry={loadError ? load : undefined}
     />
   );

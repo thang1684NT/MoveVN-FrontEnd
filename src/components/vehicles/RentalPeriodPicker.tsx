@@ -1,13 +1,16 @@
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import useClickOutside from "@/hooks/useClickOutside";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 import type { BusyPeriod } from "@/features/vehicles/types";
-import { isPickupUnavailable, rentalAvailabilityError, TURNAROUND_MESSAGE } from "@/features/vehicles/rentalAvailability";
+import { isPickupUnavailable, rentalAvailabilityError, type RentalAvailabilityMessages } from "@/features/vehicles/rentalAvailability";
 
-const MONTHS = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
-const DAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const MONTHS_VI = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
+const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAYS_VI = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const DAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DEFAULT_HOUR = "08:00";
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
 
@@ -33,17 +36,17 @@ function withDateAndHour(date: Date, hour: string) {
   return `${formatDateValue(date)}T${hour}`;
 }
 
-function formatPeriodPart(value: string) {
+function formatPeriodPart(value: string, locale: string) {
   const date = parseDateValue(value);
   if (!date) return "...";
-  return `${date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" })} ${getHour(value)}`;
+  return `${date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" })} ${getHour(value)}`;
 }
 
-function formatPeriodDetail(value: string) {
+function formatPeriodDetail(value: string, locale: string, noDateLabel: string) {
   const date = parseDateValue(value);
-  if (!date) return { date: "Chưa chọn ngày", hour: "--:--" };
+  if (!date) return { date: noDateLabel, hour: "--:--" };
   return {
-    date: date.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }),
+    date: date.toLocaleDateString(locale, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }),
     hour: getHour(value),
   };
 }
@@ -63,6 +66,7 @@ function TimeDropdown({
   disabled,
   onChange,
   isUnavailable,
+  unavailableTitle,
 }: {
   label: string;
   dateValue: string;
@@ -70,6 +74,7 @@ function TimeDropdown({
   disabled: boolean;
   onChange: (value: string) => void;
   isUnavailable?: (hour: string) => boolean;
+  unavailableTitle: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -101,7 +106,7 @@ function TimeDropdown({
                 key={hour}
                 type="button"
                 disabled={hourDisabled}
-                title={isUnavailable?.(hour) ? TURNAROUND_MESSAGE : undefined}
+                title={isUnavailable?.(hour) ? unavailableTitle : undefined}
                 onClick={() => {
                   onChange(hour);
                   setOpen(false);
@@ -142,6 +147,15 @@ export default function RentalPeriodPicker({
   onEndDateChange,
   className,
 }: RentalPeriodPickerProps) {
+  const { t, i18n } = useTranslation("common");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
+  const months = i18n.resolvedLanguage === "en" ? MONTHS_EN : MONTHS_VI;
+  const weekDays = i18n.resolvedLanguage === "en" ? DAYS_EN : DAYS_VI;
+  const availabilityMessages = useMemo<RentalAvailabilityMessages>(() => ({
+    endBeforeStart: t("rentalPicker.endBeforeStart"),
+    pickupInFuture: t("rentalPicker.pickupInFuture"),
+    turnaround: t("rentalPicker.turnaroundShort"),
+  }), [t]);
   const [open, setOpen] = useState(false);
   const initialDate = parseDateValue(startDate) ?? new Date();
   const [month, setMonth] = useState(initialDate.getMonth());
@@ -157,9 +171,9 @@ export default function RentalPeriodPicker({
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const currentMonthValue = today.getFullYear() * 12 + today.getMonth();
   const visibleMonthValue = year * 12 + month;
-  const rangeError = rentalAvailabilityError(startDate, endDate, busyPeriods);
-  const selectedStart = useMemo(() => formatPeriodDetail(startDate), [startDate]);
-  const selectedEnd = useMemo(() => formatPeriodDetail(endDate), [endDate]);
+  const rangeError = rentalAvailabilityError(startDate, endDate, busyPeriods, availabilityMessages);
+  const selectedStart = useMemo(() => formatPeriodDetail(startDate, locale, t("rentalPicker.noDate")), [startDate, locale, t]);
+  const selectedEnd = useMemo(() => formatPeriodDetail(endDate, locale, t("rentalPicker.noDate")), [endDate, locale, t]);
   const rentalDays = useMemo(() => calculateRentalDays(startDate, endDate), [startDate, endDate]);
 
   useEffect(() => {
@@ -201,7 +215,7 @@ export default function RentalPeriodPicker({
 
   function firstReturnHour(date: Date, preferred: string) {
     return [preferred, ...HOUR_OPTIONS].find(hour => !isPastHour(formatDateValue(date), hour)
-      && !rentalAvailabilityError(startDate, withDateAndHour(date, hour), busyPeriods)) ?? null;
+      && !rentalAvailabilityError(startDate, withDateAndHour(date, hour), busyPeriods, availabilityMessages)) ?? null;
   }
 
   function moveMonth(offset: number) {
@@ -249,7 +263,7 @@ export default function RentalPeriodPicker({
 
     calendarDays.push(
       <div key={day} className="flex justify-center">
-        <button type="button" disabled={isPast || unavailable} title={unavailable ? TURNAROUND_MESSAGE : undefined} onClick={() => selectDate(date)} className={dayClassName}>
+        <button type="button" disabled={isPast || unavailable} title={unavailable ? availabilityMessages.turnaround : undefined} onClick={() => selectDate(date)} className={dayClassName}>
           {day}
         </button>
       </div>,
@@ -266,25 +280,25 @@ export default function RentalPeriodPicker({
       >
         <CalendarDays className="h-5 w-5 shrink-0 text-[color:var(--color-action)] dark:text-brand-300" />
         <span className="min-w-0">
-          <span className="block text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">Thời gian thuê</span>
+          <span className="block text-xs font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("rentalPicker.label")}</span>
           <span className="mt-0.5 block truncate text-sm font-medium text-text-muted dark:text-text-secondary">
             {startDate || endDate
-              ? `${formatPeriodPart(startDate)} → ${formatPeriodPart(endDate)}${rentalDays > 0 ? ` · ${rentalDays} ngày` : ""}`
-              : "Chọn ngày và giờ thuê xe"}
+              ? `${formatPeriodPart(startDate, locale)} → ${formatPeriodPart(endDate, locale)}${rentalDays > 0 ? ` · ${t("rentalPicker.dayCount", { days: rentalDays })}` : ""}`
+              : t("rentalPicker.selectPrompt")}
           </span>
         </span>
       </button>
 
       {open ? createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <button type="button" onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/25" aria-label="Đóng lịch" />
-          <div role="dialog" aria-modal="true" aria-label="Chọn thời gian thuê" className="hide-scrollbar relative z-10 max-h-[calc(100vh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-ui-border bg-surface-card p-5 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
+          <button type="button" onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/25" aria-label={t("rentalPicker.closeAria")} />
+          <div role="dialog" aria-modal="true" aria-label={t("rentalPicker.dialogTitle")} className="hide-scrollbar relative z-10 max-h-[calc(100vh-2rem)] w-[min(30rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-ui-border bg-surface-card p-5 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-text-primary dark:text-white">Chọn thời gian thuê</p>
-              <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">Chọn ngày nhận trước, sau đó chọn ngày trả.</p>
+              <p className="text-sm font-semibold text-text-primary dark:text-white">{t("rentalPicker.dialogTitle")}</p>
+              <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">{t("rentalPicker.dialogDescription")}</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white" aria-label="Đóng lịch">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white" aria-label={t("rentalPicker.closeAria")}>
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -294,67 +308,69 @@ export default function RentalPeriodPicker({
               <button type="button" disabled={visibleMonthValue <= currentMonthValue} onClick={() => moveMonth(-1)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-surface-elevated">
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="text-sm font-semibold text-text-secondary dark:text-text-secondary">{MONTHS[month]} {year}</span>
+              <span className="text-sm font-semibold text-text-secondary dark:text-text-secondary">{months[month]} {year}</span>
               <button type="button" onClick={() => moveMonth(1)} className="rounded-lg p-1.5 text-text-muted transition hover:bg-surface-subtle dark:hover:bg-surface-elevated">
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
             <div className="grid grid-cols-7 gap-y-1 text-center">
-              {DAYS.map((day) => <div key={day} className="py-1 text-xs font-medium text-text-muted dark:text-text-muted">{day}</div>)}
+              {weekDays.map((day) => <div key={day} className="py-1 text-xs font-medium text-text-muted dark:text-text-muted">{day}</div>)}
               {calendarDays}
             </div>
             <div className="mt-3 flex items-center gap-4 text-xs text-text-muted dark:text-text-muted">
-              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> Ngày đã chọn</span>
-              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100 dark:bg-brand-900/40" /> Trong khoảng</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> {t("rentalPicker.selectedDay")}</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100 dark:bg-brand-900/40" /> {t("rentalPicker.inRange")}</span>
             </div>
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-3">
             <TimeDropdown
-              label="Giờ nhận xe"
+              label={t("rentalPicker.pickupHour")}
               dateValue={startDate}
               value={getHour(startDate)}
               disabled={!startDate}
+              unavailableTitle={availabilityMessages.turnaround}
               onChange={(hour) => start && onStartDateChange(withDateAndHour(start, hour))}
               isUnavailable={(hour) => isPickupUnavailable(`${startValue}T${hour}`, busyPeriods)}
             />
             <TimeDropdown
-              label="Giờ trả xe"
+              label={t("rentalPicker.returnHour")}
               dateValue={endDate}
               value={getHour(endDate)}
               disabled={!endDate}
+              unavailableTitle={availabilityMessages.turnaround}
               onChange={(hour) => end && onEndDateChange(withDateAndHour(end, hour))}
-              isUnavailable={(hour) => Boolean(rentalAvailabilityError(startDate, `${endValue}T${hour}`, busyPeriods))}
+              isUnavailable={(hour) => Boolean(rentalAvailabilityError(startDate, `${endValue}T${hour}`, busyPeriods, availabilityMessages))}
             />
           </div>
 
           {rangeError ? <p className="mt-2 text-xs font-medium text-rose-600 dark:text-rose-300">{rangeError}</p> : null}
-          {busyPeriods.length > 0 && <p className="mt-2 text-xs text-text-muted">Giữa hai chuyến có 60 phút kiểm tra, vệ sinh xe; thời gian này không tính tiền thuê.</p>}
+          {busyPeriods.length > 0 && <p className="mt-2 text-xs text-text-muted">{t("rentalPicker.turnaround")}</p>}
 
           <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/70 p-3 dark:border-brand-500/20 dark:bg-brand-900/15">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300">Thời gian đã chọn</p>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-brand-700 dark:text-brand-300">{t("rentalPicker.selectedPeriod")}</p>
             <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
               <div className="min-w-0">
-                <p className="text-caption font-semibold text-text-muted dark:text-text-muted">Nhận xe</p>
+                <p className="text-caption font-semibold text-text-muted dark:text-text-muted">{t("rentalPicker.pickup")}</p>
                 <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-text-primary dark:text-text-primary">{selectedStart.date}</p>
                 <p className="mt-1 text-base font-bold text-brand-700 dark:text-brand-300">{selectedStart.hour}</p>
               </div>
               <span className="text-lg text-brand-300">→</span>
               <div className="min-w-0 text-right">
-                <p className="text-caption font-semibold text-text-muted dark:text-text-muted">Trả xe</p>
+                <p className="text-caption font-semibold text-text-muted dark:text-text-muted">{t("rentalPicker.return")}</p>
                 <p className="mt-0.5 text-xs font-semibold capitalize leading-5 text-text-primary dark:text-text-primary">{selectedEnd.date}</p>
                 <p className="mt-1 text-base font-bold text-brand-700 dark:text-brand-300">{selectedEnd.hour}</p>
               </div>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-brand-100 pt-3 text-sm dark:border-brand-500/20">
-              <span className="font-medium text-text-secondary dark:text-text-secondary">Số ngày</span>
-              <span className="font-bold text-text-primary dark:text-white">{rentalDays > 0 ? `${rentalDays} ngày` : "-"}</span>
+              <span className="font-medium text-text-secondary dark:text-text-secondary">{t("rentalPicker.days")}</span>
+              <span className="font-bold text-text-primary dark:text-white">{rentalDays > 0 ? t("rentalPicker.dayCount", { days: rentalDays }) : "-"}</span>
             </div>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => { onStartDateChange(""); onEndDateChange(""); }} disabled={!startDate && !endDate} className="text-xs font-semibold text-text-muted transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">Xóa thời gian</button>
-            <button type="button" onClick={() => setOpen(false)} disabled={!startDate || !endDate || Boolean(rangeError)} className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">Hoàn tất</button>
+            <button type="button" onClick={() => { onStartDateChange(""); onEndDateChange(""); }} disabled={!startDate && !endDate} className="text-xs font-semibold text-text-muted transition hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">{t("rentalPicker.clear")}</button>
+            <button type="button" onClick={() => setOpen(false)} disabled={!startDate || !endDate || Boolean(rangeError)} className="inline-flex h-9 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40">{t("rentalPicker.done")}</button>
           </div>
           </div>
         </div>,
