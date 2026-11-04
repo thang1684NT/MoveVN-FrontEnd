@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import Button from "@/components/common/Button";
 import PinDigitBoxes, { type PinDigitBoxesHandle } from "@/features/pin/components/PinDigitBoxes";
@@ -23,6 +24,7 @@ type SetupStep = "pin" | "otp";
 const RESEND_COUNTDOWN_SECONDS = 60;
 
 export default function PinSetupModal({ documentType, open, onClose, onSetupDone, description }: PinSetupModalProps) {
+  const { t } = useTranslation("accountSecurity");
   const [step, setStep] = useState<SetupStep>("pin");
   const [pinCode, setPinCode] = useState("");
   const [confirmPinCode, setConfirmPinCode] = useState("");
@@ -38,7 +40,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
   const [newGroupAutoFocus, setNewGroupAutoFocus] = useState(false);
 
   const email = getAuthUser()?.email ?? "";
-  const documentLabel = documentType === "CCCD" ? "Căn cước công dân" : "Giấy phép lái xe";
+  const documentLabel = documentType === "CCCD" ? t("pin.documentCccd") : t("pin.documentGplx");
 
   useEffect(() => {
     if (open) {
@@ -111,12 +113,12 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
     event.preventDefault();
     if (!isPinFilled || isSubmitting) {
       if (!isPinFilled) {
-        setErrorMessage("Vui lòng nhập đủ mã PIN 6 chữ số ở cả hai ô.");
+        setErrorMessage(t("pin.setup.errorFillBoth"));
       }
       return;
     }
     if (pinCode !== confirmPinCode) {
-      setErrorMessage("Mã PIN xác nhận không trùng khớp.");
+      setErrorMessage(t("pin.setup.errorMismatch"));
       return;
     }
     setIsSubmitting(true);
@@ -142,7 +144,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
     try {
       await requestSetupPinOtp();
       setResendSeconds(RESEND_COUNTDOWN_SECONDS);
-      setInfoMessage("Đã gửi lại mã OTP. Mã có hiệu lực trong 10 phút.");
+      setInfoMessage(t("pin.setup.resendInfo"));
     } catch (error) {
       setErrorMessage(getFriendlyPinMessage(error));
     } finally {
@@ -154,7 +156,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
     event.preventDefault();
     if (otp.length !== PIN_DIGIT_COUNT || isSubmitting) {
       if (otp.length !== PIN_DIGIT_COUNT) {
-        setErrorMessage("Vui lòng nhập mã OTP 6 chữ số.");
+        setErrorMessage(t("pin.setup.errorOtp"));
       }
       return;
     }
@@ -180,15 +182,15 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-            <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Thiết lập mã PIN</h2>
+            <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">{t("pin.setup.title")}</h2>
           </div>
           {step === "pin" && (
             <button
               type="button"
               onClick={() => setShowValue((prev) => !prev)}
               className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary dark:hover:bg-surface-elevated"
-              aria-label={showValue ? "Ẩn mã PIN" : "Hiển thị mã PIN"}
-              title={showValue ? "Ẩn mã PIN" : "Hiển thị mã PIN"}
+              aria-label={showValue ? t("pin.setup.hidePin") : t("pin.setup.showPin")}
+              title={showValue ? t("pin.setup.hidePin") : t("pin.setup.showPin")}
             >
               {showValue ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -198,12 +200,12 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
         {step === "pin" && (
           <>
             <p className="mb-4 text-sm text-text-muted dark:text-text-muted">
-              {description ?? <>Tạo mã PIN 6 chữ số để hiển thị chi tiết giấy tờ {documentLabel}.</>}
+              {description ?? t("pin.setup.intro", { document: documentLabel })}
             </p>
 
             <form onSubmit={handleContinue} className="space-y-5">
               <PinDigitBoxes
-                label="Mã PIN mới"
+                label={t("pin.setup.newPin")}
                 value={pinCode}
                 onChange={handlePinChange}
                 onComplete={handleNewComplete}
@@ -214,7 +216,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
 
               <PinDigitBoxes
                 ref={confirmGroupRef}
-                label="Xác nhận mã PIN"
+                label={t("pin.setup.confirmPin")}
                 value={confirmPinCode}
                 onChange={setConfirmPinCode}
                 showValue={showValue}
@@ -224,7 +226,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
 
               {hasMismatch && (
                 <p className="text-center text-sm font-medium text-red-600" role="alert">
-                  Mã PIN xác nhận không trùng khớp.
+                  {t("pin.setup.errorMismatch")}
                 </p>
               )}
               {errorMessage !== null && (
@@ -235,10 +237,10 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
 
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="secondary" onClick={onClose}>
-                  Hủy
+                  {t("pin.cancel")}
                 </Button>
                 <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={!isPinFilled}>
-                  Tiếp tục
+                  {t("pin.setup.continue")}
                 </Button>
               </div>
             </form>
@@ -248,12 +250,12 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
         {step === "otp" && (
           <>
             <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
-              Mã OTP đã được gửi về email {maskEmail(email)}.
+              {t("pin.setup.otpSent", { email: maskEmail(email) })}
             </p>
 
             <form onSubmit={handleConfirm} className="space-y-4">
               <PinDigitBoxes
-                label="Mã OTP"
+                label={t("pin.setup.otpLabel")}
                 value={otp}
                 onChange={handleOtpChange}
                 hasError={otpHasError}
@@ -261,7 +263,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
                 disabled={isSubmitting}
               />
               <p className="-mt-2 text-center text-xs text-text-muted dark:text-text-muted">
-                Mã OTP có hiệu lực trong 10 phút.{" "}
+                {t("pin.setup.otpValidity")}{" "}
                 <button
                   type="button"
                   onClick={handleResend}
@@ -269,10 +271,10 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
                   className="font-medium text-brand-600 hover:underline disabled:cursor-not-allowed disabled:opacity-60 dark:text-brand-400"
                 >
                   {isResending
-                    ? "Đang gửi..."
+                    ? t("pin.setup.resendSending")
                     : resendSeconds > 0
-                      ? `Gửi lại mã (${resendSeconds}s)`
-                      : "Gửi lại mã"}
+                      ? t("pin.setup.resendCountdown", { seconds: resendSeconds })
+                      : t("pin.setup.resend")}
                 </button>
               </p>
 
@@ -286,12 +288,12 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
               )}
 
               <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
-                {otp.length} / {PIN_DIGIT_COUNT}
+                {t("pin.setup.otpCounter", { current: otp.length, total: PIN_DIGIT_COUNT })}
               </p>
 
               <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="secondary" onClick={onClose}>
-                  Hủy
+                  {t("pin.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -299,7 +301,7 @@ export default function PinSetupModal({ documentType, open, onClose, onSetupDone
                   isLoading={isSubmitting}
                   disabled={otp.length !== PIN_DIGIT_COUNT}
                 >
-                  Xác nhận &amp; Tạo PIN
+                  {t("pin.setup.confirmSubmit")}
                 </Button>
               </div>
             </form>

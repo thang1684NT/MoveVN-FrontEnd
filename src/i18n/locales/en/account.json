@@ -1,0 +1,47 @@
+{
+  "loader": "Loading account information...",
+  "roles": {
+    "Admin": "Administrator",
+    "Staff": "Staff",
+    "Owner": "Vehicle owner",
+    "Customer": "Renter"
+  },
+  "verified": "Verified",
+  "unverified": "Not verified",
+  "viewProfile": "View profile",
+  "identityTitle": "Identity verification",
+  "details": "Details",
+  "items": {
+    "email": "Email",
+    "cccd": "ID card",
+    "license": "Driver's license",
+    "bank": "Bank"
+  },
+  "quickLinks": {
+    "wallet": {
+      "title": "My wallet",
+      "description": "Manage your balance and transactions"
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Update your account password"
+    },
+    "pin": {
+      "title": "Change PIN",
+      "description": "Update your security PIN",
+      "notSet": "Not set up"
+    },
+    "sessions": {
+      "title": "Login sessions",
+      "description": "Manage signed-in devices"
+    },
+    "cccd": {
+      "title": "ID verification",
+      "description": "Citizen identity card"
+    },
+    "bank": {
+      "title": "Bank information",
+      "description": "Manage your payout account"
+    }
+  }
+}

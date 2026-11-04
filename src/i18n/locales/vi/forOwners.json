@@ -1,0 +1,31 @@
+{
+  "eyebrow": "Dành cho chủ xe",
+  "titlePrefix": "Biến xe rảnh thành ",
+  "titleHighlight": "nguồn thu nhập",
+  "titleSuffix": " có kiểm soát",
+  "description": "MoveVN giúp chủ xe đăng ký, quản lý phương tiện và tiếp nhận yêu cầu thuê trong một hệ thống riêng cho vai trò Owner.",
+  "ctaRegister": "Đăng ký chủ xe",
+  "ctaHowItWorks": "Xem cách hoạt động",
+  "requirements": {
+    "title": "Điều kiện cơ bản",
+    "items": {
+      "account": "Có tài khoản MoveVN và thông tin liên hệ hợp lệ.",
+      "verification": "Hoàn tất các bước xác thực cần thiết theo quy trình trong hệ thống.",
+      "listing": "Xe có thông tin, hình ảnh và giá thuê rõ ràng trước khi công khai."
+    }
+  },
+  "benefits": {
+    "income": {
+      "title": "Tăng hiệu quả khai thác xe",
+      "text": "Đăng xe cho thuê và tiếp cận khách hàng có nhu cầu di chuyển thật."
+    },
+    "process": {
+      "title": "Quy trình đăng ký rõ ràng",
+      "text": "Chủ xe được hướng dẫn bổ sung thông tin tài khoản, xác thực và hồ sơ liên quan."
+    },
+    "manage": {
+      "title": "Quản lý yêu cầu tập trung",
+      "text": "Theo dõi yêu cầu thuê, thông tin xe và trạng thái xử lý trong khu vực chủ xe."
+    }
+  }
+}

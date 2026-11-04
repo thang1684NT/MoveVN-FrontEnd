@@ -1,38 +1,45 @@
+import i18n from "@/i18n";
 import { AppApiError } from "@/features/auth/services/authService";
 
 /**
- * Maps backend/system error codes to user-friendly Vietnamese messages.
+ * Maps backend/system error codes to friendly, localized messages.
  * The UI must never show raw backend or English system errors.
  */
-const FRIENDLY_MESSAGES: Record<string, string> = {
-  PIN_1101: "Bạn chưa thiết lập mã PIN. Vui lòng tạo mã PIN mới để tiếp tục.",
-  PIN_1102: "Mã PIN đã được thiết lập trước đó.",
-  PIN_1103: "Mã PIN không chính xác.",
-  PIN_1105: "Mã PIN phải gồm đúng 6 chữ số.",
-  AUTH_1010: "Bạn đã yêu cầu mã OTP quá nhiều lần. Vui lòng thử lại sau.",
-  AUTH_1011: "Mã OTP không đúng hoặc đã hết hạn. Vui lòng kiểm tra lại.",
-  AUTH_1012: "Mã OTP này đã được sử dụng. Vui lòng gửi mã mới.",
-  AUTH_1014: "Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng gửi mã mới.",
-  AUTH_1013: "Không gửi được email chứa mã OTP. Vui lòng thử lại sau.",
-  "422": "Thông tin nhập chưa hợp lệ. Vui lòng kiểm tra lại.",
-  VALIDATION_ERROR: "Thông tin nhập chưa hợp lệ. Vui lòng kiểm tra lại.",
-  "429": "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
-  NETWORK: "Không có kết nối mạng. Vui lòng kiểm tra lại kết nối.",
-  "401": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-  UNAUTHORIZED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-  "403": "Bạn không có quyền thực hiện thao tác này.",
-  FORBIDDEN: "Bạn không có quyền thực hiện thao tác này.",
-  "404": "Không tìm thấy dữ liệu yêu cầu.",
-  NOT_FOUND: "Không tìm thấy dữ liệu yêu cầu.",
-  "500": "Hệ thống đang bận. Vui lòng thử lại sau.",
-  INTERNAL_SERVER_ERROR: "Hệ thống đang bận. Vui lòng thử lại sau.",
+const NS = "accountSecurity";
+
+const ERROR_KEY_BY_CODE: Record<string, string> = {
+  PIN_1101: "PIN_1101",
+  PIN_1102: "PIN_1102",
+  PIN_1103: "PIN_1103",
+  PIN_1105: "PIN_1105",
+  AUTH_1010: "AUTH_1010",
+  AUTH_1011: "AUTH_1011",
+  AUTH_1012: "AUTH_1012",
+  AUTH_1013: "AUTH_1013",
+  AUTH_1014: "AUTH_1014",
+  "422": "invalid",
+  VALIDATION_ERROR: "invalid",
+  "429": "tooMany",
+  NETWORK: "network",
+  "401": "sessionExpired",
+  UNAUTHORIZED: "sessionExpired",
+  "403": "forbidden",
+  FORBIDDEN: "forbidden",
+  "404": "notFound",
+  NOT_FOUND: "notFound",
+  "500": "server",
+  INTERNAL_SERVER_ERROR: "server",
 };
 
-const GENERIC_MESSAGE = "Có lỗi xảy ra. Vui lòng thử lại sau.";
+const GENERIC_ERROR_KEY = "generic";
+
+function translateErrorKey(key: string) {
+  return i18n.t(`pin.errors.${key}`, { ns: NS });
+}
 
 /**
- * Backend messages already safe to show (curated Vietnamese,
- * may contain dynamic info such as remaining lock minutes).
+ * Backend messages already safe to show (curated, may contain
+ * dynamic info such as remaining lock minutes).
  */
 const TRUSTED_BACKEND_MESSAGE_CODES = new Set(["PIN_1104", "PIN_1106"]);
 
@@ -51,10 +58,10 @@ export function getFriendlyPinMessage(error: unknown): string {
     if (TRUSTED_BACKEND_MESSAGE_CODES.has(error.code) && error.message) {
       return error.message;
     }
-    const mapped = FRIENDLY_MESSAGES[error.code];
+    const mapped = ERROR_KEY_BY_CODE[error.code];
     if (mapped) {
-      return mapped;
+      return translateErrorKey(mapped);
     }
   }
-  return GENERIC_MESSAGE;
+  return translateErrorKey(GENERIC_ERROR_KEY);
 }

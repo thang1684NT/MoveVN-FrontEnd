@@ -1,0 +1,27 @@
+{
+  "hero": {
+    "badge": "With you on every journey",
+    "titleLine1": "Choose the right vehicle.",
+    "titleLine2": "Take charge of every trip.",
+    "subtitle": "Search cars or motorbikes, pick your rental schedule, and connect directly with vehicle owners in one seamless journey.",
+    "primaryCta": "Find a vehicle for your trip",
+    "secondaryCta": "How to book",
+    "trustClearInfo": "Transparent rental information",
+    "trustTrack": "Track on web and mobile",
+    "trustOffers": "Explore offers",
+    "selectSlide": "Select banner image {{index}}"
+  },
+  "search": {
+    "locationLabel": "Rental location",
+    "provincePlaceholder": "Province/City",
+    "wardAriaLabel": "Ward or commune",
+    "wardPlaceholder": "Ward/Commune",
+    "startLabel": "Pick-up date",
+    "endLabel": "Return date",
+    "submit": "Find vehicles",
+    "errors": {
+      "missingFields": "Please select a rental location and pick-up and return dates.",
+      "endBeforeStart": "Return time must be after pick-up time."
+    }
+  }
+}

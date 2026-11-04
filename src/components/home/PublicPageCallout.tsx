@@ -12,7 +12,7 @@ const ticketPaths: Record<string, string> = {
 };
 
 export default function PublicPageCallout({ variant }: { variant: "owners" | "support" }) {
-  const { t } = useTranslation("home");
+  const { t } = useTranslation("promo");
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const roles = user?.roles ?? [];

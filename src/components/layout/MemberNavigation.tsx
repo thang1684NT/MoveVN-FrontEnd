@@ -1,4 +1,5 @@
 import { Bike, Car, FolderTree } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { GroupedNavigation } from "./OperationsNavigation";
 import type { OperationsNavItem, OperationsNavSection } from "./operationsNavigationConfig";
 
@@ -16,30 +17,31 @@ const tones: Record<string, OperationsNavItem["tone"]> = {
 };
 
 export default function MemberNavigation({ role, items, collapsed }: { role: "Customer" | "Owner"; items: OperationsNavItem[]; collapsed: boolean }) {
+  const { t } = useTranslation("layout");
   const owner = role === "Owner";
   const root = owner ? "/owner" : "/customer";
-  const links = items.map(item => ({ ...item, label: owner && item.to === root ? "Tổng quan chủ xe" : item.label, tone: tones[item.to], end: item.to === root || item.to === "/" }));
+  const links = items.map(item => ({ ...item, label: owner && item.to === root ? t("dashboard.memberNav.ownerOverview") : item.label, tone: tones[item.to], end: item.to === root || item.to === "/" }));
   const select = (...paths: string[]) => paths.flatMap(path => links.filter(item => item.to === path));
   const connections: OperationsNavSection = {
-    label: "Kết nối & hỗ trợ",
+    label: t("dashboard.memberNav.connections"),
     items: select("/chat", `${root}/support-tickets`, "/my-violations", `${root}/disputes`),
   };
   const sections: OperationsNavSection[] = owner ? [
-    { label: "Tổng quan", items: select(root, "/owner/statistics") },
-    { label: "Quản lý đội xe", items: [
-      { to: "/owner/vehicles", label: "Quản lý xe", icon: FolderTree, tone: "sky", children: [
-        { to: "/owner/vehicles/car", label: "Ô tô", icon: Car, tone: "blue" },
-        { to: "/owner/vehicles/motorbike", label: "Xe máy", icon: Bike, tone: "emerald" },
+    { label: t("dashboard.memberNav.overview"), items: select(root, "/owner/statistics") },
+    { label: t("dashboard.memberNav.fleet"), items: [
+      { to: "/owner/vehicles", label: t("dashboard.memberNav.vehicles"), icon: FolderTree, tone: "sky", children: [
+        { to: "/owner/vehicles/car", label: t("dashboard.memberNav.car"), icon: Car, tone: "blue" },
+        { to: "/owner/vehicles/motorbike", label: t("dashboard.memberNav.motorbike"), icon: Bike, tone: "emerald" },
       ] },
       ...select("/owner/calendar", "/owner/bookings"),
     ] },
     connections,
-    { label: "Ưu đãi & tiện ích", items: select("/availability-alerts", "/owner/promotions", "/") },
+    { label: t("dashboard.memberNav.offers"), items: select("/availability-alerts", "/owner/promotions", "/") },
   ] : [
-    { label: "Chuyến đi của bạn", items: select(root, "/customer/bookings", "/customer/favorites", "/availability-alerts") },
-    { label: "Ưu đãi & voucher", items: select("/customer/voucher-hunt", "/customer/voucher-wallet", "/customer/promotions") },
+    { label: t("dashboard.memberNav.trips"), items: select(root, "/customer/bookings", "/customer/favorites", "/availability-alerts") },
+    { label: t("dashboard.memberNav.vouchers"), items: select("/customer/voucher-hunt", "/customer/voucher-wallet", "/customer/promotions") },
     connections,
-    { label: "Khám phá", items: select("/become-owner", "/") },
+    { label: t("dashboard.memberNav.explore"), items: select("/become-owner", "/") },
   ];
-  return <GroupedNavigation sections={sections} collapsed={collapsed} eyebrow={owner ? "KHÔNG GIAN CHỦ XE" : "TÀI KHOẢN CỦA BẠN"} title={owner ? "Quản lý cho thuê" : "Đồng hành cùng MoveVN"} />;
+  return <GroupedNavigation sections={sections} collapsed={collapsed} eyebrow={owner ? t("dashboard.workspace.ownerEyebrow") : t("dashboard.workspace.accountEyebrow")} title={owner ? t("dashboard.workspace.ownerTitle") : t("dashboard.workspace.customerTitle")} />;
 }

@@ -1,0 +1,16 @@
+{
+  "skipToContent": "Skip to main content",
+  "loading": "Loading...",
+  "retry": "Retry",
+  "list": "Contents",
+  "tableOfContents": "Table of contents",
+  "contentLoadError": "Unable to load content. Please try again.",
+  "contentNotFound": "Content not found.",
+  "contentUpdating": "Content is being updated.",
+  "contact": "Contact us",
+  "noImage": "No image available",
+  "areaUpdating": "Area not updated yet",
+  "new": "New",
+  "currencySymbol": "đ",
+  "dialogClose": "Close dialog"
+}

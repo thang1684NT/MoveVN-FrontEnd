@@ -1,0 +1,38 @@
+{
+  "trapezoids": {
+    "ownerTitle": "Rent out your vehicle on MoveVN.",
+    "ownerDescription": "List your idle vehicle and increase your monthly income with a transparent review process.",
+    "ownerCta": "For vehicle owners",
+    "supportTitle": "Need more help?",
+    "supportDescription": "Reach our support team via the help center or hotline 1900 6868.",
+    "supportCta": "Contact support"
+  },
+  "callout": {
+    "owners": {
+      "overlayTitle": "Ready for your first rental?",
+      "eyebrow": "Get started with MoveVN",
+      "title": "List your vehicle on our platform",
+      "steps": {
+        "profile": "Register as an owner and complete identity verification.",
+        "vehicle": "Add vehicle details, photos, rental price and handover terms.",
+        "review": "Track approval results and manage rental requests in your owner dashboard."
+      },
+      "ctaManage": "Manage my vehicles",
+      "ctaDashboard": "Open my dashboard",
+      "ctaStart": "Become a vehicle owner"
+    },
+    "support": {
+      "eyebrow": "Connect with our support team",
+      "title": "Still can't find an answer?",
+      "description": "Send us details about a booking, payment or account and the MoveVN team will follow up.",
+      "ticketOperatorTitle": "Manage support requests",
+      "ticketTitle": "Send a support request",
+      "ticketOperatorDescription": "Receive, respond to and track tickets that need attention.",
+      "ticketDescription": "Describe the issue, attach evidence and follow responses in the ticket.",
+      "ticketCta": "Open support center",
+      "ticketSignInCta": "Sign in to send a request",
+      "emailTitle": "Contact us by email",
+      "emailDescription": "You can also reach us by email. Include your booking or ticket ID if you have one."
+    }
+  }
+}

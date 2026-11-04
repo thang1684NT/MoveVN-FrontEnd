@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Camera, Loader2, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import PageLoader from "@/components/common/PageLoader";
 import Alert from "@/components/common/Alert";
@@ -10,6 +11,7 @@ import { getCurrentUser, updateProfile, uploadAvatar } from "@/features/auth/ser
 import { getFriendlyAuthError } from "@/features/auth/utils/authErrors";
 
 export default function ProfilePage() {
+  const { t } = useTranslation("accountProfile");
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [isLoading, setIsLoading] = useState(!user);
@@ -76,26 +78,26 @@ export default function ProfilePage() {
         partial.avatarUrl = url;
       }
       updateUser({ ...user, ...partial, roles: user?.roles ?? [] } as any);
-      showToast({ type: "success", title: "Thành công", message: "Hồ sơ đã được cập nhật." });
+      showToast({ type: "success", title: t("success.title"), message: t("success.message") });
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getFriendlyAuthError(error) });
+      showToast({ type: "error", title: t("errorTitle"), message: getFriendlyAuthError(error) });
     } finally {
       setIsSaving(false);
     }
   }
 
-  if (isLoading) return <PageLoader label="Đang tải hồ sơ..." />;
+  if (isLoading) return <PageLoader label={t("loader")} />;
 
   return (
     <div className="mx-auto max-w-2xl">
       <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text-primary">
         <ArrowLeft className="h-4 w-4" />
-        Quay lại tổng quan
+        {t("backOverview")}
       </Link>
 
       <div className="rounded-xl border border-ui-border bg-surface-card p-6 sm:p-8">
-        <h1 className="text-xl font-bold text-text-primary">Hồ sơ cá nhân</h1>
-        <p className="mt-1 text-sm text-text-muted">Cập nhật thông tin cá nhân và ảnh đại diện</p>
+        <h1 className="text-xl font-bold text-text-primary">{t("title")}</h1>
+        <p className="mt-1 text-sm text-text-muted">{t("subtitle")}</p>
 
         {apiError ? <div className="mt-4"><Alert variant="error">{apiError}</Alert></div> : null}
 
@@ -131,40 +133,40 @@ export default function ProfilePage() {
               </button>
               <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" onChange={handleAvatarSelect} />
             </div>
-            <p className="text-xs text-text-muted">Kéo thả ảnh hoặc nhấn vào camera. JPG, PNG, WebP. Tối đa 5MB.</p>
+            <p className="text-xs text-text-muted">{t("avatarHint")}</p>
           </div>
 
           {/* Form */}
           <div className="space-y-5">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-text-secondary">Họ và tên</label>
+              <label className="mb-1.5 block text-sm font-medium text-text-secondary">{t("fullName.label")}</label>
               <input
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="w-full rounded-lg border border-ui-border-strong px-4 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                placeholder="Nhập họ và tên"
+                placeholder={t("fullName.placeholder")}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-text-secondary">Số điện thoại</label>
+              <label className="mb-1.5 block text-sm font-medium text-text-secondary">{t("phone.label")}</label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="w-full rounded-lg border border-ui-border-strong px-4 py-2.5 text-sm text-text-primary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                placeholder="Nhập số điện thoại"
+                placeholder={t("phone.placeholder")}
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-text-secondary">Email</label>
+              <label className="mb-1.5 block text-sm font-medium text-text-secondary">{t("email.label")}</label>
               <input
                 type="email"
                 value={user?.email ?? ""}
                 readOnly
                 className="w-full cursor-not-allowed rounded-lg border border-ui-border bg-surface-base px-4 py-2.5 text-sm text-text-muted"
               />
-              <p className="mt-1 text-xs text-text-muted">Email không thể thay đổi</p>
+              <p className="mt-1 text-xs text-text-muted">{t("email.locked")}</p>
             </div>
           </div>
 
@@ -172,7 +174,7 @@ export default function ProfilePage() {
             <div className="border-t border-ui-border pt-6">
               <Link to="/become-owner">
                 <Button type="button" variant="secondary" className="w-full">
-                  <UserPlus className="h-4 w-4" /> Đăng ký làm chủ xe
+                  <UserPlus className="h-4 w-4" /> {t("becomeOwner")}
                 </Button>
               </Link>
             </div>
@@ -181,11 +183,11 @@ export default function ProfilePage() {
           <div className="flex gap-3 border-t border-ui-border pt-6">
             <Link to="/account" className="flex-1">
               <Button type="button" variant="secondary" className="w-full">
-                Hủy
+                {t("cancel")}
               </Button>
             </Link>
             <Button type="button" className="flex-1" onClick={handleSave} disabled={isSaving || !fullName.trim()}>
-              {isSaving ? <><Loader2 className="h-4 w-4 animate-spin" /> Đang lưu...</> : "Lưu thay đổi"}
+              {isSaving ? <><Loader2 className="h-4 w-4 animate-spin" /> {t("saving")}</> : t("save")}
             </Button>
           </div>
         </div>

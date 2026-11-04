@@ -1,0 +1,26 @@
+{
+  "eyebrow": "How it works",
+  "titlePrefix": "From finding a car to booking it in ",
+  "titleHighlight": "one clear flow",
+  "titleSuffix": ".",
+  "description": "MoveVN's public journey is built to help renters decide faster, avoid surprise costs and land on the right next step.",
+  "cta": "Start searching",
+  "steps": {
+    "search": {
+      "title": "1. Find a car",
+      "text": "Filter by vehicle type, area, brand and budget to pick the right ride."
+    },
+    "check": {
+      "title": "2. Check the details",
+      "text": "Review photos, rental price, deposit, pickup location and key information before booking."
+    },
+    "book": {
+      "title": "3. Book your dates",
+      "text": "Sign in, create a rental request and track its status in your account."
+    },
+    "handover": {
+      "title": "4. Pick up and return",
+      "text": "Coordinate with the owner on the confirmed schedule, inspect the car and finish your trip."
+    }
+  }
+}

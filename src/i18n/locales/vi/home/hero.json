@@ -1,0 +1,27 @@
+{
+  "hero": {
+    "badge": "Cùng bạn trên mọi hành trình",
+    "titleLine1": "Chọn chiếc xe phù hợp.",
+    "titleLine2": "Chủ động mọi chuyến đi.",
+    "subtitle": "Tìm ô tô hoặc xe máy, chọn lịch thuê và kết nối với chủ xe trong một hành trình rõ ràng.",
+    "primaryCta": "Tìm xe cho chuyến đi",
+    "secondaryCta": "Cách đặt xe",
+    "trustClearInfo": "Thông tin thuê rõ ràng",
+    "trustTrack": "Theo dõi trên web và mobile",
+    "trustOffers": "Khám phá ưu đãi",
+    "selectSlide": "Chọn ảnh banner {{index}}"
+  },
+  "search": {
+    "locationLabel": "Địa điểm thuê xe",
+    "provincePlaceholder": "Tỉnh/Thành phố",
+    "wardAriaLabel": "Phường hoặc xã",
+    "wardPlaceholder": "Phường/Xã",
+    "startLabel": "Ngày nhận xe",
+    "endLabel": "Ngày trả xe",
+    "submit": "TÌM XE",
+    "errors": {
+      "missingFields": "Vui lòng chọn địa điểm thuê và ngày giờ thuê.",
+      "endBeforeStart": "Thời gian trả xe phải sau thời gian nhận xe."
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "trapezoids": {
+    "ownerTitle": "Cho thuê xe trên MoveVN.",
+    "ownerDescription": "Đăng xe nhàn rỗi để gia tăng thu nhập hàng tháng với quy trình kiểm duyệt minh bạch.",
+    "ownerCta": "Dành cho chủ xe",
+    "supportTitle": "Cần hỗ trợ thêm?",
+    "supportDescription": "Liên hệ đội ngũ hỗ trợ qua trung tâm hỗ trợ hoặc hotline 1900 6868.",
+    "supportCta": "Liên hệ hỗ trợ"
+  },
+  "callout": {
+    "owners": {
+      "overlayTitle": "Sẵn sàng cho chuyến thuê đầu tiên?",
+      "eyebrow": "Bắt đầu cùng MoveVN",
+      "title": "Đưa xe của bạn lên nền tảng",
+      "steps": {
+        "profile": "Đăng ký chủ xe và hoàn thiện hồ sơ xác thực.",
+        "vehicle": "Bổ sung thông tin xe, hình ảnh, giá thuê và điều kiện nhận xe.",
+        "review": "Theo dõi kết quả duyệt và quản lý yêu cầu thuê trong khu vực chủ xe."
+      },
+      "ctaManage": "Quản lý xe của tôi",
+      "ctaDashboard": "Mở khu vực của tôi",
+      "ctaStart": "Bắt đầu làm chủ xe"
+    },
+    "support": {
+      "eyebrow": "Kết nối đội ngũ hỗ trợ",
+      "title": "Bạn chưa tìm được câu trả lời?",
+      "description": "Gửi thông tin về booking, thanh toán hoặc tài khoản để đội ngũ MoveVN tiếp nhận và hỗ trợ.",
+      "ticketOperatorTitle": "Quản lý yêu cầu hỗ trợ",
+      "ticketTitle": "Gửi yêu cầu hỗ trợ",
+      "ticketOperatorDescription": "Tiếp nhận, phản hồi và theo dõi các ticket cần xử lý.",
+      "ticketDescription": "Mô tả vấn đề, đính kèm bằng chứng và theo dõi phản hồi trong ticket.",
+      "ticketCta": "Mở khu vực hỗ trợ",
+      "ticketSignInCta": "Đăng nhập để gửi yêu cầu",
+      "emailTitle": "Liên hệ qua email",
+      "emailDescription": "Bạn cũng có thể liên hệ qua email. Hãy ghi mã booking hoặc mã ticket nếu đã có."
+    }
+  }
+}

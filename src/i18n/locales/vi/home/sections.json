@@ -1,0 +1,131 @@
+{
+  "destinations": {
+    "eyebrow": "Khám Phá Điểm Đến",
+    "title": "Địa Điểm Nổi Bật",
+    "subtitle": "Chọn điểm đến, tìm chiếc xe phù hợp và bắt đầu hành trình theo nhịp của riêng bạn.",
+    "viewAll": "Xem tất cả xe",
+    "lovedBadge": "Điểm đến được yêu thích",
+    "items": {
+      "hanoi": {
+        "name": "Hà Nội",
+        "description": "Những chuyến đi qua phố cổ và ngoại ô xanh mát."
+      },
+      "hcm": {
+        "name": "TP. Hồ Chí Minh",
+        "description": "Khám phá nhịp sống sôi động theo cách riêng của bạn."
+      },
+      "danang": {
+        "name": "Đà Nẵng",
+        "description": "Từ biển xanh đến những cung đường quanh bán đảo."
+      },
+      "nhatrang": {
+        "name": "Nha Trang",
+        "description": "Chủ động hành trình biển nắng cùng chiếc xe phù hợp."
+      },
+      "dalat": {
+        "name": "Đà Lạt",
+        "description": "Đón sương sớm và những cung đèo đầy cảm hứng."
+      },
+      "phuquoc": {
+        "name": "Phú Quốc",
+        "description": "Tự do đi dọc bờ biển và khám phá đảo ngọc."
+      }
+    }
+  },
+  "features": {
+    "eyebrow": "Tiêu Chuẩn MoveVN",
+    "title": "Sự Khác Biệt Cho Trải Nghiệm Thuê Xe",
+    "subtitle": "Cung cấp giải pháp di chuyển minh bạch, chuyên nghiệp và đáng tin cậy trên nền tảng công nghệ tối ưu.",
+    "items": {
+      "transparency": {
+        "title": "Thông tin minh bạch",
+        "text": "Xem thông tin xe, điều kiện thuê và đánh giá trước khi đặt chuyến."
+      },
+      "payment": {
+        "title": "Thanh Toán Đa Dạng",
+        "text": "Thanh toán rõ ràng, linh hoạt qua các phương thức bảo mật trên MoveVN."
+      },
+      "delivery": {
+        "title": "Giao Xe Tận Nơi",
+        "text": "Chọn điểm nhận xe thuận tiện tại sân bay, nhà ga hoặc ngay tại nhà."
+      },
+      "variety": {
+        "title": "Đa Dạng Dòng Xe",
+        "text": "Từ xe máy gọn nhẹ đến sedan và SUV cho mọi nhu cầu di chuyển."
+      },
+      "paperwork": {
+        "title": "Thủ Tục Đơn Giản",
+        "text": "Xác thực nhanh, hợp đồng rõ ràng và mọi thông tin đều được lưu trên ứng dụng."
+      },
+      "support": {
+        "title": "Hỗ Trợ Trọn Hành Trình",
+        "text": "Theo dõi lịch nhận trả xe và nhận hỗ trợ xuyên suốt chuyến đi của bạn."
+      }
+    }
+  },
+  "services": {
+    "title": "Dịch Vụ Nổi Bật Của MoveVN",
+    "subtitle": "Linh hoạt lựa chọn theo đúng nhu cầu cho công việc hoặc du lịch cá nhân.",
+    "selfDrive": {
+      "alt": "Thuê Xe Tự Lái",
+      "title": "Thuê Xe Tự Lái",
+      "description": "Tự do điều khiển hành trình riêng tư bên gia đình, phong cách, tiện dụng với kho xe đa dạng.",
+      "cta": "Tìm xe tự lái"
+    },
+    "withDriver": {
+      "alt": "Thuê Xe Có Tài Xế",
+      "title": "Thuê Xe Có Tài Xế",
+      "description": "Tài xế chuyên nghiệp, lịch sự, phục vụ nhu cầu đưa đón đối tác quan trọng, công tác hoặc đường dài.",
+      "cta": "Đặt xe tài xế"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "Quy Trình Hoạt Động",
+    "title": "Hướng Dẫn Đặt Xe Đơn Giản",
+    "subtitle": "Bắt đầu hành trình của bạn chỉ với bốn bước rõ ràng, minh bạch và dễ theo dõi.",
+    "steps": {
+      "book": {
+        "title": "Đặt xe",
+        "desc": "Chọn dòng xe, điểm nhận và thời gian phù hợp với kế hoạch của bạn."
+      },
+      "pickup": {
+        "title": "Nhận xe",
+        "desc": "Nhận xe tại điểm hẹn, kiểm tra xe và hoàn tất xác nhận nhanh chóng."
+      },
+      "drive": {
+        "title": "Di chuyển",
+        "desc": "Tận hưởng hành trình với chi phí minh bạch và hỗ trợ khi cần thiết."
+      },
+      "return": {
+        "title": "Trả xe",
+        "desc": "Bàn giao xe theo lịch hẹn và khép lại chuyến đi thật nhẹ nhàng."
+      }
+    }
+  },
+  "featuredVehicles": {
+    "title": "Xe Nổi Bật Gợi Ý Cho Bạn",
+    "subtitle": "Khám phá những chiếc xe đang có trên MoveVN.",
+    "viewAll": "Xem tất cả xe",
+    "errorTitle": "Chưa tải được danh sách xe",
+    "errorDescription": "Bạn có thể mở trang tìm xe để tải lại danh sách.",
+    "emptyTitle": "Chưa có xe để hiển thị",
+    "emptyDescription": "Vui lòng quay lại sau hoặc thay đổi khu vực tìm kiếm.",
+    "emptyAction": "Tìm xe"
+  },
+  "dualCta": {
+    "renter": {
+      "eyebrow": "Dành Cho Người Thuê",
+      "title": "Hiểu rõ mọi bước trước khi bắt đầu hành trình.",
+      "description": "Giá thuê minh bạch, quy trình dễ theo dõi và hỗ trợ luôn sẵn sàng trong suốt chuyến đi.",
+      "cta": "Khám Phá Quy Trình",
+      "imageAlt": "Đặt xe nhanh chóng trên MoveVN"
+    },
+    "owner": {
+      "eyebrow": "Dành Cho Chủ Xe",
+      "title": "Biến chiếc xe nhàn rỗi thành nguồn thu chủ động.",
+      "description": "Niêm yết xe nhanh, chủ động lựa chọn khách và quản lý thu nhập trên một nền tảng duy nhất.",
+      "cta": "Đăng Ký Cho Thuê",
+      "imageAlt": "Đăng xe và quản lý thu nhập trên MoveVN"
+    }
+  }
+}

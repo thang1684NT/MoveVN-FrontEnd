@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
 import Button from "@/components/common/Button";
 import PinDigitBoxes, { type PinDigitBoxesHandle } from "@/features/pin/components/PinDigitBoxes";
@@ -17,6 +18,7 @@ interface PinChangeModalProps {
 const PIN_INVALID_CODE = "PIN_1103";
 
 export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChangeModalProps) {
+  const { t } = useTranslation("accountSecurity");
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
@@ -79,11 +81,11 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
     event.preventDefault();
     if (!canSubmit || isSubmitting) {
       if (!isFilledAll) {
-        setErrorMessage("Vui lòng nhập đủ mã PIN 6 chữ số ở cả ba ô.");
+        setErrorMessage(t("pin.change.errorFillAll"));
       } else if (isSameAsCurrent) {
-        setErrorMessage("Mã PIN mới không được trùng với mã PIN hiện tại.");
+        setErrorMessage(t("pin.change.errorSameAsCurrent"));
       } else if (newPin !== confirmPin) {
-        setErrorMessage("Mã PIN xác nhận không trùng khớp.");
+        setErrorMessage(t("pin.change.errorMismatch"));
       }
       return;
     }
@@ -94,8 +96,8 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
       await changePin({ currentPinCode: currentPin, newPinCode: newPin });
       showToast({
         type: "success",
-        title: "Đổi mã PIN thành công!",
-        message: "Mã PIN của bạn đã được cập nhật.",
+        title: t("pin.change.successTitle"),
+        message: t("pin.change.successMessage"),
       });
       onSuccess?.();
       onClose();
@@ -115,7 +117,7 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
         setCurrentHasError(true);
         setErrorMessage(
           remaining !== null && remaining > 0
-            ? `Mã PIN hiện tại không chính xác. Còn ${remaining} lần thử.`
+            ? t("pin.change.errorCurrentIncorrect", { remaining })
             : getFriendlyPinMessage(error),
         );
       } else {
@@ -131,15 +133,15 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
       <div className="w-full max-w-sm rounded-2xl border border-ui-border bg-surface-card p-6 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
         <div className="mb-1 flex items-center justify-center gap-2">
           <ShieldCheck className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-          <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Đổi mã PIN</h2>
+          <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">{t("pin.change.title")}</h2>
         </div>
         <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
-          Nhập mã PIN hiện tại và mã PIN mới gồm 6 chữ số.
+          {t("pin.change.subtitle")}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <PinDigitBoxes
-            label="Mã PIN hiện tại"
+            label={t("pin.change.currentLabel")}
             value={currentPin}
             onChange={handleCurrentChange}
             onComplete={() => newPinGroupRef.current?.focusFirst()}
@@ -150,7 +152,7 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
 
           <PinDigitBoxes
             ref={newPinGroupRef}
-            label="Mã PIN mới"
+            label={t("pin.change.newLabel")}
             value={newPin}
             onChange={setNewPin}
             onComplete={() => confirmPinGroupRef.current?.focusFirst()}
@@ -160,7 +162,7 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
 
           <PinDigitBoxes
             ref={confirmPinGroupRef}
-            label="Xác nhận mã PIN mới"
+            label={t("pin.change.confirmLabel")}
             value={confirmPin}
             onChange={setConfirmPin}
             hasError={hasMismatch}
@@ -169,12 +171,12 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
 
           {isSameAsCurrent && (
             <p className="text-center text-sm font-medium text-red-600" role="alert">
-              Mã PIN mới không được trùng với mã PIN hiện tại.
+              {t("pin.change.errorSameAsCurrent")}
             </p>
           )}
           {hasMismatch && (
             <p className="text-center text-sm font-medium text-red-600" role="alert">
-              Mã PIN xác nhận không trùng khớp.
+              {t("pin.change.errorMismatch")}
             </p>
           )}
           {errorMessage !== null && (
@@ -184,16 +186,20 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
           )}
 
           <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
-            {currentPin.length} / {PIN_DIGIT_COUNT} hiện tại · {newPin.length} / {PIN_DIGIT_COUNT}{" "}
-            mới · {confirmPin.length} / {PIN_DIGIT_COUNT} xác nhận
+            {t("pin.change.counter", {
+              current: currentPin.length,
+              total: PIN_DIGIT_COUNT,
+              next: newPin.length,
+              confirm: confirmPin.length,
+            })}
           </p>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={onClose}>
-              Hủy
+              {t("pin.cancel")}
             </Button>
             <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={!canSubmit}>
-              Lưu thay đổi
+              {t("pin.change.save")}
             </Button>
           </div>
         </form>

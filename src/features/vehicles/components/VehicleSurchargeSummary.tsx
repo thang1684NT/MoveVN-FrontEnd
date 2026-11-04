@@ -36,6 +36,29 @@ function formatHours(hours: number) {
   return Number.isInteger(hours) ? String(hours) : String(Number(hours.toFixed(2)));
 }
 
+// Preset text is stored in the DB as free text; only swap it for a localized
+// label when it still matches the original preset, so owner edits stay intact.
+const presetNames: Record<VehicleSurchargePolicy["feeType"], string[]> = {
+  ExcessMileage: ["Phí vượt giới hạn", "Phí vượt km"],
+  LateReturn: ["Phí quá giờ"],
+  Cleaning: ["Phí vệ sinh"],
+  Deodorization: ["Phí khử mùi"],
+  Custom: ["Phí khác"],
+};
+
+const presetDescriptions: Partial<Record<VehicleSurchargePolicy["feeType"], string[]>> = {
+  Cleaning: ["Áp dụng khi xe hoàn trả không đảm bảo vệ sinh."],
+  Deodorization: ["Áp dụng khi xe có mùi thuốc lá hoặc thực phẩm nặng mùi."],
+};
+
+function matchesPreset(value: string | null | undefined, presets?: string[]) {
+  return !!value && !!presets && presets.includes(value.trim());
+}
+
+function feeTypeKey(feeType: string) {
+  return feeType.charAt(0).toLowerCase() + feeType.slice(1);
+}
+
 function descriptionNode(policy: VehicleSurchargePolicy, t: (key: string, options?: Record<string, unknown>) => string, locale: string, symbol: string): ReactNode {
   if (policy.feeType === "ExcessMileage" && policy.includedKm != null) {
     const included = policy.includedKm.toLocaleString(locale);
@@ -55,8 +78,13 @@ function descriptionNode(policy: VehicleSurchargePolicy, t: (key: string, option
     return parts.join("");
   }
 
-  const base = policy.description || t("surcharge.defaultDescription");
   const max = policy.maxAmount != null ? t("surcharge.maxSuffix", { amount: formatCurrency(policy.maxAmount, locale, symbol) }) : "";
+  const preset = presetDescriptions[policy.feeType];
+  if (preset && matchesPreset(policy.description, preset)) {
+    return `${t(`surcharge.feeTypeDescription.${feeTypeKey(policy.feeType)}`)}${max}`;
+  }
+
+  const base = policy.description || t("surcharge.defaultDescription");
   return `${base}${max}`;
 }
 
@@ -84,7 +112,9 @@ export default function VehicleSurchargeSummary({ policies = [], showInactive = 
           <div key={policy.id ?? policy.name} className="rounded-lg bg-surface-base p-3 text-sm dark:bg-surface-elevated">
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold text-text-primary dark:text-text-primary">
-                {policy.name}
+                {matchesPreset(policy.name, presetNames[policy.feeType])
+                  ? t(`surcharge.feeType.${feeTypeKey(policy.feeType)}`)
+                  : policy.name}
                 {!policy.isActive && <span className="ml-2 rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-muted">{t("surcharge.inactive")}</span>}
               </p>
               <p className="shrink-0 text-right font-bold text-text-primary dark:text-white">{calculationLabel(policy, locale, symbol, unitSuffix)}</p>

@@ -1,0 +1,131 @@
+{
+  "destinations": {
+    "eyebrow": "Explore destinations",
+    "title": "Featured Destinations",
+    "subtitle": "Choose a destination, find the right vehicle, and set off at your own pace.",
+    "viewAll": "View all vehicles",
+    "lovedBadge": "A traveler favorite",
+    "items": {
+      "hanoi": {
+        "name": "Hanoi",
+        "description": "Old Quarter streets and lush suburban escapes."
+      },
+      "hcm": {
+        "name": "Ho Chi Minh City",
+        "description": "Experience the city's energy at your own rhythm."
+      },
+      "danang": {
+        "name": "Da Nang",
+        "description": "From turquoise seas to routes around the peninsula."
+      },
+      "nhatrang": {
+        "name": "Nha Trang",
+        "description": "Take charge of your sunny seaside journey with the right vehicle."
+      },
+      "dalat": {
+        "name": "Da Lat",
+        "description": "Chase the morning mist and winding mountain passes."
+      },
+      "phuquoc": {
+        "name": "Phu Quoc",
+        "description": "Drive the coastline and explore the Pearl Island."
+      }
+    }
+  },
+  "features": {
+    "eyebrow": "The MoveVN Standard",
+    "title": "A Different Kind of Rental Experience",
+    "subtitle": "Transparent, professional, and reliable mobility solutions built on an optimized technology platform.",
+    "items": {
+      "transparency": {
+        "title": "Transparent Information",
+        "text": "View vehicle details, rental terms, and reviews before you book."
+      },
+      "payment": {
+        "title": "Flexible Payment Options",
+        "text": "Clear, flexible payments through secure methods on MoveVN."
+      },
+      "delivery": {
+        "title": "Doorstep Delivery",
+        "text": "Choose a convenient pickup point — airport, train station, or your home."
+      },
+      "variety": {
+        "title": "A Wide Range of Vehicles",
+        "text": "From nimble motorbikes to sedans and SUVs for every need."
+      },
+      "paperwork": {
+        "title": "Simple Paperwork",
+        "text": "Fast verification, clear contracts, and everything stored in the app."
+      },
+      "support": {
+        "title": "Support Throughout Your Journey",
+        "text": "Track pickup and return times and get help whenever you need it."
+      }
+    }
+  },
+  "services": {
+    "title": "MoveVN's Featured Services",
+    "subtitle": "Flexible options tailored to your needs, for work or personal travel.",
+    "selfDrive": {
+      "alt": "Self-drive car rental",
+      "title": "Self-Drive Rental",
+      "description": "Enjoy the freedom of driving yourself — private, stylish, and practical, with a diverse fleet.",
+      "cta": "Find a self-drive car"
+    },
+    "withDriver": {
+      "alt": "Car rental with driver",
+      "title": "Car Rental with Driver",
+      "description": "Professional, courteous drivers for partner pickups, business trips, or long-distance journeys.",
+      "cta": "Book a car with driver"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "How It Works",
+    "title": "Simple Steps to Book Your Ride",
+    "subtitle": "Start your journey in four clear, transparent, and easy-to-follow steps.",
+    "steps": {
+      "book": {
+        "title": "Book",
+        "desc": "Choose the vehicle, pickup point, and timing that fit your plans."
+      },
+      "pickup": {
+        "title": "Pick up",
+        "desc": "Meet the vehicle at the arranged spot, inspect it, and confirm quickly."
+      },
+      "drive": {
+        "title": "Drive",
+        "desc": "Enjoy your journey with transparent pricing and support when you need it."
+      },
+      "return": {
+        "title": "Return",
+        "desc": "Hand the vehicle back as scheduled and wrap up your trip with ease."
+      }
+    }
+  },
+  "featuredVehicles": {
+    "title": "Featured Vehicles for You",
+    "subtitle": "Discover vehicles currently available on MoveVN.",
+    "viewAll": "View all vehicles",
+    "errorTitle": "Couldn't load the vehicle list",
+    "errorDescription": "You can open the vehicle search page to reload the list.",
+    "emptyTitle": "No vehicles to show yet",
+    "emptyDescription": "Please check back later or adjust your search area.",
+    "emptyAction": "Find vehicles"
+  },
+  "dualCta": {
+    "renter": {
+      "eyebrow": "For Renters",
+      "title": "Know every step before your journey begins.",
+      "description": "Transparent pricing, an easy-to-follow process, and support that's always ready throughout your trip.",
+      "cta": "Explore the Process",
+      "imageAlt": "Booking a vehicle quickly on MoveVN"
+    },
+    "owner": {
+      "eyebrow": "For Owners",
+      "title": "Turn your idle car into a steady income stream.",
+      "description": "List your vehicle quickly, choose your renters, and manage your income on one platform.",
+      "cta": "List Your Vehicle",
+      "imageAlt": "Listing your vehicle and managing earnings on MoveVN"
+    }
+  }
+}

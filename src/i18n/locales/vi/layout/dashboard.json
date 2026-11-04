@@ -1,0 +1,79 @@
+{
+  "dashboard": {
+    "skipToContent": "Đến nội dung chính",
+    "navigationTitle": "Điều hướng",
+    "closeMenu": "Đóng menu",
+    "openNavigation": "Mở menu",
+    "navAria": "Điều hướng tài khoản",
+    "expandSidebar": "Mở rộng thanh điều hướng",
+    "collapseSidebar": "Thu gọn thanh điều hướng",
+    "collapseMenu": "Thu gọn menu",
+    "workspace": {
+      "accountEyebrow": "TÀI KHOẢN CỦA BẠN",
+      "accountTitle": "Quản lý tài khoản",
+      "operationsEyebrow": "KHÔNG GIAN LÀM VIỆC",
+      "adminTitle": "Quản trị hệ thống",
+      "staffTitle": "Điều hành & hỗ trợ",
+      "ownerEyebrow": "KHÔNG GIAN CHỦ XE",
+      "ownerTitle": "Quản lý cho thuê",
+      "customerTitle": "Đồng hành cùng MoveVN"
+    },
+    "main": {
+      "violations": "Báo cáo vi phạm",
+      "bookingHistory": "Lịch sử thuê xe",
+      "voucherHunt": "Săn mã",
+      "voucherWallet": "Ví voucher",
+      "promotions": "Khuyến mãi",
+      "favorites": "Xe yêu thích",
+      "availabilityAlerts": "Thông báo xe trống",
+      "messages": "Tin nhắn",
+      "becomeOwner": "Đăng ký làm chủ xe",
+      "disputes": "Tranh chấp",
+      "support": "Hỗ trợ",
+      "home": "Về trang chủ",
+      "fleetStatistics": "Thống kê đội xe",
+      "fleetCalendar": "Lịch đội xe",
+      "rentalRequests": "Yêu cầu thuê"
+    },
+    "profile": {
+      "groups": {
+        "account": "Tài khoản",
+        "wallet": "Ví tiền",
+        "verification": "Xác minh",
+        "security": "Bảo mật",
+        "system": "Hệ thống"
+      },
+      "items": {
+        "overview": "Tổng quan",
+        "profile": "Hồ sơ cá nhân",
+        "bank": "Tài khoản ngân hàng",
+        "transactions": "Lịch sử giao dịch",
+        "withdrawals": "Yêu cầu rút tiền",
+        "verificationOverview": "Tổng quan xác minh",
+        "cccd": "CCCD / CMND",
+        "driversLicense": "Giấy phép lái xe",
+        "password": "Mật khẩu",
+        "sessions": "Phiên đăng nhập",
+        "home": "Về trang chủ",
+        "logout": "Đăng xuất"
+      }
+    },
+    "memberNav": {
+      "ownerOverview": "Tổng quan chủ xe",
+      "connections": "Kết nối & hỗ trợ",
+      "overview": "Tổng quan",
+      "fleet": "Quản lý đội xe",
+      "vehicles": "Quản lý xe",
+      "car": "Ô tô",
+      "motorbike": "Xe máy",
+      "offers": "Ưu đãi & tiện ích",
+      "trips": "Chuyến đi của bạn",
+      "vouchers": "Ưu đãi & voucher",
+      "explore": "Khám phá"
+    },
+    "submenu": {
+      "collapse": "Thu gọn",
+      "expand": "Mở mục"
+    }
+  }
+}

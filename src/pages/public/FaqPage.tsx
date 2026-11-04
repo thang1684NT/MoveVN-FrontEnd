@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeftRight,
   CalendarCheck,
@@ -71,9 +72,9 @@ const TOPIC_IMAGES: Record<string, string> = {
 
 type FaqTab = "CUSTOMER" | "OWNER";
 
-const TABS: Array<{ value: FaqTab; label: string }> = [
-  { value: "CUSTOMER", label: "Khách thuê" },
-  { value: "OWNER", label: "Chủ xe" },
+const TABS: Array<{ value: FaqTab; labelKey: string }> = [
+  { value: "CUSTOMER", labelKey: "tabs.customer" },
+  { value: "OWNER", labelKey: "tabs.owner" },
 ];
 
 function TopicIcon({ slug }: { slug: string }) {
@@ -108,6 +109,7 @@ function TopicSkeleton() {
 }
 
 export default function FaqPage() {
+  const { t } = useTranslation("faq");
   const activeRole = useAuthStore((s) => s.activeRole);
   const [tab, setTab] = useState<FaqTab>(activeRole === "Owner" ? "OWNER" : "CUSTOMER");
   const [topics, setTopics] = useState<CmsPageNavigationItem[]>([]);
@@ -125,12 +127,12 @@ export default function FaqPage() {
 
   useEffect(() => {
     setCmsPageMeta({
-      title: "Hỏi và trả lời",
-      description: "Giải đáp cách MoveVN hoạt động và hướng dẫn sử dụng cho khách thuê và chủ xe.",
+      title: t("seo.title"),
+      description: t("seo.description"),
       canonicalPath: "/faq",
     });
     load("CUSTOMER");
-  }, [load]);
+  }, [load, t]);
 
   function switchTab(next: FaqTab) {
     if (next === tab) return;
@@ -144,26 +146,26 @@ export default function FaqPage() {
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-10 pb-16">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[color:var(--color-action)] dark:text-brand-300">
-            Trung tâm trợ giúp
+            {t("eyebrow")}
           </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">Hỏi và trả lời</h1>
+          <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">{t("title")}</h1>
           <p className="mt-4 text-base leading-8 text-text-secondary dark:text-text-secondary">
-            Giải đáp cách MoveVN hoạt động và hướng dẫn sử dụng cho khách thuê và chủ xe.
+            {t("description")}
           </p>
           <div className="mt-6 inline-flex rounded-xl border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-base/70">
-            {TABS.map((t) => (
+            {TABS.map((item) => (
               <button
-                key={t.value}
+                key={item.value}
                 type="button"
-                onClick={() => switchTab(t.value)}
-                aria-pressed={tab === t.value}
+                onClick={() => switchTab(item.value)}
+                aria-pressed={tab === item.value}
                 className={`inline-flex min-h-10 items-center justify-center !rounded-lg px-6 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-                  tab === t.value
+                  tab === item.value
                     ? "ui-primary"
                     : "text-text-secondary hover:bg-surface-subtle dark:text-text-muted dark:hover:bg-surface-elevated"
                 }`}
               >
-                {t.label}
+                {t(item.labelKey)}
               </button>
             ))}
           </div>
@@ -174,15 +176,15 @@ export default function FaqPage() {
             <TopicSkeleton />
           ) : status === "error" ? (
             <div className="py-10 text-center">
-              <p className="text-text-muted">Không thể tải danh mục hỏi đáp. Vui lòng thử lại.</p>
+              <p className="text-text-muted">{t("error")}</p>
               <div className="mt-4">
-                <Button onClick={() => load(tab)}>Thử lại</Button>
+                <Button onClick={() => load(tab)}>{t("common:retry")}</Button>
               </div>
             </div>
           ) : topics.length === 0 ? (
             <EmptyState
-              title="Chưa có nội dung hỏi đáp"
-              description="Danh mục này đang được cập nhật. Vui lòng quay lại sau."
+              title={t("empty.title")}
+              description={t("empty.description")}
             />
           ) : (
             <div className="relative left-1/2 mt-10 w-screen max-w-none -translate-x-1/2 px-4 sm:px-8">
@@ -197,7 +199,7 @@ export default function FaqPage() {
                       </p>
                     ) : null}
                     <span className="mt-4 block text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">
-                      Xem các câu hỏi →
+                      {t("viewQuestions")}
                     </span>
                   </Link>
                 ))}
