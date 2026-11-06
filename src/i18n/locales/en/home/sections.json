@@ -127,5 +127,28 @@
       "cta": "List Your Vehicle",
       "imageAlt": "Listing your vehicle and managing earnings on MoveVN"
     }
+  },
+  "about": {
+    "eyebrow": "About MoveVN",
+    "titlePrefix": "A car rental platform",
+    "titleHighlight": "built on transparency",
+    "titleSuffix": "for every journey",
+    "description": "MoveVN connects customers who need a rental with trusted vehicle owners, making it easier to find a vehicle, compare prices, book and get support.",
+    "ctaVehicles": "Browse vehicles for rent",
+    "ctaOwners": "For vehicle owners",
+    "values": {
+      "transparency": {
+        "title": "Transparent and safe",
+        "text": "MoveVN prioritizes verified vehicles, clear information and an easy-to-follow booking process."
+      },
+      "connection": {
+        "title": "A two-way connection",
+        "text": "Renters find the right vehicle while owners gain an effective channel to put their assets to work."
+      },
+      "operations": {
+        "title": "Streamlined operations",
+        "text": "From finding and booking a vehicle to post-trip support, everything lives in one consistent experience."
+      }
+    }
   }
 }

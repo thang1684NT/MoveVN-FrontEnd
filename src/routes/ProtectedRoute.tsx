@@ -1,10 +1,12 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import PageLoader from "@/components/common/PageLoader";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getCurrentUser } from "@/features/auth/services/authService";
 
 export default function ProtectedRoute() {
+  const { t } = useTranslation("common");
   const location = useLocation();
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
@@ -49,7 +51,7 @@ export default function ProtectedRoute() {
   }
 
   if (isLoading) {
-    return <PageLoader label="Đang kiểm tra phiên đăng nhập..." />;
+    return <PageLoader label={t("checkingSession")} />;
   }
 
   return <Outlet />;

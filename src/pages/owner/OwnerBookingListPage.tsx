@@ -1,6 +1,7 @@
 import { CalendarCheck, Eye } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -10,36 +11,12 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import { BookingListFilters, BookingPagination, type BookingFilters } from "@/features/booking/components/BookingListControls";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { getOwnerBookings } from "@/features/booking/bookingService";
+import { bookingStatusLabel } from "@/features/booking/bookingStatus";
 import type { BookingListRequest, BookingResponse } from "@/features/booking/types";
 
 const PAGE_SIZE = 10;
 
-const statusLabels: Record<string, string> = {
-  Approved: "Đã duyệt",
-  Cancelled: "Đã hủy",
-  Completed: "Hoàn thành",
-  Confirmed: "Đã xác nhận",
-  DepositPaid: "Đã đặt cọc",
-  InProgress: "Đang nhận xe",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe, chờ nhận",
-  Pending: "Chờ duyệt",
-  Rejected: "Đã từ chối",
-};
-
-const statusOptions = [
-  { value: "", label: "Tất cả" },
-  { value: "DepositPaid", label: "Đã đặt cọc" },
-  { value: "Pending", label: "Chờ duyệt" },
-  { value: "Approved", label: "Đã duyệt" },
-  { value: "Confirmed", label: "Đã xác nhận" },
-  { value: "InProgress", label: "Đang nhận xe" },
-  { value: "Returning", label: "Đang trả xe" },
-  { value: "Returned", label: "Đã trả xe, chờ nhận" },
-  { value: "Completed", label: "Hoàn thành" },
-  { value: "Rejected", label: "Đã từ chối" },
-  { value: "Cancelled", label: "Đã hủy" },
-];
+const statusOptionValues = ["", "DepositPaid", "Pending", "Approved", "Confirmed", "InProgress", "Returning", "Returned", "Completed", "Rejected", "Cancelled"];
 
 const emptyFilters: BookingFilters = { fromDate: "", keyword: "", status: "", toDate: "" };
 
@@ -61,8 +38,10 @@ function getStatusTone(status: string) {
 }
 
 export default function OwnerBookingListPage() {
+  const { t } = useTranslation("owner");
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedStatus = searchParams.get("status") ?? "";
+  const statusOptions = statusOptionValues.map((value) => ({ value, label: value ? bookingStatusLabel(value) : t("bookings.status.all") }));
   const routeStatus = statusOptions.some((option) => option.value === requestedStatus) ? requestedStatus : "";
   const requestVersion = useRef(0);
   const [items, setItems] = useState<BookingResponse[]>([]);
@@ -136,25 +115,25 @@ export default function OwnerBookingListPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <DashboardHeader
-        eyebrow="Owner bookings"
-        title="Yêu cầu thuê xe"
-        description="Quản lý yêu cầu thuê từ khách hàng, kiểm tra rủi ro và mở chi tiết để phản hồi booking."
-        actions={<StatusBadge>{`${totalCount} yêu cầu`}</StatusBadge>}
+        eyebrow={t("bookings.list.eyebrow")}
+        title={t("bookings.list.title")}
+        description={t("bookings.list.description")}
+        actions={<StatusBadge>{t("bookings.list.count", { count: totalCount })}</StatusBadge>}
       />
 
       <BookingListFilters
         value={draftFilters}
         statusOptions={statusOptions}
         resultCount={totalCount}
-        searchPlaceholder="Mã booking, khách hàng, địa chỉ..."
+        searchPlaceholder={t("bookings.list.searchPlaceholder")}
         onChange={setDraftFilters}
         onApply={applyFilters}
         onClear={clearFilters}
       />
 
       <SectionPanel
-        title="Danh sách yêu cầu"
-        description="Ưu tiên xử lý các yêu cầu đã đặt cọc hoặc có rủi ro cao."
+        title={t("bookings.list.sectionTitle")}
+        description={t("bookings.list.sectionDescription")}
         contentClassName="p-0"
       >
         {isLoading ? (
@@ -163,21 +142,21 @@ export default function OwnerBookingListPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="p-5">
-            <EmptyState title="Chưa có yêu cầu nào" description="Các booking từ khách hàng sẽ xuất hiện tại đây." />
+            <EmptyState title={t("bookings.list.emptyTitle")} description={t("bookings.list.emptyDescription")} />
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted">
                 <tr>
-                  <th className="px-5 py-4">Mã booking</th>
-                  <th className="px-5 py-4">Khách hàng</th>
-                  <th className="px-5 py-4">Ngày thuê</th>
-                  <th className="px-5 py-4">Ngày trả</th>
-                  <th className="px-5 py-4 text-right">Tổng tiền</th>
-                  <th className="px-5 py-4">Rủi ro</th>
-                  <th className="px-5 py-4">Trạng thái</th>
-                  <th className="px-5 py-4 text-center">Thao tác</th>
+                  <th className="px-5 py-4">{t("bookings.list.colBookingCode")}</th>
+                  <th className="px-5 py-4">{t("bookings.list.colCustomer")}</th>
+                  <th className="px-5 py-4">{t("bookings.list.colStartDate")}</th>
+                  <th className="px-5 py-4">{t("bookings.list.colEndDate")}</th>
+                  <th className="px-5 py-4 text-right">{t("bookings.list.colTotal")}</th>
+                  <th className="px-5 py-4">{t("bookings.list.colRisk")}</th>
+                  <th className="px-5 py-4">{t("bookings.list.colStatus")}</th>
+                  <th className="px-5 py-4 text-center">{t("bookings.list.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -190,7 +169,7 @@ export default function OwnerBookingListPage() {
                           <CalendarCheck className="h-4 w-4" />
                         </span>
                         <Link to={`/users/${item.customerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
-                          {item.customerName?.trim() || `Khách hàng #${item.customerId}`}
+                          {item.customerName?.trim() || t("bookings.list.customerFallback", { id: item.customerId })}
                         </Link>
                       </div>
                     </td>
@@ -201,13 +180,13 @@ export default function OwnerBookingListPage() {
                       <RiskScoreBadge score={item.riskScore} />
                     </td>
                     <td className="px-5 py-4">
-                      <StatusBadge tone={getStatusTone(item.status)}>{statusLabels[item.status] ?? item.status}</StatusBadge>
+                      <StatusBadge tone={getStatusTone(item.status)}>{bookingStatusLabel(item.status)}</StatusBadge>
                     </td>
                     <td className="px-5 py-4 text-center">
                       <Link to={`/owner/bookings/${item.id}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-3.5 w-3.5" />
-                          Chi tiết
+                          {t("bookings.list.viewDetail")}
                         </Button>
                       </Link>
                     </td>

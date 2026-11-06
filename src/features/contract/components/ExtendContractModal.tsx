@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CalendarPlus } from "lucide-react";
 import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
@@ -12,6 +13,7 @@ type ExtendContractModalProps = {
 };
 
 export default function ExtendContractModal({ contract, onClose, onSubmit }: ExtendContractModalProps) {
+  const { t } = useTranslation("contract");
   const [days, setDays] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,11 +29,11 @@ export default function ExtendContractModal({ contract, onClose, onSubmit }: Ext
   async function handleSubmit() {
     const parsed = Number(days);
     if (!Number.isInteger(parsed) || parsed < 1) {
-      setError("Vui lòng nhập số ngày gia hạn từ 1 đến 90.");
+      setError(t("extend.invalid"));
       return;
     }
     if (parsed > 90) {
-      setError("Số ngày gia hạn tối đa là 90 ngày.");
+      setError(t("extend.tooMany"));
       return;
     }
     setError("");
@@ -40,24 +42,22 @@ export default function ExtendContractModal({ contract, onClose, onSubmit }: Ext
       await onSubmit(parsed);
       onClose();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Không thể gia hạn hợp đồng."));
+      setError(getApiErrorMessage(err, t("extend.failed")));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <Modal isOpen={contract !== null} onClose={onClose} title="Gia hạn hợp đồng">
+    <Modal isOpen={contract !== null} onClose={onClose} title={t("extend.title")}>
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-text-secondary">
-          Gia hạn sẽ tạo phiên bản mới (v{contract ? Number(contract.version) + 0.1 : ""}) với ngày trả xe được kéo dài.
-          Phiên bản mới ở trạng thái chờ ký và hai bên phải ký lại bằng OTP. Phí gia hạn được tính theo giá trung bình
-          mỗi ngày của hợp đồng hiện tại, cộng vào tổng giá trị.
+          {t("extend.description", { version: contract ? Number(contract.version) + 0.1 : "" })}
         </p>
 
         <div>
           <label htmlFor="extend-days" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-text-muted">
-            Số ngày gia hạn
+            {t("extend.daysLabel")}
           </label>
           <input
             id="extend-days"
@@ -68,7 +68,7 @@ export default function ExtendContractModal({ contract, onClose, onSubmit }: Ext
             value={days}
             onChange={(e) => setDays(e.target.value)}
             className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-            placeholder="Ví dụ: 3"
+            placeholder={t("extend.placeholder")}
             disabled={isSubmitting}
           />
         </div>
@@ -77,11 +77,11 @@ export default function ExtendContractModal({ contract, onClose, onSubmit }: Ext
 
         <div className="flex items-center justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={isSubmitting}>
-            Hủy
+            {t("extend.cancel")}
           </Button>
           <Button type="button" variant="warning" size="sm" onClick={handleSubmit} isLoading={isSubmitting} disabled={!days}>
             <CalendarPlus className="h-4 w-4" />
-            Xác nhận gia hạn
+            {t("extend.submit")}
           </Button>
         </div>
       </div>

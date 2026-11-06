@@ -1,16 +1,13 @@
 import { Search, SlidersHorizontal, ChevronLeft, ChevronRight, Plus, Car, Bike, AlertCircle, MapPin } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getMyVehicles, getCatalogBrands, getCatalogModels, toggleVehicleStatus } from "@/features/vehicles/services/vehicleService";
 import type { VehicleListItemResponse, CatalogBrand, CatalogModel } from "@/features/vehicles/types";
 import { fuelTypeOptions, motorbikeTypeOptions } from "@/features/vehicleModelVariants/options";
 import ActiveToggle from "@/components/common/ActiveToggle";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import useClickOutside from "@/hooks/useClickOutside";
-
-function vehicleTypeLabel(value: string) {
-  return value === "Car" ? "Ô tô" : "Xe máy";
-}
 
 function splitAreaName(areaName: string | null) {
   if (!areaName) return null;
@@ -25,13 +22,14 @@ function splitAreaName(areaName: string | null) {
 function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation("owner");
   useClickOutside(ref, () => setOpen(false));
   const current = options.find((o) => o.value === value);
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
         <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? "Tất cả"}</span>
+        <span className="font-medium">{current?.label ?? t("vehicles.common.all")}</span>
         <svg className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
       </button>
       {open && (
@@ -53,23 +51,24 @@ const statusColors: Record<string, string> = {
   Hidden: "bg-surface-subtle text-text-muted",
 };
 
-const statusLabels: Record<string, string> = {
-  Pending: "Chờ duyệt",
-  Approved: "Đã duyệt",
-  Rejected: "Từ chối",
-  Hidden: "Đã ẩn",
+const statusLabelKeys: Record<string, string> = {
+  Pending: "vehicles.status.pending",
+  Approved: "vehicles.status.approved",
+  Rejected: "vehicles.status.rejected",
+  Hidden: "vehicles.status.hidden",
 };
 
 const carBodyTypes = ["Sedan", "SUV", "Hatchback", "Coupe", "Convertible", "Pickup", "MPV/Minivan", "Wagon"];
 const seatCounts = ["2", "4", "5", "7", "8", "9", "16", "29", "30"];
 const transmissionOptions = [
-  { value: "Automatic", label: "Tự động" },
-  { value: "Manual", label: "Số sàn" },
-  { value: "CVT", label: "CVT" },
-  { value: "DCT", label: "DCT" },
+  { value: "Automatic", labelKey: "vehicles.list.transmissionOptions.automatic" },
+  { value: "Manual", labelKey: "vehicles.list.transmissionOptions.manual" },
+  { value: "CVT", labelKey: "vehicles.list.transmissionOptions.cvt" },
+  { value: "DCT", labelKey: "vehicles.list.transmissionOptions.dct" },
 ];
 
 export default function OwnerVehicleListPage() {
+  const { t } = useTranslation("owner");
   const location = useLocation();
   const navigate = useNavigate();
   const vehicleTypeParam = location.pathname.includes("/motorbike") ? "Motorbike" : location.pathname.includes("/car") ? "Car" : null;
@@ -158,11 +157,11 @@ export default function OwnerVehicleListPage() {
       setTotalPages(result.totalPages);
       setPage(result.page);
     } catch {
-      setError("Không thể tải danh sách xe.");
+      setError(t("vehicles.list.loadError"));
     } finally {
       setIsLoading(false);
     }
-  }, [page, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter]);
+  }, [page, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter, t]);
 
   useEffect(() => { void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }, [typeFilter, load]);
 
@@ -231,7 +230,7 @@ export default function OwnerVehicleListPage() {
             <AlertCircle className="h-8 w-8 text-red-400" />
           </div>
           <p className="mt-4 text-sm text-red-600">{error}</p>
-          <button type="button" onClick={() => void load(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 hover:shadow-md">Thử lại</button>
+          <button type="button" onClick={() => void load(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 hover:shadow-md">{t("vehicles.list.retry")}</button>
         </div>
       </div>
     );
@@ -244,68 +243,68 @@ export default function OwnerVehicleListPage() {
           {vehicleTypeParam === "Car" && <Car className="h-6 w-6 text-brand-700" />}
           {vehicleTypeParam === "Motorbike" && <Bike className="h-6 w-6 text-brand-700" />}
           <h1 className="text-lg font-semibold text-text-primary">
-            {vehicleTypeParam ? `Xe ${vehicleTypeLabel(vehicleTypeParam)}` : "Quản lý xe"}
+            {vehicleTypeParam === "Car" ? t("vehicles.list.titleCar") : vehicleTypeParam === "Motorbike" ? t("vehicles.list.titleMotorbike") : t("vehicles.list.title")}
           </h1>
         </div>
         <button type="button" onClick={() => navigate("/owner/vehicles/add")} className="inline-flex items-center gap-2 rounded-md bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
-          <Plus className="h-4 w-4" /> Thêm xe
+          <Plus className="h-4 w-4" /> {t("vehicles.list.addVehicle")}
         </button>
       </div>
 
       <div className="member-filterbar">
         <div className="relative flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-          <input ref={searchRef} type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={handleKeyDown} placeholder="Tìm biển số, mô tả..." className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          <input ref={searchRef} type="text" value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={handleKeyDown} placeholder={t("vehicles.list.searchPlaceholder")} className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
         </div>
         <button type="button" onClick={handleSearch} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-medium text-white hover:bg-brand-800">
-          <Search className="h-4 w-4" /> Tìm
+          <Search className="h-4 w-4" /> {t("vehicles.list.search")}
         </button>
         <button type="button" onClick={() => setShowFilters((prev) => !prev)} className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ui-border-strong text-text-secondary hover:bg-surface-base"}`}>
-          <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
+          <SlidersHorizontal className="h-4 w-4" /> {t("vehicles.list.filters")}
         </button>
       </div>
 
       {showFilters && (
         <div className="flex flex-wrap items-center gap-3 border-b border-ui-border bg-surface-base px-4 py-3">
-          <FilterDropdown label="Sắp xếp" value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-            options={[{ value: "", label: "Mới nhất" }, { value: "price_asc", label: "Giá tăng dần" }, { value: "price_desc", label: "Giá giảm dần" }]} />
+          <FilterDropdown label={t("vehicles.list.sortBy")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+            options={[{ value: "", label: t("vehicles.list.sort.newest") }, { value: "price_asc", label: t("vehicles.list.sort.priceAsc") }, { value: "price_desc", label: t("vehicles.list.sort.priceDesc") }]} />
           {!vehicleTypeParam && (
-            <FilterDropdown label="Loại xe" value={typeFilter} onChange={(v) => { setTypeFilter(v); setBrandFilter(""); setModelFilter(""); setFuelTypeFilter(""); setSeatCountFilter(""); setTransmissionFilter(""); setBodyTypeFilter(""); setBikeTypeFilter(""); setEngineCapacityFilter(""); setPage(1); void load(1, keyword, sortBy, v, "", "", "", "", "", "", "", "", ""); }}
-              options={[{ value: "", label: "Tất cả" }, { value: "Car", label: "Ô tô" }, { value: "Motorbike", label: "Xe máy" }]} />
+            <FilterDropdown label={t("vehicles.list.vehicleType")} value={typeFilter} onChange={(v) => { setTypeFilter(v); setBrandFilter(""); setModelFilter(""); setFuelTypeFilter(""); setSeatCountFilter(""); setTransmissionFilter(""); setBodyTypeFilter(""); setBikeTypeFilter(""); setEngineCapacityFilter(""); setPage(1); void load(1, keyword, sortBy, v, "", "", "", "", "", "", "", "", ""); }}
+              options={[{ value: "", label: t("vehicles.common.all") }, { value: "Car", label: t("vehicles.common.car") }, { value: "Motorbike", label: t("vehicles.common.motorbike") }]} />
           )}
-          <FilterDropdown label="Hãng xe" value={brandFilter} onChange={(v) => { setBrandFilter(v); setModelFilter(""); setPage(1); void load(1, keyword, sortBy, typeFilter, v, "", statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-            options={[{ value: "", label: "Tất cả" }, ...visibleBrands.map((b) => ({ value: String(b.id), label: b.name }))]} />
+          <FilterDropdown label={t("vehicles.list.brand")} value={brandFilter} onChange={(v) => { setBrandFilter(v); setModelFilter(""); setPage(1); void load(1, keyword, sortBy, typeFilter, v, "", statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+            options={[{ value: "", label: t("vehicles.common.all") }, ...visibleBrands.map((b) => ({ value: String(b.id), label: b.name }))]} />
           {brandFilter && (
-            <FilterDropdown label="Dòng xe" value={modelFilter} onChange={(v) => { setModelFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, v, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-              options={[{ value: "", label: "Tất cả" }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
+            <FilterDropdown label={t("vehicles.list.model")} value={modelFilter} onChange={(v) => { setModelFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, v, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+              options={[{ value: "", label: t("vehicles.common.all") }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
           )}
           {(!typeFilter || typeFilter === "Car") && (
             <>
-              <FilterDropdown label="Số chỗ" value={seatCountFilter} onChange={(v) => { setSeatCountFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, v, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-                options={[{ value: "", label: "Số chỗ" }, ...seatCounts.map((item) => ({ value: item, label: `${item} chỗ` }))]} />
-              <FilterDropdown label="Truyền động" value={transmissionFilter} onChange={(v) => { setTransmissionFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, v, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-                options={[{ value: "", label: "Truyền động" }, ...transmissionOptions]} />
-              <FilterDropdown label="Kiểu thân" value={bodyTypeFilter} onChange={(v) => { setBodyTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, v, bikeTypeFilter, engineCapacityFilter); }}
-                options={[{ value: "", label: "Kiểu thân" }, ...carBodyTypes.map((item) => ({ value: item, label: item }))]} />
+              <FilterDropdown label={t("vehicles.list.seatCount")} value={seatCountFilter} onChange={(v) => { setSeatCountFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, v, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+                options={[{ value: "", label: t("vehicles.list.seatCount") }, ...seatCounts.map((item) => ({ value: item, label: t("vehicles.list.seatCountOption", { seats: item }) }))]} />
+              <FilterDropdown label={t("vehicles.list.transmission")} value={transmissionFilter} onChange={(v) => { setTransmissionFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, v, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+                options={[{ value: "", label: t("vehicles.list.transmission") }, ...transmissionOptions.map((option) => ({ value: option.value, label: t(option.labelKey) }))]} />
+              <FilterDropdown label={t("vehicles.list.bodyType")} value={bodyTypeFilter} onChange={(v) => { setBodyTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, v, bikeTypeFilter, engineCapacityFilter); }}
+                options={[{ value: "", label: t("vehicles.list.bodyType") }, ...carBodyTypes.map((item) => ({ value: item, label: item }))]} />
             </>
           )}
           {(!typeFilter || typeFilter === "Motorbike") && (
             <>
-              <FilterDropdown label="Loại xe máy" value={bikeTypeFilter} onChange={(v) => { setBikeTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, v, engineCapacityFilter); }}
-                options={[{ value: "", label: "Loại xe máy" }, ...motorbikeTypeOptions]} />
-              <input type="text" value={engineCapacityFilter} onChange={(e) => { setEngineCapacityFilter(e.target.value); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, e.target.value); }} placeholder="Dung tích, VD: 125cc" className="h-8 w-32 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm outline-none placeholder:text-text-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+              <FilterDropdown label={t("vehicles.list.bikeType")} value={bikeTypeFilter} onChange={(v) => { setBikeTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, v, engineCapacityFilter); }}
+                options={[{ value: "", label: t("vehicles.list.bikeType") }, ...motorbikeTypeOptions]} />
+              <input type="text" value={engineCapacityFilter} onChange={(e) => { setEngineCapacityFilter(e.target.value); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, e.target.value); }} placeholder={t("vehicles.list.engineCapacityPlaceholder")} className="h-8 w-32 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm outline-none placeholder:text-text-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
             </>
           )}
-          <FilterDropdown label="Nhiên liệu" value={fuelTypeFilter} onChange={(v) => { setFuelTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, v, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-            options={[{ value: "", label: "Nhiên liệu" }, ...fuelTypeOptions]} />
-          <FilterDropdown label="Trạng thái" value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, v, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
-            options={[{ value: "", label: "Tất cả" }, { value: "Pending", label: "Chờ duyệt" }, { value: "Approved", label: "Đã duyệt" }, { value: "Rejected", label: "Từ chối" }, { value: "Hidden", label: "Đã ẩn" }]} />
-          {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">Xóa bộ lọc</button>}
+          <FilterDropdown label={t("vehicles.list.fuel")} value={fuelTypeFilter} onChange={(v) => { setFuelTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, v, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+            options={[{ value: "", label: t("vehicles.list.fuel") }, ...fuelTypeOptions]} />
+          <FilterDropdown label={t("vehicles.list.status")} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, v, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+            options={[{ value: "", label: t("vehicles.common.all") }, { value: "Pending", label: t("vehicles.status.pending") }, { value: "Approved", label: t("vehicles.status.approved") }, { value: "Rejected", label: t("vehicles.status.rejected") }, { value: "Hidden", label: t("vehicles.status.hidden") }]} />
+          {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">{t("vehicles.list.clearFilters")}</button>}
         </div>
       )}
 
       <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
-        <div className="text-sm font-medium text-text-secondary">{totalCount} xe</div>
+        <div className="text-sm font-medium text-text-secondary">{t("vehicles.list.totalCount", { total: totalCount })}</div>
         {isLoading && <LoadingSpinner className="h-4 w-4" />}
       </div>
 
@@ -315,9 +314,9 @@ export default function OwnerVehicleListPage() {
         ) : items.length === 0 ? (
           <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
             <Car className="h-16 w-16 text-slate-300" />
-            <p className="mt-3 text-sm text-text-muted">Chưa có xe nào</p>
+            <p className="mt-3 text-sm text-text-muted">{t("vehicles.list.empty")}</p>
             <button type="button" onClick={() => navigate("/owner/vehicles/add")} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-800">
-              <Plus className="h-4 w-4" /> Thêm xe
+              <Plus className="h-4 w-4" /> {t("vehicles.list.addVehicle")}
             </button>
           </div>
         ) : (
@@ -342,7 +341,7 @@ export default function OwnerVehicleListPage() {
                     <div className="mb-1 flex items-center gap-2">
                       <span className="font-semibold text-text-primary">{vehicle.licensePlate}</span>
                       <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${statusColors[vehicle.status] ?? "bg-surface-subtle text-text-secondary"}`}>
-                        {statusLabels[vehicle.status] ?? vehicle.status}
+                        {statusLabelKeys[vehicle.status] ? t(statusLabelKeys[vehicle.status]) : vehicle.status}
                       </span>
                     </div>
                     {(() => {
@@ -357,7 +356,7 @@ export default function OwnerVehicleListPage() {
                       );
                     })()}
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-brand-700">{vehicle.pricePerDay.toLocaleString("vi-VN")}đ/ngày</span>
+                      <span className="text-sm font-semibold text-brand-700">{t("vehicles.list.pricePerDay", { price: vehicle.pricePerDay.toLocaleString("vi-VN") })}</span>
                       <span className="text-xs text-text-muted">{vehicle.year}</span>
                     </div>
                   </div>
@@ -375,7 +374,7 @@ export default function OwnerVehicleListPage() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
-          <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
+          <div className="text-sm text-text-muted">{t("vehicles.list.pageOf", { page, totalPages })}</div>
           <div className="flex items-center gap-1">
             <button type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded text-text-muted transition-colors hover:bg-surface-subtle disabled:opacity-30 disabled:hover:bg-transparent">
               <ChevronLeft className="h-4 w-4" />

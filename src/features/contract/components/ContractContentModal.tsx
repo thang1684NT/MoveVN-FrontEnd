@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FileDown } from "lucide-react";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
@@ -11,15 +12,16 @@ type Props = {
 };
 
 export default function ContractContentModal({ content, onClose, onDownloadPdf }: Props) {
+  const { t } = useTranslation("contract");
   if (!content) return null;
 
   return (
-    <Modal isOpen onClose={onClose} title={`Hợp đồng ${content.contractNumber} · v${content.version}`} className="max-w-5xl" backdropBlur={false}>
+    <Modal isOpen onClose={onClose} title={t("contentModal.title", { number: content.contractNumber, version: content.version })} className="max-w-5xl" backdropBlur={false}>
       <style>{`${contractPaperStyles}.contract-article{content-visibility:auto;contain-intrinsic-size:auto 400px}@media print{.contract-article{content-visibility:visible;contain-intrinsic-size:none}}`}</style>
       <div className="mb-3 flex justify-end gap-2 print:hidden">
-        <Button type="button" variant="secondary" size="sm" onClick={onClose}>Đóng</Button>
-        <Button type="button" variant="secondary" size="sm" onClick={() => onDownloadPdf(content.id)}><FileDown className="h-4 w-4" />Tải PDF</Button>
-        <Button type="button" variant="primary" size="sm" onClick={() => window.print()}><FileDown className="h-4 w-4" />In</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={onClose}>{t("contentModal.close")}</Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => onDownloadPdf(content.id)}><FileDown className="h-4 w-4" />{t("contentModal.downloadPdf")}</Button>
+        <Button type="button" variant="primary" size="sm" onClick={() => window.print()}><FileDown className="h-4 w-4" />{t("contentModal.print")}</Button>
       </div>
       <ContractPaper content={content} />
     </Modal>

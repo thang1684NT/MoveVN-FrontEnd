@@ -1,10 +1,11 @@
 import moveVnLogo from "../../../../Logo/movevn_horizontal_light.png";
 import type { ContractContent, ContractSnapshot } from "@/features/contract/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const v = (x?: string | number) => x === undefined || x === null || x === "" ? "-" : x;
-const money = (x?: number) => `${new Intl.NumberFormat("vi-VN").format(x ?? 0)} VNĐ`;
-const dt = (x?: string) => x ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(x)) : "-";
-const d = (x?: string) => x ? new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(x)) : "-";
+const money = (x?: number) => `${new Intl.NumberFormat(getFormatLocale()).format(x ?? 0)} VNĐ`;
+const dt = (x?: string) => x ? new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(x)) : "-";
+const d = (x?: string) => x ? new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(x)) : "-";
 const Row = ({ n, children }: { n: string; children: React.ReactNode }) => <p><strong>{n}:</strong> {children}</p>;
 const Article = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="contract-article"><h2>{title}</h2>{children}</section>;
 const List = ({ items }: { items: string[] }) => <ul>{items.map(x => <li key={x}>{x}</li>)}</ul>;

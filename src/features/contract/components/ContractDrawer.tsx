@@ -1,11 +1,12 @@
 import { createPortal } from "react-dom";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ChevronDown, FileDown, FileSignature, History, X } from "lucide-react";
 import Button from "@/components/common/Button";
 import { ContractPaper, contractPaperStyles } from "@/features/contract/components/ContractPaper";
 import type { ContractAuditLogItem } from "@/features/contract/contractService";
 import type { ContractContent } from "@/features/contract/types";
-import { formatVietnameseDateTime } from "@/utils/formatDate";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 type Props = {
   open: boolean;
@@ -20,27 +21,34 @@ type Props = {
   onSign: () => void;
 };
 
-const auditActionLabels: Record<string, string> = {
-  "Contract.Create": "Đã tạo hợp đồng",
-  "Contract.SendForSigning": "Đã gửi để ký",
-  "Contract.Sign": "Đã ký",
-  "Contract.Extend": "Đã gia hạn",
-  "Contract.Cancel": "Đã hủy",
-  "Contract.Complete": "Đã hoàn tất",
-  "Contract.Terminate": "Đã chấm dứt",
-  "Contract.Updated": "Đã cập nhật",
-};
-
-const roleLabels: Record<string, string> = {
-  Owner: "Chủ xe",
-  Customer: "Khách hàng",
-  Staff: "Nhân viên",
-  Admin: "Quản trị",
-  System: "Hệ thống",
+const auditActionKeys: Record<string, string> = {
+  "Contract.Create": "Create",
+  "Contract.SendForSigning": "SendForSigning",
+  "Contract.Sign": "Sign",
+  "Contract.Extend": "Extend",
+  "Contract.Cancel": "Cancel",
+  "Contract.Complete": "Complete",
+  "Contract.Terminate": "Terminate",
+  "Contract.Updated": "Updated",
 };
 
 export default function ContractDrawer({ open, title, content, canSign, signLoading = false, audit, auditLoading, onClose, onDownloadPdf, onSign }: Props) {
+  const { t } = useTranslation("contract");
   const [showHistory, setShowHistory] = useState(false);
+  const formatTimestamp = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "-";
+    return new Intl.DateTimeFormat(getFormatLocale(), {
+      timeZone: "Asia/Ho_Chi_Minh",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).format(date);
+  };
   if (!open || !content) return null;
   return createPortal(
     <div className="fixed inset-0 z-[90]">
@@ -51,12 +59,12 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
         <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-bold text-text-primary">{title}</h2>
-            <p className="text-xs text-text-muted">Kéo xuống để đọc toàn bộ hợp đồng rồi ký</p>
+            <p className="text-xs text-text-muted">{t("drawer.scrollHint")}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("drawer.close")}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary"
           >
             <X className="h-5 w-5" />
@@ -72,26 +80,28 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
             >
               <span className="inline-flex items-center gap-1.5">
                 <History className="h-4 w-4 text-brand-600" />
-                Lịch sử hợp đồng ({audit.length})
+                {t("drawer.history", { count: audit.length })}
               </span>
               <ChevronDown className={`h-4 w-4 text-text-muted transition-transform ${showHistory ? "rotate-180" : ""}`} />
             </button>
             {showHistory && (
               <div className="border-t border-ui-border px-4 py-3">
                 {auditLoading ? (
-                  <p className="text-xs text-text-muted">Đang tải...</p>
+                  <p className="text-xs text-text-muted">{t("drawer.loading")}</p>
                 ) : audit.length === 0 ? (
-                  <p className="text-xs text-text-muted">Chưa có lịch sử.</p>
+                  <p className="text-xs text-text-muted">{t("drawer.emptyHistory")}</p>
                 ) : (
                   <div className="space-y-2.5">
                     {audit.map((item, index) => (
                       <div key={`${item.contractId}:${item.timestamp}:${item.action}:${item.actorId ?? "system"}:${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                        <span className="font-bold text-text-primary">{auditActionLabels[item.action] ?? item.action}</span>
+                        <span className="font-bold text-text-primary">
+                          {auditActionKeys[item.action] ? t(`auditAction.${auditActionKeys[item.action]}`) : item.action}
+                        </span>
                         {item.actorName && <span className="font-semibold text-text-secondary">{item.actorName}</span>}
                         <span className="rounded-full bg-surface-subtle px-2 py-0.5 font-semibold text-text-secondary">
-                          {roleLabels[item.actorRole ?? ""] ?? item.actorRole ?? "Hệ thống"}
+                          {t(`role.${item.actorRole ?? "System"}`, { defaultValue: item.actorRole ?? t("role.System") })}
                         </span>
-                        <span className="ml-auto text-text-muted">{formatVietnameseDateTime(item.timestamp)}</span>
+                        <span className="ml-auto text-text-muted">{formatTimestamp(item.timestamp)}</span>
                       </div>
                     ))}
                   </div>
@@ -103,12 +113,12 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
         <div className="flex items-center justify-end gap-2 border-t border-ui-border bg-surface-card px-5 py-3">
           <Button type="button" variant="secondary" size="sm" onClick={onDownloadPdf}>
             <FileDown className="h-4 w-4" />
-            Tải PDF
+            {t("drawer.downloadPdf")}
           </Button>
           {canSign && (
             <Button type="button" variant="warning" size="sm" onClick={onSign} isLoading={signLoading}>
               <FileSignature className="h-4 w-4" />
-              Ký hợp đồng
+              {t("drawer.sign")}
             </Button>
           )}
         </div>

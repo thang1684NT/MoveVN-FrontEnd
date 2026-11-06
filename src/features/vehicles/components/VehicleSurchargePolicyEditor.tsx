@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import type { VehicleSurchargePolicy } from "@/features/vehicles/types";
 
 type Props = {
@@ -7,26 +8,26 @@ type Props = {
 };
 
 const feeTypeOptions = [
-  { value: "ExcessMileage", label: "Phí vượt km" },
-  { value: "LateReturn", label: "Phí quá giờ" },
-  { value: "Cleaning", label: "Phí vệ sinh" },
-  { value: "Deodorization", label: "Phí khử mùi" },
-  { value: "Custom", label: "Phí khác" },
+  { value: "ExcessMileage", labelKey: "excessMileage" },
+  { value: "LateReturn", labelKey: "lateReturn" },
+  { value: "Cleaning", labelKey: "cleaning" },
+  { value: "Deodorization", labelKey: "deodorization" },
+  { value: "Custom", labelKey: "custom" },
 ] as const;
 
 const calculationOptions = [
-  { value: "PerKm", label: "Theo km" },
-  { value: "PerHour", label: "Theo giờ" },
-  { value: "PerDay", label: "Theo ngày" },
-  { value: "Fixed", label: "Cố định" },
+  { value: "PerKm", labelKey: "perKm" },
+  { value: "PerHour", labelKey: "perHour" },
+  { value: "PerDay", labelKey: "perDay" },
+  { value: "Fixed", labelKey: "fixed" },
 ] as const;
 
-const defaultByType: Record<VehicleSurchargePolicy["feeType"], Pick<VehicleSurchargePolicy, "name" | "calculationMethod" | "description">> = {
-  ExcessMileage: { name: "Phí vượt giới hạn", calculationMethod: "PerKm", description: "Phụ phí phát sinh nếu di chuyển quá số km được bao gồm khi thuê xe." },
-  LateReturn: { name: "Phí quá giờ", calculationMethod: "PerHour", description: "Phụ phí phát sinh nếu hoàn trả xe trễ giờ." },
-  Cleaning: { name: "Phí vệ sinh", calculationMethod: "Fixed", description: "Áp dụng khi xe hoàn trả không đảm bảo vệ sinh." },
-  Deodorization: { name: "Phí khử mùi", calculationMethod: "Fixed", description: "Áp dụng khi xe có mùi thuốc lá hoặc thực phẩm nặng mùi." },
-  Custom: { name: "Phí khác", calculationMethod: "Fixed", description: "" },
+const defaultCalculation: Record<VehicleSurchargePolicy["feeType"], VehicleSurchargePolicy["calculationMethod"]> = {
+  ExcessMileage: "PerKm",
+  LateReturn: "PerHour",
+  Cleaning: "Fixed",
+  Deodorization: "Fixed",
+  Custom: "Fixed",
 };
 
 /** Ưu tiên giờ, fallback sang phút (dữ liệu cũ) rồi quy đổi ra giờ. */
@@ -79,12 +80,23 @@ export function normalizeSurchargePolicies(policies: VehicleSurchargePolicy[]) {
 }
 
 export default function VehicleSurchargePolicyEditor({ value, onChange }: Props) {
+  const { t } = useTranslation("owner");
+
+  function presetFor(type: VehicleSurchargePolicy["feeType"]) {
+    const key = type.charAt(0).toLowerCase() + type.slice(1);
+    return {
+      name: t(`vehicles.form.surcharge.preset.${key}.name`),
+      description: t(`vehicles.form.surcharge.preset.${key}.description`),
+      calculationMethod: defaultCalculation[type],
+    };
+  }
+
   function update(index: number, patch: Partial<VehicleSurchargePolicy>) {
     onChange(value.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)));
   }
 
   function addPolicy(type: VehicleSurchargePolicy["feeType"] = "ExcessMileage") {
-    const preset = defaultByType[type];
+    const preset = presetFor(type);
     onChange([
       ...value,
       {
@@ -119,16 +131,16 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
     <div className="rounded-lg border border-ui-border bg-surface-base p-4">
       <div className="mb-3 flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-text-primary">Phụ phí có thể phát sinh</h3>
-          <p className="mt-0.5 text-xs text-text-muted">Các khoản này chỉ là quy định trước cho xe, chưa tính vào booking ở bước hiện tại. Thời gian tính theo giờ.</p>
+          <h3 className="text-sm font-semibold text-text-primary">{t("vehicles.form.surcharge.title")}</h3>
+          <p className="mt-0.5 text-xs text-text-muted">{t("vehicles.form.surcharge.hint")}</p>
         </div>
         <button type="button" onClick={() => addPolicy()} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
-          <Plus className="h-3.5 w-3.5" /> Thêm phí
+          <Plus className="h-3.5 w-3.5" /> {t("vehicles.form.surcharge.add")}
         </button>
       </div>
 
       <div className="space-y-3">
-        {value.length === 0 && <p className="rounded-md border border-dashed border-ui-border-strong bg-surface-card px-3 py-4 text-center text-xs text-text-muted">Chưa cấu hình phụ phí.</p>}
+        {value.length === 0 && <p className="rounded-md border border-dashed border-ui-border-strong bg-surface-card px-3 py-4 text-center text-xs text-text-muted">{t("vehicles.form.surcharge.empty")}</p>}
         {value.map((policy, index) => (
           <div key={policy.id ?? index} className={`rounded-md border bg-surface-card p-3 ${policy.isActive ? "border-ui-border" : "border-ui-border opacity-60"}`}>
             <div className="mb-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -136,19 +148,19 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
                 value={policy.feeType}
                 onChange={(event) => {
                   const feeType = event.target.value as VehicleSurchargePolicy["feeType"];
-                  const preset = defaultByType[feeType];
+                  const preset = presetFor(feeType);
                   update(index, { feeType, name: preset.name, description: preset.description, calculationMethod: preset.calculationMethod });
                 }}
                 className="h-9 min-w-0 rounded-md border border-ui-border bg-surface-card px-2 text-sm text-text-secondary outline-none focus:border-brand-500"
               >
-                {feeTypeOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                {feeTypeOptions.map((option) => <option key={option.value} value={option.value}>{t(`vehicles.form.surcharge.feeType.${option.labelKey}`)}</option>)}
               </select>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <label className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
                   <input type="checkbox" checked={policy.isActive} onChange={(event) => update(index, { isActive: event.target.checked })} className="h-3.5 w-3.5 rounded border-ui-border-strong text-brand-600" />
-                  Đang áp dụng
+                  {t("vehicles.form.surcharge.active")}
                 </label>
-                <button type="button" onClick={() => removePolicy(index)} aria-label={`Xóa phụ phí ${policy.name}`} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-red-50 hover:text-red-600">
+                <button type="button" onClick={() => removePolicy(index)} aria-label={t("vehicles.form.surcharge.removeAria", { name: policy.name })} className="inline-flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-red-50 hover:text-red-600">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -156,36 +168,36 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
 
             <div className="grid gap-3 md:grid-cols-2">
               <label className="space-y-1">
-                <span className="text-xs font-semibold text-text-secondary">Tên phí *</span>
+                <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.name")}</span>
                 <input value={policy.name} onChange={(event) => update(index, { name: event.target.value })} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
               </label>
               <label className="space-y-1">
-                <span className="text-xs font-semibold text-text-secondary">Cách tính *</span>
+                <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.method")}</span>
                 <select value={policy.calculationMethod} onChange={(event) => update(index, { calculationMethod: event.target.value as VehicleSurchargePolicy["calculationMethod"] })} className="h-9 w-full rounded-md border border-ui-border bg-surface-card px-2 text-sm outline-none focus:border-brand-500">
-                  {calculationOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  {calculationOptions.map((option) => <option key={option.value} value={option.value}>{t(`vehicles.form.surcharge.calc.${option.labelKey}`)}</option>)}
                 </select>
               </label>
               <label className="space-y-1">
-                <span className="text-xs font-semibold text-text-secondary">Đơn giá *</span>
-                <input type="number" min={0} value={policy.unitPrice || ""} onChange={(event) => update(index, { unitPrice: Number(event.target.value) })} placeholder="VD: 5000" className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
+                <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.price")}</span>
+                <input type="number" min={0} value={policy.unitPrice || ""} onChange={(event) => update(index, { unitPrice: Number(event.target.value) })} placeholder={t("vehicles.form.surcharge.pricePlaceholder")} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
               </label>
               <label className="space-y-1">
-                <span className="text-xs font-semibold text-text-secondary">Giới hạn tối đa</span>
-                <input type="number" min={0} value={policy.maxAmount ?? ""} onChange={(event) => update(index, { maxAmount: event.target.value ? Number(event.target.value) : null })} placeholder="Không bắt buộc" className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
+                <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.maxAmount")}</span>
+                <input type="number" min={0} value={policy.maxAmount ?? ""} onChange={(event) => update(index, { maxAmount: event.target.value ? Number(event.target.value) : null })} placeholder={t("vehicles.form.surcharge.optional")} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
               </label>
             </div>
 
             {policy.feeType === "ExcessMileage" && (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-text-secondary">Km bao gồm</span>
-                  <input type="number" min={0} value={policy.includedKm ?? ""} onChange={(event) => update(index, { includedKm: event.target.value ? Number(event.target.value) : null })} placeholder="VD: 300" className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
+                  <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.includedKm")}</span>
+                  <input type="number" min={0} value={policy.includedKm ?? ""} onChange={(event) => update(index, { includedKm: event.target.value ? Number(event.target.value) : null })} placeholder={t("vehicles.form.surcharge.includedKmPlaceholder")} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-text-secondary">Phạm vi</span>
+                  <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.scope")}</span>
                   <select value={policy.allowanceScope ?? "PerBooking"} onChange={(event) => update(index, { allowanceScope: event.target.value as "PerBooking" | "PerDay" })} className="h-9 w-full rounded-md border border-ui-border bg-surface-card px-2 text-sm outline-none focus:border-brand-500">
-                    <option value="PerBooking">Theo chuyến</option>
-                    <option value="PerDay">Theo ngày</option>
+                    <option value="PerBooking">{t("vehicles.form.surcharge.scopePerBooking")}</option>
+                    <option value="PerDay">{t("vehicles.form.surcharge.scopePerDay")}</option>
                   </select>
                 </label>
               </div>
@@ -194,22 +206,22 @@ export default function VehicleSurchargePolicyEditor({ value, onChange }: Props)
             {policy.feeType === "LateReturn" && (
               <div className="mt-3 grid gap-3 md:grid-cols-3">
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-text-secondary">Miễn trễ (giờ)</span>
-                  <input type="number" min={0} step={0.5} value={hoursInputValue(resolveHours(policy.lateGraceHours, policy.lateGraceMinutes))} onChange={(event) => { const hours = parseHoursInput(event.target.value); update(index, { lateGraceHours: hours, lateGraceMinutes: hours != null ? Math.round(hours * 60) : null }); }} placeholder="VD: 1" className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
+                  <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.graceHours")}</span>
+                  <input type="number" min={0} step={0.5} value={hoursInputValue(resolveHours(policy.lateGraceHours, policy.lateGraceMinutes))} onChange={(event) => { const hours = parseHoursInput(event.target.value); update(index, { lateGraceHours: hours, lateGraceMinutes: hours != null ? Math.round(hours * 60) : null }); }} placeholder={t("vehicles.form.surcharge.gracePlaceholder")} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-text-secondary">Ngưỡng tính 1 ngày (giờ)</span>
-                  <input type="number" min={0} step={0.5} value={hoursInputValue(resolveHours(policy.lateDayThresholdHours, policy.lateDayThresholdMinutes))} onChange={(event) => { const hours = parseHoursInput(event.target.value); update(index, { lateDayThresholdHours: hours, lateDayThresholdMinutes: hours != null ? Math.round(hours * 60) : null }); }} placeholder="VD: 6" className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
+                  <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.thresholdHours")}</span>
+                  <input type="number" min={0} step={0.5} value={hoursInputValue(resolveHours(policy.lateDayThresholdHours, policy.lateDayThresholdMinutes))} onChange={(event) => { const hours = parseHoursInput(event.target.value); update(index, { lateDayThresholdHours: hours, lateDayThresholdMinutes: hours != null ? Math.round(hours * 60) : null }); }} placeholder={t("vehicles.form.surcharge.thresholdPlaceholder")} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-xs font-semibold text-text-secondary">Giá/ngày trễ</span>
+                  <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.dailyRate")}</span>
                   <input type="number" min={0} value={policy.lateDailyRate ?? ""} onChange={(event) => update(index, { lateDailyRate: event.target.value ? Number(event.target.value) : null })} className="h-9 w-full rounded-md border border-ui-border px-2 text-sm outline-none focus:border-brand-500" />
                 </label>
               </div>
             )}
 
             <label className="mt-3 block space-y-1">
-              <span className="text-xs font-semibold text-text-secondary">Mô tả</span>
+              <span className="text-xs font-semibold text-text-secondary">{t("vehicles.form.surcharge.description")}</span>
               <textarea value={policy.description ?? ""} onChange={(event) => update(index, { description: event.target.value })} rows={2} className="w-full rounded-md border border-ui-border px-2 py-2 text-sm outline-none focus:border-brand-500" />
             </label>
           </div>

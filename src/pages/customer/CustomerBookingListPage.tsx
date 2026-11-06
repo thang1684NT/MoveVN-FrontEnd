@@ -1,5 +1,6 @@
 import { CalendarCheck, Eye } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -8,47 +9,26 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { BookingListFilters, BookingPagination, type BookingFilters } from "@/features/booking/components/BookingListControls";
 import { getMyBookings } from "@/features/booking/bookingService";
+import { bookingStatusLabel, formatCurrency, formatDate } from "@/features/booking/bookingStatus";
 import type { BookingListRequest, BookingResponse } from "@/features/booking/types";
 
 const PAGE_SIZE = 10;
 
-const statusLabels: Record<string, string> = {
-  Approved: "Đã duyệt",
-  Cancelled: "Đã hủy",
-  Completed: "Hoàn thành",
-  Confirmed: "Đã xác nhận",
-  DepositPaid: "Đã đặt cọc",
-  InProgress: "Đang nhận xe",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe, chờ nhận",
-  Pending: "Chờ duyệt",
-  Rejected: "Đã từ chối",
-};
-
 const statusOptions = [
-  { value: "", label: "Tất cả" },
-  { value: "Pending", label: "Chờ duyệt" },
-  { value: "DepositPaid", label: "Đã đặt cọc" },
-  { value: "Approved", label: "Đã duyệt" },
-  { value: "Confirmed", label: "Đã xác nhận" },
-  { value: "InProgress", label: "Đang nhận xe" },
-  { value: "Returning", label: "Đang trả xe" },
-  { value: "Returned", label: "Đã trả xe, chờ nhận" },
-  { value: "Completed", label: "Hoàn thành" },
-  { value: "Rejected", label: "Đã từ chối" },
-  { value: "Cancelled", label: "Đã hủy" },
+  { value: "", key: "status.all" },
+  { value: "Pending", key: "status.pending" },
+  { value: "DepositPaid", key: "status.depositPaid" },
+  { value: "Approved", key: "status.approved" },
+  { value: "Confirmed", key: "status.confirmed" },
+  { value: "InProgress", key: "status.inProgress" },
+  { value: "Returning", key: "status.returning" },
+  { value: "Returned", key: "status.returned" },
+  { value: "Completed", key: "status.completed" },
+  { value: "Rejected", key: "status.rejected" },
+  { value: "Cancelled", key: "status.cancelled" },
 ];
 
 const emptyFilters: BookingFilters = { fromDate: "", keyword: "", status: "", toDate: "" };
-
-function formatDate(dateStr: string) {
-  const date = new Date(dateStr);
-  return `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}/${date.getFullYear()}`;
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
-}
 
 function getStatusTone(status: string) {
   if (status === "Completed") return "emerald" as const;
@@ -59,6 +39,7 @@ function getStatusTone(status: string) {
 }
 
 export default function CustomerBookingListPage() {
+  const { t } = useTranslation("booking");
   const [items, setItems] = useState<BookingResponse[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -113,19 +94,19 @@ export default function CustomerBookingListPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <BookingListFilters
-        pageTitle="Lịch sử thuê xe"
+        pageTitle={t("list.title")}
         isLoading={isLoading}
         value={draftFilters}
-        statusOptions={statusOptions}
+        statusOptions={statusOptions.map((option) => ({ value: option.value, label: t(option.key) }))}
         resultCount={totalCount}
-        searchPlaceholder="Mã đặt xe, địa chỉ, mã xe..."
+        searchPlaceholder={t("list.searchPlaceholder")}
         onChange={setDraftFilters}
         onApply={applyFilters}
         onClear={clearFilters}
       />
 
       <SectionPanel
-        title="Danh sách chuyến thuê"
+        title={t("list.sectionTitle")}
         contentClassName="p-0"
       >
         {isLoading ? (
@@ -134,20 +115,20 @@ export default function CustomerBookingListPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="p-5">
-            <EmptyState title="Chưa có chuyến thuê nào" description="Các chuyến xe bạn đặt sẽ xuất hiện tại đây." />
+            <EmptyState title={t("list.emptyTitle")} description={t("list.emptyDescription")} />
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm dark:text-text-secondary">
               <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                 <tr>
-                  <th className="px-5 py-4">Mã đặt xe</th>
-                  <th className="px-5 py-4">Xe</th>
-                  <th className="px-5 py-4">Ngày thuê</th>
-                  <th className="px-5 py-4">Ngày trả</th>
-                  <th className="px-5 py-4 text-right">Tổng tiền</th>
-                  <th className="px-5 py-4">Trạng thái</th>
-                  <th className="px-5 py-4 text-center">Thao tác</th>
+                  <th className="px-5 py-4">{t("list.colBookingCode")}</th>
+                  <th className="px-5 py-4">{t("list.colVehicle")}</th>
+                  <th className="px-5 py-4">{t("list.colStartDate")}</th>
+                  <th className="px-5 py-4">{t("list.colEndDate")}</th>
+                  <th className="px-5 py-4 text-right">{t("list.colTotal")}</th>
+                  <th className="px-5 py-4">{t("list.colStatus")}</th>
+                  <th className="px-5 py-4 text-center">{t("list.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
@@ -157,26 +138,26 @@ export default function CustomerBookingListPage() {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         {item.vehicleImage ? (
-                          <img src={item.vehicleImage} alt={item.vehicleName ?? "Xe"} className="h-10 w-14 rounded-md object-cover" />
+                          <img src={item.vehicleImage} alt={item.vehicleName ?? t("list.vehicleAlt")} className="h-10 w-14 rounded-md object-cover" />
                         ) : (
                           <span className="grid h-10 w-14 place-items-center rounded-md bg-surface-subtle text-text-muted dark:bg-surface-hover dark:text-text-secondary">
                             <CalendarCheck className="h-4 w-4" />
                           </span>
                         )}
-                        <span className="font-semibold text-text-primary dark:text-text-primary">{item.vehicleName ?? `Xe #${item.vehicleId}`}</span>
+                        <span className="font-semibold text-text-primary dark:text-text-primary">{item.vehicleName ?? t("list.vehicleFallback", { id: item.vehicleId })}</span>
                       </div>
                     </td>
                     <td className="px-5 py-4 text-text-secondary dark:text-text-secondary">{formatDate(item.startDate)}</td>
                     <td className="px-5 py-4 text-text-secondary dark:text-text-secondary">{formatDate(item.endDate)}</td>
                     <td className="px-5 py-4 font-semibold text-text-primary dark:text-text-primary text-right tabular-nums whitespace-nowrap">{formatCurrency(item.totalAmount)}</td>
                     <td className="px-5 py-4">
-                      <StatusBadge tone={getStatusTone(item.status)}>{statusLabels[item.status] ?? item.status}</StatusBadge>
+                      <StatusBadge tone={getStatusTone(item.status)}>{bookingStatusLabel(item.status)}</StatusBadge>
                     </td>
                     <td className="px-5 py-4 text-center">
                       <Link to={`/customer/bookings/${item.id}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-3.5 w-3.5" />
-                          Chi tiết
+                          {t("list.viewDetail")}
                         </Button>
                       </Link>
                     </td>

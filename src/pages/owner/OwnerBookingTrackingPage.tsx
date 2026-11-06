@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Loader2, MapPin, Navigation } from "lucide-react";
 import Button from "@/components/common/Button";
 import Card from "@/components/ui/Card";
@@ -12,14 +13,15 @@ import { useTrackingConnection } from "@/features/tracking/useTrackingConnection
 import VehicleTrackingMap from "@/features/tracking/components/VehicleTrackingMap";
 import type { GpsLiveState, GpsRoutePointResponse } from "@/features/tracking/types";
 
-const STATE_BADGE: Record<GpsLiveState, { label: string; className: string }> = {
-  live: { label: "Đang cập nhật", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
-  stale: { label: "Mất tín hiệu", className: "border-red-200 bg-red-50 text-red-700" },
-  ended: { label: "Đã kết thúc", className: "border-slate-200 bg-slate-100 text-slate-600" },
-  none: { label: "Chưa có dữ liệu", className: "border-slate-200 bg-slate-100 text-slate-600" },
+const STATE_BADGE: Record<GpsLiveState, { labelKey: string; className: string }> = {
+  live: { labelKey: "badge.live", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+  stale: { labelKey: "badge.stale", className: "border-red-200 bg-red-50 text-red-700" },
+  ended: { labelKey: "badge.ended", className: "border-slate-200 bg-slate-100 text-slate-600" },
+  none: { labelKey: "badge.none", className: "border-slate-200 bg-slate-100 text-slate-600" },
 };
 
 export default function OwnerBookingTrackingPage() {
+  const { t } = useTranslation("tracking");
   const { id } = useParams();
   const bookingId = id ? Number(id) : NaN;
 
@@ -44,7 +46,7 @@ export default function OwnerBookingTrackingPage() {
           getGpsRoute(bookingId).catch(() => [] as GpsRoutePointResponse[]),
         ]);
         if (!active) return;
-        setBookingName(booking.vehicleName || `Xe #${booking.vehicleId}`);
+        setBookingName(booking.vehicleName || t("live.vehicleFallback", { id: booking.vehicleId }));
         setTrail(routePoints.map((point) => [point.latitude, point.longitude] as [number, number]));
         if (live) {
           setTrackingActive(live.trackingActive);
@@ -77,7 +79,7 @@ export default function OwnerBookingTrackingPage() {
     return () => {
       active = false;
     };
-  }, [bookingId]);
+  }, [bookingId, t]);
 
   // Nối điểm realtime vào vệt lịch sử; chờ history xong để điểm đến sớm không bị ghi đè.
   useEffect(() => {
@@ -116,16 +118,16 @@ export default function OwnerBookingTrackingPage() {
     setRequesting(true);
     try {
       await requestGpsEnable(bookingId);
-      showToast({ type: "success", title: "Đã gửi yêu cầu", message: "Khách thuê sẽ nhận thông báo yêu cầu bật GPS." });
+      showToast({ type: "success", title: t("live.toastRequestedTitle"), message: t("live.toastRequestedMessage") });
     } catch (error) {
-      showToast({ type: "error", title: "Không gửi được yêu cầu", message: getApiErrorMessage(error, "Vui lòng thử lại sau.") });
+      showToast({ type: "error", title: t("live.toastRequestErrorTitle"), message: getApiErrorMessage(error, t("live.toastRequestErrorMessage")) });
     } finally {
       setRequesting(false);
     }
-  }, [bookingId]);
+  }, [bookingId, t]);
 
   if (!Number.isFinite(bookingId)) {
-    return <div className="p-8 text-center text-slate-500">Booking không hợp lệ.</div>;
+    return <div className="p-8 text-center text-slate-500">{t("live.invalidBooking")}</div>;
   }
 
   return (
@@ -134,19 +136,19 @@ export default function OwnerBookingTrackingPage() {
         <Link
           to={`/owner/bookings/${bookingId}`}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-          title="Về chi tiết đơn thuê"
+          title={t("live.backTitle")}
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold text-slate-900">Vị trí xe · {bookingName}</h1>
+          <h1 className="truncate text-lg font-bold text-slate-900">{t("live.title", { name: bookingName })}</h1>
           <p className="text-xs text-slate-500">
-            Kết nối realtime: {connectionStatus === "connected" ? "đã kết nối" : connectionStatus === "connecting" ? "đang kết nối..." : "mất kết nối — đang hiển thị dữ liệu mới nhất"}
+            {t("live.connectionLabel", { status: connectionStatus === "connected" ? t("live.connection.connected") : connectionStatus === "connecting" ? t("live.connection.connecting") : t("live.connection.disconnected") })}
           </p>
         </div>
         <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}>
           <span className="h-2 w-2 rounded-full bg-current" />
-          {badge.label}
+          {t(badge.labelKey)}
         </span>
       </div>
 
@@ -161,7 +163,7 @@ export default function OwnerBookingTrackingPage() {
           {loading && (
             <div className="absolute left-1/2 top-4 z-[1000] flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-md">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-600" />
-              Đang tải vị trí xe...
+              {t("live.loading")}
             </div>
           )}
         </div>
@@ -169,37 +171,36 @@ export default function OwnerBookingTrackingPage() {
         <div className="space-y-3 border-t border-slate-200 p-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span className={`font-bold ${state === "live" ? "text-emerald-700" : state === "stale" ? "text-red-700" : "text-slate-600"}`}>
-              {badge.label}
+              {t(badge.labelKey)}
             </span>
-            {lastUpdated && <span className="text-slate-500">Cập nhật lúc {lastUpdated}</span>}
+            {lastUpdated && <span className="text-slate-500">{t("live.updatedAt", { time: lastUpdated })}</span>}
             {position?.speedKmh != null && (
-              <span className="text-slate-700">Tốc độ: {Math.round(position.speedKmh)} km/h</span>
+              <span className="text-slate-700">{t("live.speed", { speed: Math.round(position.speedKmh) })}</span>
             )}
           </div>
 
           {state !== "none" && (address || (position?.latitude != null && position?.longitude != null)) && (
             <div className="flex items-start gap-1.5 text-sm text-slate-600">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-              <span>{address ?? `Tọa độ: ${position?.latitude.toFixed(5)}, ${position?.longitude.toFixed(5)}`}</span>
+              <span>{address ?? t("live.coordinates", { lat: position?.latitude.toFixed(5), lng: position?.longitude.toFixed(5) })}</span>
             </div>
           )}
 
           {state === "stale" && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              Không nhận được vị trí mới trong một thời gian. Khách thuê có thể đã tắt GPS hoặc mất kết nối —
-              bản đồ đang hiển thị điểm cuối cùng.
+              {t("live.staleMessage")}
             </p>
           )}
           {state === "none" && (
             <p className="text-sm text-slate-500">
-              Chưa nhận được điểm vị trí nào từ khách thuê trong chuyến này.
+              {t("live.noData")}
             </p>
           )}
 
           {state === "stale" && trackingActive && (
             <Button variant="primary" onClick={() => void handleRequestGps()} isLoading={requesting} className="font-bold">
               <Navigation className="mr-1.5 h-4 w-4" />
-              Yêu cầu khách bật GPS
+              {t("live.requestGps")}
             </Button>
           )}
         </div>

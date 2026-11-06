@@ -2,13 +2,14 @@ import type { AssistantAnswer, ResourceCard } from "@/features/assistant/assista
 
 export type FunnelStep = "dates" | "vehicle" | "promo" | "info" | "confirm" | "payment";
 
+// Labels are keys in the "booking" namespace; render them with t(`booking:${label}`).
 export const FUNNEL_STEPS: { id: FunnelStep; label: string }[] = [
-  { id: "dates", label: "Ngày thuê" },
-  { id: "vehicle", label: "Chọn xe" },
-  { id: "promo", label: "Mã giảm giá" },
-  { id: "info", label: "Nhận xe" },
-  { id: "confirm", label: "Xác nhận" },
-  { id: "payment", label: "Thanh toán" },
+  { id: "dates", label: "funnel.dates" },
+  { id: "vehicle", label: "funnel.vehicle" },
+  { id: "promo", label: "funnel.promo" },
+  { id: "info", label: "funnel.info" },
+  { id: "confirm", label: "funnel.confirm" },
+  { id: "payment", label: "funnel.payment" },
 ];
 
 export interface FunnelPrefill {
