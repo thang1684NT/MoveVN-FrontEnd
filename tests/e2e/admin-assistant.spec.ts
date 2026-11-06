@@ -19,11 +19,16 @@ test("admin selects chatbot model and key, saves priority and sees model test re
       topP: 1, maxTokens: 4096, timeoutSeconds: 30, isActive: true, priority: 10 }],
   };
   let saved: Record<string, unknown> | undefined;
+  let rolloutSaved: Record<string, unknown> | undefined;
   await page.route("**/api/**", async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     let response: unknown = {};
-    if (path.endsWith("/system-config")) response = data;
+    if (path.endsWith("/assistant/admin/rollout")) {
+      if (request.method() === "PUT") rolloutSaved = request.postDataJSON();
+      response = rolloutSaved ?? { enabled: true, rolloutPercent: 5, killSwitch: false };
+    } else if (path.endsWith("/assistant/admin/metrics")) response = { windowMinutes: 60, accepted: 12, completed: 10, failed: 0, queued: 2, projecting: 0, admissionRejected: 0, p95NormalMs: 12000, p95ComplexMs: null, p95SmallTalkMs: 1000 };
+    else if (path.endsWith("/system-config")) response = data;
     else if (path.endsWith("/task-configs/1/test")) response = {
       ok: true, provider: "groq", model: "openai/gpt-oss-120b", latency_ms: 123, message: "Xin chao!", purpose: "vehicle_chatbot",
     };
@@ -33,6 +38,11 @@ test("admin selects chatbot model and key, saves priority and sees model test re
     await route.fulfill({ contentType: "application/json", body: JSON.stringify({ status: true, data: response }) });
   });
   await page.goto("/admin/ai-system");
+  await expect(page.getByRole("region", { name: "Triển khai chatbot V3" })).toContainText("12.0s");
+  await page.getByRole("spinbutton", { name: "Tỷ lệ hội thoại V3 (%)" }).fill("25");
+  await page.getByRole("button", { name: "Lưu triển khai chatbot", exact: true }).click();
+  await expect(page.getByText("Đã lưu triển khai chatbot.", { exact: true })).toBeVisible();
+  expect(rolloutSaved).toEqual({ enabled: true, rolloutPercent: 25, killSwitch: false });
   await page.getByRole("button", { name: "Sửa", exact: true }).click();
   const models = page.getByRole("combobox", { name: "Model hoàn tất", exact: true });
   await expect(models).toHaveValue("1");

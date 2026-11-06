@@ -71,6 +71,7 @@ async function refreshAuthSession() {
 }
 
 apiClient.interceptors.request.use((config) => {
+  if (config.url?.startsWith("/api/assistant/") && !config.timeout) config.timeout = 20000;
   const token = getToken();
   if (!token) {
     return config;

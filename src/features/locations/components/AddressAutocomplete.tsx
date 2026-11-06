@@ -1,5 +1,5 @@
 import { Loader2, MapPin } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import useClickOutside from "@/hooks/useClickOutside";
 import useDebounce from "@/hooks/useDebounce";
 import { autocompleteGoongPlaces, getGoongPlaceDetail } from "@/features/locations/services/locationService";
@@ -34,6 +34,8 @@ export default function AddressAutocomplete({
   resolveCoordinates = true,
 }: AddressAutocompleteProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const inputId = useId();
+  const selectionSequence = useRef(0);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -81,6 +83,7 @@ export default function AddressAutocomplete({
   }, [debouncedValue, disabled, isSearchActive]);
 
   const handleSelect = useCallback(async (prediction: GoongPlacePrediction) => {
+    const sequence = ++selectionSequence.current;
     if (!resolveCoordinates) {
       const address = prediction.description;
       onChange(address);
@@ -96,9 +99,11 @@ export default function AddressAutocomplete({
     }
 
     setIsSelecting(true);
+    onManualChange?.();
     setError(null);
     try {
       const detail = await getGoongPlaceDetail(prediction.placeId);
+      if (sequence !== selectionSequence.current) return;
       if (!detail) throw new Error("Missing place detail.");
 
       const address = detail.formattedAddress || prediction.description;
@@ -112,21 +117,25 @@ export default function AddressAutocomplete({
       setIsOpen(false);
       setIsSearchActive(false);
     } catch {
+      if (sequence !== selectionSequence.current) return;
       setError("Không lấy được tọa độ địa chỉ.");
       setIsOpen(true);
     } finally {
-      setIsSelecting(false);
+      if (sequence === selectionSequence.current) setIsSelecting(false);
     }
-  }, [onChange, onSelect, resolveCoordinates]);
+  }, [onChange, onSelect, onManualChange, resolveCoordinates]);
 
   return (
     <div ref={rootRef} className="relative space-y-1">
-      <label className="block text-sm font-medium text-text-secondary">{label}</label>
+      <label htmlFor={inputId} className="block text-sm font-medium text-text-secondary">{label}</label>
       <div className="relative">
         <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
         <input
+          id={inputId}
           value={value}
           onChange={(event) => {
+            selectionSequence.current++;
+            setIsSelecting(false);
             onChange(event.target.value);
             onManualChange?.();
             setIsSearchActive(true);

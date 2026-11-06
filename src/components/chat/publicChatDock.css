@@ -1,6 +1,6 @@
 .public-chat-dock {
-  top: max(8px, env(safe-area-inset-top));
-  bottom: max(8px, env(safe-area-inset-bottom));
+  top: calc(var(--chat-viewport-top, 0px) + max(8px, env(safe-area-inset-top)));
+  height: calc(var(--chat-viewport-height, 100dvh) - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
   left: 8px;
   right: 8px;
 }

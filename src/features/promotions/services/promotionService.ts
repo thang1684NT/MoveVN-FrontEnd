@@ -69,8 +69,8 @@ export async function adminRejectPromotion(id: number) {
   return res.data.data as Promotion[];
 }
 
-export async function getActivePromotions() {
-  const res = await apiClient.get<any>(`${BASE}/active`);
+export async function getActivePromotions(vehicleId?: number) {
+  const res = await apiClient.get<any>(`${BASE}/active`, { params: vehicleId == null ? undefined : { vehicleId } });
   return res.data.data as Promotion[];
 }
 
