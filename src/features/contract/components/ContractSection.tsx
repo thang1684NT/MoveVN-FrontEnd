@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { CalendarPlus, Eye, FileSignature, FileText, Paperclip, PlusCircle, Send } from "lucide-react";
 import Card from "@/components/ui/Card";
@@ -20,16 +21,17 @@ import { getFriendlyPinMessage } from "@/features/pin/services/pinErrorMessage";
 import { AppApiError } from "@/features/auth/services/authService";
 import { MAX_PIN_ATTEMPTS, type VerifyPinResult } from "@/features/pin/hooks/usePinReveal";
 import ExtendContractModal from "@/features/contract/components/ExtendContractModal";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
-const statusLabels: Record<string, string> = {
-  Draft: "Soạn thảo",
-  PendingSigning: "Chờ ký",
-  Overdue: "Quá hạn",
-  Active: "Đang hiệu lực",
-  Completed: "Hoàn thành",
-  Cancelled: "Đã hủy",
-  Terminated: "Chấm dứt",
-  Superseded: "Đã thay thế",
+const statusLabelKeys: Record<string, string> = {
+  Draft: "status.Draft",
+  PendingSigning: "status.PendingSigning",
+  Overdue: "status.Overdue",
+  Active: "status.Active",
+  Completed: "status.Completed",
+  Cancelled: "status.Cancelled",
+  Terminated: "status.Terminated",
+  Superseded: "status.Superseded",
 };
 
 const statusColors: Record<string, string> = {
@@ -46,7 +48,15 @@ const statusColors: Record<string, string> = {
 function formatDateTime(dateStr?: string) {
   if (!dateStr) return "-";
   const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
+  if (Number.isNaN(d.getTime())) return "-";
+  return new Intl.DateTimeFormat(getFormatLocale(), {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
 }
 
 const liveStatuses = ["Draft", "PendingSigning", "Overdue", "Active"];
@@ -85,6 +95,7 @@ function forgetSignOtp(contractId: number, userId?: number) {
 }
 
 export default function ContractSection({ booking, refreshToken = 0 }: { booking: BookingResponse; refreshToken?: number }) {
+  const { t } = useTranslation("contract");
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedContractId = Number(searchParams.get("contractId"));
   const user = useAuthStore((s) => s.user);
@@ -108,10 +119,10 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
     let active = true;
     void getContractContent(linkedContractId).then((detail) => {
       if (!active) return;
-      if (detail.bookingId !== booking.id) throw new Error("Hợp đồng không thuộc đơn đặt xe này.");
+      if (detail.bookingId !== booking.id) throw new Error(t("toast.notBelong"));
       setContent(detail);
     }).catch((err) => {
-      if (active) showToast({ type: "error", title: "Không thể mở hợp đồng", message: getApiErrorMessage(err, "Hợp đồng không tồn tại hoặc không thuộc đơn đặt xe này.") });
+      if (active) showToast({ type: "error", title: t("toast.openFailedTitle"), message: getApiErrorMessage(err, t("toast.notBelong")) });
     });
     return () => { active = false; };
   }, [linkedContractId, booking.id, isStaffOrAdmin]);
@@ -159,7 +170,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
       }
       setSignTarget(contract);
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi mã OTP lúc này. Vui lòng thử lại.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(err, t("toast.otpFailed")) });
       await loadContracts();
     } finally {
       setSigningId(null);
@@ -183,18 +194,18 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
     setIsCreating(true);
     try {
       const created = await createContract(booking.id);
-      showToast({ type: "success", title: "Thành công", message: `Đã tạo và gửi hợp đồng ${created.contractNumber} (v${created.version}). Hai bên kiểm tra email để ký OTP.` });
+      showToast({ type: "success", title: t("toast.successTitle"), message: t("toast.createSuccess", { number: created.contractNumber, version: created.version }) });
       await loadContracts();
     } catch (err) {
-      const message = getApiErrorMessage(err, "Không thể tạo hợp đồng.");
+      const message = getApiErrorMessage(err, t("toast.createFailed"));
       const alreadyExists = message.includes("đang soạn")
         || message.includes("chờ ký")
         || message.includes("đang hiệu lực");
       showToast({
         type: alreadyExists ? "info" : "error",
-        title: alreadyExists ? "Đã có hợp đồng" : "Lỗi",
+        title: alreadyExists ? t("toast.alreadyExistsTitle") : t("toast.errorTitle"),
         message: alreadyExists
-          ? "Booking này đã có hợp đồng (tự tạo lúc duyệt). Danh sách bên dưới vừa được cập nhật, bạn tiếp tục ký tại đó."
+          ? t("toast.alreadyExistsMessage")
           : message,
       });
       // Đồng bộ lại danh sách: có thể hợp đồng đã tồn tại (tự tạo khi duyệt/bấm 2 lần)
@@ -209,10 +220,10 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
     setSendingId(contract.id);
     try {
       await sendForSigning(contract.id);
-      showToast({ type: "success", title: "Thành công", message: "Hợp đồng đã được gửi để hai bên ký." });
+      showToast({ type: "success", title: t("toast.successTitle"), message: t("toast.sentForSigning") });
       await loadContracts();
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi hợp đồng.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(err, t("toast.sendFailed")) });
     } finally {
       setSendingId(null);
     }
@@ -244,7 +255,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
   async function handlePinVerified(pinCode: string): Promise<VerifyPinResult> {
     const target = pinTarget;
     if (!target) {
-      return { ok: false, message: "Phiên làm việc đã hết hạn. Vui lòng thử lại." };
+      return { ok: false, message: t("toast.sessionExpired") };
     }
     try {
       if (target.purpose === "view") {
@@ -253,7 +264,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         void loadContracts();
       } else {
         await downloadContractPdf(target.contract.id, pinCode, "pin");
-        showToast({ type: "success", title: "Thành công", message: "File PDF hợp đồng đã được tải xuống." });
+        showToast({ type: "success", title: t("toast.successTitle"), message: t("toast.pdfDownloaded") });
       }
       closePinFlow();
       setPinRemainingAttempts(null);
@@ -294,7 +305,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         // Tải lại danh sách để nút Ký trong drawer tính đúng trạng thái mới nhất.
         void loadContracts();
       } catch (err) {
-        showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể mở hợp đồng.") });
+        showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(err, t("toast.openFailed")) });
       }
       return;
     }
@@ -317,8 +328,8 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
     const created = await extendContract(extendTarget.id, additionalDays);
     showToast({
       type: "success",
-      title: "Thành công",
-      message: `Đã gia hạn hợp đồng, tạo phiên bản v${created.version}. Hai bên cần ký lại bằng OTP.`,
+      title: t("toast.successTitle"),
+      message: t("toast.extendSuccess", { version: created.version }),
     });
     setExtendTarget(null);
     await loadContracts();
@@ -330,7 +341,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         await downloadContractPdf(contract.id);
         return;
       } catch (err) {
-        showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tải PDF hợp đồng.") });
+        showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(err, t("toast.pdfFailed")) });
         return;
       }
     }
@@ -369,12 +380,12 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
       <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-brand-600" />
-          <h2 className="text-base font-bold text-text-primary">Hợp đồng thuê xe</h2>
+          <h2 className="text-base font-bold text-text-primary">{t("section.title")}</h2>
         </div>
         {canCreate && (
           <Button type="button" variant="primary" size="sm" onClick={handleCreate} isLoading={isCreating}>
             <PlusCircle className="h-4 w-4" />
-            Tạo hợp đồng
+            {t("section.create")}
           </Button>
         )}
       </div>
@@ -386,20 +397,20 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
           </div>
         ) : contracts.length === 0 ? (
           <p className="text-sm text-text-muted italic">
-            Chưa có hợp đồng cho booking này (thường được tự tạo và gửi ký lúc duyệt).
-            {canCreate ? " Nếu thiếu, bạn có thể tạo và gửi ký ngay tại đây." : ""}
-            {!creatableStatuses.includes(booking.status) ? " Hợp đồng chỉ được tạo khi booking đã được duyệt (Approved) hoặc sau khi khách đã đặt cọc." : ""}
+            {t("section.empty")}
+            {canCreate ? t("section.emptyCreateSuffix") : ""}
+            {!creatableStatuses.includes(booking.status) ? t("section.emptyNotCreatableSuffix") : ""}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ui-border text-left text-xs font-bold uppercase tracking-wider text-text-muted">
-                  <th className="px-3 py-2.5">Phiên bản</th>
-                  <th className="px-3 py-2.5">Trạng thái</th>
-                  <th className="px-3 py-2.5">Ký Bên A</th>
-                  <th className="px-3 py-2.5">Ký Bên B</th>
-                  <th className="px-3 py-2.5 text-center">Thao tác</th>
+                  <th className="px-3 py-2.5">{t("section.columns.version")}</th>
+                  <th className="px-3 py-2.5">{t("section.columns.status")}</th>
+                  <th className="px-3 py-2.5">{t("section.columns.ownerSign")}</th>
+                  <th className="px-3 py-2.5">{t("section.columns.customerSign")}</th>
+                  <th className="px-3 py-2.5 text-center">{t("section.columns.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -415,21 +426,21 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
                       </td>
                       <td className="px-3 py-3">
                         <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusColors[contract.status] ?? "border-ui-border bg-surface-base text-text-secondary"}`}>
-                          {statusLabels[contract.status] ?? contract.status}
+                          {statusLabelKeys[contract.status] ? t(statusLabelKeys[contract.status]) : contract.status}
                         </span>
                         {contract.sentAt && (
-                          <p className="text-xs text-text-muted mt-1">Gửi {formatDateTime(contract.sentAt)}</p>
+                          <p className="text-xs text-text-muted mt-1">{t("section.sentAt", { date: formatDateTime(contract.sentAt) })}</p>
                         )}
                       </td>
                       <td className="px-3 py-3">
                         <span className={`text-sm font-semibold ${ownerSigned ? "text-emerald-700" : "text-text-muted"}`}>
-                          {ownerSigned ? "Đã ký" : "Chưa ký"}
+                          {ownerSigned ? t("section.signed") : t("section.unsigned")}
                         </span>
                         {ownerSigned && <p className="text-xs text-text-muted">{formatDateTime(contract.ownerSignedAt)}</p>}
                       </td>
                       <td className="px-3 py-3">
                         <span className={`text-sm font-semibold ${customerSigned ? "text-emerald-700" : "text-text-muted"}`}>
-                          {customerSigned ? "Đã ký" : "Chưa ký"}
+                          {customerSigned ? t("section.signed") : t("section.unsigned")}
                         </span>
                         {customerSigned && <p className="text-xs text-text-muted">{formatDateTime(contract.customerSignedAt)}</p>}
                       </td>
@@ -438,25 +449,25 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
                           {(isParty(contract) || isStaffOrAdmin) && (
                             <Button type="button" variant="secondary" size="sm" onClick={() => handleView(contract)}>
                               <Eye className="h-4 w-4" />
-                              Xem hợp đồng
+                              {t("section.view")}
                             </Button>
                           )}
                           {canManage && contract.status === "Draft" && !canSign(contract) && (
                             <Button type="button" variant="primary" size="sm" onClick={() => handleSendForSigning(contract)} isLoading={sendingId === contract.id}>
                               <Send className="h-4 w-4" />
-                              Gửi để ký
+                              {t("section.sendForSigning")}
                             </Button>
                           )}
                           {canSign(contract) && (
                             <Button type="button" variant="warning" size="sm" onClick={() => void handleSign(contract)} isLoading={signingId === contract.id}>
                               <FileSignature className="h-4 w-4" />
-                              Ký hợp đồng
+                              {t("section.sign")}
                             </Button>
                           )}
                           {canManage && contracts[contracts.length - 1]?.id === contract.id && (contract.status === "Active" || contract.status === "Overdue") && (
                             <Button type="button" variant="warning" size="sm" onClick={() => setExtendTarget(contract)}>
                               <CalendarPlus className="h-4 w-4" />
-                              Gia hạn
+                              {t("section.extend")}
                             </Button>
                           )}
                         </div>
@@ -472,7 +483,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         {!isLoading && contracts.length === 0 && !isStaffOrAdmin && canManage && !canCreate && (
           <p className="mt-3 text-xs text-text-muted flex items-center gap-1.5">
             <Paperclip className="h-3.5 w-3.5" />
-            Hợp đồng chỉ được tạo khi booking đã được duyệt và chưa có hợp đồng đang hiệu lực.
+            {t("section.noteOnlyApproved")}
           </p>
         )}
       </div>
@@ -483,7 +494,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
           open={pinTarget !== null}
           onClose={closePinFlow}
           onSetupDone={handlePinSetupDone}
-          description="Tạo mã PIN 6 chữ số để mở và tải hợp đồng thuê xe. Chỉ cần nhập một lần trong phiên đăng nhập."
+          description={t("section.pinSetupDescription")}
         />
       ) : (
         <PinVerifyModal
@@ -496,7 +507,10 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
           remainingAttempts={pinRemainingAttempts}
           description={
             pinTarget
-              ? `Nhập mã PIN để ${pinTarget.purpose === "view" ? "mở nội dung" : "tải file PDF"} hợp đồng ${pinTarget.contract.contractNumber} (v${pinTarget.contract.version}). Chỉ ký hợp đồng mới gửi OTP qua email.`
+              ? t(pinTarget.purpose === "view" ? "section.pinViewDescription" : "section.pinDownloadDescription", {
+                  number: pinTarget.contract.contractNumber,
+                  version: pinTarget.contract.version,
+                })
               : undefined
           }
         />
@@ -521,9 +535,13 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
 
       <ContractOtpModal
         isOpen={signTarget !== null}
-        title="Ký hợp đồng thuê xe"
-        description={`Mã OTP xác nhận ký hợp đồng${signTarget ? ` ${signTarget.contractNumber} (v${signTarget.version})` : ""} đã được gửi đến email của bạn. Ký qua OTP có giá trị pháp lý như chữ ký trực tiếp.`}
-        actionLabel="Xác nhận ký"
+        title={t("section.otpTitle")}
+        description={
+          signTarget
+            ? t("section.otpDescriptionWithContract", { number: signTarget.contractNumber, version: signTarget.version })
+            : t("section.otpDescription")
+        }
+        actionLabel={t("section.confirmSign")}
         onClose={() => setSignTarget(null)}
         onResend={async () => {
           await requestSignOtp(signTarget!.id);
@@ -532,7 +550,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
         onVerify={async (otp) => {
           await verifySignOtp(signTarget!.id, otp);
           forgetSignOtp(signTarget!.id, user?.userId);
-          showToast({ type: "success", title: "Thành công", message: "Bạn đã ký hợp đồng thành công." });
+          showToast({ type: "success", title: t("toast.successTitle"), message: t("toast.signSuccess") });
           setSignTarget(null);
           // Ký từ trong drawer xem thì đóng drawer để lộ bảng trạng thái mới.
           setContent(null);
@@ -542,7 +560,7 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
 
       <ContractDrawer
         open={content !== null}
-        title={content ? `Hợp đồng ${content.contractNumber} · v${content.version}` : ""}
+        title={content ? t("section.drawerTitle", { number: content.contractNumber, version: content.version }) : ""}
         content={content}
         canSign={contentContract ? canSign(contentContract) : false}
         signLoading={contentContract ? signingId === contentContract.id : false}

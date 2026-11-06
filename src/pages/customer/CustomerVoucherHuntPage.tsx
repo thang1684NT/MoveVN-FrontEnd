@@ -1,5 +1,6 @@
 import { Clock3, Copy, Loader2, Search, Sparkles, TicketPercent, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import PromotionDetailModal, { type PromotionDetailSlide } from "@/components/home/PromotionDetailModal";
@@ -8,16 +9,17 @@ import VoucherTicketCard, { isVoucherExpiringSoon, voucherDaysLeft } from "@/fea
 import { claimVoucher, getVoucherHunt } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherHuntItem } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
+import i18n from "@/i18n";
 
 type HuntFilter = "All" | "Car" | "Motorbike" | "expiring" | "deep";
 type HuntSort = "value" | "ending" | "remaining";
 
-const HUNT_FILTERS: { value: HuntFilter; label: string }[] = [
-  { value: "All", label: "Tất cả" },
-  { value: "Car", label: "Ô tô" },
-  { value: "Motorbike", label: "Xe máy" },
-  { value: "expiring", label: "Sắp hết hạn" },
-  { value: "deep", label: "Giảm sâu >30%" },
+const HUNT_FILTERS: { value: HuntFilter; labelKey: string }[] = [
+  { value: "All", labelKey: "hunt.filterAll" },
+  { value: "Car", labelKey: "hunt.filterCar" },
+  { value: "Motorbike", labelKey: "hunt.filterMotorbike" },
+  { value: "expiring", labelKey: "hunt.filterExpiring" },
+  { value: "deep", labelKey: "hunt.filterDeep" },
 ];
 
 function toDetailSlide(item: VoucherHuntItem): PromotionDetailSlide {
@@ -29,7 +31,7 @@ function toDetailSlide(item: VoucherHuntItem): PromotionDetailSlide {
     code: item.code,
     popupTitle: item.name,
     popupDescription: item.description ?? null,
-    popupCtaLabel: "Nhận voucher ngay",
+    popupCtaLabel: i18n.t("hunt.ctaClaim", { ns: "promo" }),
     promotionName: item.name,
     discountType: item.discountType,
     discountValue: item.discountValue,
@@ -43,6 +45,7 @@ function toDetailSlide(item: VoucherHuntItem): PromotionDetailSlide {
 }
 
 export default function CustomerVoucherHuntPage() {
+  const { t } = useTranslation("promo");
   const [vouchers, setVouchers] = useState<VoucherHuntItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchParams] = useSearchParams();
@@ -69,11 +72,11 @@ export default function CustomerVoucherHuntPage() {
       const data = await getVoucherHunt();
       setVouchers(data);
     } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể tải danh sách voucher." });
+      showToast({ type: "error", title: t("errorTitle"), message: t("hunt.loadError") });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { fetchVouchers(); }, [fetchVouchers]);
 
@@ -139,12 +142,12 @@ export default function CustomerVoucherHuntPage() {
     setClaimingId(item.promotionId);
     try {
       await claimVoucher(item.promotionId);
-      showToast({ type: "success", title: "Nhận thành công!", message: `${item.name} đã thêm vào ví voucher.` });
+      showToast({ type: "success", title: t("hunt.claimSuccessTitle"), message: t("hunt.claimSuccessMessage", { name: item.name }) });
       handleClaimed(item.promotionId);
     } catch (err: unknown) {
       const response = (err as { response?: { data?: { message?: string; errors?: string[] } } })?.response?.data;
-      const msg = response?.message || response?.errors?.[0] || "Không thể nhận voucher.";
-      showToast({ type: "error", title: "Lỗi", message: msg });
+      const msg = response?.message || response?.errors?.[0] || t("hunt.claimError");
+      showToast({ type: "error", title: t("errorTitle"), message: msg });
     } finally {
       setClaimingId(null);
     }
@@ -154,10 +157,10 @@ export default function CustomerVoucherHuntPage() {
     try {
       await navigator.clipboard.writeText(item.code);
       setCopiedId(item.promotionId);
-      showToast({ type: "success", title: "Đã sao chép mã", message: item.code });
+      showToast({ type: "success", title: t("hunt.copiedTitle"), message: item.code });
       window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không sao chép được mã voucher." });
+      showToast({ type: "error", title: t("errorTitle"), message: t("hunt.copyError") });
     }
   }
 
@@ -165,27 +168,27 @@ export default function CustomerVoucherHuntPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
-      <h1 className="sr-only">Săn voucher</h1>
+      <h1 className="sr-only">{t("hunt.pageTitle")}</h1>
 
       <PromotionSummaryBanner
-        eyebrow="Flash voucher MoveVN"
-        title="Săn mã ưu đãi để đi xa hơn"
-        description="Nhận voucher miễn phí, dùng ngay cho chuyến xe kế tiếp. Số lượng có hạn nên hãy nhanh tay thu thập mã nhé!"
+        eyebrow={t("hunt.eyebrow")}
+        title={t("hunt.title")}
+        description={t("hunt.description")}
         action={
           <button
             type="button"
             onClick={() => document.getElementById("voucher-hunt-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}
             className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-text-primary shadow-lg shadow-amber-500/30 transition hover:bg-amber-300"
           >
-            <Zap className="h-4 w-4" /> Thu thập ngay
+            <Zap className="h-4 w-4" /> {t("hunt.collect")}
           </button>
         }
         stats={[
-          { label: "Voucher đang mở", value: String(vouchers.length), icon: <Sparkles className="h-4 w-4" /> },
-          { label: "Lượt còn lại", value: String(totalRemaining), icon: <TicketPercent className="h-4 w-4" />, tone: "emerald" },
+          { label: t("hunt.statOpen"), value: String(vouchers.length), icon: <Sparkles className="h-4 w-4" /> },
+          { label: t("hunt.statRemaining"), value: String(totalRemaining), icon: <TicketPercent className="h-4 w-4" />, tone: "emerald" },
           {
-            label: "Hết hạn sớm nhất",
-            value: nearestEnd != null ? `${nearestEnd} ngày` : "—",
+            label: t("hunt.statNearestEnd"),
+            value: nearestEnd != null ? t("hunt.days", { days: nearestEnd }) : "—",
             icon: <Clock3 className="h-4 w-4" />,
             tone: "amber",
           },
@@ -194,22 +197,22 @@ export default function CustomerVoucherHuntPage() {
 
       {deepMissed && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
-          Voucher này có thể bạn đã nhận hoặc hiện không còn khả dụng.{" "}
+          {t("hunt.deepMissed")}{" "}
           <Link to="/customer/voucher-wallet" className="font-semibold underline underline-offset-2 hover:text-amber-900">
-            Xem voucher đã nhận
+            {t("hunt.viewClaimed")}
           </Link>
         </div>
       )}
 
-      <section aria-label="Tìm và lọc voucher" className="rounded-2xl border border-ui-border/80 bg-surface-card p-3 shadow-sm sm:p-4 dark:border-ui-border dark:bg-surface-elevated">
+      <section aria-label={t("hunt.filtersAria")} className="rounded-2xl border border-ui-border/80 bg-surface-card p-3 shadow-sm sm:p-4 dark:border-ui-border dark:bg-surface-elevated">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <label className="relative block min-w-0 flex-1 xl:max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Tìm tên ưu đãi, mã voucher..."
-              aria-label="Tìm voucher đang mở"
+              placeholder={t("hunt.searchPlaceholder")}
+              aria-label={t("hunt.searchAria")}
               className="h-11 w-full rounded-xl border border-ui-border bg-surface-base pl-10 pr-3 text-sm font-medium text-text-primary outline-none transition placeholder:font-normal placeholder:text-text-muted focus:border-violet-400 focus:bg-surface-card focus:ring-2 focus:ring-violet-100 dark:border-ui-border dark:bg-surface-elevated dark:text-white dark:focus:bg-surface-elevated dark:focus:ring-violet-500/10"
             />
           </label>
@@ -231,7 +234,7 @@ export default function CustomerVoucherHuntPage() {
                   aria-pressed={active}
                   className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${active ? "bg-violet-700 text-white shadow-sm " : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-subtle"}`}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                   <span className={active ? "text-violet-200" : "text-text-muted"}>({count})</span>
                 </button>
               );
@@ -239,16 +242,16 @@ export default function CustomerVoucherHuntPage() {
           </div>
 
           <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-text-muted dark:text-text-muted">
-            <span className="hidden sm:inline">Sắp xếp</span>
+            <span className="hidden sm:inline">{t("hunt.sortLabel")}</span>
             <select
               value={sort}
               onChange={(event) => setSort(event.target.value as HuntSort)}
-              aria-label="Sắp xếp voucher"
+              aria-label={t("hunt.sortAria")}
               className="h-10 rounded-xl border border-ui-border bg-surface-base px-3 text-xs font-bold text-text-secondary outline-none focus:border-violet-400 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
             >
-              <option value="value">Giảm nhiều nhất</option>
-              <option value="ending">Hạn gần nhất</option>
-              <option value="remaining">Còn nhiều lượt</option>
+              <option value="value">{t("hunt.sortValue")}</option>
+              <option value="ending">{t("hunt.sortEnding")}</option>
+              <option value="remaining">{t("hunt.sortRemaining")}</option>
             </select>
           </label>
         </div>
@@ -265,10 +268,10 @@ export default function CustomerVoucherHuntPage() {
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
             <TicketPercent className="h-7 w-7" />
           </span>
-          <h2 className="mt-4 text-base font-bold text-text-primary dark:text-white">Tất cả voucher đã được nhận hết</h2>
-          <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-muted">Quay lại sau nhé, các đợt săn mã mới sẽ xuất hiện ở đây.</p>
+          <h2 className="mt-4 text-base font-bold text-text-primary dark:text-white">{t("hunt.emptyTitle")}</h2>
+          <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-muted">{t("hunt.emptyDescription")}</p>
           <Link to="/customer/promotions" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800">
-            <Sparkles className="h-4 w-4" /> Xem trung tâm ưu đãi
+            <Sparkles className="h-4 w-4" /> {t("hunt.emptyCta")}
           </Link>
         </div>
       )}
@@ -277,19 +280,19 @@ export default function CustomerVoucherHuntPage() {
         <section id="voucher-hunt-list" className="scroll-mt-24">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary dark:text-white">
-              Voucher khả dụng
+              {t("hunt.listTitle")}
               <span className="rounded-full bg-violet-100 px-2.5 py-1 text-caption font-bold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">
                 {displayed.length}
               </span>
             </h2>
-            <p className="text-xs text-text-muted dark:text-text-muted">Nhận voucher để lưu vào ví và dùng khi đặt xe.</p>
+            <p className="text-xs text-text-muted dark:text-text-muted">{t("hunt.listDescription")}</p>
           </div>
 
           {displayed.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-4 py-12 text-center dark:border-ui-border dark:bg-surface-elevated">
               <TicketPercent className="mx-auto h-9 w-9 text-slate-300 dark:text-text-muted" />
-              <p className="mt-3 font-semibold text-text-secondary dark:text-text-secondary">Không có voucher phù hợp</p>
-              <p className="mt-1 text-sm text-text-muted dark:text-text-muted">Thử đổi bộ lọc hoặc từ khoá tìm kiếm.</p>
+              <p className="mt-3 font-semibold text-text-secondary dark:text-text-secondary">{t("hunt.noMatch")}</p>
+              <p className="mt-1 text-sm text-text-muted dark:text-text-muted">{t("hunt.noMatchHint")}</p>
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
@@ -318,13 +321,13 @@ export default function CustomerVoucherHuntPage() {
                     badge={
                       highlightId === item.promotionId ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-brand-200 bg-brand-100 px-2.5 py-1 text-caption font-bold text-brand-700">
-                          <Sparkles className="h-3 w-3" /> Voucher bạn đang tìm
+                          <Sparkles className="h-3 w-3" /> {t("hunt.badgeFinding")}
                         </span>
                       ) : null
                     }
                     onOpenDetail={() => setSelected(toDetailSlide(item))}
                     action={{
-                      label: "Nhận voucher",
+                      label: t("hunt.claim"),
                       icon: claimingId === item.promotionId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />,
                       pending: claimingId === item.promotionId,
                       onClick: () => handleClaim(item),

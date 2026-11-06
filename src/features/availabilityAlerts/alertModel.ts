@@ -1,10 +1,10 @@
+import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
+
 export type AvailabilityAlert = {
   id: number; vehicleId: number; vehicleName: string; licensePlate: string;
   startDate: string; endDate: string; status: "Active" | "Notified" | "Cancelled" | "Expired" | "Booked";
   createdAt: string; closedAt: string | null;
-};
-export const alertStatusLabels: Record<AvailabilityAlert["status"], string> = {
-  Active: "Đang theo dõi", Notified: "Đã thông báo", Cancelled: "Đã hủy", Expired: "Đã hết hạn", Booked: "Đã có đơn thuê",
 };
 export function alertTimestamp(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,7})?)?(Z|[+-]\d{2}:\d{2})?$/i.exec(value);
@@ -16,13 +16,13 @@ export function alertTimestamp(value: string) {
   if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return NaN;
   return Date.parse(offset ? value : `${value}+07:00`);
 }
-export function alertPeriodError(start: string, end: string, now = Date.now(), message = "Chọn ngày nhận ở tương lai và ngày trả sau ngày nhận.") {
+export function alertPeriodError(start: string, end: string, now = Date.now(), message = i18n.t("alerts.periodError", { ns: "vehicleDetail" })) {
   const from = alertTimestamp(start), until = alertTimestamp(end);
   return !Number.isFinite(from) || !Number.isFinite(until) || from <= now || until <= from
     ? message : "";
 }
 export function formatAlertDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }).format(new Date(alertTimestamp(value)));
+  return new Intl.DateTimeFormat(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }).format(new Date(alertTimestamp(value)));
 }
 export function alertVehiclePath(item: Pick<AvailabilityAlert, "vehicleId" | "startDate" | "endDate">) {
   return `/vehicle/${item.vehicleId}?${new URLSearchParams({ startDate: item.startDate, endDate: item.endDate })}`;

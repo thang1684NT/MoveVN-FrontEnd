@@ -1,5 +1,6 @@
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { showToast } from "@/components/common/toastStore";
 import { uploadSupportTicketAttachment } from "@/features/supportTickets/supportTicketService";
 
@@ -15,6 +16,7 @@ type SupportTicketAttachmentInputProps = {
 };
 
 export default function SupportTicketAttachmentInput({ disabled = false, onChange, onUploadingChange, value }: SupportTicketAttachmentInputProps) {
+  const { t } = useTranslation("support");
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const alive = useRef(false);
@@ -26,7 +28,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
 
     const remainingSlots = MAX_ATTACHMENTS - value.length;
     if (remainingSlots <= 0) {
-      showToast({ type: "error", title: "Không thể thêm ảnh", message: `Mỗi tin nhắn chỉ được đính kèm tối đa ${MAX_ATTACHMENTS} ảnh.` });
+      showToast({ type: "error", title: t("attachments.maxTitle"), message: t("attachments.maxMessage", { max: MAX_ATTACHMENTS }) });
       return;
     }
 
@@ -35,12 +37,12 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
 
     for (const file of selectedFiles) {
       if (!allowedTypes.includes(file.type)) {
-        showToast({ type: "error", title: "Ảnh không hợp lệ", message: "Chỉ hỗ trợ JPG, PNG hoặc WebP." });
+        showToast({ type: "error", title: t("attachments.invalidTitle"), message: t("attachments.invalidMessage") });
         continue;
       }
 
       if (file.size === 0 || file.size > MAX_ATTACHMENT_SIZE) {
-        showToast({ type: "error", title: "Ảnh quá lớn", message: "Mỗi ảnh phải nhỏ hơn 5MB." });
+        showToast({ type: "error", title: t("attachments.tooLargeTitle"), message: t("attachments.tooLargeMessage") });
         continue;
       }
 
@@ -57,9 +59,9 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
       if (!alive.current) return;
       const urls = uploaded.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
       onChange([...value, ...urls]);
-      if (uploaded.some(result => result.status === "rejected")) showToast({ type: "error", title: "Một số ảnh chưa tải lên được", message: "Ảnh tải thành công đã được giữ lại. Hãy chọn lại ảnh còn thiếu." });
+      if (uploaded.some(result => result.status === "rejected")) showToast({ type: "error", title: t("attachments.partialTitle"), message: t("attachments.partialMessage") });
     } catch {
-      showToast({ type: "error", title: "Không thể upload ảnh", message: "Vui lòng thử lại sau." });
+      showToast({ type: "error", title: t("attachments.uploadFailedTitle"), message: t("attachments.uploadFailedMessage") });
     } finally {
       lock.current = false;
       if (alive.current) { setIsUploading(false); onUploadingChange?.(false); }
@@ -76,7 +78,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
       <input
         ref={inputRef}
         type="file"
-        aria-label="Ảnh đính kèm"
+        aria-label={t("attachments.inputAria")}
         accept="image/jpeg,image/png,image/webp"
         multiple
         className="hidden"
@@ -92,9 +94,9 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
           className="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-          Thêm ảnh
+          {t("attachments.add")}
         </button>
-        <span className="text-xs text-text-muted">{value.length}/{MAX_ATTACHMENTS} ảnh, tối đa 5MB/ảnh</span>
+        <span className="text-xs text-text-muted">{t("attachments.counter", { count: value.length, max: MAX_ATTACHMENTS })}</span>
       </div>
 
       {value.length > 0 && (
@@ -107,7 +109,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
                 onClick={() => removeAttachment(url)}
                 disabled={disabled || isUploading}
                 className="absolute right-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-black/70 text-white opacity-90 transition hover:bg-black disabled:cursor-not-allowed"
-                aria-label="Xóa ảnh"
+                aria-label={t("attachments.removeAria")}
               >
                 <X className="h-4 w-4" />
               </button>

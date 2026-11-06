@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarDays, Car, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Search, Sparkles, TicketPercent } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import ImageLightbox from "@/components/common/ImageLightbox";
@@ -10,31 +11,33 @@ import { getHomepageBanners } from "@/features/banners/services/bannerService";
 import type { HomepageBanner } from "@/features/banners/types";
 import { getActivePromotions } from "@/features/promotions/services/promotionService";
 import type { Promotion } from "@/features/promotions/types";
+import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 type VehicleFilter = "All" | "Car" | "Motorbike";
 type SortOrder = "latest" | "ending";
 
-const VEHICLE_FILTERS: { value: VehicleFilter; label: string }[] = [
-  { value: "All", label: "Tất cả" },
-  { value: "Car", label: "Ô tô" },
-  { value: "Motorbike", label: "Xe máy" },
+const VEHICLE_FILTERS: { value: VehicleFilter; labelKey: string }[] = [
+  { value: "All", labelKey: "promotions.filterAll" },
+  { value: "Car", labelKey: "promotions.filterCar" },
+  { value: "Motorbike", labelKey: "promotions.filterMotorbike" },
 ];
 
 function formatCurrency(value: number) {
-  return `${new Intl.NumberFormat("vi-VN").format(value)}đ`;
+  return `${new Intl.NumberFormat(getFormatLocale()).format(value)}đ`;
 }
 
 function formatVehicleType(vehicleType: string) {
-  if (vehicleType === "Motorbike") return "Xe máy";
-  if (vehicleType === "Car") return "Ô tô";
-  return "Tất cả phương tiện";
+  if (vehicleType === "Motorbike") return i18n.t("motorbike", { ns: "common" });
+  if (vehicleType === "Car") return i18n.t("car", { ns: "common" });
+  return i18n.t("voucherCard.vehicleAll", { ns: "promo" });
 }
 
 function formatEndDate(endAt?: string) {
   if (!endAt) return null;
   const date = new Date(endAt);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return date.toLocaleDateString(getFormatLocale(), { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 function formatDiscount(promotion: Promotion) {
@@ -64,7 +67,7 @@ function toDetailSlide(promotion: Promotion): PromotionDetailSlide {
     code: promotion.code,
     popupTitle: promotion.name,
     popupDescription: promotion.description ?? null,
-    popupCtaLabel: "Săn voucher ngay",
+    popupCtaLabel: i18n.t("promotions.ctaClaim", { ns: "promo" }),
     promotionName: promotion.name,
     discountType: promotion.discountType,
     discountValue: promotion.discountValue,
@@ -80,6 +83,7 @@ function toDetailSlide(promotion: Promotion): PromotionDetailSlide {
 
 /** Banner campaign lấy từ Banner API; không tự tạo nội dung khuyến mãi. */
 function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide[]; onOpen: (slide: PromotionDetailSlide) => void; paused?: boolean }) {
+  const { t } = useTranslation("promo");
   const trackRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [pageCount, setPageCount] = useState(1);
@@ -143,7 +147,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
 
   return (
     <section
-      aria-label="Ưu đãi nổi bật"
+      aria-label={t("promotions.featuredAria")}
       className="group/hero relative"
       onMouseEnter={() => setAutoPaused(true)}
       onMouseLeave={() => setAutoPaused(false)}
@@ -168,7 +172,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
               }}
               role="button"
               tabIndex={0}
-              aria-label={slide.image ? `Xem ảnh ${slide.title}` : `Xem chi tiết ${slide.title}`}
+              aria-label={slide.image ? t("promotions.viewImageAria", { title: slide.title }) : t("promotions.viewDetailAria", { title: slide.title })}
               className="group relative aspect-[16/8] w-full shrink-0 cursor-pointer snap-start overflow-hidden rounded-3xl bg-surface-subtle shadow-sm transition-shadow hover:shadow-xl sm:aspect-[16/7] sm:basis-[calc(50%-10px)] 2xl:basis-[calc(66.666%-14px)] dark:bg-surface-elevated"
               style={{ scrollSnapAlign: "start" }}
             >
@@ -185,7 +189,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 sm:p-5">
                 <div className="min-w-0">
                   <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-2.5 py-1 text-caption font-bold uppercase tracking-[0.12em] text-white backdrop-blur-sm">
-                    <Sparkles className="h-3 w-3 text-amber-300" /> Ưu đãi nổi bật
+                    <Sparkles className="h-3 w-3 text-amber-300" /> {t("promotions.featuredBadge")}
                   </span>
                   <p className="mt-1.5 line-clamp-1 text-sm font-bold leading-tight text-white sm:text-lg">{slide.title}</p>
                 </div>
@@ -194,7 +198,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
                   onClick={(event) => { event.stopPropagation(); onOpen(slide); }}
                   className="pointer-events-auto inline-flex shrink-0 items-center gap-2 rounded-xl bg-surface-card px-3.5 py-2 text-xs font-bold text-brand-700 shadow-md transition hover:bg-brand-50 sm:text-sm"
                 >
-                  Xem ưu đãi <ArrowRight className="h-4 w-4" />
+                  {t("promotions.viewOffer")} <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
             </article>
@@ -208,7 +212,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
             type="button"
             onClick={() => scrollByCard(-1)}
             disabled={!canPrev}
-            aria-label="Banner trước"
+            aria-label={t("promotions.prevBanner")}
             className="absolute -left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-violet-700 shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 md:inline-flex dark:bg-surface-elevated dark:text-violet-300"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -217,12 +221,12 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
             type="button"
             onClick={() => scrollByCard(1)}
             disabled={!canNext}
-            aria-label="Banner tiếp theo"
+            aria-label={t("promotions.nextBanner")}
             className="absolute -right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card text-violet-700 shadow-lg transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 md:inline-flex dark:bg-surface-elevated dark:text-violet-300"
           >
             <ChevronRight className="h-5 w-5" />
           </button>
-          <div className="mt-3 flex items-center justify-center gap-1.5" aria-label={`Banner ${page + 1} trên ${pageCount}`}>
+          <div className="mt-3 flex items-center justify-center gap-1.5" aria-label={t("promotions.bannerPosition", { page: page + 1, total: pageCount })}>
             {Array.from({ length: pageCount }).map((_, index) => (
               <span key={index} className={`h-2 rounded-full transition-all ${index === page ? "w-6 bg-violet-600" : "w-2 bg-slate-300 dark:bg-surface-subtle"}`} />
             ))}
@@ -230,7 +234,7 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
         </>
       )}
 
-      <ImageLightbox src={previewImage} alt="Ảnh banner ưu đãi" onClose={() => setPreviewImage(null)} />
+      <ImageLightbox src={previewImage} alt={t("promotions.bannerImageAlt")} onClose={() => setPreviewImage(null)} />
     </section>
   );
 }
@@ -238,16 +242,16 @@ function HeroCarousel({ slides, onOpen, paused }: { slides: PromotionDetailSlide
 function scopeLabel(promotion: Promotion) {
   if (promotion.scope === "OwnerSpecific" || promotion.ownerId != null) {
     return promotion.ownerName
-      ? `Chỉ áp dụng cho xe của ${promotion.ownerName}`
-      : "Chỉ áp dụng cho xe của một chủ xe";
+      ? i18n.t("promotions.scope.ownerSpecific", { ns: "promo", owner: promotion.ownerName })
+      : i18n.t("promotions.scope.ownerSpecificGeneric", { ns: "promo" });
   }
   if (promotion.scope === "GlobalOwnerCampaign") {
-    return "Chiến dịch chung · cần chủ xe đăng ký tham gia";
+    return i18n.t("promotions.scope.globalOwner", { ns: "promo" });
   }
   if (promotion.scope === "GlobalSharedCampaign") {
-    return "Chiến dịch chung chia sẻ · cần chủ xe đăng ký tham gia";
+    return i18n.t("promotions.scope.globalShared", { ns: "promo" });
   }
-  return "Áp dụng toàn hệ thống";
+  return i18n.t("promotions.scope.system", { ns: "promo" });
 }
 
 function PromotionCard({ promotion, onOpen }: { promotion: Promotion; onOpen: (promotion: Promotion) => void }) {
@@ -280,6 +284,7 @@ function PromotionCard({ promotion, onOpen }: { promotion: Promotion; onOpen: (p
 }
 
 export default function CustomerPromotionsPage() {
+  const { t } = useTranslation("promo");
   const [searchParams] = useSearchParams();
   const parsedVehicleId = Number(searchParams.get("vehicleId"));
   const vehicleId =
@@ -310,7 +315,7 @@ export default function CustomerPromotionsPage() {
         setBanners(Array.isArray(bannerList) ? bannerList : []);
       })
       .catch(() => {
-        if (!cancelled) setError("Không thể tải danh sách khuyến mãi. Vui lòng thử lại sau.");
+        if (!cancelled) setError(t("promotions.loadError"));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -369,19 +374,19 @@ export default function CustomerPromotionsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
-      <h1 className="sr-only">Khuyến mãi & voucher độc quyền</h1>
+      <h1 className="sr-only">{t("promotions.pageTitle")}</h1>
 
       {!loading && !error && heroSlides.length > 0 && <HeroCarousel slides={heroSlides} onOpen={setSelected} paused={selected !== null} />}
 
-      <section aria-label="Tìm và lọc ưu đãi" className="rounded-2xl border border-ui-border/80 bg-surface-card p-3 shadow-sm sm:p-4 dark:border-ui-border dark:bg-surface-elevated">
+      <section aria-label={t("promotions.filtersAria")} className="rounded-2xl border border-ui-border/80 bg-surface-card p-3 shadow-sm sm:p-4 dark:border-ui-border dark:bg-surface-elevated">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <label className="relative block min-w-0 flex-1 xl:max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Tìm ưu đãi, mã voucher..."
-              aria-label="Tìm ưu đãi hoặc mã voucher"
+              placeholder={t("promotions.searchPlaceholder")}
+              aria-label={t("promotions.searchAria")}
               className="h-11 w-full rounded-xl border border-ui-border bg-surface-base pl-10 pr-3 text-sm font-medium text-text-primary outline-none transition placeholder:font-normal placeholder:text-text-muted focus:border-violet-400 focus:bg-surface-card focus:ring-2 focus:ring-violet-100 dark:border-ui-border dark:bg-surface-elevated dark:text-white dark:focus:bg-surface-elevated dark:focus:ring-violet-500/10"
             />
           </label>
@@ -399,7 +404,7 @@ export default function CustomerPromotionsPage() {
                   className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${active ? "bg-violet-700 text-white shadow-sm " : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-subtle"}`}
                 >
                   {filter.value === "Car" ? <Car className="h-4 w-4" /> : filter.value === "Motorbike" ? <span aria-hidden="true">🛵</span> : <TicketPercent className="h-4 w-4" />}
-                  {filter.label}<span className={active ? "text-violet-200" : "text-text-muted"}>({count})</span>
+                  {filter.labelKey ? t(filter.labelKey) : filter.value}<span className={active ? "text-violet-200" : "text-text-muted"}>({count})</span>
                 </button>
               );
             })}
@@ -409,20 +414,20 @@ export default function CustomerPromotionsPage() {
               aria-pressed={expiringOnly}
               className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-bold transition sm:text-sm ${expiringOnly ? "bg-amber-500 text-white shadow-sm" : "bg-surface-subtle text-text-secondary hover:bg-amber-50 hover:text-amber-800 dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-amber-500/10 dark:hover:text-amber-300"}`}
             >
-              <Clock3 className="h-4 w-4" /> Sắp hết hạn
+              <Clock3 className="h-4 w-4" /> {t("promotions.expiring")}
             </button>
           </div>
 
           <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-text-muted dark:text-text-muted">
-            <span className="hidden sm:inline">Sắp xếp</span>
+            <span className="hidden sm:inline">{t("promotions.sortLabel")}</span>
             <select
               value={sortOrder}
               onChange={(event) => setSortOrder(event.target.value as SortOrder)}
-              aria-label="Sắp xếp ưu đãi"
+              aria-label={t("promotions.sortAria")}
               className="h-10 rounded-xl border border-ui-border bg-surface-base px-3 text-xs font-bold text-text-secondary outline-none focus:border-violet-400 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
             >
-              <option value="latest">Mới nhất</option>
-              <option value="ending">Hạn gần nhất</option>
+              <option value="latest">{t("promotions.sortLatest")}</option>
+              <option value="ending">{t("promotions.sortEnding")}</option>
             </select>
           </label>
         </div>
@@ -434,9 +439,9 @@ export default function CustomerPromotionsPage() {
       {!loading && !error && items.length === 0 && (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-5 py-14 text-center dark:border-ui-border dark:bg-surface-elevated">
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300"><TicketPercent className="h-7 w-7" /></span>
-          <h2 className="mt-4 text-base font-bold text-text-primary dark:text-white">Chưa có ưu đãi đang diễn ra</h2>
-          <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-muted">Các chương trình mới sẽ xuất hiện tại đây. Bạn có thể xem những voucher hiện đang chờ nhận.</p>
-          <Link to="/customer/voucher-hunt" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800"><Sparkles className="h-4 w-4" /> Khám phá voucher</Link>
+          <h2 className="mt-4 text-base font-bold text-text-primary dark:text-white">{t("promotions.emptyTitle")}</h2>
+          <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-muted">{t("promotions.emptyDescription")}</p>
+          <Link to="/customer/voucher-hunt" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-violet-800"><Sparkles className="h-4 w-4" /> {t("promotions.exploreVouchers")}</Link>
         </div>
       )}
 
@@ -445,23 +450,23 @@ export default function CustomerPromotionsPage() {
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary dark:text-white">
-                Các ưu đãi đang diễn ra
+                {t("promotions.activeTitle")}
                 <span className="rounded-full bg-violet-100 px-2.5 py-1 text-caption font-bold text-violet-800 dark:bg-violet-500/15 dark:text-violet-300">{filtered.length}</span>
               </h2>
               <p className="mt-1 text-xs text-text-muted dark:text-text-muted">
                 {vehicleId
-                  ? "Đang lọc ưu đãi theo xe bạn đã chọn."
-                  : "Chọn một voucher để xem điều kiện và cách nhận."}
+                  ? t("promotions.filteredByVehicle")
+                  : t("promotions.selectHint")}
               </p>
             </div>
-            {expiringOnly && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">Đang lọc ưu đãi sắp hết hạn</span>}
+            {expiringOnly && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{t("promotions.filteringExpiring")}</span>}
           </div>
 
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-ui-border-strong bg-surface-card px-4 py-12 text-center dark:border-ui-border dark:bg-surface-elevated">
               <CheckCircle2 className="mx-auto h-9 w-9 text-slate-300 dark:text-text-muted" />
-              <p className="mt-3 font-semibold text-text-secondary dark:text-text-secondary">Không tìm thấy ưu đãi phù hợp</p>
-              <p className="mt-1 text-sm text-text-muted dark:text-text-muted">Thử đổi từ khóa hoặc chọn bộ lọc khác.</p>
+              <p className="mt-3 font-semibold text-text-secondary dark:text-text-secondary">{t("promotions.noMatchTitle")}</p>
+              <p className="mt-1 text-sm text-text-muted dark:text-text-muted">{t("promotions.noMatchDescription")}</p>
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">

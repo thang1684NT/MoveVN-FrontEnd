@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { checkPaymentStatus } from "../services/paymentService";
 import { showToast } from "@/components/common/toastStore";
@@ -16,10 +17,12 @@ const INTERVAL_MS = 3000;
 export function usePaymentStatusPolling({
   refresh,
   successMessage,
-  checkingMessage = "Đang kiểm tra kết quả thanh toán từ PayOS...",
+  checkingMessage,
   extraParams = [],
 }: UsePaymentStatusPollingOptions) {
+  const { t } = useTranslation("payments");
   const [searchParams, setSearchParams] = useSearchParams();
+  const checkingNotice = checkingMessage ?? t("polling.checking");
 
   useEffect(() => {
     const orderCodeStr = searchParams.get("orderCode");
@@ -53,25 +56,25 @@ export function usePaymentStatusPolling({
       try {
         const res = await checkPaymentStatus(orderCode);
         if (res.isConfirmed) {
-          finishMessage("success", "Thành công", successMessage);
+          finishMessage("success", t("toast.successTitle"), successMessage);
           return;
         }
         if (res.status === "Cancelled" || searchParams.get("cancel") === "true" || searchParams.get("status") === "CANCELLED") {
-          finishMessage("info", "Thông báo", "Giao dịch thanh toán đã bị hủy.");
+          finishMessage("info", t("toast.noticeTitle"), t("polling.cancelled"));
           return;
         }
         if (res.status === "Expired" || res.status === "Failed") {
-          finishMessage("info", "Thông báo", "Giao dịch đã hết hạn hoặc thất bại.");
+          finishMessage("info", t("toast.noticeTitle"), t("polling.expired"));
           return;
         }
         if (attempt >= MAX_ATTEMPTS) {
-          finishMessage("info", "Hết thời gian", "Không nhận được xác nhận. Vui lòng kiểm tra lại sau.");
+          finishMessage("info", t("toast.timeoutTitle"), t("polling.noConfirmation"));
           return;
         }
         setTimeout(poll, INTERVAL_MS);
       } catch {
         if (attempt >= MAX_ATTEMPTS) {
-          showToast({ type: "error", title: "Lỗi", message: "Không thể kiểm tra trạng thái thanh toán." });
+          showToast({ type: "error", title: t("toast.errorTitle"), message: t("polling.checkFailed") });
           cleanup();
           return;
         }
@@ -79,12 +82,12 @@ export function usePaymentStatusPolling({
       }
     };
 
-    showToast({ type: "info", title: "Xác nhận", message: checkingMessage });
+    showToast({ type: "info", title: t("toast.confirmTitle"), message: checkingNotice });
     void poll();
 
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams, setSearchParams, refresh, successMessage, checkingMessage, extraParams.join(",")]);
+  }, [searchParams, setSearchParams, refresh, successMessage, checkingNotice, extraParams.join(",")]);
 }

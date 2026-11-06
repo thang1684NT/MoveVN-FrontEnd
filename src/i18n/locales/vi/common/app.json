@@ -13,5 +13,21 @@
   "new": "Mới",
   "currencySymbol": "đ",
   "dialogClose": "Đóng hộp thoại",
-  "originalInVietnamese": "Nội dung gốc bằng tiếng Việt"
+  "originalInVietnamese": "Nội dung gốc bằng tiếng Việt",
+  "checkingSession": "Đang kiểm tra phiên đăng nhập...",
+  "opening": "Đang mở...",
+  "noTime": "Chưa có thời gian",
+  "closeNotification": "Đóng thông báo",
+  "promotionImageAlt": "Xem hình ảnh ưu đãi",
+  "closeAction": "Đóng",
+  "underDevelopmentTitle": "Tính năng đang phát triển",
+  "underDevelopmentDescription": "Tính năng này hiện đang được xây dựng và sẽ sớm ra mắt.",
+  "pagination": "Phân trang",
+  "showingPage": "Hiển thị trang {{page}}/{{totalPages}}",
+  "previousPage": "Trước",
+  "nextPage": "Sau",
+  "tableToggleHint": "Bấm để mở hoặc thu gọn chi tiết",
+  "tableExpandAll": "Xem đầy đủ",
+  "tableCollapse": "Thu gọn",
+  "vietnameseTime": "giờ Việt Nam"
 }

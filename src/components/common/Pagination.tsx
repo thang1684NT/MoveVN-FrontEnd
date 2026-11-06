@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 
 interface PaginationProps {
   page: number;
@@ -8,6 +9,7 @@ interface PaginationProps {
 }
 
 export default function Pagination({ page, totalPages, onPageChange, label }: PaginationProps) {
+  const { t } = useTranslation("common");
   const pageNumbers = useMemo<(number | "...")[]>(() => {
     if (totalPages <= 7) {
       return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -30,9 +32,9 @@ export default function Pagination({ page, totalPages, onPageChange, label }: Pa
   };
 
   return (
-    <nav aria-label="Phân trang" className="p-4 border-t border-ui-border dark:border-ui-border flex flex-wrap justify-between items-center gap-3">
+    <nav aria-label={t("pagination")} className="p-4 border-t border-ui-border dark:border-ui-border flex flex-wrap justify-between items-center gap-3">
       <span className="text-xs text-text-muted">
-        {label ?? `Hiển thị trang ${page}/${totalPages}`}
+        {label ?? t("showingPage", { page, totalPages })}
       </span>
       <div className="flex max-w-full flex-wrap items-center gap-1">
         <button
@@ -41,7 +43,7 @@ export default function Pagination({ page, totalPages, onPageChange, label }: Pa
           onClick={() => goToPage(page - 1)}
           className="min-h-11 px-3 py-1.5 text-sm sm:min-h-9 font-semibold rounded-lg bg-surface-subtle text-text-secondary hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-subtle"
         >
-          Trước
+          {t("previousPage")}
         </button>
         {pageNumbers.map((p, i) =>
           p === "..." ? (
@@ -70,7 +72,7 @@ export default function Pagination({ page, totalPages, onPageChange, label }: Pa
           onClick={() => goToPage(page + 1)}
           className="min-h-11 px-3 py-1.5 text-sm sm:min-h-9 font-semibold rounded-lg border border-ui-border bg-surface-card text-text-secondary hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          Sau
+          {t("nextPage")}
         </button>
       </div>
     </nav>

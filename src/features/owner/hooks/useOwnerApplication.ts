@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { getMyApplication, createApplication, uploadNationalId, updateBankInfo, submitApplication } from "@/features/owner/services/ownerService";
 import { refreshSession } from "@/features/auth/services/authService";
 import { getRefreshToken } from "@/features/auth/hooks/useAuth";
@@ -17,6 +18,7 @@ function nextStepToWizardStep(nextStep: string): OwnerWizardStep {
 }
 
 export function useOwnerApplication(stepParam?: string | null) {
+  const { t } = useTranslation("users");
   const [application, setApplication] = useState<OwnerApplicationDto | null>(null);
   const [wizardStep, setWizardStep] = useState<OwnerWizardStep>("check-status");
   const [ocrResult, setOcrResult] = useState<NationalIdOcrResult | null>(null);
@@ -100,14 +102,14 @@ export function useOwnerApplication(stepParam?: string | null) {
         }
         return result;
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Tải ảnh thất bại. Vui lòng thử lại.";
+        const msg = err instanceof Error ? err.message : t("becomeOwner.errors.uploadFailed");
         setError(msg);
         throw err;
       } finally {
         setIsLoading(false);
       }
     },
-    [],
+    [t],
   );
 
   const handleBankUpdate = useCallback(
@@ -119,14 +121,14 @@ export function useOwnerApplication(stepParam?: string | null) {
         setApplication(result);
         setWizardStep(nextStepToWizardStep(result.nextStep));
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Cập nhật thông tin ngân hàng thất bại.";
+        const msg = err instanceof Error ? err.message : t("becomeOwner.errors.bankUpdateFailed");
         setError(msg);
         throw err;
       } finally {
         setIsLoading(false);
       }
     },
-    [],
+    [t],
   );
 
   const handleSubmit = useCallback(async () => {
@@ -146,13 +148,13 @@ export function useOwnerApplication(stepParam?: string | null) {
       }
       setWizardStep("owner-success");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gửi hồ sơ thất bại.";
+      const msg = err instanceof Error ? err.message : t("becomeOwner.errors.submitFailed");
       setError(msg);
       throw err;
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   return {
     application,

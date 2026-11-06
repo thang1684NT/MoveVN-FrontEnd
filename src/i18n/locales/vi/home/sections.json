@@ -127,5 +127,28 @@
       "cta": "Đăng Ký Cho Thuê",
       "imageAlt": "Đăng xe và quản lý thu nhập trên MoveVN"
     }
+  },
+  "about": {
+    "eyebrow": "Về MoveVN",
+    "titlePrefix": "Nền tảng thuê xe",
+    "titleHighlight": "minh bạch",
+    "titleSuffix": "cho mọi hành trình",
+    "description": "MoveVN kết nối khách hàng cần thuê xe với chủ xe uy tín, giúp quá trình tìm xe, xem giá, đặt lịch và nhận hỗ trợ trở nên rõ ràng hơn.",
+    "ctaVehicles": "Xem xe đang cho thuê",
+    "ctaOwners": "Dành cho chủ xe",
+    "values": {
+      "transparency": {
+        "title": "Minh bạch và an toàn",
+        "text": "MoveVN ưu tiên xe được xác minh, thông tin rõ ràng và quy trình đặt xe dễ theo dõi."
+      },
+      "connection": {
+        "title": "Kết nối hai chiều",
+        "text": "Khách thuê tìm được xe phù hợp, chủ xe có thêm kênh khai thác tài sản hiệu quả."
+      },
+      "operations": {
+        "title": "Vận hành gọn gàng",
+        "text": "Từ tìm xe, đặt xe đến hỗ trợ sau chuyến đi đều được gom trong một trải nghiệm thống nhất."
+      }
+    }
   }
 }

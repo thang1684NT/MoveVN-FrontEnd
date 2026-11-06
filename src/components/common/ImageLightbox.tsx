@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 
 type ImageLightboxProps = {
@@ -10,6 +11,7 @@ type ImageLightboxProps = {
 
 /** Xem ảnh banner ở kích thước lớn, đóng bằng nút X, click nền hoặc phím Esc. */
 export default function ImageLightbox({ alt, onClose, src }: ImageLightboxProps) {
+  const { t } = useTranslation("common");
   useEffect(() => {
     if (!src) return;
     function handleKey(event: KeyboardEvent) {
@@ -32,13 +34,13 @@ export default function ImageLightbox({ alt, onClose, src }: ImageLightboxProps)
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={alt ?? "Xem hình ưu đãi"}
+      aria-label={alt ?? t("promotionImageAlt")}
       data-testid="image-lightbox"
     >
       <button
         type="button"
         onClick={onClose}
-        aria-label="Đóng"
+        aria-label={t("closeAction")}
         className="absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25"
       >
         <X className="h-5 w-5" />

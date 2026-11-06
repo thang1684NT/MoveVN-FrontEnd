@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { parseSupportTicketAttachmentUrls } from "@/features/supportTickets/supportTicketAttachments";
 
@@ -8,12 +9,13 @@ type SupportTicketAttachmentGalleryProps = {
 };
 
 export default function SupportTicketAttachmentGallery({ attachmentUrls, contrast = "light" }: SupportTicketAttachmentGalleryProps) {
+  const { t } = useTranslation("support");
   const urls = parseSupportTicketAttachmentUrls(attachmentUrls);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
 
   if (urls.length === 0) return null;
 
-  const images = urls.map((url, index) => ({ url, label: `Ảnh đính kèm ${index + 1}` }));
+  const images = urls.map((url, index) => ({ url, label: t("attachments.imageLabel", { index: index + 1 }) }));
   const borderClass = contrast === "dark" ? "border-white/30" : "border-ui-border";
 
   return (

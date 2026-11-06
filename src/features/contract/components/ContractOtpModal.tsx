@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
 import OtpInput from "@/components/common/OtpInput";
@@ -23,6 +24,7 @@ export default function ContractOtpModal({
   onVerify,
   onResend,
 }: ContractOtpModalProps) {
+  const { t } = useTranslation("contract");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,7 +49,7 @@ export default function ContractOtpModal({
 
   async function handleVerify() {
     if (!otp || otp.length < 6) {
-      setError("Vui lòng nhập đủ 6 chữ số OTP.");
+      setError(t("otp.errorLength"));
       return;
     }
     setError("");
@@ -56,7 +58,7 @@ export default function ContractOtpModal({
       await onVerify(otp);
       resetState();
     } catch (err) {
-      setError(getApiErrorMessage(err, "Mã OTP không hợp lệ hoặc đã hết hạn."));
+      setError(getApiErrorMessage(err, t("otp.errorInvalid")));
     } finally {
       setIsSubmitting(false);
     }
@@ -70,7 +72,7 @@ export default function ContractOtpModal({
       await onResend();
       setResendIn(60);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Không thể gửi lại OTP. Vui lòng thử lại sau."));
+      setError(getApiErrorMessage(err, t("otp.errorResend")));
     } finally {
       setIsResending(false);
     }
@@ -84,18 +86,18 @@ export default function ContractOtpModal({
         <OtpInput value={otp} onChange={setOtp} error={error} disabled={isSubmitting} />
 
         <p className="text-xs leading-relaxed text-text-muted">
-          Mã thường đến trong khoảng 1 phút. Không thấy mail? Kiểm tra cả mục Spam/Quảng cáo. Mã có hiệu lực 10 phút.
+          {t("otp.hint")}
         </p>
 
         {error ? <p className="text-xs text-rose-600 font-medium">{error}</p> : null}
 
         <div className="flex items-center justify-between pt-1">
           <Button type="button" variant="ghost" size="sm" onClick={handleResend} isLoading={isResending} disabled={resendIn > 0}>
-            {resendIn > 0 ? `Gửi lại mã OTP (${resendIn}s)` : "Gửi lại mã OTP"}
+            {resendIn > 0 ? t("otp.resendCountdown", { seconds: resendIn }) : t("otp.resend")}
           </Button>
           <div className="flex items-center gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={onClose} disabled={isSubmitting}>
-              Hủy
+              {t("otp.cancel")}
             </Button>
             <Button
               type="button"

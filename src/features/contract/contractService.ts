@@ -1,6 +1,7 @@
 import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import { AxiosError } from "axios";
+import i18n from "@/i18n";
 import type { ApiResponse } from "@/features/auth/types";
 import type { ContractContent, ContractItem } from "./types";
 
@@ -119,7 +120,7 @@ async function decodeBlobApiError(error: unknown): Promise<unknown> {
       payload?.errors?.filter(Boolean).join(" ") ||
       payload?.message ||
       text ||
-      "Không thể tải tệp tin. Vui lòng thử lại.";
+      i18n.t("error.downloadFailed", { ns: "contract" });
     return new AxiosError(message, axiosError.code, axiosError.config, axiosError.request, {
       ...axiosError.response,
       data: { message },

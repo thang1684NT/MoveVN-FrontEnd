@@ -13,5 +13,21 @@
   "new": "New",
   "currencySymbol": "đ",
   "dialogClose": "Close dialog",
-  "originalInVietnamese": "Original content is in Vietnamese"
+  "originalInVietnamese": "Original content is in Vietnamese",
+  "checkingSession": "Checking your session...",
+  "opening": "Opening...",
+  "noTime": "No time yet",
+  "closeNotification": "Close notification",
+  "promotionImageAlt": "View promotion image",
+  "closeAction": "Close",
+  "underDevelopmentTitle": "Under development",
+  "underDevelopmentDescription": "This feature is currently under construction and will be available soon.",
+  "pagination": "Pagination",
+  "showingPage": "Showing page {{page}}/{{totalPages}}",
+  "previousPage": "Previous",
+  "nextPage": "Next",
+  "tableToggleHint": "Click to expand or collapse details",
+  "tableExpandAll": "Show all",
+  "tableCollapse": "Collapse",
+  "vietnameseTime": "Vietnam time"
 }

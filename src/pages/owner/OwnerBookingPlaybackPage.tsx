@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { ArrowLeft, Loader2, Pause, Play, RotateCcw } from "lucide-react";
 import Button from "@/components/common/Button";
 import Card from "@/components/ui/Card";
@@ -13,11 +15,11 @@ import type { GpsRoadPathResponse, GpsTripSummaryResponse } from "@/features/tra
 const SPEED_STEPS = [1, 2, 4, 8] as const;
 
 function formatKm(value: number) {
-  return `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km`;
+  return `${value.toLocaleString(getFormatLocale(), { maximumFractionDigits: 1 })} km`;
 }
 
 function formatSpeed(value: number) {
-  return `${Math.round(value).toLocaleString("vi-VN")} km/h`;
+  return `${Math.round(value).toLocaleString(getFormatLocale())} km/h`;
 }
 
 /**
@@ -26,6 +28,7 @@ function formatSpeed(value: number) {
  * số lần mất tín hiệu). Dùng cho chủ xe sau khi chuyến kết thúc.
  */
 export default function OwnerBookingPlaybackPage() {
+  const { t } = useTranslation("tracking");
   const { id } = useParams();
   const bookingId = id ? Number(id) : NaN;
 
@@ -72,7 +75,7 @@ export default function OwnerBookingPlaybackPage() {
     const end = summary?.endedAt ? Date.parse(summary.endedAt) : null;
     if (start == null || end == null || end <= start || lastIndex < 1) return null;
     const at = start + (end - start) * (Math.min(index, lastIndex) / lastIndex);
-    return new Date(at).toLocaleString("vi-VN");
+    return new Date(at).toLocaleString(getFormatLocale());
   }, [summary, index, lastIndex]);
 
   useEffect(() => {
@@ -86,14 +89,14 @@ export default function OwnerBookingPlaybackPage() {
           getGpsSummary(bookingId).catch(() => null),
         ]);
         if (!active) return;
-        setBookingName(booking.vehicleName || `Xe #${booking.vehicleId}`);
+        setBookingName(booking.vehicleName || t("playback.vehicleFallback", { id: booking.vehicleId }));
         setRoad(roadPath);
         setSummary(tripSummary);
         if (roadPath && roadPath.path.length < 2) {
-          showToast({ type: "info", title: "Chưa có hành trình", message: "Chuyến này chưa có đủ điểm GPS để phát lại." });
+          showToast({ type: "info", title: t("playback.toastEmptyTitle"), message: t("playback.toastEmptyMessage") });
         }
       } catch (error) {
-        showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không tải được hành trình chuyến đi.") });
+        showToast({ type: "error", title: t("playback.toastErrorTitle"), message: getApiErrorMessage(error, t("playback.toastErrorMessage")) });
       } finally {
         if (active) setLoading(false);
       }
@@ -101,7 +104,7 @@ export default function OwnerBookingPlaybackPage() {
     return () => {
       active = false;
     };
-  }, [bookingId]);
+  }, [bookingId, t]);
 
   const handleReplay = useCallback(() => {
     setIndex(0);
@@ -109,7 +112,7 @@ export default function OwnerBookingPlaybackPage() {
   }, []);
 
   if (!Number.isFinite(bookingId)) {
-    return <div className="p-8 text-center text-slate-500">Booking không hợp lệ.</div>;
+    return <div className="p-8 text-center text-slate-500">{t("playback.invalidBooking")}</div>;
   }
 
   return (
@@ -118,16 +121,16 @@ export default function OwnerBookingPlaybackPage() {
         <Link
           to={`/owner/bookings/${bookingId}`}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-          title="Về chi tiết đơn thuê"
+          title={t("playback.backTitle")}
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-bold text-slate-900">Hành trình chuyến đi · {bookingName}</h1>
+          <h1 className="truncate text-lg font-bold text-slate-900">{t("playback.title", { name: bookingName })}</h1>
           <p className="text-xs text-slate-500">
             {road?.matched
-              ? "Lộ trình đã khớp theo đường phố thật (map matching)"
-              : "Lộ trình nối giữa các điểm GPS (chưa khớp được đường phố)"}
+              ? t("playback.routeMatched")
+              : t("playback.routeUnmatched")}
           </p>
         </div>
       </div>
@@ -144,7 +147,7 @@ export default function OwnerBookingPlaybackPage() {
             {loading && (
               <div className="absolute left-1/2 top-4 z-[1000] flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-md">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-600" />
-                Đang tải hành trình...
+                {t("playback.loading")}
               </div>
             )}
           </div>
@@ -159,7 +162,7 @@ export default function OwnerBookingPlaybackPage() {
                 className="font-bold"
               >
                 {playing ? <Pause className="mr-1 h-4 w-4" /> : index >= lastIndex ? <RotateCcw className="mr-1 h-4 w-4" /> : <Play className="mr-1 h-4 w-4" />}
-                {playing ? "Tạm dừng" : index >= lastIndex ? "Phát lại" : "Phát"}
+                {playing ? t("playback.pause") : index >= lastIndex ? t("playback.replay") : t("playback.play")}
               </Button>
               <div className="flex overflow-hidden rounded-lg border border-slate-200">
                 {SPEED_STEPS.map((step) => (
@@ -189,49 +192,49 @@ export default function OwnerBookingPlaybackPage() {
               }}
               disabled={lastIndex < 1}
               className="w-full accent-violet-600"
-              aria-label="Vị trí phát lại trong hành trình"
+              aria-label={t("playback.sliderLabel")}
             />
             <div className="flex justify-between text-xs text-slate-400">
-              <span>Điểm {lastIndex > 0 ? Math.min(index, lastIndex) + 1 : 0}/{lastIndex + 1}</span>
-              <span>{summary?.startedAt ? `Bắt đầu ${new Date(summary.startedAt).toLocaleTimeString("vi-VN")}` : ""}</span>
+              <span>{t("playback.point", { current: lastIndex > 0 ? Math.min(index, lastIndex) + 1 : 0, total: lastIndex + 1 })}</span>
+              <span>{summary?.startedAt ? t("playback.startedAt", { time: new Date(summary.startedAt).toLocaleTimeString(getFormatLocale()) }) : ""}</span>
             </div>
           </div>
         </Card>
 
         <Card className="h-fit space-y-4 p-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">Tổng hợp chuyến đi</h2>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">{t("playback.summaryTitle")}</h2>
           {summary ? (
             <div className="space-y-3 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Quãng đường</span>
+                <span className="text-slate-500">{t("playback.distance")}</span>
                 <span className="font-bold text-slate-900">{formatKm(summary.distanceKm)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Tốc độ tối đa</span>
+                <span className="text-slate-500">{t("playback.maxSpeed")}</span>
                 <span className="font-bold text-slate-900">{formatSpeed(summary.maxSpeedKmh)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Tốc độ trung bình</span>
+                <span className="text-slate-500">{t("playback.avgSpeed")}</span>
                 <span className="font-bold text-slate-900">{formatSpeed(summary.avgSpeedKmh)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Số điểm ghi nhận</span>
-                <span className="font-bold text-slate-900">{summary.pointCount.toLocaleString("vi-VN")}</span>
+                <span className="text-slate-500">{t("playback.pointCount")}</span>
+                <span className="font-bold text-slate-900">{summary.pointCount.toLocaleString(getFormatLocale())}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500">Số lần mất tín hiệu</span>
+                <span className="text-slate-500">{t("playback.signalLost")}</span>
                 <span className={`font-bold ${summary.signalLostCount > 0 ? "text-red-600" : "text-emerald-600"}`}>
                   {summary.signalLostCount}
                 </span>
               </div>
               {!summary.persisted && (
                 <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                  Chuyến chưa kết thúc — số liệu đang tính tạm từ log hiện có.
+                  {t("playback.notFinal")}
                 </p>
               )}
             </div>
           ) : (
-            <p className="text-sm text-slate-500">Chưa có dữ liệu tổng hợp cho chuyến này.</p>
+            <p className="text-sm text-slate-500">{t("playback.noSummary")}</p>
           )}
         </Card>
       </div>
