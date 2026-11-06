@@ -1,4 +1,5 @@
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
+import AssistantRolloutPanel from "@/features/assistant/AssistantRolloutPanel";
 import {
   Bot,
   Boxes,
@@ -257,6 +258,8 @@ export default function AdminAiSystemPage() {
           </Button>
         }
       />
+
+      <AssistantRolloutPanel />
 
       <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
         {[

@@ -118,6 +118,7 @@ function ConfigRow({
         <div className="md:justify-self-end">
           <button
             type="button"
+            aria-label={item.displayName}
             aria-checked={value === "true"}
             onClick={() => onChange(value === "true" ? "false" : "true")}
             className={`group inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-caption font-semibold transition ${
@@ -145,6 +146,7 @@ function ConfigRow({
           <div className="relative">
             <input
               type={getInputType(item)}
+              aria-label={item.displayName}
               min={0}
               step={item.dataType === "decimal" ? "0.01" : "1"}
               value={value}
