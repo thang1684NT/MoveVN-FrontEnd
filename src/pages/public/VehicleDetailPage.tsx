@@ -24,6 +24,7 @@ import { createBooking } from "@/features/booking/bookingService";
 import { getDeliveryConfig } from "@/features/systemConfig/configService";
 import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } from "@/features/locations/utils/delivery";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
+import { validatePromotion } from "@/features/promotions/services/promotionService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
@@ -393,26 +394,17 @@ export default function VehicleDetailPage() {
     setPromoError(null);
     setPromoResult(null);
     try {
-      const { apiClient } = await import("@/services/apiClient");
-      const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
-      // Dates make the backend price the order itself, so the preview can never
-      // be steered by a client-supplied amount.
-      const res = await apiClient.post("/api/promotions/validate", {
-        code: promoCode.trim(),
-        vehicleId: Number(id),
-        totalAmount: base,
-        startDate: startDateISO || undefined,
-        endDate: endDateISO || undefined,
-      });
-      const payload = res.data;
-      if (payload?.data?.success) {
+      // Shared preview wrapper: the backend prices the order from the vehicle and
+      // rental window, so no client-supplied amount is sent.
+      const result = await validatePromotion(promoCode.trim(), Number(id), startDateISO, endDateISO);
+      if (result.success) {
         setPromoResult({
-          discountAmount: payload.data.discountAmount,
-          code: payload.data.code,
-          rentalAmount: payload.data.rentalAmount,
+          discountAmount: result.discountAmount,
+          code: result.code,
+          rentalAmount: result.rentalAmount,
         });
       } else {
-        setPromoError(payload?.data?.message || payload?.message || t("booking.errors.invalidPromo"));
+        setPromoError(result.message || t("booking.errors.invalidPromo"));
       }
     } catch (err: any) {
       const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message || t("booking.errors.promoCheckFailed");
@@ -420,7 +412,7 @@ export default function VehicleDetailPage() {
     } finally {
       setPromoLoading(false);
     }
-  }, [promoCode, id, totalDays, pricePreview, startDateISO, endDateISO, t]);
+  }, [promoCode, id, totalDays, startDateISO, endDateISO, t]);
 
   const handleLoadWallet = useCallback(async () => {
     if (walletOpen) { setWalletOpen(false); return; }

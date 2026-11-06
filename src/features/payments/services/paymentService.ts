@@ -58,6 +58,19 @@ export async function getPendingTopUp(bookingId: number): Promise<BookingTopUpPe
   return res.data.data ?? null;
 }
 
+export async function createRemainingPaymentLink(bookingId: number, returnUrl?: string): Promise<CreatePaymentLinkResponse> {
+  const url = returnUrl
+    ? `/api/payments/booking/${bookingId}/remaining?returnUrl=${encodeURIComponent(returnUrl)}`
+    : `/api/payments/booking/${bookingId}/remaining`;
+  const res = await apiClient.post<ApiResponse<CreatePaymentLinkResponse>>(url);
+  return res.data.data!;
+}
+
+export async function payRemainingWithWallet(bookingId: number): Promise<WalletDepositPaymentResponse> {
+  const res = await apiClient.post<ApiResponse<WalletDepositPaymentResponse>>(`/api/payments/wallet/remaining/${bookingId}`);
+  return res.data.data!;
+}
+
 export interface PaymentStatusResponse {
   orderCode: number;
   status: string;

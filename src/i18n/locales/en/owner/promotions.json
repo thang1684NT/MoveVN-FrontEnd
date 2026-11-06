@@ -98,7 +98,8 @@
       "vehicleType": "Vehicle type",
       "whoBears": "Who bears the cost",
       "ownerBearsPercent": "Owner share (%)",
-      "ownerBearsHint": "MoveVN covers the rest ({{percent}}%).",
+      "ownerBearsHint": "MoveVN covers the rest ({{percent}}%). The owner must cover at least 10%.",
+      "ownerBearsBudgetWarning": "Warning: MoveVN covers more than 50% of the discount. An admin budget review is required.",
       "startAt": "Start date",
       "endAt": "End date",
       "maxDiscountAmount": "Maximum discount (VND)",
@@ -121,7 +122,7 @@
       "maxDiscountTooHigh": "Maximum discount cannot exceed {{amount}} VND.",
       "minOrderNegative": "Minimum order cannot be negative.",
       "minOrderTooHigh": "Minimum order cannot exceed {{amount}} VND.",
-      "ownerPercentRange": "Owner share must be greater than 0 and less than 100.",
+      "ownerPercentRange": "Owner share must be from 10% to less than 100%.",
       "startAtRequired": "Please select a start date."
     },
     "approval": {

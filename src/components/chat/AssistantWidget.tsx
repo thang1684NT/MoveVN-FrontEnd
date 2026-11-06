@@ -6,6 +6,7 @@ import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { assistantError, createConversation, getHistory, getMessage, handoff, listConversations, sendFeedback, sendQuestion } from "@/features/assistant/assistantService";
 import type { AssistantAnswer, Conversation, ResourceCard, TimelineItem } from "@/features/assistant/assistantService";
 import { subscribeAssistant } from "@/features/assistant/assistantConnection";
+import { formatPromoDiscount } from "@/features/assistant/promoDiscount";
 import { AgentBlocks } from "./AssistantBookingCards";
 import BookingFunnel from "./BookingFunnel";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -334,9 +335,7 @@ function AnswerDetails({ answer, onNavigate, onMore, disabled }: { answer: Assis
 function PromoCards({ group }: { group: AssistantAnswer["cards"][number] }) {
   const items = (group.data.items ?? []).filter((card) => card.id);
   if (items.length === 0) return <p className="text-xs text-text-muted">Hiện chưa có mã giảm giá nào.</p>;
-  const discount = (card: ResourceCard) => card.discountType === "Percent"
-    ? `Giảm ${card.discountValue}%${card.maxDiscountAmount ? ` (tối đa ${money(card.maxDiscountAmount)})` : ""}`
-    : `Giảm ${money(card.discountValue ?? 0)}`;
+  const discount = (card: ResourceCard) => formatPromoDiscount(card, money);
   return <>{items.map((card) => <div key={card.id} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5">
     <p className="text-xs font-semibold text-emerald-800">{card.code} — {card.name}</p>
     <p className="mt-0.5 text-xs text-emerald-700">{discount(card)}</p>

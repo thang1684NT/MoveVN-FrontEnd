@@ -234,7 +234,7 @@ export default function OwnerPromotionsPage() {
     }
     if (whoBears === "Shared") {
       const obp = Number(ownerBearsPercent);
-      if (isNaN(obp) || obp <= 0 || obp >= 100) { setFormError(t("promotions.validation.ownerPercentRange")); return; }
+      if (isNaN(obp) || obp < 10 || obp >= 100) { setFormError(t("promotions.validation.ownerPercentRange")); return; }
     }
     if (!startAt) { setFormError(t("promotions.validation.startAtRequired")); return; }
 
@@ -492,9 +492,14 @@ export default function OwnerPromotionsPage() {
               {whoBears === "Shared" && (
                 <div>
                   <label className="block text-sm font-medium text-text-secondary">{t("promotions.form.ownerBearsPercent")} <span className="text-red-500">*</span></label>
-                  <input type="number" min={1} max={99} value={ownerBearsPercent} onChange={(e) => setOwnerBearsPercent(e.target.value)} placeholder="60"
+                  <input type="number" min={10} max={99} value={ownerBearsPercent} onChange={(e) => setOwnerBearsPercent(e.target.value)} placeholder="60"
                     className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   <span className="mt-1 block text-xs text-text-muted">{t("promotions.form.ownerBearsHint", { percent: ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—" })}</span>
+                  {ownerBearsPercent !== "" && Number(ownerBearsPercent) < 50 && (
+                    <span className="mt-1 block rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                      {t("promotions.form.ownerBearsBudgetWarning")}
+                    </span>
+                  )}
                 </div>
               )}
 

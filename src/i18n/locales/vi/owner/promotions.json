@@ -98,7 +98,8 @@
       "vehicleType": "Loại xe",
       "whoBears": "Ai chịu phí",
       "ownerBearsPercent": "Chủ xe chịu (%)",
-      "ownerBearsHint": "Hệ thống chịu phần còn lại ({{percent}}%).",
+      "ownerBearsHint": "Hệ thống chịu phần còn lại ({{percent}}%). Chủ xe phải chịu tối thiểu 10%.",
+      "ownerBearsBudgetWarning": "Cảnh báo: MoveVN đang chịu hơn 50% giá trị giảm giá. Cần admin xem xét ngân sách.",
       "startAt": "Ngày bắt đầu",
       "endAt": "Ngày kết thúc",
       "maxDiscountAmount": "Giảm tối đa (VNĐ)",
@@ -121,7 +122,7 @@
       "maxDiscountTooHigh": "Giảm tối đa không được vượt quá {{amount}}d.",
       "minOrderNegative": "Đơn hàng tối thiểu không được là số âm.",
       "minOrderTooHigh": "Đơn hàng tối thiểu không được vượt quá {{amount}}d.",
-      "ownerPercentRange": "Phần trăm chủ xe chịu phải > 0 và < 100.",
+      "ownerPercentRange": "Phần trăm chủ xe chịu phải từ 10% đến dưới 100%.",
       "startAtRequired": "Vui lòng chọn ngày bắt đầu."
     },
     "approval": {

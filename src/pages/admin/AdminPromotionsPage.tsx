@@ -25,6 +25,7 @@ import {
   type PromotionFormState,
 } from "@/features/promotions/promotionPayload";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { useAuthStore } from "@/features/auth/hooks/useAuth";
 
 const PAGE_SIZE = 10;
 
@@ -106,6 +107,10 @@ function formatVehicleType(v: string) {
 }
 
 export default function AdminPromotionsPage() {
+  // Two-step approval: a platform-funded voucher created by this admin must be
+  // approved by a DIFFERENT admin. We hide the action from the creator so the UI
+  // matches the server rule instead of letting them hit a confusing 403.
+  const currentUserId = useAuthStore((state) => state.user?.userId);
   const [items, setItems] = useState<Promotion[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -302,8 +307,8 @@ export default function AdminPromotionsPage() {
     const effectiveWhoBears = scopeMode === "System" ? "System" : whoBears;
     if (effectiveWhoBears === "Shared") {
       const obp = Number(ownerBearsPercent);
-      if (isNaN(obp) || obp <= 0 || obp >= 100) {
-        setFormError("Phần trăm chủ xe chịu phải lớn hơn 0 và nhỏ hơn 100.");
+      if (isNaN(obp) || obp < 10 || obp >= 100) {
+        setFormError("Phần trăm chủ xe chịu phải từ 10% đến dưới 100%.");
         return;
       }
     }
@@ -543,6 +548,19 @@ export default function AdminPromotionsPage() {
                   </td>
                   <td className="px-3 py-3">
                     {item.approvalStatus === "Approved" && <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"><CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Đã duyệt</span>}
+                    {item.approvalStatus === "PendingAdmin" && (
+                      currentUserId != null && currentUserId === item.createdByUserId ? (
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300" title="Bạn đã tạo voucher này — cần một admin khác duyệt.">
+                          Chờ admin khác duyệt
+                        </span>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">Chờ duyệt (bước 2)</span>
+                          <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
+                        </div>
+                      )
+                    )}
                     {item.approvalStatus === "Pending" && item.createdByRole === "Owner" && (
                       <div className="flex flex-wrap items-center justify-center gap-1.5">
                         <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ duyệt</span>
@@ -807,7 +825,7 @@ export default function AdminPromotionsPage() {
               </label>
               <input
                 type="number"
-                min={1}
+                min={10}
                 max={99}
                 value={ownerBearsPercent}
                 onChange={(e) => setOwnerBearsPercent(e.target.value)}
@@ -815,8 +833,13 @@ export default function AdminPromotionsPage() {
                 className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
               <span className="mt-1 block text-xs text-text-muted">
-                Hệ thống sẽ chịu phần còn lại ({ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—"}%).
+                Hệ thống sẽ chịu phần còn lại ({ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—"}%). Chủ xe phải chịu tối thiểu 10%.
               </span>
+              {ownerBearsPercent !== "" && Number(ownerBearsPercent) < 50 && (
+                <span className="mt-1 block rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+                  Cảnh báo: MoveVN đang chịu hơn 50% giá trị giảm giá. Hãy chắc chắn ngân sách quảng cáo đã được duyệt.
+                </span>
+              )}
             </OperationsField>
           )}
 

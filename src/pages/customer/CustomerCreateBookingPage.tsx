@@ -13,6 +13,7 @@ import { createBooking } from "@/features/booking/bookingService";
 import { createPricingQuote, getPublicVehicleById, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
 import type { PricingQuoteResponse, BusyPeriod } from "@/features/vehicles/types";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
+import { validatePromotion } from "@/features/promotions/services/promotionService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
@@ -147,26 +148,17 @@ export default function CustomerCreateBookingPage() {
     setPromoError(null);
     setPromoResult(null);
     try {
-      const { apiClient } = await import("@/services/apiClient");
-      const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
-      // Send the rental window so the backend prices the order itself and the
-      // discount preview is computed on the same amount the booking will use.
-      const res = await apiClient.post("/api/promotions/validate", {
-        code: promoCode.trim(),
-        vehicleId,
-        totalAmount: base,
-        startDate,
-        endDate,
-      });
-      const payload = res.data;
-      if (payload?.data?.success) {
+      // One shared preview wrapper: the backend prices the order itself from the
+      // vehicle and rental window, so no client amount is sent.
+      const result = await validatePromotion(promoCode.trim(), vehicleId, startDate, endDate);
+      if (result.success) {
         setPromoResult({
-          discountAmount: payload.data.discountAmount,
-          code: payload.data.code,
-          rentalAmount: payload.data.rentalAmount,
+          discountAmount: result.discountAmount,
+          code: result.code,
+          rentalAmount: result.rentalAmount,
         });
       } else {
-        setPromoError(payload?.data?.message || payload?.message || t("create.invalidCode"));
+        setPromoError(result.message || t("create.invalidCode"));
       }
     } catch (err: any) {
       console.error("Promo validate error:", err);
@@ -175,7 +167,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setPromoLoading(false);
     }
-  }, [promoCode, vehicleId, totalDays, pricePreview, startDate, endDate]);
+  }, [promoCode, vehicleId, totalDays, startDate, endDate]);
 
   const handleLoadWallet = useCallback(async () => {
     if (walletOpen) { setWalletOpen(false); return; }
@@ -204,24 +196,15 @@ export default function CustomerCreateBookingPage() {
           setPromoError(null);
           setPromoResult(null);
           try {
-            const { apiClient } = await import("@/services/apiClient");
-            const base = pricePreview ? (pricePreview.base - pricePreview.discAmt) : 0;
-            const res = await apiClient.post("/api/promotions/validate", {
-              code: v.code,
-              vehicleId,
-              totalAmount: base,
-              startDate,
-              endDate,
-            });
-            const payload = res.data;
-            if (payload?.data?.success) {
+            const result = await validatePromotion(v.code, vehicleId, startDate, endDate);
+            if (result.success) {
               setPromoResult({
-                discountAmount: payload.data.discountAmount,
-                code: payload.data.code,
-                rentalAmount: payload.data.rentalAmount,
+                discountAmount: result.discountAmount,
+                code: result.code,
+                rentalAmount: result.rentalAmount,
               });
             } else {
-              setPromoError(payload?.data?.message || payload?.message || t("create.invalidCode"));
+              setPromoError(result.message || t("create.invalidCode"));
             }
           } catch (err: any) {
             const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message || t("create.checkCodeError");
