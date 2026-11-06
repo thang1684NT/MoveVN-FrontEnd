@@ -18,7 +18,21 @@
     },
     "errors": {
       "network": "Unable to reach the server. Please try again.",
-      "action": "The action could not be completed."
+      "action": "The action could not be completed.",
+      "loadFailed": "Could not load analytics.",
+      "invalidExport": "The server did not return a valid Excel file."
+    },
+    "comparison": {
+      "unchanged": "No change vs the previous period",
+      "newInPeriod": "New in this period",
+      "negativeAdjustment": "Adjusted downward in this period",
+      "change": "{{change}}% vs the previous period"
+    },
+    "validation": {
+      "invalidFormat": "Enter valid dates in YYYY-MM-DD format.",
+      "range": "Start date cannot be after the end date, and must be from 2000 onward.",
+      "future": "End date cannot be in the future.",
+      "maxRange": "The statistics period cannot exceed 366 days."
     },
     "period": {
       "title": "Reporting period",
@@ -196,5 +210,36 @@
         "empty": "No booking requests created in the period."
       }
     }
+  },
+  "availabilityAlerts": {
+    "header": {
+      "eyebrow": "Rental schedule tracking",
+      "title": "Availability notifications",
+      "description": "Track the rental windows you want. MoveVN notifies you in the app when the vehicle has an available schedule; you still need to check and book the vehicle."
+    },
+    "refresh": "Refresh",
+    "myRegistrations": "My subscriptions",
+    "loading": "Loading…",
+    "empty": "No subscriptions yet. Open vehicle details and choose “Notify me when the vehicle is available”.",
+    "vietnamTime": "Vietnam time",
+    "cancel": "Stop tracking",
+    "pagination": "Page {{page}} / {{total}}",
+    "prev": "Previous",
+    "next": "Next",
+    "loadFailed": "Could not load the list.",
+    "cancelFailed": "Could not cancel the subscription.",
+    "status": {
+      "Active": "Tracking",
+      "Notified": "Notified",
+      "Cancelled": "Cancelled",
+      "Expired": "Expired",
+      "Booked": "Booked"
+    },
+    "invalidPageOrVehicle": "Invalid page or vehicle ID.",
+    "invalidList": "Could not load a valid tracking list. Please try again.",
+    "invalidVehicleId": "Invalid vehicle ID.",
+    "unconfirmedRegistration": "The server did not confirm the subscription. Please refresh the tracking list.",
+    "invalidRegistrationId": "Invalid subscription ID.",
+    "unconfirmedCancellation": "The server did not confirm the cancellation. Please try again."
   }
 }

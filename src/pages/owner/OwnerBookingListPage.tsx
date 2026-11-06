@@ -2,6 +2,7 @@ import { CalendarCheck, Eye } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -21,12 +22,11 @@ const statusOptionValues = ["", "DepositPaid", "Pending", "Approved", "Confirmed
 const emptyFilters: BookingFilters = { fromDate: "", keyword: "", status: "", toDate: "" };
 
 function formatDate(dateStr: string) {
-  const date = new Date(dateStr);
-  return `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}/${date.getFullYear()}`;
+  return new Date(dateStr).toLocaleDateString(getFormatLocale());
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
 }
 
 function getStatusTone(status: string) {

@@ -135,5 +135,51 @@
     "emptyDescription": "Nhấn biểu tượng trái tim trên xe bạn quan tâm để lưu lại tại đây.",
     "explore": "Khám phá xe",
     "bookNow": "Đặt ngay"
+  },
+  "becomeOwner": {
+    "successTitle": "Chúc mừng bạn đã trở thành chủ xe!",
+    "successMessage": "Bạn đã đăng ký thành công. Hãy bắt đầu đăng tải xe cho thuê ngay!",
+    "goToAccount": "Về trang tài khoản",
+    "goToOwnerDashboard": "Vào trang chủ xe",
+    "backHome": "Quay lại trang chủ",
+    "sentTitle": "Đã gửi hồ sơ thành công!",
+    "sentMessage": "Hồ sơ của bạn đã được gửi đi. Chúng tôi sẽ xem xét và thông báo kết quả qua email trong thời gian sớm nhất.",
+    "completeProfileTitle": "Hoàn tất hồ sơ chủ xe",
+    "completeProfileMessage": "Bạn cần hoàn thành các bước sau để trở thành chủ xe:",
+    "verifyCccd": "Xác thực CCCD",
+    "updateBank": "Cập nhật ngân hàng",
+    "needCccdTitle": "Cần xác thực CCCD",
+    "needBankTitle": "Cần cập nhật thông tin ngân hàng",
+    "needCccdMessage": "Bạn cần xác thực căn cước công dân để hoàn tất hồ sơ.",
+    "needBankMessage": "Bạn cần thêm thông tin ngân hàng để nhận thanh toán.",
+    "pending": {
+      "errorTitle": "Có lỗi xảy ra",
+      "title": "Hồ sơ đang chờ xét duyệt",
+      "description": "Thông tin của bạn đang được đội ngũ MoveVN xem xét. Quá trình này thường mất 1-2 ngày làm việc. Chúng tôi sẽ thông báo kết quả qua email khi có kết quả.",
+      "moreInfoTitle": "Yêu cầu bổ sung thông tin"
+    },
+    "review": {
+      "back": "Quay lại",
+      "title": "Xem lại thông tin",
+      "description": "Vui lòng kiểm tra lại thông tin trước khi gửi hồ sơ.",
+      "verified": "Đã xác minh",
+      "notVerified": "Chưa xác minh",
+      "email": "Email",
+      "cccd": "CCCD",
+      "gplx": "GPLX",
+      "bank": "Ngân hàng",
+      "fullName": "Họ và tên:",
+      "cccdNumber": "Số CCCD:",
+      "bankName": "Ngân hàng:",
+      "accountNumber": "Số tài khoản:",
+      "accountHolder": "Chủ tài khoản:",
+      "submitNotice": "Sau khi gửi, hồ sơ của bạn sẽ được xem xét. Chúng tôi sẽ thông báo kết quả qua email.",
+      "submit": "Gửi hồ sơ"
+    },
+    "errors": {
+      "uploadFailed": "Tải ảnh thất bại. Vui lòng thử lại.",
+      "bankUpdateFailed": "Cập nhật thông tin ngân hàng thất bại.",
+      "submitFailed": "Gửi hồ sơ thất bại."
+    }
   }
 }

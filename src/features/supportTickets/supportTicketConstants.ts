@@ -1,8 +1,15 @@
+import i18n from "@/i18n";
+
+const NS = "support";
+
+// Nhãn gốc tiếng Việt dùng làm defaultValue khi thiếu key trong namespace "support".
+const t = (key: string, defaultValue: string) => i18n.t(key, { ns: NS, defaultValue });
+
 export const supportTicketStatusLabels: Record<string, string> = {
-  Open: "Đang mở",
-  InProgress: "Đang xử lý",
-  Resolved: "Đã xử lý",
-  Closed: "Đã đóng",
+  Open: t("status.open", "Đang mở"),
+  InProgress: t("status.inProgress", "Đang xử lý"),
+  Resolved: t("status.resolved", "Đã xử lý"),
+  Closed: t("status.closed", "Đã đóng"),
 };
 
 export const supportTicketStatusColors: Record<string, string> = {
@@ -13,10 +20,10 @@ export const supportTicketStatusColors: Record<string, string> = {
 };
 
 export const supportTicketPriorityLabels: Record<string, string> = {
-  Low: "Thấp",
-  Normal: "Bình thường",
-  High: "Cao",
-  Urgent: "Khẩn cấp",
+  Low: t("priority.low", "Thấp"),
+  Normal: t("priority.normal", "Bình thường"),
+  High: t("priority.high", "Cao"),
+  Urgent: t("priority.urgent", "Khẩn cấp"),
 };
 
 export const supportTicketPriorityColors: Record<string, string> = {
@@ -27,7 +34,7 @@ export const supportTicketPriorityColors: Record<string, string> = {
 };
 
 export const supportTicketStatusOptions = [
-  { value: "", label: "Tất cả" },
+  { value: "", label: t("status.all", "Tất cả") },
   { value: "Open", label: supportTicketStatusLabels.Open },
   { value: "InProgress", label: supportTicketStatusLabels.InProgress },
   { value: "Resolved", label: supportTicketStatusLabels.Resolved },
@@ -44,15 +51,17 @@ export const supportTicketPriorityOptions = [
 ];
 
 export const supportTicketCategoryOptions = [
-  { value: "Booking", label: "Đặt xe" },
-  { value: "Payment", label: "Thanh toán" },
-  { value: "Vehicle", label: "Xe/Chủ xe" },
-  { value: "Account", label: "Tài khoản" },
-  { value: "Other", label: "Khác" },
+  { value: "Booking", label: t("category.booking", "Đặt xe") },
+  { value: "Payment", label: t("category.payment", "Thanh toán") },
+  { value: "Vehicle", label: t("category.vehicle", "Xe/Chủ xe") },
+  { value: "Account", label: t("category.account", "Tài khoản") },
+  { value: "Other", label: t("category.other", "Khác") },
 ];
 
 export function ticketCategory(value: string) {
-  return supportTicketCategoryOptions.find(option => option.value === value)?.label ?? value;
+  const option = supportTicketCategoryOptions.find(option => option.value === value);
+  // Gọi i18n.t tại thời điểm render để nhãn cập nhật khi đổi ngôn ngữ.
+  return option ? t(`category.${option.value.toLowerCase()}`, option.label) : value;
 }
 
 export function formatSupportTicketDateTime(value?: string | null) {

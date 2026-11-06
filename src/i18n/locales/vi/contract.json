@@ -112,5 +112,6 @@
   },
   "error": {
     "downloadFailed": "Không thể tải tệp tin. Vui lòng thử lại."
-  }
+  },
+  "legalNote": "Hợp đồng được lập bằng tiếng Việt. Bản tiếng Việt là bản có giá trị pháp lý."
 }

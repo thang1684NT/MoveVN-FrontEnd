@@ -12,7 +12,7 @@ type Props = {
 };
 
 export default function ContractContentModal({ content, onClose, onDownloadPdf }: Props) {
-  const { t } = useTranslation("contract");
+  const { t, i18n } = useTranslation("contract");
   if (!content) return null;
 
   return (
@@ -23,6 +23,11 @@ export default function ContractContentModal({ content, onClose, onDownloadPdf }
         <Button type="button" variant="secondary" size="sm" onClick={() => onDownloadPdf(content.id)}><FileDown className="h-4 w-4" />{t("contentModal.downloadPdf")}</Button>
         <Button type="button" variant="primary" size="sm" onClick={() => window.print()}><FileDown className="h-4 w-4" />{t("contentModal.print")}</Button>
       </div>
+      {i18n.resolvedLanguage === "en" && (
+        <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+          {t("legalNote")}
+        </p>
+      )}
       <ContractPaper content={content} />
     </Modal>
   );

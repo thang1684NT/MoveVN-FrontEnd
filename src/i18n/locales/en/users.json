@@ -135,5 +135,51 @@
     "emptyDescription": "Tap the heart icon on a vehicle you like to save it here.",
     "explore": "Explore vehicles",
     "bookNow": "Book now"
+  },
+  "becomeOwner": {
+    "successTitle": "Congratulations, you are now a vehicle owner!",
+    "successMessage": "You have registered successfully. Start listing your vehicle for rent right away!",
+    "goToAccount": "Go to account",
+    "goToOwnerDashboard": "Go to owner dashboard",
+    "backHome": "Back to home",
+    "sentTitle": "Application submitted successfully!",
+    "sentMessage": "Your application has been sent. We will review it and notify you of the result by email as soon as possible.",
+    "completeProfileTitle": "Complete your owner profile",
+    "completeProfileMessage": "Complete the following steps to become a vehicle owner:",
+    "verifyCccd": "Verify ID card",
+    "updateBank": "Update bank details",
+    "needCccdTitle": "ID verification required",
+    "needBankTitle": "Bank details required",
+    "needCccdMessage": "Verify your citizen ID to complete your profile.",
+    "needBankMessage": "Add your bank details to receive payments.",
+    "pending": {
+      "errorTitle": "Something went wrong",
+      "title": "Application under review",
+      "description": "Your information is being reviewed by the MoveVN team. This usually takes 1-2 business days. We will notify you of the result by email.",
+      "moreInfoTitle": "Additional information required"
+    },
+    "review": {
+      "back": "Back",
+      "title": "Review your information",
+      "description": "Please check your information before submitting the application.",
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "email": "Email",
+      "cccd": "ID card",
+      "gplx": "Driver's license",
+      "bank": "Bank",
+      "fullName": "Full name:",
+      "cccdNumber": "ID number:",
+      "bankName": "Bank:",
+      "accountNumber": "Account number:",
+      "accountHolder": "Account holder:",
+      "submitNotice": "After submission, your application will be reviewed. We will notify you of the result by email.",
+      "submit": "Submit application"
+    },
+    "errors": {
+      "uploadFailed": "Failed to upload the photo. Please try again.",
+      "bankUpdateFailed": "Failed to update bank details.",
+      "submitFailed": "Failed to submit the application."
+    }
   }
 }

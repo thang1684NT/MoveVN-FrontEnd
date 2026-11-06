@@ -112,5 +112,6 @@
   },
   "error": {
     "downloadFailed": "Unable to download the file. Please try again."
-  }
+  },
+  "legalNote": "This contract is issued in Vietnamese. The Vietnamese document is the legally binding version; the English interface is for reference only."
 }

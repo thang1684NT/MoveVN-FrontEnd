@@ -1,4 +1,5 @@
 import { AlertTriangle, BadgeCheck, Landmark } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
 import type { OwnerApplicationDto } from "@/features/owner/types";
@@ -12,6 +13,7 @@ interface StatusModalProps {
 }
 
 export default function StatusModal({ isOpen, application, onGoCccd, onGoBank, onClose }: StatusModalProps) {
+  const { t } = useTranslation("users");
   if (!application) return null;
 
   const needCccd = !application.nationalIdVerified;
@@ -24,19 +26,19 @@ export default function StatusModal({ isOpen, application, onGoCccd, onGoBank, o
   let actions: { label: string; onClick: () => void; icon: React.ComponentType<{ className?: string }> }[] = [];
 
   if (needCccd && needBank) {
-    title = "Hoàn tất hồ sơ chủ xe";
-    message = "Bạn cần hoàn thành các bước sau để trở thành chủ xe:";
+    title = t("becomeOwner.completeProfileTitle");
+    message = t("becomeOwner.completeProfileMessage");
     actions = [
-      { label: "Xác thực CCCD", onClick: onGoCccd, icon: BadgeCheck },
-      { label: "Cập nhật ngân hàng", onClick: onGoBank, icon: Landmark },
+      { label: t("becomeOwner.verifyCccd"), onClick: onGoCccd, icon: BadgeCheck },
+      { label: t("becomeOwner.updateBank"), onClick: onGoBank, icon: Landmark },
     ];
   } else {
-    if (needCccd) actions.push({ label: "Xác thực CCCD", onClick: onGoCccd, icon: BadgeCheck });
-    if (needBank) actions.push({ label: "Cập nhật ngân hàng", onClick: onGoBank, icon: Landmark });
-    title = needCccd ? "Cần xác thực CCCD" : "Cần cập nhật thông tin ngân hàng";
+    if (needCccd) actions.push({ label: t("becomeOwner.verifyCccd"), onClick: onGoCccd, icon: BadgeCheck });
+    if (needBank) actions.push({ label: t("becomeOwner.updateBank"), onClick: onGoBank, icon: Landmark });
+    title = needCccd ? t("becomeOwner.needCccdTitle") : t("becomeOwner.needBankTitle");
     message = needCccd
-      ? "Bạn cần xác thực căn cước công dân để hoàn tất hồ sơ."
-      : "Bạn cần thêm thông tin ngân hàng để nhận thanh toán.";
+      ? t("becomeOwner.needCccdMessage")
+      : t("becomeOwner.needBankMessage");
   }
 
   return (

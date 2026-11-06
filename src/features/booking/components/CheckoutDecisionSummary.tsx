@@ -1,14 +1,18 @@
+import { useTranslation } from "react-i18next";
+import { getFormatLocale } from "@/i18n/formatLocale";
+
 export default function CheckoutDecisionSummary({ json, appliedAt }: { json?: string | null; appliedAt?: string | null }) {
+  const { t } = useTranslation("booking");
   if (!json) return null;
   let decision: { FinalLateReturnFee?: number; FinalExcessMileageFee?: number; AdditionalSurchargeAdjustments?: { TermId: number; FinalAmount: number }[]; RefundExternalPaymentsToWallet?: boolean; ActualReturnAt?: string };
   try { decision = JSON.parse(json); } catch { return null; }
-  const money = (value: number) => value.toLocaleString("vi-VN") + "đ";
+  const money = (value: number) => new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
   return <div className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm">
-    <p>Phí trả trễ cuối cùng: {money(decision.FinalLateReturnFee ?? 0)}</p>
-    {decision.FinalExcessMileageFee != null && <p>Phí vượt km cuối cùng: {money(decision.FinalExcessMileageFee)}</p>}
-    {(decision.AdditionalSurchargeAdjustments ?? []).map(f => <p key={f.TermId}>Phụ thu theo điều khoản #{f.TermId}: {money(f.FinalAmount)}</p>)}
-    {decision.RefundExternalPaymentsToWallet && <p>Chênh lệch khoản đã trả trực tiếp được hoàn từ ví chủ xe vào ví khách.</p>}
-    {decision.ActualReturnAt && <p>Giờ bàn giao điều chỉnh: {new Date(decision.ActualReturnAt).toLocaleString("vi-VN")}</p>}
-    <p>{appliedAt ? "Đã áp dụng ngày " + new Date(appliedAt).toLocaleString("vi-VN") : "Chưa áp dụng; chờ quyết định có hiệu lực."}</p>
+    <p>{t("checkout.finalLateFee", { amount: money(decision.FinalLateReturnFee ?? 0) })}</p>
+    {decision.FinalExcessMileageFee != null && <p>{t("checkout.finalExcessFee", { amount: money(decision.FinalExcessMileageFee) })}</p>}
+    {(decision.AdditionalSurchargeAdjustments ?? []).map(f => <p key={f.TermId}>{t("checkout.termSurcharge", { id: f.TermId, amount: money(f.FinalAmount) })}</p>)}
+    {decision.RefundExternalPaymentsToWallet && <p>{t("checkout.refundExternal")}</p>}
+    {decision.ActualReturnAt && <p>{t("checkout.adjustedReturnAt", { time: new Date(decision.ActualReturnAt).toLocaleString(getFormatLocale()) })}</p>}
+    <p>{appliedAt ? t("checkout.appliedAt", { time: new Date(appliedAt).toLocaleString(getFormatLocale()) }) : t("checkout.notApplied")}</p>
   </div>;
 }

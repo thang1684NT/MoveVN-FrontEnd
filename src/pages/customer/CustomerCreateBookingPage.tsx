@@ -494,15 +494,15 @@ export default function CustomerCreateBookingPage() {
 
         {pricePreview && (
           <Card className="space-y-3 rounded-md p-5">
-            <h2 className="text-sm font-bold text-text-primary">Dự kiến chi phí</h2>
+            <h2 className="text-sm font-bold text-text-primary">{t("create.priceEstimate")}</h2>
             <div className="space-y-1.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-text-secondary">{vehicleName && `${vehicleName} · `}{totalDays} ngày</span>
+                <span className="text-text-secondary">{vehicleName && `${vehicleName} · `}{t("create.days", { count: totalDays })}</span>
                 <span className="font-medium text-text-primary">{formatCurrency(pricePreview.base)}</span>
               </div>
               {pricingQuote?.dailyPrices.map((day) => (
                 <div key={day.rentalDate} className="flex items-center justify-between text-xs text-text-muted">
-                  <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+                  <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString(getFormatLocale())} · {day.appliedRuleNames.join(", ")}</span>
                   <span>{formatCurrency(day.finalDailyPrice)}</span>
                 </div>
               ))}
@@ -510,65 +510,65 @@ export default function CustomerCreateBookingPage() {
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1 text-text-secondary">
                     <TicketPercent className="h-3.5 w-3.5 text-green-600" />
-                    Giảm giá ({pricePreview.discPct}%)
+                    {t("create.discount", { percent: pricePreview.discPct })}
                   </span>
                   <span className="font-medium text-green-600">-{formatCurrency(pricePreview.discAmt)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <span className="text-text-secondary">Phí nền tảng ({vehicle?.platformFeeType === "Fixed" ? formatCurrency(vehicle.platformFeeValue ?? 0) : (vehicle?.platformFeeValue ?? 10) + "%"}, đã gồm trong giá)</span>
+                <span className="text-text-secondary">{t("create.platformFee", { value: vehicle?.platformFeeType === "Fixed" ? formatCurrency(vehicle.platformFeeValue ?? 0) : (vehicle?.platformFeeValue ?? 10) + "%" })}</span>
                 <span className="font-medium text-text-primary">{formatCurrency(pricePreview.fee)}</span>
               </div>
               {promoResult && (
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1 text-green-600">
                     <Tag className="h-3.5 w-3.5" />
-                    Mã {promoResult.code}
+                    {t("create.promoApplied", { code: promoResult.code })}
                   </span>
                   <span className="font-medium text-green-600">-{formatCurrency(promoResult.discountAmount)}</span>
                 </div>
               )}
               {pricePreview.deliveryFee > 0 && (
                 <div className="flex items-center justify-between">
-                  <span className="text-text-secondary">Phí giao xe tận nơi ({deliveryPreview?.distanceKm ?? "-"} km)</span>
+                  <span className="text-text-secondary">{t("create.deliveryFeeWithKm", { km: deliveryPreview?.distanceKm ?? "-" })}</span>
                   <span className="font-medium text-text-primary">+{formatCurrency(pricePreview.deliveryFee)}</span>
                 </div>
               )}
               <div className="flex items-center justify-between border-t border-ui-border pt-1.5">
                 <span className="flex items-center gap-1 font-semibold text-text-primary">
                   <DollarSign className="h-4 w-4 text-brand-700" />
-                  Tổng cộng
+                  {t("create.total")}
                 </span>
                 <span className="text-lg font-bold text-brand-700">{formatCurrency(pricePreview.total)}</span>
               </div>
             </div>
 
             <div className="rounded-lg border border-brand-200 bg-brand-50 p-3 space-y-2">
-              <h3 className="text-xs font-bold text-brand-800">Lịch thanh toán</h3>
+              <h3 className="text-xs font-bold text-brand-800">{t("create.paymentSchedule")}</h3>
               <div className="flex items-center justify-between text-sm">
-                <span className="text-brand-700">Thanh toán ngay (đặt cọc {pricePreview.depositPercent}%)</span>
+                <span className="text-brand-700">{t("create.payNow", { percent: pricePreview.depositPercent })}</span>
                 <span className="font-bold text-brand-900">{formatCurrency(pricePreview.deposit)}</span>
               </div>
               {pricePreview.remaining > 0 && (
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-brand-700">Trả khi nhận xe</span>
+                  <span className="text-brand-700">{t("create.payOnPickup")}</span>
                   <span className="font-bold text-brand-900">{formatCurrency(pricePreview.remaining)}</span>
                 </div>
               )}
               <p className="text-xs text-brand-600">
-                Tiền cọc xác nhận đặt xe qua PayOS. Số còn lại thanh toán trực tiếp khi nhận xe.
+                {t("create.depositNote")}
               </p>
             </div>
 
             {vehicle?.securityRequiresDeposit && (vehicle.securityDepositAmount ?? 0) > 0 && (
               <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1">
-                <h3 className="text-xs font-bold text-amber-800">Tiền thế chấp với chủ xe</h3>
+                <h3 className="text-xs font-bold text-amber-800">{t("create.securityTitle")}</h3>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-amber-700">Thế chấp khi nhận xe</span>
+                  <span className="text-amber-700">{t("create.securityAtPickup")}</span>
                   <span className="font-bold text-amber-900">{formatCurrency(vehicle.securityDepositAmount!)}</span>
                 </div>
                 <p className="text-xs text-amber-600">
-                  Số tiền này được thỏa thuận trực tiếp giữa bạn và chủ xe. MoveVN không thu giữ tiền thế chấp.
+                  {t("create.securityNote")}
                 </p>
               </div>
             )}
@@ -577,7 +577,7 @@ export default function CustomerCreateBookingPage() {
 
         <div className="flex justify-end">
           <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={availabilityLoading || availabilityError || Boolean(scheduleError) || !startDate || !endDate}>
-            Gửi yêu cầu đặt xe
+            {t("create.submit")}
           </Button>
         </div>
       </form>

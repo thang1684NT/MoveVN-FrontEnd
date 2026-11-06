@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { ArrowLeft, Loader2, Pause, Play, RotateCcw } from "lucide-react";
 import Button from "@/components/common/Button";
 import Card from "@/components/ui/Card";
@@ -14,11 +15,11 @@ import type { GpsRoadPathResponse, GpsTripSummaryResponse } from "@/features/tra
 const SPEED_STEPS = [1, 2, 4, 8] as const;
 
 function formatKm(value: number) {
-  return `${value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })} km`;
+  return `${value.toLocaleString(getFormatLocale(), { maximumFractionDigits: 1 })} km`;
 }
 
 function formatSpeed(value: number) {
-  return `${Math.round(value).toLocaleString("vi-VN")} km/h`;
+  return `${Math.round(value).toLocaleString(getFormatLocale())} km/h`;
 }
 
 /**
@@ -74,7 +75,7 @@ export default function OwnerBookingPlaybackPage() {
     const end = summary?.endedAt ? Date.parse(summary.endedAt) : null;
     if (start == null || end == null || end <= start || lastIndex < 1) return null;
     const at = start + (end - start) * (Math.min(index, lastIndex) / lastIndex);
-    return new Date(at).toLocaleString("vi-VN");
+    return new Date(at).toLocaleString(getFormatLocale());
   }, [summary, index, lastIndex]);
 
   useEffect(() => {
@@ -195,7 +196,7 @@ export default function OwnerBookingPlaybackPage() {
             />
             <div className="flex justify-between text-xs text-slate-400">
               <span>{t("playback.point", { current: lastIndex > 0 ? Math.min(index, lastIndex) + 1 : 0, total: lastIndex + 1 })}</span>
-              <span>{summary?.startedAt ? t("playback.startedAt", { time: new Date(summary.startedAt).toLocaleTimeString("vi-VN") }) : ""}</span>
+              <span>{summary?.startedAt ? t("playback.startedAt", { time: new Date(summary.startedAt).toLocaleTimeString(getFormatLocale()) }) : ""}</span>
             </div>
           </div>
         </Card>
@@ -218,7 +219,7 @@ export default function OwnerBookingPlaybackPage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">{t("playback.pointCount")}</span>
-                <span className="font-bold text-slate-900">{summary.pointCount.toLocaleString("vi-VN")}</span>
+                <span className="font-bold text-slate-900">{summary.pointCount.toLocaleString(getFormatLocale())}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">{t("playback.signalLost")}</span>

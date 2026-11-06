@@ -33,7 +33,7 @@ const auditActionKeys: Record<string, string> = {
 };
 
 export default function ContractDrawer({ open, title, content, canSign, signLoading = false, audit, auditLoading, onClose, onDownloadPdf, onSign }: Props) {
-  const { t } = useTranslation("contract");
+  const { t, i18n } = useTranslation("contract");
   const [showHistory, setShowHistory] = useState(false);
   const formatTimestamp = (value: string) => {
     const date = new Date(value);
@@ -71,6 +71,11 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {i18n.resolvedLanguage === "en" && (
+            <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+              {t("legalNote")}
+            </p>
+          )}
           <ContractPaper content={content} />
           <div className="mt-4 rounded-lg border border-ui-border">
             <button

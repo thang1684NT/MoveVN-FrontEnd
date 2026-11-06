@@ -327,7 +327,8 @@
       "reviewError": "Could not submit the review.",
       "replySavedTitle": "Reply saved",
       "replySavedMessage": "The review reply was updated.",
-      "depositSuccessMessage": "Deposit paid successfully!"
+      "depositSuccessMessage": "Deposit paid successfully!",
+      "checkOutConfirmError": "Could not complete the trip."
     }
   },
   "inspection": {
@@ -449,6 +450,7 @@
       "surchargeSectionTitle": "Return surcharges",
       "lateFee": "Late return fee",
       "excessFee": "Excess mileage fee",
+      "surchargeRow": "{{name}} ({{quantity}} × {{unitPrice}}) — {{note}}",
       "paidSurcharge": "Paid surcharges",
       "confirmedUnpaid": "Confirmed surcharges, unpaid",
       "awaitingConfirm": "Surcharges awaiting renter confirmation",

@@ -327,7 +327,8 @@
       "reviewError": "Không thể gửi đánh giá.",
       "replySavedTitle": "Đã lưu phản hồi",
       "replySavedMessage": "Phản hồi đánh giá đã được cập nhật.",
-      "depositSuccessMessage": "Thanh toán cọc thành công!"
+      "depositSuccessMessage": "Thanh toán cọc thành công!",
+      "checkOutConfirmError": "Không thể hoàn tất chuyến đi."
     }
   },
   "inspection": {
@@ -449,6 +450,7 @@
       "surchargeSectionTitle": "Phụ thu trả xe",
       "lateFee": "Phụ thu trả trễ",
       "excessFee": "Phụ thu vượt km",
+      "surchargeRow": "{{name}} ({{quantity}} × {{unitPrice}}) — {{note}}",
       "paidSurcharge": "Phụ thu đã thanh toán",
       "confirmedUnpaid": "Phụ thu đã xác nhận, chưa thanh toán",
       "awaitingConfirm": "Phụ thu chờ khách xác nhận",
