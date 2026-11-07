@@ -22,6 +22,7 @@ import { AppApiError } from "@/features/auth/services/authService";
 import { MAX_PIN_ATTEMPTS, type VerifyPinResult } from "@/features/pin/hooks/usePinReveal";
 import ExtendContractModal from "@/features/contract/components/ExtendContractModal";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import ExtensionRequestPanel from "@/features/contract/components/ExtensionRequestPanel";
 
 const statusLabelKeys: Record<string, string> = {
   Draft: "status.Draft",
@@ -94,7 +95,11 @@ function forgetSignOtp(contractId: number, userId?: number) {
   }
 }
 
-export default function ContractSection({ booking, refreshToken = 0 }: { booking: BookingResponse; refreshToken?: number }) {
+export default function ContractSection({ booking, refreshToken = 0, onBookingChanged }: {
+  booking: BookingResponse;
+  refreshToken?: number;
+  onBookingChanged?: () => void;
+}) {
   const { t } = useTranslation("contract");
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedContractId = Number(searchParams.get("contractId"));
@@ -391,6 +396,12 @@ export default function ContractSection({ booking, refreshToken = 0 }: { booking
       </div>
 
       <div className="p-5">
+        <ExtensionRequestPanel
+          booking={booking}
+          refreshToken={refreshToken}
+          onRequestsChanged={() => void loadContracts()}
+          onBookingChanged={onBookingChanged}
+        />
         {isLoading ? (
           <div className="flex justify-center py-8">
             <LoadingSpinner className="h-6 w-6" />
