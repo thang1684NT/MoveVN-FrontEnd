@@ -1,5 +1,5 @@
 import { Heart, Search } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -7,11 +7,15 @@ import VehicleCard from "@/components/vehicles/VehicleCard";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { getApiErrorMessage } from "@/services/apiClient";
 import Button from "@/components/common/Button";
+import Pagination from "@/components/common/Pagination";
+import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import {
   getFavoriteVehicles,
   removeFavoriteVehicle,
 } from "@/features/vehicles/services/favoriteVehicleService";
 import type { VehicleListItemResponse } from "@/features/vehicles/types";
+
+const PAGE_SIZE = 12;
 
 export default function CustomerFavoriteVehiclesPage() {
   const { t } = useTranslation("users");
@@ -20,31 +24,54 @@ export default function CustomerFavoriteVehiclesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [removingId, setRemovingId] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [reload, setReload] = useState(0);
+  const requestVersion = useRef(0);
+  const userId = useAuthStore(state => state.user?.userId);
+  const invalidateRequests = useCallback(() => { requestVersion.current++; }, []);
 
   const load = useCallback(async () => {
+    const version = ++requestVersion.current;
     setLoading(true);
     setError("");
     try {
-      const result = await getFavoriteVehicles(1, 50);
+      const result = await getFavoriteVehicles(page, PAGE_SIZE);
+      if (version !== requestVersion.current) return;
+      const pages = Math.max(1, Math.ceil(result.totalCount / PAGE_SIZE));
+      setTotalCount(result.totalCount);
+      setTotalPages(pages);
+      // Removing the final item of a page (including on another device) may shrink the page count.
+      if (page > pages) {
+        setPage(pages);
+        return;
+      }
       setItems(result.items);
     } catch (error) {
+      if (version !== requestVersion.current) return;
       setError(getApiErrorMessage(error, t("favorites.loadError")));
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
-  }, []);
+  }, [page, t]);
 
   useEffect(() => {
     void load();
-  }, [load]);
+    return invalidateRequests;
+  }, [load, reload, userId, invalidateRequests]);
 
   async function remove(vehicleId: number) {
+    if (removingId !== null) return;
     setRemovingId(vehicleId);
     try {
       await removeFavoriteVehicle(vehicleId);
-      setItems((current) => current.filter((vehicle) => vehicle.id !== vehicleId));
+      if (useAuthStore.getState().user?.userId !== userId) return;
+      invalidateRequests();
+      setReload(value => value + 1);
     } catch (error) {
-      setError(getApiErrorMessage(error, t("favorites.removeError")));
+      if (useAuthStore.getState().user?.userId === userId)
+        setError(getApiErrorMessage(error, t("favorites.removeError")));
     } finally {
       setRemovingId(null);
     }
@@ -91,19 +118,23 @@ export default function CustomerFavoriteVehiclesPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {items.map((vehicle) => (
-            <VehicleCard
-              key={vehicle.id}
-              vehicle={vehicle}
-              onOpen={() => navigate(`/vehicle/${vehicle.id}`)}
-              onBook={() => navigate(`/booking/new?vehicleId=${vehicle.id}`)}
-              bookLabel={t("favorites.bookNow")}
-              isFavorite
-              favoriteLoading={removingId === vehicle.id}
-              onToggleFavorite={() => void remove(vehicle.id)}
-            />
-          ))}
+        <div className="space-y-5">
+          <p className="text-sm text-text-muted" aria-live="polite">{t("favorites.total", { count: totalCount })}</p>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {items.map((vehicle) => (
+              <VehicleCard
+                key={vehicle.id}
+                vehicle={vehicle}
+                onOpen={() => navigate(`/vehicle/${vehicle.id}`)}
+                onBook={() => navigate(`/booking/new?vehicleId=${vehicle.id}`)}
+                bookLabel={t("favorites.bookNow")}
+                isFavorite
+                favoriteLoading={removingId === vehicle.id}
+                onToggleFavorite={() => void remove(vehicle.id)}
+              />
+            ))}
+          </div>
+          <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
         </div>
       )}
     </div>

@@ -124,6 +124,7 @@
   },
   "skeletonAria": "Loading profile...",
   "favorites": {
+    "total": "{{count}} saved vehicles",
     "eyebrow": "Your collection",
     "title": "Favorite vehicles",
     "description": "Save vehicles that fit your needs so you can easily revisit and book them later.",
