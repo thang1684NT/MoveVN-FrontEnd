@@ -124,6 +124,7 @@
   },
   "skeletonAria": "Đang tải hồ sơ...",
   "favorites": {
+    "total": "{{count}} xe yêu thích",
     "eyebrow": "Bộ sưu tập của bạn",
     "title": "Xe yêu thích",
     "description": "Lưu những chiếc xe phù hợp để dễ dàng xem lại và đặt thuê khi cần.",
