@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
@@ -111,6 +112,7 @@ function formatCurrency(value?: number | null) {
 }
 
 export default function DisputePage() {
+  const { t } = useTranslation(["disputes", "common"]);
   const [searchParams] = useSearchParams();
   const linkedDisputeId = Number(searchParams.get("disputeId"));
   useEffect(() => {
@@ -182,10 +184,10 @@ export default function DisputePage() {
   }, [showCreateFormModal]);
 
   const title = useMemo(() => {
-    if (isAdmin) return "Quản lý tranh chấp";
-    if (isStaff) return "Xử lý tranh chấp";
-    return "Tranh chấp của tôi";
-  }, [isAdmin, isStaff]);
+    if (isAdmin) return t("title.admin");
+    if (isStaff) return t("title.staff");
+    return t("title.mine");
+  }, [isAdmin, isStaff, t]);
 
   function toggleSection(id: string) {
     setOpenSections((prev) => {
@@ -213,11 +215,11 @@ export default function DisputePage() {
       setItems([]);
       setTotalCount(0);
       setTotalPages(0);
-      showToast({ type: "error", title: "Lỗi", message: "Không thể tải danh sách tranh chấp." });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: t("errors.loadListFailed") });
     } finally {
       setIsLoading(false);
     }
-  }, [isAdmin, isStaff, typeFilter, fineStatusFilter]);
+  }, [isAdmin, isStaff, typeFilter, fineStatusFilter, t]);
 
   useEffect(() => {
     void load(1, statusFilter, keyword);
@@ -255,11 +257,11 @@ export default function DisputePage() {
         loaded.sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate));
         setBookings(loaded);
       } catch (error) {
-        if (!cancelled) showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải booking đã hoàn tất hoặc đã trả xe.") });
+        if (!cancelled) showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.loadBookingsFailed")) });
       } finally { if (!cancelled) setBookingsLoading(false); }
     })();
     return () => { cancelled = true; };
-  }, [showCreateFormModal, canCreate, role, createForm.reportType]);
+  }, [showCreateFormModal, canCreate, role, createForm.reportType, t]);
 
   async function openDetail(id: number) {
     try {
@@ -286,7 +288,7 @@ export default function DisputePage() {
         adminCloseReason: "",
       });
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tải chi tiết tranh chấp.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.loadDetailFailed")) });
     }
   }
 
@@ -307,7 +309,7 @@ export default function DisputePage() {
       || !fineForm.noticeNumber.trim() || !fineForm.issuingAuthority.trim() || !fineForm.licensePlate.trim()
       || !fineForm.violationAt || !fineForm.dueAt || !Number.isSafeInteger(Number(fineForm.amount)) || Number(fineForm.amount) <= 0
       || (fineForm.paymentMode === "ReimburseOwner" && (!fineForm.ownerPaidAt || !validProofFiles(ownerReceiptFiles))))) {
-      showToast({ type: "error", title: "Thông tin phạt nguội chưa đầy đủ", message: "Nhập thông tin thông báo, số tiền nguyên VND và tải ảnh thông báo. Nếu chủ xe đã ứng tiền, cần thêm ngày nộp và biên lai." });
+      showToast({ type: "error", title: t("toast.fineMissingTitle"), message: t("toast.fineMissingMessage") });
       return;
     }
     setShowCreateConfirm(true);
@@ -345,10 +347,10 @@ export default function DisputePage() {
       setCreateForm({ bookingId: "", reportType: "Other", description: "", evidenceUrls: "" });
       setShowCreateFormModal(false);
       await openDetail(dispute.id);
-      showToast({ type: "success", title: "Đã tạo tranh chấp", message: "Hồ sơ đã được gửi đến staff." });
+      showToast({ type: "success", title: t("toast.createdTitle"), message: t("toast.createdMessage") });
       await load(1, statusFilter, keyword);
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể tạo tranh chấp.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.createFailed")) });
     } finally {
       setIsSubmitting(false);
     }
@@ -359,7 +361,7 @@ export default function DisputePage() {
 
     const selectedFiles = Array.from(files);
     if (selectedFiles.length > MAX_EVIDENCE_IMAGES - createEvidenceImages.length) {
-      showToast({ type: "error", title: "Quá nhiều ảnh", message: `Chỉ được chọn tối đa ${MAX_EVIDENCE_IMAGES} ảnh bằng chứng.` });
+      showToast({ type: "error", title: t("toast.tooManyImagesTitle"), message: t("toast.tooManyImagesMessage", { max: MAX_EVIDENCE_IMAGES }) });
       return;
     }
 
@@ -367,7 +369,7 @@ export default function DisputePage() {
       !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_EVIDENCE_IMAGE_SIZE,
     );
     if (invalidFile) {
-      showToast({ type: "error", title: "Ảnh không hợp lệ", message: "Chỉ nhận JPG, PNG, WebP và mỗi ảnh phải dưới 5MB." });
+      showToast({ type: "error", title: t("toast.invalidImageTitle"), message: t("toast.invalidImageMessage") });
       return;
     }
 
@@ -393,12 +395,12 @@ export default function DisputePage() {
     if (!selected) return;
     if ((action === "resolve" || action === "override") && actionForm.adjustCheckout
       && (!actionForm.finalLateReturnFee.trim() || !Number.isInteger(Number(actionForm.finalLateReturnFee)) || Number(actionForm.finalLateReturnFee) < 0)) {
-      showToast({ type: "error", title: "Phụ phí chưa hợp lệ", message: "Nhập số nguyên VND không âm; nhập 0 để miễn phạt." });
+      showToast({ type: "error", title: t("toast.invalidSurchargeTitle"), message: t("toast.invalidSurchargeLateReturn") });
       return;
     }
     if ((action === "resolve" || action === "override") && actionForm.adjustCheckout
       && [actionForm.finalExcessMileageFee, ...Object.values(actionForm.additionalAmounts)].some(value => !value.trim() || !Number.isSafeInteger(Number(value)) || Number(value) < 0)) {
-      showToast({ type: "error", title: "Phụ phí chưa hợp lệ", message: "Nhập số nguyên VND không âm cho từng khoản phụ thu." });
+      showToast({ type: "error", title: t("toast.invalidSurchargeTitle"), message: t("toast.invalidSurchargeEach") });
       return;
     }
     setIsSubmitting(true);
@@ -426,10 +428,10 @@ export default function DisputePage() {
         : await adminOverrideDispute(selected.id, payload);
 
       setSelected(updated);
-      showToast({ type: "success", title: "Đã cập nhật", message: "Trạng thái tranh chấp đã được cập nhật." });
+      showToast({ type: "success", title: t("toast.updatedTitle"), message: t("toast.updatedMessage") });
       await load(page, statusFilter, keyword);
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể cập nhật tranh chấp.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.updateFailed")) });
       await openDetail(selected.id);
     } finally {
       setIsSubmitting(false);
@@ -446,10 +448,10 @@ export default function DisputePage() {
         updatedAt: selected.updatedAt,
       });
       setSelected(updated);
-      showToast({ type: "success", title: "Đã yêu cầu", message: "Yêu cầu bổ sung bằng chứng đã được gửi." });
+      showToast({ type: "success", title: t("toast.evidenceRequestedTitle"), message: t("toast.evidenceRequestedMessage") });
       await load(page, statusFilter, keyword);
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể yêu cầu bổ sung bằng chứng.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.requestEvidenceFailed")) });
     } finally {
       setIsSubmitting(false);
     }
@@ -469,10 +471,10 @@ export default function DisputePage() {
       setSelected(updated);
       setEvidenceFiles([]);
       setActionForm((prev) => ({ ...prev, evidenceMessage: "", evidenceUrls: "" }));
-      showToast({ type: "success", title: "Đã bổ sung", message: "Bằng chứng đã được gửi lại cho staff." });
+      showToast({ type: "success", title: t("toast.evidenceSubmittedTitle"), message: t("toast.evidenceSubmittedMessage") });
       await load(page, statusFilter, keyword);
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể bổ sung bằng chứng.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.submitEvidenceFailed")) });
     } finally {
       setIsSubmitting(false);
     }
@@ -487,11 +489,11 @@ export default function DisputePage() {
       await load(page, statusFilter, keyword);
       showToast({
         type: "success",
-        title: "Đã xác nhận",
-        message: "Đã ghi nhận xác nhận quyết toán trực tiếp của bạn.",
+        title: t("toast.settlementConfirmedTitle"),
+        message: t("toast.settlementConfirmedMessage"),
       });
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể xác nhận thanh toán.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.confirmSettlementFailed")) });
     } finally {
       setIsSubmitting(false);
     }
@@ -504,9 +506,9 @@ export default function DisputePage() {
       const updated = await adminCloseDispute(selected.id, actionForm.adminCloseReason.trim(), selected.updatedAt);
       setSelected(updated);
       await load(page, statusFilter, keyword);
-      showToast({ type: "success", title: "Đã đóng", message: "Admin đã đóng hồ sơ kèm lý do." });
+      showToast({ type: "success", title: t("toast.closedTitle"), message: t("toast.closedMessage") });
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể đóng hồ sơ.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.closeFailed")) });
     } finally {
       setIsSubmitting(false);
     }
@@ -519,7 +521,7 @@ export default function DisputePage() {
       setSelected(await acceptDisputeResolution(selected.id, selected.updatedAt));
       await load(page, statusFilter, keyword);
     } catch (error) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(error, "Không thể xác nhận kết quả.") });
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.acceptResultFailed")) });
     } finally { setIsSubmitting(false); }
   }
 
@@ -534,12 +536,12 @@ export default function DisputePage() {
         <div>
           <h1 className="mt-1 max-w-full truncate text-3xl font-bold text-primary">{title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-            MoveVN hỗ trợ đối chiếu bằng chứng. Hai bên tự thỏa thuận và thanh toán trực tiếp ngoài nền tảng.
+            {t("hero.description")}
           </p>
         </div>
         {canCreate && (
           <Button variant="primary" size="md" onClick={() => setShowCreateFormModal(true)} className="sm:self-center shrink-0">
-            <ShieldAlert className="h-4 w-4" /> Tạo tranh chấp
+            <ShieldAlert className="h-4 w-4" /> {t("hero.create")}
           </Button>
         )}
       </section></OperationsHero>
@@ -555,17 +557,17 @@ export default function DisputePage() {
               }}
               className="h-9 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary"
             >
-              <option value="">Tất cả trạng thái</option>
+              <option value="">{t("list.statusAll")}</option>
               {Object.entries(statusLabels).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+                <option key={value} value={value}>{t(`status.${value}`, { defaultValue: label })}</option>
               ))}
             </select>
-            <span className="text-sm text-text-muted">{totalCount} tranh chấp</span>
-            <select aria-label="Lọc loại vấn đề" value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setFineStatusFilter(""); }} className="h-9 rounded-md border px-3 text-sm">
-              <option value="">Tất cả loại vấn đề</option>{Object.entries(problemLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            <span className="text-sm text-text-muted">{t("list.count", { count: totalCount })}</span>
+            <select aria-label={t("list.typeFilterAria")} value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setFineStatusFilter(""); }} className="h-9 rounded-md border px-3 text-sm">
+              <option value="">{t("list.typeAll")}</option>{Object.entries(problemLabels).map(([v, label]) => <option key={v} value={v}>{t(`problem.${v}`, { defaultValue: label })}</option>)}
             </select>
-            {typeFilter === "TrafficFine" && <select aria-label="Lọc trạng thái phạt nguội" value={fineStatusFilter} onChange={e => setFineStatusFilter(e.target.value)} className="h-9 rounded-md border px-3 text-sm">
-              <option value="">Tất cả hồ sơ phạt nguội</option>{Object.entries(trafficFineStatusLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            {typeFilter === "TrafficFine" && <select aria-label={t("list.fineFilterAria")} value={fineStatusFilter} onChange={e => setFineStatusFilter(e.target.value)} className="h-9 rounded-md border px-3 text-sm">
+              <option value="">{t("list.fineAll")}</option>{Object.entries(trafficFineStatusLabels).map(([v, label]) => <option key={v} value={v}>{t(`trafficFine.status.${v}`, { defaultValue: label })}</option>)}
             </select>}
           </div>
 
@@ -575,12 +577,12 @@ export default function DisputePage() {
               <input
                 value={keywordDraft}
                 onChange={(event) => setKeywordDraft(event.target.value)}
-                placeholder="Tìm booking, khách, chủ xe"
+                placeholder={t("list.searchPlaceholder")}
                 className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               />
             </div>
             <Button type="submit" size="sm" variant="secondary">
-              <Search className="h-4 w-4" /> Tìm
+              <Search className="h-4 w-4" /> {t("list.search")}
             </Button>
           </form>
         </div>
@@ -588,7 +590,7 @@ export default function DisputePage() {
         {isLoading ? (
           <LoadingSpinner />
         ) : items.length === 0 ? (
-          <EmptyState title="Chưa có tranh chấp" description="Các hồ sơ phù hợp bộ lọc sẽ xuất hiện tại đây." />
+          <EmptyState title={t("list.emptyTitle")} description={t("list.emptyDescription")} />
         ) : (
           <div className="relative overflow-x-auto rounded-md border border-ui-border bg-surface-card">
             <table className="w-full min-w-[1040px] table-fixed text-left text-sm">
@@ -603,12 +605,12 @@ export default function DisputePage() {
               </colgroup>
               <thead className="border-b border-ui-border bg-gradient-to-r from-brand-50 via-white to-sky-50 text-caption font-bold uppercase tracking-[0.08em] text-text-secondary">
                 <tr>
-                  <th className="whitespace-nowrap px-3 py-3">Mã đặt xe</th>
-                  <th className="whitespace-nowrap px-3 py-3">Người mở</th>
-                  <th className="whitespace-nowrap px-3 py-3">Nội dung</th>
-                  <th className="whitespace-nowrap px-3 py-3">Ngày, giờ tạo</th>
-                  <th className="whitespace-nowrap px-3 py-3">Trạng thái</th>
-                  <th className="whitespace-nowrap px-3 py-3">Nhân viên</th>
+                  <th className="whitespace-nowrap px-3 py-3">{t("list.colBooking")}</th>
+                  <th className="whitespace-nowrap px-3 py-3">{t("list.colOpenedBy")}</th>
+                  <th className="whitespace-nowrap px-3 py-3">{t("list.colContent")}</th>
+                  <th className="whitespace-nowrap px-3 py-3">{t("list.colCreatedAt")}</th>
+                  <th className="whitespace-nowrap px-3 py-3">{t("list.colStatus")}</th>
+                  <th className="whitespace-nowrap px-3 py-3">{t("list.colStaff")}</th>
                   <th className="whitespace-nowrap px-3 py-3" />
                 </tr>
               </thead>
@@ -623,25 +625,25 @@ export default function DisputePage() {
                       <p className="line-clamp-2">{item.openedByName}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <p className="font-medium">{problemLabels[item.reportType] ?? item.reportType}</p>
+                      <p className="font-medium">{t(`problem.${item.reportType}`, { defaultValue: problemLabels[item.reportType] ?? item.reportType })}</p>
                       <p className="line-clamp-2 text-text-secondary">{item.description}</p>
-                      {item.trafficFineAmount != null && <p className="mt-1 text-xs text-text-muted">{formatCurrency(item.trafficFineAmount)} · Hạn {formatDateTime(item.trafficFineDueAt)}</p>}
+                      {item.trafficFineAmount != null && <p className="mt-1 text-xs text-text-muted">{formatCurrency(item.trafficFineAmount)} · {t("list.dueAt", { date: formatDateTime(item.trafficFineDueAt) })}</p>}
                     </td>
                     <td className="px-3 py-3 align-top">
                       <TableTimestamp value={item.createdAt} />
                     </td>
                     <td className="px-3 py-3 align-top">
                       <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-surface-base text-text-secondary ring-slate-200"}`}>
-                        {item.trafficFineStatus ? trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus : statusLabels[item.status] ?? item.status}
+                        {item.trafficFineStatus ? t(`trafficFine.status.${item.trafficFineStatus}`, { defaultValue: trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus }) : t(`status.${item.status}`, { defaultValue: statusLabels[item.status] ?? item.status })}
                       </span>
                     </td>
                     <td className="px-3 py-3 align-top text-text-secondary">
-                      <p className="line-clamp-2">{item.assignedStaffName ?? "Chưa nhận"}</p>
+                      <p className="line-clamp-2">{item.assignedStaffName ?? t("list.unassigned")}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
                       <Button variant="ghost" size="sm" className="px-2" onClick={() => void openDetail(item.id)}>
                         <Eye className="h-4 w-4" />
-                        <span className="sr-only">Chi tiết</span>
+                        <span className="sr-only">{t("list.viewDetail")}</span>
                       </Button>
                     </td>
                   </tr>
@@ -666,7 +668,7 @@ export default function DisputePage() {
 
       {/* Right Drawer for Dispute Details */}
       {selected && (
-        createPortal(<div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Chi tiết tranh chấp" className="fixed left-0 top-0 z-[100] h-dvh w-dvw overflow-hidden">
+        createPortal(<div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("detail.drawerAria")} className="fixed left-0 top-0 z-[100] h-dvh w-dvw overflow-hidden">
           {/* Overlay */}
           <div
             className="absolute inset-0 bg-slate-900/40 transition-opacity"
@@ -679,11 +681,11 @@ export default function DisputePage() {
               <div className="flex shrink-0 items-center justify-between border-b border-ui-border bg-surface-base px-6 py-4">
                 <div className="flex items-center gap-3">
                   <FileText className="h-5 w-5 text-brand-700" />
-                  <h2 className="text-lg font-bold text-text-primary">Chi tiết tranh chấp</h2>
+                  <h2 className="text-lg font-bold text-text-primary">{t("detail.title")}</h2>
                 </div>
                 <button
                   type="button"
-                  aria-label="Đóng chi tiết"
+                  aria-label={t("detail.closeAria")}
                   onClick={() => setSelected(null)}
                   className="rounded-md p-1.5 text-text-muted hover:bg-surface-subtle hover:text-text-secondary transition"
                 >
@@ -693,8 +695,8 @@ export default function DisputePage() {
 
               {/* Scrollable Content */}
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-                {selected.adminManaged && <p className="text-sm font-medium text-rose-700">Do Admin xử lý</p>}
-                <p className="text-sm font-medium">{problemLabels[selected.reportType] ?? selected.reportType}</p>
+                {selected.adminManaged && <p className="text-sm font-medium text-rose-700">{t("detail.adminManaged")}</p>}
+                <p className="text-sm font-medium">{t(`problem.${selected.reportType}`, { defaultValue: problemLabels[selected.reportType] ?? selected.reportType })}</p>
                 <div className="space-y-2">
                   {/* --- Thông tin cơ bản --- */}
                   <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
@@ -702,7 +704,7 @@ export default function DisputePage() {
                       <div className="flex items-center gap-3">
                         <span className="text-sm font-bold text-text-primary">{selected.bookingCode}</span>
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[selected.status] ?? ""}`}>
-                          {statusLabels[selected.status] ?? selected.status}
+                          {t(`status.${selected.status}`, { defaultValue: statusLabels[selected.status] ?? selected.status })}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
@@ -714,16 +716,16 @@ export default function DisputePage() {
                       <div className="border-t border-ui-border p-5 space-y-4">
                         <div className="grid gap-4 sm:grid-cols-2">
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">Khách hàng</p>
+                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{t("detail.infoCustomer")}</p>
                             <p className="mt-1 text-sm font-medium text-text-primary">{selected.customerName}</p>
                           </div>
                           <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">Chủ xe</p>
+                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{t("detail.infoOwner")}</p>
                             <p className="mt-1 text-sm font-medium text-text-primary">{selected.ownerName}</p>
                           </div>
                         </div>
                         <div className="border-t border-ui-border pt-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">Mô tả</p>
+                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{t("detail.infoDescription")}</p>
                           <p className="mt-1 whitespace-pre-line text-sm text-text-secondary">{selected.description}</p>
                         </div>
                       </div>
@@ -734,7 +736,7 @@ export default function DisputePage() {
             {evidenceList(selected.evidenceUrls).length > 0 && (
               <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
                 <button type="button" onClick={() => toggleSection("evidence")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">Bằng chứng ban đầu</h3>
+                  <h3 className="text-sm font-bold text-text-primary">{t("detail.initialEvidence")}</h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("evidence") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("evidence") && (
@@ -753,13 +755,13 @@ export default function DisputePage() {
 
             {/* --- Biên bản giao/nhận xe --- */}
             <section className="border-t border-ui-border py-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" /> Hợp đồng điện tử</h3>
-              <p className="mt-2 text-sm text-text-muted">Chưa có hợp đồng đính kèm.</p>
+              <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" /> {t("detail.contractTitle")}</h3>
+              <p className="mt-2 text-sm text-text-muted">{t("detail.contractEmpty")}</p>
             </section>
             {selected.inspectionReports.length > 0 && (
               <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
                 <button type="button" onClick={() => toggleSection("reports")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">Biên bản giao/nhận xe</h3>
+                  <h3 className="text-sm font-bold text-text-primary">{t("detail.reportsTitle")}</h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("reports") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("reports") && (
@@ -767,23 +769,23 @@ export default function DisputePage() {
                     {selected.inspectionReports.map((report) => (
                       <div key={report.id} className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-semibold text-text-primary">{report.type === "CheckIn" ? "Trước khi giao xe" : "Sau khi nhận/trả xe"}</p>
+                          <p className="font-semibold text-text-primary">{report.type === "CheckIn" ? t("detail.reportCheckIn") : t("detail.reportCheckOut")}</p>
                           <span className="rounded-full bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text-secondary ring-1 ring-slate-200">
                             {report.type === "CheckIn" ? "Check-in" : "Check-out"}
                           </span>
                         </div>
                         <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                          <p><span className="font-semibold text-text-secondary">Km:</span> {report.odometerKm ?? "-"}</p>
-                          <p><span className="font-semibold text-text-secondary">Nhiên liệu:</span> {report.fuelLevel || "-"}</p>
-                          <p><span className="font-semibold text-text-secondary">Tình trạng:</span> {report.damageNoted ? "Có ghi nhận hư hỏng" : "Không ghi nhận hư hỏng"}</p>
-                          <p><span className="font-semibold text-text-secondary">Ngày lập:</span> {formatDateTime(report.createdAt)}</p>
-                          {report.actualReturnAt && <p><span className="font-semibold text-text-secondary">Giờ bàn giao thực tế:</span> {formatDateTime(report.actualReturnAt)}</p>}
+                          <p><span className="font-semibold text-text-secondary">{t("detail.km")}</span> {report.odometerKm ?? "-"}</p>
+                          <p><span className="font-semibold text-text-secondary">{t("detail.fuel")}</span> {report.fuelLevel || "-"}</p>
+                          <p><span className="font-semibold text-text-secondary">{t("detail.condition")}</span> {report.damageNoted ? t("detail.damageNoted") : t("detail.damageNone")}</p>
+                          <p><span className="font-semibold text-text-secondary">{t("detail.createdAt")}</span> {formatDateTime(report.createdAt)}</p>
+                          {report.actualReturnAt && <p><span className="font-semibold text-text-secondary">{t("detail.actualReturnAt")}</span> {formatDateTime(report.actualReturnAt)}</p>}
                         </div>
                         {report.type === "CheckOut" && <div className="mt-3 space-y-1 text-sm">
-                          <p>Trả trễ: {formatCurrency(report.lateReturnFee ?? 0)} · Vượt km: {formatCurrency(report.excessMileageFee ?? 0)}</p>
+                          <p>{t("detail.lateReturn")} {formatCurrency(report.lateReturnFee ?? 0)} · {t("detail.excessKm")} {formatCurrency(report.excessMileageFee ?? 0)}</p>
                           {(report.additionalSurcharges ?? []).map(fee => <p key={fee.termId}>{fee.name}: {formatCurrency(fee.amount)} · {fee.note}</p>)}
-                          <p>Chờ đồng ý: {formatCurrency(report.pendingSurchargeAmount ?? 0)} · Đã trả: {formatCurrency(report.paidSurchargeAmount ?? 0)} · Còn thiếu: {formatCurrency(report.outstandingSurchargeAmount ?? 0)}</p>
-                          <p>{report.isCustomerConfirmed ? "Khách đã xác nhận biên bản" : "Khách chưa xác nhận biên bản"}</p>
+                          <p>{t("detail.pendingSurcharge")} {formatCurrency(report.pendingSurchargeAmount ?? 0)} · {t("detail.paidSurcharge")} {formatCurrency(report.paidSurchargeAmount ?? 0)} · {t("detail.outstandingSurcharge")} {formatCurrency(report.outstandingSurchargeAmount ?? 0)}</p>
+                          <p>{report.isCustomerConfirmed ? t("detail.reportConfirmed") : t("detail.reportUnconfirmed")}</p>
                         </div>}
                         {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-text-secondary">{report.damageDescription}</p>}
                         {report.images.length > 0 && (
@@ -807,7 +809,7 @@ export default function DisputePage() {
             {selected.resolution && (
               <div className="overflow-hidden rounded-md border border-emerald-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("resolution")} className="flex w-full items-center justify-between bg-gradient-to-r from-emerald-50 to-emerald-100/50 px-5 py-3 text-left transition hover:bg-emerald-100/50">
-                  <h3 className="text-sm font-bold text-emerald-900">Kết quả xử lý</h3>
+                  <h3 className="text-sm font-bold text-emerald-900">{t("detail.resolutionTitle")}</h3>
                   <ChevronDown className={`h-4 w-4 text-emerald-400 transition-transform duration-200 ${openSections.has("resolution") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("resolution") && (
@@ -815,27 +817,27 @@ export default function DisputePage() {
                     <p className="whitespace-pre-line text-text-secondary">{selected.resolution}</p>
                     <CheckoutDecisionSummary json={selected.checkoutAdjustmentJson} appliedAt={selected.checkoutAdjustmentAppliedAt} />
                     {selected.reportType === "Payment" ? (
-                      <p className="whitespace-pre-line text-text-secondary">Ghi chú đề xuất điều chỉnh thanh toán: {selected.paymentAdjustmentNote}</p>
+                      <p className="whitespace-pre-line text-text-secondary">{t("detail.paymentAdjustmentNote")} {selected.paymentAdjustmentNote}</p>
                     ) : selected.reportType === "TrafficFine" ? (
-                      <p>Trạng thái thanh toán được theo dõi trong hồ sơ phạt nguội và lịch sử chứng từ.</p>
+                      <p>{t("detail.trafficFineResolutionNote")}</p>
                     ) : restrictedCompensation ? (
-                      <p>Không phát sinh bồi thường qua nền tảng. Hồ sơ được chuyển cho bên có thẩm quyền.</p>
+                      <p>{t("detail.noPlatformCompensation")}</p>
                     ) : (
-                      <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
-                      <p className="font-semibold">Số tiền bồi thường tham khảo: {formatCurrency(selected.finalCompensationAmount)}</p>
-                      <p>{settlementMethodLabels[selected.settlementMethod]}</p><p>{selected.platformSettlementCompletedAt ? "Đã thanh toán qua ví" : "Dự kiến thanh toán qua ví"}: {formatCurrency(selected.platformSettledAmount)}</p><p>Quyết toán trực tiếp: {formatCurrency(selected.externalSettlementAmount)}</p></>
+                      <><p>{t(`compensationDirection.${selected.compensationDirection}`, { defaultValue: compensationDirectionLabels[selected.compensationDirection] })}</p>
+                      <p className="font-semibold">{t("detail.referenceCompensation")} {formatCurrency(selected.finalCompensationAmount)}</p>
+                      <p>{t(`settlementMethod.${selected.settlementMethod}`, { defaultValue: settlementMethodLabels[selected.settlementMethod] })}</p><p>{selected.platformSettlementCompletedAt ? t("detail.platformSettled") : t("detail.platformSettlementPending")}: {formatCurrency(selected.platformSettledAmount)}</p><p>{t("detail.externalSettlement")} {formatCurrency(selected.externalSettlementAmount)}</p></>
                     )}
                   </div>
                 )}
               </div>
             )}
 
-            {selected.followUpDueAt && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-text-secondary"}>Hạn phản hồi/theo dõi: {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? " · Quá hạn, cần Admin theo dõi. Không tự chấp nhận hoặc ghi đã thanh toán." : ""}</p>}
+            {selected.followUpDueAt && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-text-secondary"}>{t("detail.followUpDueAt")} {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? ` · ${t("detail.followUpOverdue")}` : ""}</p>}
             {/* --- Phản hồi bằng chứng --- */}
             {selected.evidenceSubmissions.length > 0 && (
               <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
                 <button type="button" onClick={() => toggleSection("submissions")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">Phản hồi bằng chứng</h3>
+                  <h3 className="text-sm font-bold text-text-primary">{t("detail.submissionsTitle")}</h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("submissions") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("submissions") && (
@@ -848,7 +850,7 @@ export default function DisputePage() {
                         </div>
                         <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>
                         <div className="mt-2 grid grid-cols-3 gap-2">
-                          {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt="Bằng chứng bổ sung" className="aspect-square w-full rounded-md object-cover" /></a>)}
+                          {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>)}
                         </div>
                         <p className="mt-1 text-xs text-text-muted">{formatDateTime(submission.createdAt)}</p>
                       </div>
@@ -862,13 +864,13 @@ export default function DisputePage() {
             {canHandle && (isAdmin || ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status)) && (
               <div className="overflow-hidden rounded-md border border-amber-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("actions")} className="flex w-full items-center justify-between bg-gradient-to-r from-amber-50 to-amber-100/50 px-5 py-3 text-left transition hover:bg-amber-100/50">
-                  <h3 className="text-sm font-bold text-amber-900">Thao tác xử lý</h3>
+                  <h3 className="text-sm font-bold text-amber-900">{t("detail.actionsTitle")}</h3>
                   <ChevronDown className={`h-4 w-4 text-amber-400 transition-transform duration-200 ${openSections.has("actions") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("actions") && (
                   <div className="border-t border-amber-100 p-5 space-y-4">
                   <label className="block text-sm font-medium text-text-secondary">
-                    Ghi chú / kết quả xử lý
+                    {t("detail.resolutionLabel")}
                     <textarea
                       rows={4}
                       value={actionForm.resolution}
@@ -877,58 +879,58 @@ export default function DisputePage() {
                     />
                   </label>
                   {selected.inspectionReports.some(r => r.type === "CheckOut") && <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={actionForm.adjustCheckout} disabled={selected.reportType === "LateReturn"} onChange={e => setActionForm(prev => ({ ...prev, adjustCheckout: e.target.checked, compensationDirection: "NoCompensation", compensationAmount: "" }))} /> Điều chỉnh phụ phí checkout theo quyết định</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={actionForm.adjustCheckout} disabled={selected.reportType === "LateReturn"} onChange={e => setActionForm(prev => ({ ...prev, adjustCheckout: e.target.checked, compensationDirection: "NoCompensation", compensationAmount: "" }))} /> {t("detail.adjustCheckout")}</label>
                     {actionForm.adjustCheckout && <>
-                      <label className="block">Phụ phí trả trễ cuối cùng (0đ để miễn phạt)<input aria-label="Phụ phí trả trễ cuối cùng" type="number" min="0" step="1" value={actionForm.finalLateReturnFee} onChange={e => setActionForm(prev => ({ ...prev, finalLateReturnFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
-                      <label className="block">Phụ phí vượt km cuối cùng<input aria-label="Phụ phí vượt km cuối cùng" type="number" min="0" step="1" value={actionForm.finalExcessMileageFee} onChange={e => setActionForm(prev => ({ ...prev, finalExcessMileageFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
-                      {(selected.inspectionReports.find(r => r.type === "CheckOut")?.additionalSurcharges ?? []).map(fee => <label key={fee.termId} className="block">{fee.name} · Số tiền cuối cùng<input aria-label={fee.name + " · Số tiền cuối cùng"} type="number" min="0" step="1" value={actionForm.additionalAmounts[String(fee.termId)] ?? String(fee.amount)} onChange={e => setActionForm(prev => ({ ...prev, additionalAmounts: { ...prev.additionalAmounts, [String(fee.termId)]: e.target.value } }))} className="mt-1 w-full rounded border p-2" /></label>)}
-                      <label className="flex items-start gap-2"><input type="checkbox" checked={actionForm.refundExternalPaymentsToWallet} onChange={e => setActionForm(prev => ({ ...prev, refundExternalPaymentsToWallet: e.target.checked }))} />Nếu khoản phí đã được chủ xe xác nhận nhận trực tiếp, hoàn chênh lệch từ ví chủ xe vào ví khách. Chỉ ghi nhận hoàn khi ví đủ tiền.</label>
-                      <label className="block">Sửa giờ bàn giao nếu biên bản sai (không bắt buộc)<input type="datetime-local" value={actionForm.correctedReturnAt} onChange={e => setActionForm(prev => ({ ...prev, correctedReturnAt: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
-                      <p className="text-xs">Chỉ áp dụng khi quyết định có hiệu lực. Phí mới thay phí cũ; phần đã thu vượt mức mới được hoàn vào ví khách. Không nhập lại khoản chênh lệch này thành bồi thường.</p>
+                      <label className="block">{t("detail.finalLateReturnFee")}<input aria-label={t("detail.finalLateReturnFeeAria")} type="number" min="0" step="1" value={actionForm.finalLateReturnFee} onChange={e => setActionForm(prev => ({ ...prev, finalLateReturnFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      <label className="block">{t("detail.finalExcessMileageFee")}<input aria-label={t("detail.finalExcessMileageFeeAria")} type="number" min="0" step="1" value={actionForm.finalExcessMileageFee} onChange={e => setActionForm(prev => ({ ...prev, finalExcessMileageFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      {(selected.inspectionReports.find(r => r.type === "CheckOut")?.additionalSurcharges ?? []).map(fee => <label key={fee.termId} className="block">{fee.name} · {t("detail.surchargeFinalAmount")}<input aria-label={`${fee.name} · ${t("detail.surchargeFinalAmount")}`} type="number" min="0" step="1" value={actionForm.additionalAmounts[String(fee.termId)] ?? String(fee.amount)} onChange={e => setActionForm(prev => ({ ...prev, additionalAmounts: { ...prev.additionalAmounts, [String(fee.termId)]: e.target.value } }))} className="mt-1 w-full rounded border p-2" /></label>)}
+                      <label className="flex items-start gap-2"><input type="checkbox" checked={actionForm.refundExternalPaymentsToWallet} onChange={e => setActionForm(prev => ({ ...prev, refundExternalPaymentsToWallet: e.target.checked }))} />{t("detail.refundExternalPayments")}</label>
+                      <label className="block">{t("detail.correctedReturnAt")}<input type="datetime-local" value={actionForm.correctedReturnAt} onChange={e => setActionForm(prev => ({ ...prev, correctedReturnAt: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
+                      <p className="text-xs">{t("detail.checkoutAdjustmentHint")}</p>
                     </>}
                   </div>}
                   {actionForm.compensationDirection !== "NoCompensation" && (
                     <p className="text-sm text-text-secondary">
                       {actionForm.settlementMethod === "DepositThenExternal"
-                        ? "Phần bồi thường được chuyển từ ví bên phải trả; phần thiếu tiếp tục xử lý bên ngoài."
-                        : "Hai bên tự thanh toán bên ngoài hệ thống."}
+                        ? t("detail.settlementFromWallet")
+                        : t("detail.settlementExternalOnly")}
                     </p>
                   )}
-                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">Ghi chú đề xuất điều chỉnh thanh toán<textarea aria-label="Ghi chú đề xuất điều chỉnh thanh toán" rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>}
-                  {restrictedCompensation && selected.reportType !== "Payment" && <p className="text-sm">Không phát sinh bồi thường qua nền tảng.</p>}
+                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">{t("detail.paymentNoteLabel")}<textarea aria-label={t("detail.paymentNoteAria")} rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>}
+                  {restrictedCompensation && selected.reportType !== "Payment" && <p className="text-sm">{t("detail.noCompensationHint")}</p>}
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block text-sm font-medium text-text-secondary">
-                      Hướng bồi thường
+                      {t("detail.compensationDirectionLabel")}
                       <select
-                        aria-label="Hướng bồi thường"
+                        aria-label={t("detail.compensationDirectionAria")}
                         disabled={restrictedCompensation || actionForm.adjustCheckout}
                         value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "NoCompensation" ? "ExternalOnly" : prev.settlementMethod, compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
                         className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(compensationDirectionLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
+                          <option key={value} value={value}>{t(`compensationDirection.${value}`, { defaultValue: label })}</option>
                         ))}
                       </select>
                     </label>
                     <label className="block text-sm font-medium text-text-secondary">
-                      Phương thức thanh toán
+                      {t("detail.settlementMethodLabel")}
                       <select
-                        aria-label="Phương thức thanh toán"
+                        aria-label={t("detail.settlementMethodAria")}
                         disabled={restrictedCompensation || actionForm.adjustCheckout || actionForm.compensationDirection === "NoCompensation"}
                         value={actionForm.settlementMethod}
                         onChange={(event) => setActionForm((prev) => ({ ...prev, settlementMethod: event.target.value as DisputeSettlementMethod }))}
                         className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(settlementMethodLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
+                          <option key={value} value={value}>{t(`settlementMethod.${value}`, { defaultValue: label })}</option>
                         ))}
                       </select>
                     </label>
                     <label className="block text-sm font-medium text-text-secondary">
-                      Số tiền bồi thường tham khảo
+                      {t("detail.compensationAmountLabel")}
                       <input
-                        aria-label="Số tiền bồi thường tham khảo"
+                        aria-label={t("detail.compensationAmountAria")}
                         type="number"
                         min="0"
                         disabled={restrictedCompensation || actionForm.compensationDirection === "NoCompensation"}
@@ -939,46 +941,46 @@ export default function DisputePage() {
                     </label>
                   </div>
                   {(isAdmin || selected.status !== "DecisionIssued") && <div className="space-y-2 border-t border-ui-border py-3">
-                    <p className="text-sm font-semibold text-text-primary">Yêu cầu bổ sung bằng chứng</p>
+                    <p className="text-sm font-semibold text-text-primary">{t("detail.evidenceRequestTitle")}</p>
                     <select
                       value={actionForm.evidenceRequestedFrom}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceRequestedFrom: event.target.value as EvidenceRequestedFrom }))}
                       className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm"
                     >
                       {Object.entries(evidenceTargetLabels).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
+                        <option key={value} value={value}>{t(`party.${value}`, { defaultValue: label })}</option>
                       ))}
                     </select>
                     <textarea
                       rows={2}
                       value={actionForm.evidenceRequestMessage}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceRequestMessage: event.target.value }))}
-                      placeholder="Cần bổ sung ảnh, hóa đơn hoặc giải trình..."
+                      placeholder={t("detail.evidenceRequestPlaceholder")}
                       className="w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm"
                     />
                     <Button type="button" variant="secondary" size="sm" onClick={() => void requestEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceRequestMessage.trim()}>
-                      Yêu cầu bổ sung
+                      {t("detail.evidenceRequestSubmit")}
                     </Button>
                   </div>}
                   <div className="flex flex-wrap gap-2">
                     {["Open", "Investigating"].includes(selected.status) && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("investigate")} isLoading={isSubmitting}>
-                        <AlertTriangle className="h-4 w-4" /> Điều tra
+                        <AlertTriangle className="h-4 w-4" /> {t("detail.investigate")}
                       </Button>
                     )}
                     {isStaff && ["Investigating", "NeedMoreEvidence"].includes(selected.status) && (
                       <Button type="button" size="sm" onClick={() => void runAction("resolve")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim()}>
-                        <Gavel className="h-4 w-4" /> Ghi nhận kết quả xử lý
+                        <Gavel className="h-4 w-4" /> {t("detail.resolve")}
                       </Button>
                     )}
                     {isStaff && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("escalate")} isLoading={isSubmitting}>
-                        Chuyển Admin
+                        {t("detail.escalate")}
                       </Button>
                     )}
                     {isAdmin && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("override")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim()}>
-                        Ghi nhận kết quả (Admin)
+                        {t("detail.adminOverride")}
                       </Button>
                     )}
                   </div>
@@ -990,35 +992,35 @@ export default function DisputePage() {
             {canCreate && partyRole && !selected.adminManaged && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
               <section className="space-y-3 border-t border-ui-border py-4">
                 {selected.reportType !== "TrafficFine" && selected.status === "DecisionIssued" && <>
-                  <h3 className="font-semibold">Chờ xác nhận kết quả</h3>
-                  <p className="text-sm">Khách: {selected.customerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"} · Chủ xe: {selected.ownerAccepted ? "Đã chấp nhận" : "Chưa chấp nhận"}</p>
-                  <Button onClick={() => void acceptResult()} isLoading={isSubmitting} disabled={partyRole === "Customer" ? selected.customerAccepted : selected.ownerAccepted}>Chấp nhận kết quả xử lý</Button>
+                  <h3 className="font-semibold">{t("decision.title")}</h3>
+                  <p className="text-sm">{t("decision.customer")} {selected.customerAccepted ? t("decision.accepted") : t("decision.notAccepted")} · {t("decision.owner")} {selected.ownerAccepted ? t("decision.accepted") : t("decision.notAccepted")}</p>
+                  <Button onClick={() => void acceptResult()} isLoading={isSubmitting} disabled={partyRole === "Customer" ? selected.customerAccepted : selected.ownerAccepted}>{t("decision.accept")}</Button>
                 </>}
-                <label className="block text-sm">Lý do chuyển Admin<textarea value={escalationReason} onChange={event => setEscalationReason(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>
-                <Button variant="secondary" onClick={() => void runAction("escalate")} isLoading={isSubmitting} disabled={!escalationReason.trim()}>Chuyển Admin (không đồng ý)</Button>
+                <label className="block text-sm">{t("decision.escalateReasonLabel")}<textarea value={escalationReason} onChange={event => setEscalationReason(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>
+                <Button variant="secondary" onClick={() => void runAction("escalate")} isLoading={isSubmitting} disabled={!escalationReason.trim()}>{t("decision.escalateDisagree")}</Button>
               </section>
             )}
             {/* --- Khách: Xác nhận quyết toán --- */}
             {canCreate && selected.reportType !== "TrafficFine" && selected.status === "AwaitingExternalSettlement" && (
               <div className="overflow-hidden rounded-md border border-fuchsia-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("settlement")} className="flex w-full items-center justify-between bg-gradient-to-r from-fuchsia-50 to-fuchsia-100/50 px-5 py-3 text-left transition hover:bg-fuchsia-100/50">
-                  <h3 className="text-sm font-bold text-fuchsia-900">Chờ xác nhận quyết toán</h3>
+                  <h3 className="text-sm font-bold text-fuchsia-900">{t("settlementConfirm.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-fuchsia-400 transition-transform duration-200 ${openSections.has("settlement") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("settlement") && (
                   <div className="border-t border-fuchsia-100 p-5 space-y-2 text-sm">
                     {selected.compensationDirection === "CustomerPaysOwner" && partyRole === "Customer" && !selected.customerExternalConfirmed && (
                       <p className="text-fuchsia-800">
-                        Toàn bộ {formatCurrency(selected.externalSettlementAmount)} do hai bên tự thanh toán bên ngoài hệ thống.
+                        {t("settlementConfirm.externalFullAmount", { amount: formatCurrency(selected.externalSettlementAmount) })}
                       </p>
                     )}
-                    <p>Khách: {selected.customerExternalConfirmed ? "Đã xác nhận" : "Chưa xác nhận"}</p>
-                    <p>Chủ xe: {selected.ownerExternalConfirmed ? "Đã xác nhận" : "Chưa xác nhận"}</p>
+                    <p>{t("settlementConfirm.customer")} {selected.customerExternalConfirmed ? t("settlementConfirm.confirmed") : t("settlementConfirm.notConfirmed")}</p>
+                    <p>{t("settlementConfirm.owner")} {selected.ownerExternalConfirmed ? t("settlementConfirm.confirmed") : t("settlementConfirm.notConfirmed")}</p>
                     {!((partyRole === "Customer" && selected.customerExternalConfirmed) || (partyRole === "Owner" && selected.ownerExternalConfirmed)) && (
                       <Button type="button" size="sm" onClick={() => void confirmExternal()} isLoading={isSubmitting} className="mt-2">
                         {(partyRole === "Customer") === (selected.compensationDirection === "CustomerPaysOwner")
-                          ? "Xác nhận đã thanh toán"
-                          : "Xác nhận đã nhận tiền"}
+                          ? t("settlementConfirm.confirmPaid")
+                          : t("settlementConfirm.confirmReceived")}
                       </Button>
                     )}
                   </div>
@@ -1030,33 +1032,33 @@ export default function DisputePage() {
             {canCreate && requestedParty && selected.status === "NeedMoreEvidence" && (
               <div className="overflow-hidden rounded-md border border-orange-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("evidenceRequest")} className="flex w-full items-center justify-between bg-gradient-to-r from-orange-50 to-orange-100/50 px-5 py-3 text-left transition hover:bg-orange-100/50">
-                  <h3 className="text-sm font-bold text-orange-900">Cần bổ sung bằng chứng</h3>
+                  <h3 className="text-sm font-bold text-orange-900">{t("evidenceSubmit.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-orange-400 transition-transform duration-200 ${openSections.has("evidenceRequest") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("evidenceRequest") && (
                   <div className="border-t border-orange-100 p-5 space-y-3">
                     {selected.evidenceRequestMessage && <p className="whitespace-pre-line text-sm text-orange-800">{selected.evidenceRequestMessage}</p>}
-                    {selected.inspectionReports.length > 0 && <label className="block text-sm">Tham chiếu biên bản<select value="" onChange={event => {
+                    {selected.inspectionReports.length > 0 && <label className="block text-sm">{t("evidenceSubmit.referenceReport")}<select value="" onChange={event => {
                       const report = selected.inspectionReports.find(item => String(item.id) === event.target.value);
-                      if (report) setActionForm(prev => ({ ...prev, evidenceMessage: `${prev.evidenceMessage}${prev.evidenceMessage ? "\n" : ""}Tham chiếu biên bản ${report.type === "CheckIn" ? "nhận xe" : "trả xe"} #${report.id}, ngày ${formatDateTime(report.createdAt)}.` }));
-                    }} className="mt-1 w-full rounded-md border border-ui-border-strong p-2"><option value="">Chọn biên bản giao/nhận xe</option>{selected.inspectionReports.map(report => <option key={report.id} value={report.id}>{report.type === "CheckIn" ? "Nhận xe" : "Trả xe"} #{report.id}</option>)}</select></label>}
+                      if (report) setActionForm(prev => ({ ...prev, evidenceMessage: `${prev.evidenceMessage}${prev.evidenceMessage ? "\n" : ""}${t("evidenceSubmit.referenceMessage", { type: report.type === "CheckIn" ? t("evidenceSubmit.typeHandover") : t("evidenceSubmit.typeReturn"), id: report.id, date: formatDateTime(report.createdAt) })}` }));
+                    }} className="mt-1 w-full rounded-md border border-ui-border-strong p-2"><option value="">{t("evidenceSubmit.selectReport")}</option>{selected.inspectionReports.map(report => <option key={report.id} value={report.id}>{report.type === "CheckIn" ? t("evidenceSubmit.handover") : t("evidenceSubmit.return")} #{report.id}</option>)}</select></label>}
                     <textarea
                       rows={3}
                       value={actionForm.evidenceMessage}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceMessage: event.target.value }))}
-                      placeholder="Nội dung phản hồi..."
+                      placeholder={t("evidenceSubmit.messagePlaceholder")}
                       className="w-full resize-y rounded-md border border-orange-200 px-3 py-2 text-sm"
                     />
                     <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={event => {
                       const files = Array.from(event.target.files ?? []);
                       if (files.length + evidenceFiles.length > 6 || files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_EVIDENCE_IMAGE_SIZE || file.size === 0)) {
-                        showToast({ type: "error", title: "Ảnh không hợp lệ", message: "Tối đa 6 ảnh JPG, PNG, WebP; mỗi ảnh tối đa 5MB." });
+                        showToast({ type: "error", title: t("toast.invalidImagesLimitTitle"), message: t("toast.invalidImagesLimitMessage") });
                       } else setEvidenceFiles(current => [...current, ...files]);
                       event.target.value = "";
                     }} />
-                    {evidenceFiles.map((file, index) => <div key={index} className="flex items-center gap-2 text-sm"><span className="min-w-0 break-all">{file.name}</span><button title="Xóa ảnh" onClick={() => setEvidenceFiles(files => files.filter((_, i) => i !== index))}><X className="h-4 w-4" /></button></div>)}
+                    {evidenceFiles.map((file, index) => <div key={index} className="flex items-center gap-2 text-sm"><span className="min-w-0 break-all">{file.name}</span><button title={t("evidenceSubmit.removeImage")} onClick={() => setEvidenceFiles(files => files.filter((_, i) => i !== index))}><X className="h-4 w-4" /></button></div>)}
                     <Button type="button" size="sm" onClick={() => void submitEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceMessage.trim() && evidenceFiles.length === 0}>
-                      Gửi bổ sung
+                      {t("evidenceSubmit.submit")}
                     </Button>
                   </div>
                 )}
@@ -1067,14 +1069,14 @@ export default function DisputePage() {
             {isAdmin && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (
               <div className="overflow-hidden rounded-md border border-red-200 bg-surface-card">
                 <button type="button" onClick={() => toggleSection("adminClose")} className="flex w-full items-center justify-between bg-gradient-to-r from-red-50 to-red-100/50 px-5 py-3 text-left transition hover:bg-red-100/50">
-                  <h3 className="text-sm font-bold text-red-900">Đóng hồ sơ</h3>
+                  <h3 className="text-sm font-bold text-red-900">{t("adminClose.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-red-400 transition-transform duration-200 ${openSections.has("adminClose") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("adminClose") && (
                   <div className="border-t border-red-100 p-5 space-y-3">
-                    <textarea rows={2} value={actionForm.adminCloseReason} onChange={(event) => setActionForm((prev) => ({ ...prev, adminCloseReason: event.target.value }))} placeholder="Lý do đóng hồ sơ..." className="w-full rounded-md border border-red-200 px-3 py-2 text-sm" />
+                    <textarea rows={2} value={actionForm.adminCloseReason} onChange={(event) => setActionForm((prev) => ({ ...prev, adminCloseReason: event.target.value }))} placeholder={t("adminClose.reasonPlaceholder")} className="w-full rounded-md border border-red-200 px-3 py-2 text-sm" />
                     <Button type="button" variant="secondary" size="sm" onClick={() => void forceClose()} isLoading={isSubmitting} disabled={!actionForm.adminCloseReason.trim()}>
-                      Đóng hồ sơ
+                      {t("adminClose.submit")}
                     </Button>
                   </div>
                 )}
@@ -1085,7 +1087,7 @@ export default function DisputePage() {
             {selected.auditLogs.length > 0 && (
               <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
                 <button type="button" onClick={() => toggleSection("audit")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">Lịch sử thao tác</h3>
+                  <h3 className="text-sm font-bold text-text-primary">{t("audit.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("audit") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("audit") && (
@@ -1115,14 +1117,14 @@ export default function DisputePage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg rounded-lg bg-surface-card p-6 shadow-xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-text-primary">Tạo tranh chấp mới</h3>
+              <h3 className="text-lg font-bold text-text-primary">{t("create.title")}</h3>
               <button type="button" onClick={() => setShowCreateFormModal(false)} className="text-text-muted hover:text-text-secondary">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCreateClick} className="mt-4 space-y-4">
               <label className="block text-sm font-medium text-text-secondary">
-                Mã booking
+                {t("create.bookingLabel")}
                 <select
                   required
                   disabled={bookingsLoading}
@@ -1130,38 +1132,38 @@ export default function DisputePage() {
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, bookingId: event.target.value }))}
                   className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
-                  <option value="">{bookingsLoading ? "Đang tải booking..." : "Chọn booking đã hoàn tất"}</option>
+                  <option value="">{bookingsLoading ? t("create.bookingLoading") : t("create.bookingPlaceholder")}</option>
                   {bookings.map(booking => <option key={booking.id} value={booking.id}>{booking.bookingCode}</option>)}
                 </select>
               </label>
               <label className="block text-sm font-medium text-text-secondary">
-                Loại vấn đề
+                {t("create.typeLabel")}
                 <select
                   value={createForm.reportType}
-                  aria-label="Loại vấn đề"
+                  aria-label={t("create.typeAria")}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, reportType: event.target.value }))}
                   className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
-                  {Object.entries(problemLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {Object.entries(problemLabels).map(([value, label]) => <option key={value} value={value}>{t(`problem.${value}`, { defaultValue: label })}</option>)}
                 </select>
               </label>
-              {createForm.reportType === "Damage" && <p className="text-sm text-amber-800">Cần biên bản trả xe và gửi trong 48 giờ kể từ lúc trả xe.</p>}
-              {createForm.reportType === "Accident" && <p className="text-sm">Không giới hạn 48 giờ. Không phát sinh bồi thường qua nền tảng.</p>}
+              {createForm.reportType === "Damage" && <p className="text-sm text-amber-800">{t("create.damageHint")}</p>}
+              {createForm.reportType === "Accident" && <p className="text-sm">{t("create.accidentHint")}</p>}
               {createForm.reportType === "TrafficFine" && <TrafficFineCreateFields value={fineForm} onChange={setFineForm} owner={role === "Owner"} receipts={ownerReceiptFiles} onReceipts={setOwnerReceiptFiles} />}
-              {createForm.reportType === "Payment" && <label className="block text-sm">Khoản thanh toán<select value={paymentScope} onChange={event => setPaymentScope(event.target.value)} className="mt-1 w-full rounded-md border p-2"><option value="BookingDeposit">Tiền cọc booking qua nền tảng</option><option value="PlatformCommission">Phí nền tảng</option></select><span className="mt-1 block text-sm text-amber-800">Không tiếp nhận tiền thế chấp và tiền thuê còn lại thanh toán trực tiếp.</span></label>}
+              {createForm.reportType === "Payment" && <label className="block text-sm">{t("create.paymentScopeLabel")}<select value={paymentScope} onChange={event => setPaymentScope(event.target.value)} className="mt-1 w-full rounded-md border p-2"><option value="BookingDeposit">{t("create.paymentScopeDeposit")}</option><option value="PlatformCommission">{t("create.paymentScopeCommission")}</option></select><span className="mt-1 block text-sm text-amber-800">{t("create.paymentScopeHint")}</span></label>}
               <label className="block text-sm font-medium text-text-secondary">
-                Mô tả sự việc
+                {t("create.descriptionLabel")}
                 <textarea
                   required
                   rows={4}
                   value={createForm.description}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, description: event.target.value }))}
-                  placeholder="Mô tả chi tiết sự việc..."
+                  placeholder={t("create.descriptionPlaceholder")}
                   className="mt-1 w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 />
               </label>
               <div className="space-y-2">
-                <p className="text-sm font-medium text-text-secondary">Ảnh bằng chứng ({createEvidenceImages.length}/{MAX_EVIDENCE_IMAGES})</p>
+                <p className="text-sm font-medium text-text-secondary">{t("create.evidenceLabel", { count: createEvidenceImages.length, max: MAX_EVIDENCE_IMAGES })}</p>
                 <div className="flex flex-wrap gap-2">
                   {createEvidenceImages.map((image) => (
                     <div key={image.id} className="group relative h-20 w-20 overflow-hidden rounded-md border border-ui-border">
@@ -1185,10 +1187,10 @@ export default function DisputePage() {
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="secondary" onClick={() => setShowCreateFormModal(false)}>
-                  Hủy
+                  {t("common:cancel")}
                 </Button>
                 <Button type="submit" isLoading={isSubmitting} disabled={!createForm.bookingId || !createForm.description.trim()}>
-                  <Send className="h-4 w-4" /> Gửi tranh chấp
+                  <Send className="h-4 w-4" /> {t("create.submit")}
                 </Button>
               </div>
             </form>
@@ -1201,19 +1203,19 @@ export default function DisputePage() {
           <div className="w-full max-w-md rounded-lg bg-surface-card p-6 shadow-xl">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-6 w-6 text-amber-500" />
-              <h3 className="text-lg font-bold text-text-primary">Trước khi tạo tranh chấp</h3>
+              <h3 className="text-lg font-bold text-text-primary">{t("confirmCreate.title")}</h3>
             </div>
             <p className="mt-3 text-sm text-text-secondary">
               {createForm.reportType === "TrafficFine"
-                ? "Kiểm tra thông báo, biển số, thời điểm vi phạm và ảnh chứng từ. Hồ sơ được gửi để xác minh, chưa ghi nhận trách nhiệm hoặc đã nộp phạt."
-                : "Vui lòng liên hệ trực tiếp với bên kia để giải quyết vấn đề. Nếu không thể thống nhất, hãy tiếp tục tạo tranh chấp trên hệ thống."}
+                ? t("confirmCreate.trafficFineDescription")
+                : t("confirmCreate.generalDescription")}
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <Button variant="secondary" onClick={() => setShowCreateConfirm(false)}>
-                Hủy
+                {t("common:cancel")}
               </Button>
               <Button variant="primary" onClick={() => void confirmCreateDispute()} isLoading={isSubmitting}>
-                Tiếp tục tạo
+                {t("confirmCreate.continue")}
               </Button>
             </div>
           </div>

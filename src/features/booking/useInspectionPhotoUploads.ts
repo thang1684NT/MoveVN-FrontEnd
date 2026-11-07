@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import i18n from "@/i18n";
 import { stampInspectionPhoto } from "./inspectionPhotoStamp";
 
 export type InspectionUploadPhoto = {
@@ -58,7 +59,7 @@ export function useInspectionPhotoUploads(bookingCode: string, type: "CheckIn" |
         update(photoItems.current.map(item => item.id === photo.id ? { ...item, url, prepared } : item));
       } catch (error) {
         if (!alive.current || generation.current !== current) return;
-        update(photoItems.current.map(item => item.id === photo.id ? { ...item, error: error instanceof Error ? error.message : "Không xử lý được ảnh." } : item));
+        update(photoItems.current.map(item => item.id === photo.id ? { ...item, error: error instanceof Error ? error.message : i18n.t("booking:errors.imageProcess") } : item));
       }
     }));
   }

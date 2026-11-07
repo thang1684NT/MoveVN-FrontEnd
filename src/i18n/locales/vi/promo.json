@@ -175,5 +175,108 @@
     "badgeFinding": "Voucher bạn đang tìm",
     "claim": "Nhận voucher",
     "ctaClaim": "Nhận voucher ngay"
+  },
+  "sponsorStatement": {
+    "sponsorType": {
+      "owner": "Chủ xe tài trợ",
+      "system": "MoveVN tài trợ",
+      "shared": "Đồng tài trợ"
+    },
+    "obligationStatus": {
+      "pending": "Chờ ghi nhận",
+      "eligible": "Đủ điều kiện",
+      "paid": "Đã chi",
+      "cancelled": "Đã hủy",
+      "onHold": "Tạm giữ",
+      "recoveryPending": "Chờ thu hồi"
+    },
+    "escrowStatus": {
+      "none": "Chưa giữ",
+      "held": "Đang giữ",
+      "released": "Đã giải ngân",
+      "refunded": "Đã hoàn tiền",
+      "forfeited": "Đã khấu trừ",
+      "partiallyForfeited": "Khấu trừ một phần"
+    },
+    "payoutStatus": {
+      "released": "Đã giải ngân",
+      "refundedOrCancelled": "Đã hoàn/hủy",
+      "held": "Đang giữ"
+    },
+    "feeStatus": {
+      "pending": "Chờ thu",
+      "partiallyPaid": "Thu một phần",
+      "paid": "Đã thu đủ",
+      "waived": "Đã miễn",
+      "cancelled": "Đã hủy"
+    },
+    "method": {
+      "manual": "Thủ công",
+      "bankTransfer": "Chuyển khoản",
+      "cash": "Tiền mặt",
+      "payOS": "Cổng PayOS",
+      "wallet": "Ví MoveVN"
+    },
+    "title": "Đối soát tài trợ voucher",
+    "description": "Bảng chỉ đọc cho Admin. Nghĩa vụ tài trợ là cam kết kế toán, không phải tiền đã chi.",
+    "loadError": "Không tải được dữ liệu đối soát (kiểm tra quyền Admin).",
+    "noVoucher": "Booking này không áp dụng voucher tài trợ.",
+    "obligationRow": {
+      "recordedObligation": "Nghĩa vụ ghi nhận",
+      "eligible": "Đủ điều kiện",
+      "paidPerObligation": "Đã chi (theo nghĩa vụ)",
+      "cancelled": "Đã hủy"
+    },
+    "voucherLabel": "Voucher {{code}} · {{sponsor}}",
+    "pillars": {
+      "allocation": "1. Phân bổ giá trị voucher",
+      "obligations": "2. Nghĩa vụ tài trợ",
+      "verifiedCollected": "3. Tiền thực thu đã xác minh",
+      "sponsorPaid": "4. Tài trợ đã thực chi",
+      "feeDue": "5. Khoản phí sàn còn thiếu",
+      "feesAndPayout": "6. Phí sàn, tiền giữ hộ & giải ngân"
+    },
+    "totalVoucherDiscount": "Tổng giảm giá voucher",
+    "cancelledBadge": "Đã hủy",
+    "ownerShare": "Phần chủ xe chịu",
+    "systemShare": "Phần MoveVN chịu",
+    "budgetReleased": "Ngân sách đã được giải phóng; không phát sinh thanh toán.",
+    "noObligations": "Chưa ghi nhận nghĩa vụ tài trợ cho booking này.",
+    "obligationsNote": "Đây là cam kết kế toán, không phải biên nhận tiền mặt và không phải khoản đã được trích trước.",
+    "verifiedDeposit": "Cọc đã xác minh qua cổng",
+    "verifiedDepositNote": "Chỉ tính giao dịch cọc đã xác nhận; đã trừ khoản hoàn tiền.",
+    "noSponsorPaidData": "Chưa có dữ liệu thực chi.",
+    "sponsorPaidActual": "Đã thực chi",
+    "feeReceivable": "Phải thu",
+    "feeCollected": "Đã thu",
+    "feeWaived": "Được miễn",
+    "feeOutstanding": "Còn thiếu",
+    "feeStatusNote": "Trạng thái: {{status}}. Giải ngân bị giữ đến khi tất toán khoản này.",
+    "paymentHistory": "Lịch sử thu",
+    "noFeeDue": "Không phát sinh khoản phí sàn còn thiếu.",
+    "platformFeeDue": "Phí sàn phải thu",
+    "platformFeeCollected": "Phí sàn đã thu",
+    "escrowAmount": "Tiền giữ hộ",
+    "payout": "Giải ngân",
+    "feeActions": {
+      "amountError": "Số tiền thu phải lớn hơn 0.",
+      "collectedMessage": "Đã thu {{collected}}. Còn thiếu {{remaining}}.",
+      "invalidReason": "không hợp lệ",
+      "notRecordedMessage": "Không ghi nhận: {{reason}}.",
+      "collectFailed": "Thu công nợ thất bại. Vui lòng thử lại.",
+      "waiveReasonRequired": "Vui lòng nhập lý do miễn công nợ.",
+      "waivedMessage": "Đã miễn công nợ. Còn thiếu {{remaining}}.",
+      "waiveFailed": "Miễn công nợ thất bại. Vui lòng thử lại.",
+      "amountLabel": "Số tiền thu (đ)",
+      "methodLabel": "Phương thức",
+      "noteLabel": "Ghi chú",
+      "notePlaceholder": "Không bắt buộc",
+      "collectCta": "Thu công nợ",
+      "waiveCta": "Miễn công nợ",
+      "waiveConfirmText": "Xác nhận miễn toàn bộ khoản phí sàn còn thiếu {{amount}}? Hành động này sẽ được ghi audit.",
+      "waiveReasonPlaceholder": "Lý do miễn (bắt buộc)",
+      "cancel": "Hủy",
+      "confirmWaive": "Xác nhận miễn"
+    }
   }
 }

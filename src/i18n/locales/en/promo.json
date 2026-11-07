@@ -175,5 +175,108 @@
     "badgeFinding": "The voucher you are looking for",
     "claim": "Claim voucher",
     "ctaClaim": "Claim voucher now"
+  },
+  "sponsorStatement": {
+    "sponsorType": {
+      "owner": "Owner-sponsored",
+      "system": "MoveVN-sponsored",
+      "shared": "Co-sponsored"
+    },
+    "obligationStatus": {
+      "pending": "Pending recognition",
+      "eligible": "Eligible",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "onHold": "On hold",
+      "recoveryPending": "Recovery pending"
+    },
+    "escrowStatus": {
+      "none": "Not held",
+      "held": "Held",
+      "released": "Released",
+      "refunded": "Refunded",
+      "forfeited": "Forfeited",
+      "partiallyForfeited": "Partially forfeited"
+    },
+    "payoutStatus": {
+      "released": "Released",
+      "refundedOrCancelled": "Refunded/cancelled",
+      "held": "Held"
+    },
+    "feeStatus": {
+      "pending": "Awaiting collection",
+      "partiallyPaid": "Partially collected",
+      "paid": "Fully collected",
+      "waived": "Waived",
+      "cancelled": "Cancelled"
+    },
+    "method": {
+      "manual": "Manual",
+      "bankTransfer": "Bank transfer",
+      "cash": "Cash",
+      "payOS": "PayOS gateway",
+      "wallet": "MoveVN wallet"
+    },
+    "title": "Voucher sponsorship reconciliation",
+    "description": "Read-only view for Admins. Sponsorship obligations are accounting commitments, not money already paid.",
+    "loadError": "Could not load reconciliation data (check Admin permissions).",
+    "noVoucher": "This booking did not apply any sponsored voucher.",
+    "obligationRow": {
+      "recordedObligation": "Recorded obligation",
+      "eligible": "Eligible",
+      "paidPerObligation": "Paid (per obligation)",
+      "cancelled": "Cancelled"
+    },
+    "voucherLabel": "Voucher {{code}} · {{sponsor}}",
+    "pillars": {
+      "allocation": "1. Voucher value allocation",
+      "obligations": "2. Sponsorship obligations",
+      "verifiedCollected": "3. Verified actual collections",
+      "sponsorPaid": "4. Actual sponsorship paid",
+      "feeDue": "5. Outstanding floor fee",
+      "feesAndPayout": "6. Floor fee, escrow & payout"
+    },
+    "totalVoucherDiscount": "Total voucher discount",
+    "cancelledBadge": "Cancelled",
+    "ownerShare": "Owner's share",
+    "systemShare": "MoveVN's share",
+    "budgetReleased": "The budget has been released; no payment will occur.",
+    "noObligations": "No sponsorship obligations recorded for this booking.",
+    "obligationsNote": "These are accounting commitments — not cash receipts and not pre-allocated funds.",
+    "verifiedDeposit": "Deposit verified via gateway",
+    "verifiedDepositNote": "Only confirmed deposit transactions are counted; refunds have been deducted.",
+    "noSponsorPaidData": "No actual payment data yet.",
+    "sponsorPaidActual": "Actually paid",
+    "feeReceivable": "Receivable",
+    "feeCollected": "Collected",
+    "feeWaived": "Waived",
+    "feeOutstanding": "Outstanding",
+    "feeStatusNote": "Status: {{status}}. Payout is held until this amount is settled.",
+    "paymentHistory": "Collection history",
+    "noFeeDue": "No outstanding floor fee was incurred.",
+    "platformFeeDue": "Platform fee receivable",
+    "platformFeeCollected": "Platform fee collected",
+    "escrowAmount": "Escrow held",
+    "payout": "Payout",
+    "feeActions": {
+      "amountError": "The collected amount must be greater than 0.",
+      "collectedMessage": "Collected {{collected}}. Outstanding {{remaining}}.",
+      "invalidReason": "invalid",
+      "notRecordedMessage": "Not recorded: {{reason}}.",
+      "collectFailed": "Failed to collect the receivable. Please try again.",
+      "waiveReasonRequired": "Please enter a reason for waiving the receivable.",
+      "waivedMessage": "Receivable waived. Outstanding {{remaining}}.",
+      "waiveFailed": "Failed to waive the receivable. Please try again.",
+      "amountLabel": "Amount to collect (đ)",
+      "methodLabel": "Method",
+      "noteLabel": "Note",
+      "notePlaceholder": "Optional",
+      "collectCta": "Collect receivable",
+      "waiveCta": "Waive receivable",
+      "waiveConfirmText": "Waive the entire outstanding floor fee of {{amount}}? This action will be recorded in the audit log.",
+      "waiveReasonPlaceholder": "Reason for waiver (required)",
+      "cancel": "Cancel",
+      "confirmWaive": "Confirm waiver"
+    }
   }
 }
