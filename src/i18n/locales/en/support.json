@@ -116,5 +116,17 @@
     "counter": "{{count}}/{{max}} photos, max 5MB each",
     "removeAria": "Remove photo",
     "imageLabel": "Attachment {{index}}"
+  },
+  "quality": {
+    "tabDeadlines": "Deadline tracking",
+    "tabReports": "Performance reports",
+    "tabPolicies": "Deadline settings",
+    "eyebrowAdmin": "Support administration",
+    "eyebrowStaff": "Customer support",
+    "title": "Support quality",
+    "descriptionAdmin": "Track response progress, ticket resolution and the customer support experience.",
+    "descriptionStaff": "Prioritize tickets nearing their deadline, track performance and review your support.",
+    "viewTickets": "View ticket list",
+    "navAria": "Support quality content"
   }
 }

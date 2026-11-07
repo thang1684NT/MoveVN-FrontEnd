@@ -71,6 +71,112 @@
       "vouchers": "Offers & vouchers",
       "explore": "Explore"
     },
+    "memberContext": {
+      "violations": {
+        "label": "Safety & trust",
+        "topics": {
+          "account": "Account",
+          "listings": "Vehicle listings",
+          "bookings": "Bookings"
+        }
+      },
+      "support": {
+        "label": "Support center",
+        "topics": {
+          "requests": "Support requests",
+          "conversations": "Conversations",
+          "progress": "Handling progress"
+        }
+      },
+      "disputes": {
+        "label": "Trip support",
+        "topics": {
+          "records": "Dispute records",
+          "evidence": "Evidence",
+          "resolution": "Resolution results"
+        }
+      },
+      "wallet": {
+        "label": "Wallet & payments",
+        "topics": {
+          "account": "Account",
+          "transactions": "Transactions",
+          "paymentDetails": "Payment details"
+        }
+      },
+      "verification": {
+        "label": "Account verification",
+        "topics": {
+          "personalInfo": "Personal information",
+          "documents": "Documents",
+          "status": "Verification status"
+        }
+      },
+      "favorites": {
+        "label": "Your picks",
+        "topics": {
+          "saved": "Saved vehicles",
+          "vehicleInfo": "Vehicle details",
+          "planning": "Trip planning"
+        }
+      },
+      "promotions": {
+        "label": "MoveVN offers",
+        "topics": {
+          "codes": "Offer codes",
+          "conditions": "Terms & conditions",
+          "validity": "Validity period"
+        }
+      },
+      "ownerOverview": {
+        "label": "Owner overview",
+        "topics": {
+          "fleet": "Fleet",
+          "bookings": "Bookings",
+          "performance": "Fleet performance"
+        }
+      },
+      "fleetCalendar": {
+        "label": "Fleet calendar",
+        "topics": {
+          "schedule": "Rental schedule",
+          "handover": "Handover",
+          "return": "Vehicle return"
+        }
+      },
+      "vehicles": {
+        "label": "Vehicle management",
+        "topics": {
+          "vehicleInfo": "Vehicle details",
+          "records": "Records",
+          "listingStatus": "Listing status"
+        }
+      },
+      "bookings": {
+        "label": "MoveVN trips",
+        "topics": {
+          "itinerary": "Itinerary",
+          "vehicleInfo": "Vehicle details",
+          "tripStatus": "Trip status"
+        }
+      },
+      "account": {
+        "label": "Your account",
+        "topics": {
+          "profile": "Profile",
+          "verification": "Verification",
+          "security": "Security"
+        }
+      },
+      "default": {
+        "label": "Your journey",
+        "topics": {
+          "trips": "Trips",
+          "favorites": "Favorite vehicles",
+          "offers": "Offers"
+        }
+      }
+    },
     "submenu": {
       "collapse": "Collapse",
       "expand": "Expand"

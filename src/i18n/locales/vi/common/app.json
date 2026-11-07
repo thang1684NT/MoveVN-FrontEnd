@@ -29,5 +29,45 @@
   "tableToggleHint": "Bấm để mở hoặc thu gọn chi tiết",
   "tableExpandAll": "Xem đầy đủ",
   "tableCollapse": "Thu gọn",
-  "vietnameseTime": "giờ Việt Nam"
+  "vietnameseTime": "giờ Việt Nam",
+  "cancel": "Hủy",
+  "confirm": "Xác nhận",
+  "genericError": "Có lỗi xảy ra.",
+  "selectPlaceholder": "Chọn",
+  "selectListAriaLabel": "Lựa chọn",
+  "pages": {
+    "notFound": {
+      "title": "Không tìm thấy trang",
+      "description": "Đường dẫn bạn đang mở không tồn tại hoặc đã được thay đổi.",
+      "backHome": "Về trang chủ"
+    },
+    "forbidden": {
+      "title": "Không có quyền truy cập",
+      "description": "Tài khoản hiện tại không có vai trò phù hợp để mở khu vực này.",
+      "backToMyArea": "Về khu vực của tôi"
+    }
+  },
+  "activeToggle": {
+    "activate": "Kích hoạt",
+    "deactivate": "Tắt hoạt động",
+    "activateAction": "kích hoạt",
+    "deactivateAction": "tắt",
+    "confirmQuestion": "Bạn có chắc muốn {{action}}",
+    "cascadePrefix": "Tắt",
+    "cascadeSuffix": "sẽ kéo theo tắt",
+    "cascadeSeparator": " và ",
+    "modelsCount": "{{count}} dòng xe",
+    "variantsCount": "{{count}} phiên bản",
+    "errors": {
+      "brandDisabled": "Không thể kích hoạt vì hãng xe đang bị tắt.",
+      "modelDisabled": "Không thể kích hoạt vì dòng xe đang bị tắt."
+    }
+  },
+  "userStatusToggle": {
+    "activate": "Kích hoạt",
+    "deactivate": "Ngừng hoạt động",
+    "activateAction": "kích hoạt",
+    "deactivateAction": "ngừng hoạt động",
+    "confirmQuestion": "Bạn có chắc muốn {{action}}"
+  }
 }

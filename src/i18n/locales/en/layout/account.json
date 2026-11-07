@@ -4,6 +4,7 @@
     "myAccount": "{{name}}'s account",
     "fullNameFallback": "my",
     "fallbackName": "Account",
+    "currencySymbol": "đ",
     "switchTo": "Switch to {{role}}",
     "groups": {
       "trip": "Trips",

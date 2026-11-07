@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import useClickOutside from "@/hooks/useClickOutside";
 import { cn } from "@/utils/cn";
 import { useOperationsScope } from "@/components/operations/operationsContext";
@@ -26,18 +27,20 @@ export default function FormDropdown({
   value,
   options,
   onChange,
-  placeholder = "Chọn",
+  placeholder,
   disabled = false,
   className,
   triggerClassName,
   id,
   "aria-label": ariaLabel,
 }: FormDropdownProps) {
+  const { t } = useTranslation("common");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
   const operations = useOperationsScope();
   const current = options.find((option) => option.value === value);
+  const resolvedPlaceholder = placeholder ?? t("selectPlaceholder");
 
   useClickOutside(ref, () => setOpen(false));
 
@@ -68,11 +71,11 @@ export default function FormDropdown({
           triggerClassName,
         )}
       >
-        <span className={current ? "truncate" : "truncate text-text-muted"}>{current?.label ?? placeholder}</span>
+        <span className={current ? "truncate" : "truncate text-text-muted"}>{current?.label ?? resolvedPlaceholder}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && !disabled && (
-        <div id={menuId} role={operations ? "listbox" : undefined} aria-label={operations ? ariaLabel ?? "Lựa chọn" : undefined} className="dropdown-scrollbar absolute left-0 top-full z-50 mt-1 max-h-72 w-full overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-xl shadow-slate-950/10"
+        <div id={menuId} role={operations ? "listbox" : undefined} aria-label={operations ? ariaLabel ?? t("selectListAriaLabel") : undefined} className="dropdown-scrollbar absolute left-0 top-full z-50 mt-1 max-h-72 w-full overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-xl shadow-slate-950/10"
           onKeyDown={event => {
             const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-dropdown-option]:not(:disabled)'));
             const index = choices.indexOf(document.activeElement as HTMLButtonElement);

@@ -71,6 +71,112 @@
       "vouchers": "Ưu đãi & voucher",
       "explore": "Khám phá"
     },
+    "memberContext": {
+      "violations": {
+        "label": "An toàn & tin cậy",
+        "topics": {
+          "account": "Tài khoản",
+          "listings": "Tin đăng xe",
+          "bookings": "Đơn thuê"
+        }
+      },
+      "support": {
+        "label": "Trung tâm hỗ trợ",
+        "topics": {
+          "requests": "Yêu cầu hỗ trợ",
+          "conversations": "Trao đổi",
+          "progress": "Tiến trình xử lý"
+        }
+      },
+      "disputes": {
+        "label": "Hỗ trợ chuyến thuê",
+        "topics": {
+          "records": "Hồ sơ tranh chấp",
+          "evidence": "Bằng chứng",
+          "resolution": "Kết quả xử lý"
+        }
+      },
+      "wallet": {
+        "label": "Ví & thanh toán",
+        "topics": {
+          "account": "Tài khoản",
+          "transactions": "Giao dịch",
+          "paymentDetails": "Thông tin thanh toán"
+        }
+      },
+      "verification": {
+        "label": "Xác minh tài khoản",
+        "topics": {
+          "personalInfo": "Thông tin cá nhân",
+          "documents": "Giấy tờ",
+          "status": "Trạng thái xác minh"
+        }
+      },
+      "favorites": {
+        "label": "Lựa chọn của bạn",
+        "topics": {
+          "saved": "Xe đã lưu",
+          "vehicleInfo": "Thông tin xe",
+          "planning": "Lên kế hoạch chuyến đi"
+        }
+      },
+      "promotions": {
+        "label": "Ưu đãi MoveVN",
+        "topics": {
+          "codes": "Mã ưu đãi",
+          "conditions": "Điều kiện áp dụng",
+          "validity": "Thời gian sử dụng"
+        }
+      },
+      "ownerOverview": {
+        "label": "Góc nhìn chủ xe",
+        "topics": {
+          "fleet": "Đội xe",
+          "bookings": "Đơn thuê",
+          "performance": "Hiệu quả khai thác"
+        }
+      },
+      "fleetCalendar": {
+        "label": "Lịch đội xe",
+        "topics": {
+          "schedule": "Lịch thuê",
+          "handover": "Giao xe",
+          "return": "Nhận lại xe"
+        }
+      },
+      "vehicles": {
+        "label": "Quản lý xe",
+        "topics": {
+          "vehicleInfo": "Thông tin xe",
+          "records": "Hồ sơ",
+          "listingStatus": "Trạng thái đăng tải"
+        }
+      },
+      "bookings": {
+        "label": "Chuyến thuê MoveVN",
+        "topics": {
+          "itinerary": "Lịch trình",
+          "vehicleInfo": "Thông tin xe",
+          "tripStatus": "Trạng thái chuyến thuê"
+        }
+      },
+      "account": {
+        "label": "Tài khoản của bạn",
+        "topics": {
+          "profile": "Hồ sơ",
+          "verification": "Xác minh",
+          "security": "Bảo mật"
+        }
+      },
+      "default": {
+        "label": "Hành trình của bạn",
+        "topics": {
+          "trips": "Chuyến thuê",
+          "favorites": "Xe yêu thích",
+          "offers": "Ưu đãi"
+        }
+      }
+    },
     "submenu": {
       "collapse": "Thu gọn",
       "expand": "Mở mục"

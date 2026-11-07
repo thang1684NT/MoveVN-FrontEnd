@@ -116,5 +116,17 @@
     "counter": "{{count}}/{{max}} ảnh, tối đa 5MB/ảnh",
     "removeAria": "Xóa ảnh",
     "imageLabel": "Ảnh đính kèm {{index}}"
+  },
+  "quality": {
+    "tabDeadlines": "Theo dõi thời hạn",
+    "tabReports": "Báo cáo hiệu suất",
+    "tabPolicies": "Cấu hình thời hạn",
+    "eyebrowAdmin": "Quản trị hỗ trợ",
+    "eyebrowStaff": "Hỗ trợ khách hàng",
+    "title": "Chất lượng hỗ trợ",
+    "descriptionAdmin": "Theo dõi tiến độ phản hồi, giải quyết ticket và trải nghiệm hỗ trợ của khách hàng.",
+    "descriptionStaff": "Ưu tiên ticket sắp đến hạn, theo dõi hiệu suất và đánh giá hỗ trợ của bạn.",
+    "viewTickets": "Xem danh sách ticket",
+    "navAria": "Nội dung chất lượng hỗ trợ"
   }
 }

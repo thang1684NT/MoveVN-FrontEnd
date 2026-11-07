@@ -12,7 +12,8 @@
       "saving": "Saving...",
       "notRequired": "Not required",
       "percentOfRental": "{{percent}}% of total rental",
-      "suggestedPrice": "Suggested price: {{price}}"
+      "suggestedPrice": "Suggested price: {{price}}",
+      "currencyCode": "VND"
     },
     "status": {
       "pending": "Pending review",

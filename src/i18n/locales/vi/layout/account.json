@@ -4,6 +4,7 @@
     "myAccount": "Tài khoản {{name}}",
     "fullNameFallback": "của tôi",
     "fallbackName": "Tài khoản",
+    "currencySymbol": "đ",
     "switchTo": "Chuyển đến {{role}}",
     "groups": {
       "trip": "Chuyến đi",
