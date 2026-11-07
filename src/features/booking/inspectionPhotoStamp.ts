@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 export async function stampInspectionPhoto(file: File, bookingCode: string, type: "CheckIn" | "CheckOut") {
   const capturedAt = new Date().toISOString();
   const url = URL.createObjectURL(file);
@@ -5,7 +7,7 @@ export async function stampInspectionPhoto(file: File, bookingCode: string, type
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error(`Không đọc được ảnh ${file.name}. Vui lòng chọn ảnh khác.`));
+      image.onerror = () => reject(new Error(i18n.t("booking:errors.imageRead", { name: file.name })));
       image.src = url;
     });
     const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -13,7 +15,7 @@ export async function stampInspectionPhoto(file: File, bookingCode: string, type
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Trình duyệt không hỗ trợ gắn watermark.");
+    if (!ctx) throw new Error(i18n.t("booking:errors.watermarkUnsupported"));
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -38,7 +40,7 @@ export async function stampInspectionPhoto(file: File, bookingCode: string, type
     ctx.fillStyle = "#fff";
     ctx.textBaseline = "top";
     lines.forEach((line, index) => ctx.fillText(line, x + padding, y + padding + index * lineHeight, Math.max(1, width - padding * 2)));
-    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("Không tạo được ảnh có watermark.")), "image/jpeg", 0.9));
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error(i18n.t("booking:errors.watermarkFailed"))), "image/jpeg", 0.9));
     return { file: new File([blob], `${file.name.replace(/\.[^.]+$/, "")}-watermark.jpg`, { type: "image/jpeg" }), capturedAt };
   } finally { URL.revokeObjectURL(url); }
 }

@@ -10,12 +10,12 @@ import { getPendingPromotions, approvePromotion, rejectPromotion } from "@/featu
 import type { Promotion } from "@/features/promotions/types";
 import { showToast } from "@/components/common/toastStore";
 
-function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+function formatCurrency(n: number, currencySuffix: string) {
+  return new Intl.NumberFormat("vi-VN").format(n) + currencySuffix;
 }
 
-function formatDiscount(p: Promotion) {
-  return p.discountType === "Fixed" ? formatCurrency(p.discountValue) : `${p.discountValue}%`;
+function formatDiscount(p: Promotion, currencySuffix: string) {
+  return p.discountType === "Fixed" ? formatCurrency(p.discountValue, currencySuffix) : `${p.discountValue}%`;
 }
 
 function formatVehicleType(value: string, t: TFunction) {
@@ -109,8 +109,8 @@ export default function OwnerPromotionApprovalsPage() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-text-secondary">
                     <span className="flex items-center gap-1">
                       <TicketPercent className="h-3.5 w-3.5 text-green-600" />
-                      {t("promotions.meta.discount", { value: formatDiscount(p) })}
-                      {p.maxDiscountAmount && <span className="text-text-muted">{t("promotions.meta.maxDiscount", { amount: formatCurrency(p.maxDiscountAmount) })}</span>}
+                      {t("promotions.meta.discount", { value: formatDiscount(p, t("common:currencySymbol")) })}
+                      {p.maxDiscountAmount && <span className="text-text-muted">{t("promotions.meta.maxDiscount", { amount: formatCurrency(p.maxDiscountAmount, t("common:currencySymbol")) })}</span>}
                     </span>
                     <span>{t("promotions.meta.vehicle", { value: formatVehicleType(p.vehicleType, t) })}</span>
                     {p.whoBears === "Shared" && p.ownerBearsPercent != null && (
@@ -125,7 +125,7 @@ export default function OwnerPromotionApprovalsPage() {
                         {t("promotions.approval.ownerBearsAll")}
                       </span>
                     )}
-                    {p.minOrderAmount && <span>{t("promotions.meta.minOrder", { amount: formatCurrency(p.minOrderAmount) })}</span>}
+                    {p.minOrderAmount && <span>{t("promotions.meta.minOrder", { amount: formatCurrency(p.minOrderAmount, t("common:currencySymbol")) })}</span>}
                     <span>{t("promotions.meta.usage", { used: p.usageCount, max: p.maxUsageCount })}</span>
                     <span>{t("promotions.meta.validity", { range: `${new Date(p.startAt).toLocaleDateString("vi-VN")}${p.endAt ? ` - ${new Date(p.endAt).toLocaleDateString("vi-VN")}` : t("promotions.meta.unlimited")}` })}</span>
                   </div>

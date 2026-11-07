@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, CheckCircle, Loader2, Power, PowerOff, X } from "lucide-react";
 import { AxiosError } from "axios";
+import { useTranslation } from "react-i18next";
 import Modal from "./Modal";
 import Button from "./Button";
 import type { ApiResponse } from "@/features/auth/types";
@@ -12,6 +13,7 @@ type UserStatusToggleProps = {
 };
 
 export default function UserStatusToggle({ isActive, userName, onToggle }: UserStatusToggleProps) {
+  const { t } = useTranslation("common");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -23,7 +25,7 @@ export default function UserStatusToggle({ isActive, userName, onToggle }: UserS
       await onToggle();
       setConfirmOpen(false);
     } catch (err) {
-      let msg = "Có lỗi xảy ra.";
+      let msg = t("genericError");
       if (err instanceof AxiosError) {
         const data = err.response?.data as ApiResponse<unknown> | undefined;
         msg = data?.message ?? msg;
@@ -55,10 +57,10 @@ export default function UserStatusToggle({ isActive, userName, onToggle }: UserS
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-text-primary">
-              {isActive ? "Ngừng hoạt động" : "Kích hoạt"}
+              {isActive ? t("userStatusToggle.deactivate") : t("userStatusToggle.activate")}
             </p>
             <p className="mt-1 text-sm text-text-muted">
-              Bạn có chắc muốn {isActive ? "ngừng hoạt động" : "kích hoạt"} <strong>&quot;{userName}&quot;</strong>?
+              {t("userStatusToggle.confirmQuestion", { action: isActive ? t("userStatusToggle.deactivateAction") : t("userStatusToggle.activateAction") })} <strong>&quot;{userName}&quot;</strong>?
             </p>
             {toggleError && (
               <div className="mt-2 flex items-start gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -70,11 +72,11 @@ export default function UserStatusToggle({ isActive, userName, onToggle }: UserS
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2 border-t border-ui-border pt-4">
-          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>Hủy</Button>
+          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>{t("cancel")}</Button>
           <Button onClick={() => void handleConfirm()}
             className={isActive ? "bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"}>
             <CheckCircle className="h-4 w-4" />
-            Xác nhận
+            {t("confirm")}
           </Button>
         </div>
       </Modal>

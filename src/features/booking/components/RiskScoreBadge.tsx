@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
 type RiskLevel = "Low" | "Medium" | "High" | "Unknown";
@@ -21,9 +22,10 @@ const levelStyles: Record<RiskLevel, string> = {
 };
 
 export default function RiskScoreBadge({ score }: RiskScoreBadgeProps) {
+  const { t } = useTranslation("booking");
   const level = getRiskLevel(score);
   const Icon = level === "Low" ? ShieldCheck : AlertTriangle;
-  const label = level === "Unknown" ? "Chưa đánh giá" : `${Math.round(score!)}/100`;
+  const label = level === "Unknown" ? t("risk.unrated") : `${Math.round(score!)}/100`;
 
   return (
     <span
@@ -31,8 +33,8 @@ export default function RiskScoreBadge({ score }: RiskScoreBadgeProps) {
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
         levelStyles[level],
       ].join(" ")}
-      title={level === "Unknown" ? "Chưa đánh giá rủi ro" : `Điểm rủi ro: ${label}`}
-      aria-label={level === "Unknown" ? "Chưa đánh giá rủi ro" : `Điểm rủi ro: ${label}`}
+      title={level === "Unknown" ? t("risk.unratedTitle") : t("risk.scoreTitle", { label })}
+      aria-label={level === "Unknown" ? t("risk.unratedTitle") : t("risk.scoreTitle", { label })}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       <span>{label}</span>

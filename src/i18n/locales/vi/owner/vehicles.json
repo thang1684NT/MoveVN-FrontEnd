@@ -12,7 +12,8 @@
       "saving": "Đang lưu...",
       "notRequired": "Không yêu cầu",
       "percentOfRental": "{{percent}}% tổng tiền thuê",
-      "suggestedPrice": "Giá đề xuất: {{price}}"
+      "suggestedPrice": "Giá đề xuất: {{price}}",
+      "currencyCode": "VNĐ"
     },
     "status": {
       "pending": "Chờ duyệt",

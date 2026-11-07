@@ -43,7 +43,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -503,11 +503,11 @@ export default function BookingDetailPage() {
       if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
       } else {
-        showToast({ type: "success", title: "Đã thanh toán", message: "Phần còn lại đã được xác nhận. Đang cập nhật..." });
+        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.remainingPaidMessage") });
         void load();
       }
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán phần còn lại.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.remainingLinkError")) });
     } finally {
       setIsPayingRemaining(false);
     }
@@ -519,9 +519,9 @@ export default function BookingDetailPage() {
     try {
       await payRemainingWithWallet(booking.id);
       void load();
-      showToast({ type: "success", title: "Đã thanh toán", message: "Thanh toán phần còn lại bằng ví thành công!" });
+      showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.remainingWalletPaidMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể thanh toán phần còn lại bằng ví.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.remainingWalletError")) });
     } finally {
       setIsPayingRemainingWithWallet(false);
     }
@@ -1583,10 +1583,14 @@ export default function BookingDetailPage() {
                   <div className="flex items-start gap-2">
                     <Wallet className="h-5 w-5 shrink-0 text-brand-600 mt-0.5" />
                     <div>
-                      <p className="text-sm font-bold text-text-primary">Thanh toán phần còn lại</p>
+                      <p className="text-sm font-bold text-text-primary">{t("detail.remainingPaymentTitle")}</p>
                       <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
-                        Còn <span className="font-bold text-brand-700">{formatCurrency(booking.remainingAmount)}</span> chưa thanh toán.
-                        Bạn có thể trả ngay bằng ví hoặc PayOS; khoản này được giữ an toàn và chủ xe chỉ nhận được phần đã thu.
+                        <Trans
+                          ns="booking"
+                          i18nKey="detail.remainingPaymentBody"
+                          values={{ amount: formatCurrency(booking.remainingAmount) }}
+                          components={{ bold: <span className="font-bold text-brand-700" /> }}
+                        />
                       </p>
                     </div>
                   </div>
@@ -1598,7 +1602,7 @@ export default function BookingDetailPage() {
                       disabled={isPayingRemaining}
                       className="w-full font-bold shadow-sm"
                     >
-                      <Wallet className="h-4 w-4 mr-1.5" /> Trả bằng ví
+                      <Wallet className="h-4 w-4 mr-1.5" /> {t("detail.payRemainingWallet")}
                     </Button>
                     <Button
                       variant="secondary"
@@ -1607,7 +1611,7 @@ export default function BookingDetailPage() {
                       disabled={isPayingRemainingWithWallet}
                       className="w-full font-bold"
                     >
-                      <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
+                      <ExternalLink className="h-4 w-4 mr-1.5" /> {t("detail.payViaPayOS")}
                     </Button>
                   </div>
                 </div>

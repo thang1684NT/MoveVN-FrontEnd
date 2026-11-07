@@ -25,8 +25,8 @@ function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString(getFormatLocale());
 }
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
+function formatCurrency(value: number, currencySuffix: string) {
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + currencySuffix;
 }
 
 function getStatusTone(status: string) {
@@ -175,7 +175,7 @@ export default function OwnerBookingListPage() {
                     </td>
                     <td className="px-5 py-4 text-text-secondary">{formatDate(item.startDate)}</td>
                     <td className="px-5 py-4 text-text-secondary">{formatDate(item.endDate)}</td>
-                    <td className="px-5 py-4 font-semibold tabular-nums text-text-primary text-right whitespace-nowrap">{formatCurrency(item.totalAmount)}</td>
+                    <td className="px-5 py-4 font-semibold tabular-nums text-text-primary text-right whitespace-nowrap">{formatCurrency(item.totalAmount, t("common:currencySymbol"))}</td>
                     <td className="px-5 py-4">
                       <RiskScoreBadge score={item.riskScore} />
                     </td>

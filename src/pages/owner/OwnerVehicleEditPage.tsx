@@ -495,10 +495,10 @@ export default function OwnerVehicleEditPage() {
                         <div>
                           {pricing.suggestion.hasSuggestion ? (
                             <>
-                              {t("vehicles.pricing.suggestedShortLabel")} <span className="font-semibold">{pricing.suggestion.suggestedMinPrice?.toLocaleString("vi-VN")}đ</span> – <span className="font-semibold">{pricing.suggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}đ</span>{t("vehicles.pricing.perDaySuffix")}
+                              {t("vehicles.pricing.suggestedShortLabel")} <span className="font-semibold">{pricing.suggestion.suggestedMinPrice?.toLocaleString("vi-VN")}{t("common:currencySymbol")}</span> – <span className="font-semibold">{pricing.suggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}{t("common:currencySymbol")}</span>{t("vehicles.pricing.perDaySuffix")}
                               {pricing.suggestion.dynamicSuggestedPrice != null && (
                                 <span className="mt-2 inline-flex items-center rounded-md bg-surface-card px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
-                                  {t("vehicles.common.suggestedPrice", { price: `${pricing.suggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ` })}
+                                  {t("vehicles.common.suggestedPrice", { price: `${pricing.suggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}${t("common:currencySymbol")}` })}
                                 </span>
                               )}
                             </>

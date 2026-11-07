@@ -98,7 +98,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
               className="hidden h-9 items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 sm:inline-flex"
             >
               <Wallet className="h-3.5 w-3.5" />
-              <span>{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}đ</span>
+              <span>{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("account.currencySymbol")}</span>
             </Link>
           )}
 

@@ -37,8 +37,8 @@ function splitAreaName(areaName: string | null) {
   };
 }
 
-function formatVnd(value: number | null | undefined) {
-  return value != null ? `${value.toLocaleString("vi-VN")}đ` : "-";
+function formatVnd(value: number | null | undefined, currencySuffix: string) {
+  return value != null ? `${value.toLocaleString("vi-VN")}${currencySuffix}` : "-";
 }
 
 function vehicleVerificationMessage(t: (key: string) => string, message?: string | null) {
@@ -641,7 +641,7 @@ export default function OwnerVehicleDetailPage() {
         <div className="space-y-5 lg:sticky lg:top-5 lg:self-start">
           <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm ">
             <h2 className="text-sm font-bold text-text-primary mb-3">{t("vehicles.detail.pricing.title")}</h2>
-            <p className="text-2xl font-bold text-brand-700">{displayPrice.toLocaleString("vi-VN")}đ<span className="text-sm font-normal text-text-muted">{t("vehicles.detail.pricing.perDay")}</span></p>
+            <p className="text-2xl font-bold text-brand-700">{displayPrice.toLocaleString("vi-VN")}{t("common:currencySymbol")}<span className="text-sm font-normal text-text-muted">{t("vehicles.detail.pricing.perDay")}</span></p>
             <hr className="my-3 border-ui-border" />
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between">
@@ -661,7 +661,7 @@ export default function OwnerVehicleDetailPage() {
               {vehicle.securityRequiresDeposit && (
                 <div className="flex items-center justify-between">
                   <span className="text-text-muted">{t("vehicles.detail.pricing.collateral")}</span>
-                  <span className="font-medium text-text-secondary">{vehicle.securityDepositAmount > 0 ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} VNĐ` : t("vehicles.common.notRequired")}</span>
+                  <span className="font-medium text-text-secondary">{vehicle.securityDepositAmount > 0 ? `${vehicle.securityDepositAmount.toLocaleString("vi-VN")} ${t("vehicles.common.currencyCode")}` : t("vehicles.common.notRequired")}</span>
                 </div>
               )}
               <div className="flex items-center justify-between">
@@ -679,12 +679,12 @@ export default function OwnerVehicleDetailPage() {
             {vehicle.pricingMode === "Auto" ? (
               <div className="mt-3 rounded-lg bg-violet-50 p-3 text-xs text-violet-800">
                 <div className="font-semibold">{t("vehicles.detail.pricing.autoTitle")}</div>
-                <div className="mt-1">{t("vehicles.detail.pricing.autoRange", { min: formatVnd(vehicle.autoMinPrice), max: formatVnd(vehicle.autoMaxPrice) })}</div>
-                <div className="mt-1 text-violet-600">{t("vehicles.detail.pricing.autoSuggestion", { base: formatVnd(vehicle.suggestedBasePrice), min: formatVnd(vehicle.suggestedMinPrice), max: formatVnd(vehicle.suggestedMaxPrice) })}</div>
+                <div className="mt-1">{t("vehicles.detail.pricing.autoRange", { min: formatVnd(vehicle.autoMinPrice, t("common:currencySymbol")), max: formatVnd(vehicle.autoMaxPrice, t("common:currencySymbol")) })}</div>
+                <div className="mt-1 text-violet-600">{t("vehicles.detail.pricing.autoSuggestion", { base: formatVnd(vehicle.suggestedBasePrice, t("common:currencySymbol")), min: formatVnd(vehicle.suggestedMinPrice, t("common:currencySymbol")), max: formatVnd(vehicle.suggestedMaxPrice, t("common:currencySymbol")) })}</div>
               </div>
             ) : (
               <div className="mt-3 rounded-lg bg-surface-base p-3 text-xs text-text-secondary">
-                {t("vehicles.detail.pricing.fixedPrice", { price: formatVnd(vehicle.fixedPricePerDay ?? vehicle.pricePerDay) })}
+                {t("vehicles.detail.pricing.fixedPrice", { price: formatVnd(vehicle.fixedPricePerDay ?? vehicle.pricePerDay, t("common:currencySymbol")) })}
               </div>
             )}
           </div>

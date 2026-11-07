@@ -29,5 +29,45 @@
   "tableToggleHint": "Click to expand or collapse details",
   "tableExpandAll": "Show all",
   "tableCollapse": "Collapse",
-  "vietnameseTime": "Vietnam time"
+  "vietnameseTime": "Vietnam time",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "genericError": "Something went wrong.",
+  "selectPlaceholder": "Select",
+  "selectListAriaLabel": "Options",
+  "pages": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "The page you are trying to open does not exist or has been moved.",
+      "backHome": "Back to home"
+    },
+    "forbidden": {
+      "title": "Access denied",
+      "description": "Your current account does not have a role that allows access to this area.",
+      "backToMyArea": "Back to my area"
+    }
+  },
+  "activeToggle": {
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "activateAction": "activate",
+    "deactivateAction": "deactivate",
+    "confirmQuestion": "Are you sure you want to {{action}}",
+    "cascadePrefix": "Deactivating",
+    "cascadeSuffix": "will also deactivate",
+    "cascadeSeparator": " and ",
+    "modelsCount": "{{count}} models",
+    "variantsCount": "{{count}} variants",
+    "errors": {
+      "brandDisabled": "Cannot activate because the brand is currently disabled.",
+      "modelDisabled": "Cannot activate because the model is currently disabled."
+    }
+  },
+  "userStatusToggle": {
+    "activate": "Activate",
+    "deactivate": "Suspend",
+    "activateAction": "activate",
+    "deactivateAction": "suspend",
+    "confirmQuestion": "Are you sure you want to {{action}}"
+  }
 }

@@ -528,10 +528,10 @@ export default function OwnerVehicleAddPage() {
                         <div>
                           {pricingSuggestion.hasSuggestion ? (
                             <>
-                              {t("vehicles.pricing.suggestedRangeLabel")} <span className="font-semibold">{pricingSuggestion.suggestedMinPrice?.toLocaleString("vi-VN")}đ</span> – <span className="font-semibold">{pricingSuggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}đ</span>{t("vehicles.pricing.suggestedRangeSuffix", { base: pricingSuggestion.basePrice?.toLocaleString("vi-VN") })}
+                              {t("vehicles.pricing.suggestedRangeLabel")} <span className="font-semibold">{pricingSuggestion.suggestedMinPrice?.toLocaleString("vi-VN")}{t("common:currencySymbol")}</span> – <span className="font-semibold">{pricingSuggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}{t("common:currencySymbol")}</span>{t("vehicles.pricing.suggestedRangeSuffix", { base: pricingSuggestion.basePrice?.toLocaleString("vi-VN") })}
                               {pricingSuggestion.dynamicSuggestedPrice != null && (
                                 <span className="mt-2 inline-flex items-center rounded-md bg-surface-card px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
-                                  {t("vehicles.common.suggestedPrice", { price: `${pricingSuggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ` })}
+                                  {t("vehicles.common.suggestedPrice", { price: `${pricingSuggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}${t("common:currencySymbol")}` })}
                                 </span>
                               )}
                             </>
@@ -745,7 +745,7 @@ export default function OwnerVehicleAddPage() {
                   <div className="text-text-muted">{t("vehicles.add.confirmStep.surcharge")}</div><div className="font-medium text-text-primary">{t("vehicles.add.confirmStep.surchargeCount", { total: surchargePolicies.filter((policy) => policy.isActive).length })}</div>
                   {securityRequiresDeposit && (
                     <>
-                      <div className="text-text-muted">{t("vehicles.add.confirmStep.collateral")}</div><div className="font-medium text-text-primary">{Number(securityDepositAmount).toLocaleString("vi-VN")} VNĐ</div>
+                      <div className="text-text-muted">{t("vehicles.add.confirmStep.collateral")}</div><div className="font-medium text-text-primary">{Number(securityDepositAmount).toLocaleString("vi-VN")} {t("vehicles.common.currencyCode")}</div>
                     </>
                   )}
                 </div>

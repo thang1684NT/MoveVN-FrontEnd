@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AlertCircle, CheckCircle, Loader2, Power, PowerOff, X } from "lucide-react";
 import { AxiosError } from "axios";
+import { useTranslation } from "react-i18next";
 import Modal from "./Modal";
 import Button from "./Button";
 import type { ApiResponse } from "@/features/auth/types";
@@ -13,6 +14,7 @@ type ActiveToggleProps = {
 };
 
 export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo }: ActiveToggleProps) {
+  const { t } = useTranslation("common");
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [cascade, setCascade] = useState<{ affectedModelCount?: number; affectedVariantCount?: number } | null>(null);
@@ -36,8 +38,8 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
   }
 
   const errorMessages: Record<string, string> = {
-    "BRAND_8002": "Không thể kích hoạt vì hãng xe đang bị tắt.",
-    "MODEL_8102": "Không thể kích hoạt vì dòng xe đang bị tắt.",
+    "BRAND_8002": t("activeToggle.errors.brandDisabled"),
+    "MODEL_8102": t("activeToggle.errors.modelDisabled"),
   };
 
   async function handleConfirm() {
@@ -46,7 +48,7 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
       await onToggle();
       setConfirmOpen(false);
     } catch (err) {
-      let msg = "Có lỗi xảy ra.";
+      let msg = t("genericError");
       if (err instanceof AxiosError) {
         const data = err.response?.data as ApiResponse<unknown> | undefined;
         msg = (data?.code && errorMessages[data.code]) ?? data?.message ?? msg;
@@ -57,8 +59,8 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
 
   const cascadeMessages: string[] = [];
   if (cascade) {
-    if (cascade.affectedModelCount && cascade.affectedModelCount > 0) cascadeMessages.push(`${cascade.affectedModelCount} dòng xe`);
-    if (cascade.affectedVariantCount && cascade.affectedVariantCount > 0) cascadeMessages.push(`${cascade.affectedVariantCount} phiên bản`);
+    if (cascade.affectedModelCount && cascade.affectedModelCount > 0) cascadeMessages.push(t("activeToggle.modelsCount", { count: cascade.affectedModelCount }));
+    if (cascade.affectedVariantCount && cascade.affectedVariantCount > 0) cascadeMessages.push(t("activeToggle.variantsCount", { count: cascade.affectedVariantCount }));
   }
 
   return (
@@ -80,14 +82,14 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-text-primary">
-              {isActive ? "Tắt hoạt động" : "Kích hoạt"}
+              {isActive ? t("activeToggle.deactivate") : t("activeToggle.activate")}
             </p>
             <p className="mt-1 text-sm text-text-muted">
-              Bạn có chắc muốn {isActive ? "tắt" : "kích hoạt"} <strong>"{itemName}"</strong>?
+              {t("activeToggle.confirmQuestion", { action: isActive ? t("activeToggle.deactivateAction") : t("activeToggle.activateAction") })} <strong>"{itemName}"</strong>?
             </p>
             {cascadeMessages.length > 0 && (
               <p className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-700">
-                Tắt <strong>"{itemName}"</strong> sẽ kéo theo tắt {cascadeMessages.join(" và ")}.
+                {t("activeToggle.cascadePrefix")} <strong>"{itemName}"</strong> {t("activeToggle.cascadeSuffix")} {cascadeMessages.join(t("activeToggle.cascadeSeparator"))}.
               </p>
             )}
             {toggleError && (
@@ -100,11 +102,11 @@ export default function ActiveToggle({ isActive, itemName, onToggle, cascadeInfo
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2 border-t border-ui-border pt-4">
-          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>Hủy</Button>
+          <Button variant="secondary" onClick={() => setConfirmOpen(false)}>{t("cancel")}</Button>
           <Button onClick={() => void handleConfirm()}
             className={isActive ? "bg-red-600 hover:bg-red-700" : "bg-brand-600 hover:bg-brand-700"}>
             <CheckCircle className="h-4 w-4" />
-            Xác nhận
+            {t("confirm")}
           </Button>
         </div>
       </Modal>
