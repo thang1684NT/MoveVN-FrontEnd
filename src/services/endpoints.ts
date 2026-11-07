@@ -184,6 +184,12 @@ export const endpoints = {
     pdfByPin: (id: number) => `/api/contracts/${id}/pdf/pin`,
     extend: (id: number) => `/api/contracts/${id}/extend`,
   },
+  extensionRequests: {
+    base: "/api/extension-requests",
+    byBooking: (bookingId: number) => `/api/extension-requests?bookingId=${bookingId}`,
+    approve: (id: number) => `/api/extension-requests/${id}/approve`,
+    reject: (id: number) => `/api/extension-requests/${id}/reject`,
+  },
   reviews: {
     customer: "/api/reviews/customer",
     owner: "/api/reviews/owner",

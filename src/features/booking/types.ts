@@ -56,6 +56,10 @@ export interface BookingResponse {
   promotionId?: number;
   promotionCode?: string;
   promotionDiscount: number;
+  latePickupAcceptedAt?: string | null;
+  latePickupCompensatedAt?: string | null;
+  latePickupCompensationHours: number;
+  latePickupCompensationAmount: number;
   createdAt: string;
   updatedAt: string;
   statusHistory: BookingStatusHistoryDto[];

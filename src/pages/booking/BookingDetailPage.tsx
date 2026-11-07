@@ -62,6 +62,7 @@ import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
+import LatePickupWaitCard from "@/features/booking/components/LatePickupWaitCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed, replyReview } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
@@ -1316,7 +1317,7 @@ export default function BookingDetailPage() {
           </details>
 
           {/* Hợp đồng thuê xe */}
-          <ContractSection booking={booking} refreshToken={contractRefresh} />
+          <ContractSection booking={booking} refreshToken={contractRefresh} onBookingChanged={() => void load()} />
 
           {booking.status === "Completed" && isOwner && (
             <Card className="space-y-4 rounded-xl p-5 shadow-sm">
@@ -1616,6 +1617,7 @@ export default function BookingDetailPage() {
           {/* Customer Cancellation Request */}
           {isCustomer && (
             <div className="w-full">
+              <LatePickupWaitCard booking={booking} hasCheckIn={!!checkInReport} onUpdated={setBooking} />
               <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={setBooking} />
               <BookingCancellationCard booking={booking} onCancelled={setBooking} />
             </div>
