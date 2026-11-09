@@ -1,6 +1,7 @@
 import { BadgeInfo } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { VehicleSurchargePolicy } from "@/features/vehicles/types";
 
 type Props = {
@@ -37,19 +38,31 @@ function formatHours(hours: number) {
 }
 
 // Preset text is stored in the DB as free text; only swap it for a localized
-// label when it still matches the original preset, so owner edits stay intact.
-const presetNames: Record<VehicleSurchargePolicy["feeType"], string[]> = {
-  ExcessMileage: ["Phí vượt giới hạn", "Phí vượt km"],
-  LateReturn: ["Phí quá giờ"],
-  Cleaning: ["Phí vệ sinh"],
-  Deodorization: ["Phí khử mùi"],
-  Custom: ["Phí khác"],
-};
+// label when it still matches a preset, so owner edits stay intact. Test both
+// the current-language label and the original Vietnamese label, because
+// existing rows were saved with Vietnamese text.
+function localizedPresets(t: TFunction<"common">, key: string): string[] {
+  const current = t(key);
+  const vi = t(key, { lng: "vi" });
+  return current === vi ? [current] : [current, vi];
+}
 
-const presetDescriptions: Partial<Record<VehicleSurchargePolicy["feeType"], string[]>> = {
-  Cleaning: ["Áp dụng khi xe hoàn trả không đảm bảo vệ sinh."],
-  Deodorization: ["Áp dụng khi xe có mùi thuốc lá hoặc thực phẩm nặng mùi."],
-};
+function presetNames(t: TFunction<"common">): Record<VehicleSurchargePolicy["feeType"], string[]> {
+  return {
+    ExcessMileage: [...localizedPresets(t, "surcharge.feeType.excessMileage"), ...localizedPresets(t, "surcharge.feeTypeAlt.excessMileage")],
+    LateReturn: localizedPresets(t, "surcharge.feeType.lateReturn"),
+    Cleaning: localizedPresets(t, "surcharge.feeType.cleaning"),
+    Deodorization: localizedPresets(t, "surcharge.feeType.deodorization"),
+    Custom: localizedPresets(t, "surcharge.feeType.custom"),
+  };
+}
+
+function presetDescriptions(t: TFunction<"common">): Partial<Record<VehicleSurchargePolicy["feeType"], string[]>> {
+  return {
+    Cleaning: localizedPresets(t, "surcharge.feeTypeDescription.cleaning"),
+    Deodorization: localizedPresets(t, "surcharge.feeTypeDescription.deodorization"),
+  };
+}
 
 function matchesPreset(value: string | null | undefined, presets?: string[]) {
   return !!value && !!presets && presets.includes(value.trim());
@@ -59,7 +72,7 @@ function feeTypeKey(feeType: string) {
   return feeType.charAt(0).toLowerCase() + feeType.slice(1);
 }
 
-function descriptionNode(policy: VehicleSurchargePolicy, t: (key: string, options?: Record<string, unknown>) => string, locale: string, symbol: string): ReactNode {
+function descriptionNode(policy: VehicleSurchargePolicy, t: (key: string, options?: Record<string, unknown>) => string, locale: string, symbol: string, presets: Partial<Record<VehicleSurchargePolicy["feeType"], string[]>>): ReactNode {
   if (policy.feeType === "ExcessMileage" && policy.includedKm != null) {
     const included = policy.includedKm.toLocaleString(locale);
     const base = t(policy.allowanceScope === "PerBooking" ? "surcharge.excessMileageBooking" : "surcharge.excessMileageDay", { included });
@@ -79,7 +92,7 @@ function descriptionNode(policy: VehicleSurchargePolicy, t: (key: string, option
   }
 
   const max = policy.maxAmount != null ? t("surcharge.maxSuffix", { amount: formatCurrency(policy.maxAmount, locale, symbol) }) : "";
-  const preset = presetDescriptions[policy.feeType];
+  const preset = presets[policy.feeType];
   if (preset && matchesPreset(policy.description, preset)) {
     return `${t(`surcharge.feeTypeDescription.${feeTypeKey(policy.feeType)}`)}${max}`;
   }
@@ -90,6 +103,8 @@ function descriptionNode(policy: VehicleSurchargePolicy, t: (key: string, option
 
 export default function VehicleSurchargeSummary({ policies = [], showInactive = false }: Props) {
   const { t, i18n } = useTranslation("common");
+  const names = presetNames(t);
+  const descriptions = presetDescriptions(t);
   const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
   const symbol = t("currencySymbol");
   const unitSuffix = (key: string) => t(`surcharge.unit.${key}`);
@@ -112,14 +127,14 @@ export default function VehicleSurchargeSummary({ policies = [], showInactive = 
           <div key={policy.id ?? policy.name} className="rounded-lg bg-surface-base p-3 text-sm dark:bg-surface-elevated">
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold text-text-primary dark:text-text-primary">
-                {matchesPreset(policy.name, presetNames[policy.feeType])
+                {matchesPreset(policy.name, names[policy.feeType])
                   ? t(`surcharge.feeType.${feeTypeKey(policy.feeType)}`)
                   : policy.name}
                 {!policy.isActive && <span className="ml-2 rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-muted">{t("surcharge.inactive")}</span>}
               </p>
               <p className="shrink-0 text-right font-bold text-text-primary dark:text-white">{calculationLabel(policy, locale, symbol, unitSuffix)}</p>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-text-secondary dark:text-text-secondary">{descriptionNode(policy, t, locale, symbol)}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-text-secondary dark:text-text-secondary">{descriptionNode(policy, t, locale, symbol, descriptions)}</p>
           </div>
         ))}
       </div>

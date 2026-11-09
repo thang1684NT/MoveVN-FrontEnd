@@ -128,5 +128,32 @@
     "descriptionStaff": "Ưu tiên ticket sắp đến hạn, theo dõi hiệu suất và đánh giá hỗ trợ của bạn.",
     "viewTickets": "Xem danh sách ticket",
     "navAria": "Nội dung chất lượng hỗ trợ"
+  },
+  "ticketQuality": {
+    "title": "Chất lượng xử lý",
+    "description": "Thời hạn tính liên tục 24/7. Giờ hiển thị theo Việt Nam; phản hồi AI không tính là phản hồi của nhân viên.",
+    "metricFirstResponse": "Phản hồi đầu tiên",
+    "metricResolution": "Giải quyết ticket",
+    "deadline": "Thời hạn",
+    "actualTime": "Ghi nhận thực tế",
+    "cycleStarted": "Đợt {{number}} · Bắt đầu {{time}}",
+    "cyclePrefix": "Đợt {{number}} · ",
+    "previousCycles": "Các đợt xử lý trước ({{count}})",
+    "noDeadlineData": "Ticket này chưa có dữ liệu theo dõi thời hạn. Ticket tạo trước khi bật tính năng hoặc khi mức ưu tiên tạm ngừng theo dõi sẽ không bị tính quá hạn hồi tố.",
+    "savedThanks": "Cảm ơn bạn! Đánh giá đã được lưu.",
+    "ratingQuestion": "Bạn hài lòng với hỗ trợ vừa nhận được không?",
+    "ratingAria": "Mức độ hài lòng",
+    "starAria": "{{count}} sao",
+    "commentLabel": "Nhận xét (không bắt buộc)",
+    "commentPlaceholder": "Chia sẻ trải nghiệm được hỗ trợ của bạn…",
+    "rateOnce": "Mỗi đợt xử lý được đánh giá một lần.",
+    "submitRating": "Gửi đánh giá",
+    "loadFailed": "Không thể tải chất lượng xử lý ticket.",
+    "submitFailed": "Chưa gửi được đánh giá. Vui lòng thử lại.",
+    "feedbackTitle": "Đánh giá hỗ trợ",
+    "notRecorded": "Chưa ghi nhận",
+    "durationMinutes": "{{value}} phút",
+    "durationHours": "{{value}} giờ",
+    "serverDataMissing": "Máy chủ chưa trả dữ liệu chất lượng hỗ trợ."
   }
 }

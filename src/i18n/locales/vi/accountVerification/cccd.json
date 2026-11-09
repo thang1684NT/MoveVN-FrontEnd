@@ -2,6 +2,7 @@
   "cccd": {
     "toastErrorTitle": "Xác thực CCCD thất bại",
     "toastErrorMessage": "Ảnh không hợp lệ hoặc không rõ, vui lòng thử lại.",
+    "verifyFailedMessage": "Xác thực CCCD thất bại. Vui lòng thử lại.",
     "eyebrow": "Kiểm tra danh tính",
     "verifiedTitle": "CCCD đã được xác thực",
     "verifiedDescription": "Thông tin căn cước công dân của bạn đã được hệ thống ghi nhận và sẵn sàng dùng cho quy trình thuê xe hoặc đăng ký chủ xe.",

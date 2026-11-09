@@ -98,6 +98,7 @@
       "forbidden": "Bạn không có quyền thực hiện thao tác này.",
       "notFound": "Không tìm thấy dữ liệu yêu cầu.",
       "server": "Hệ thống đang bận. Vui lòng thử lại sau.",
+      "requestFailed": "Yêu cầu không thành công.",
       "generic": "Có lỗi xảy ra. Vui lòng thử lại sau."
     }
   }

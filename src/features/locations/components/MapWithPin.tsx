@@ -1,5 +1,6 @@
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import {
@@ -35,6 +36,7 @@ type MapWithPinProps = {
 
 function MapControls({ latitude, longitude }: { latitude: number; longitude: number }) {
   const map = useMap();
+  const { t } = useTranslation("common");
 
   useEffect(() => {
     const Control = L.Control.extend({
@@ -44,7 +46,7 @@ function MapControls({ latitude, longitude }: { latitude: number; longitude: num
 
         const centerBtn = L.DomUtil.create("a", "flex h-6 w-6 items-center justify-center bg-surface-card text-text-muted hover:bg-surface-base rounded shadow-sm cursor-pointer text-caption", container);
         centerBtn.innerHTML = "📍";
-        centerBtn.title = "Về vị trí xe";
+        centerBtn.title = t("mapCenterVehicle");
         centerBtn.setAttribute("role", "button");
         L.DomEvent.on(centerBtn, "click", () => {
           map.setView([latitude, longitude], 15, { animate: true });
@@ -52,7 +54,7 @@ function MapControls({ latitude, longitude }: { latitude: number; longitude: num
 
         const fullBtn = L.DomUtil.create("a", "flex h-6 w-6 items-center justify-center bg-surface-card text-text-muted hover:bg-surface-base rounded shadow-sm cursor-pointer text-caption", container);
         fullBtn.innerHTML = "⛶";
-        fullBtn.title = "Toàn màn hình";
+        fullBtn.title = t("mapFullscreen");
         fullBtn.setAttribute("role", "button");
         L.DomEvent.on(fullBtn, "click", () => {
           const el = map.getContainer();
@@ -73,7 +75,7 @@ function MapControls({ latitude, longitude }: { latitude: number; longitude: num
     return () => {
       map.removeControl(control);
     };
-  }, [map, latitude, longitude]);
+  }, [map, latitude, longitude, t]);
 
   return null;
 }

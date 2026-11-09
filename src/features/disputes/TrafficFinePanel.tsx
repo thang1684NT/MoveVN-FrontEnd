@@ -1,16 +1,23 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import Button from "@/components/common/Button";
 import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { escalateDispute, requestMoreDisputeEvidence, getDisputeById, updateTrafficFine, uploadDisputeEvidenceImages, type TrafficFineAction } from "./disputeService";
 import type { DisputeDetailResponse, EvidenceRequestedFrom } from "./types";
 
-export const trafficFineStatusLabels: Record<string, string> = {
-  Submitted: "Chờ xác minh hồ sơ", AwaitingCustomerResponse: "Chờ khách xác nhận trách nhiệm",
-  ResponsibilityDisputed: "Khách phản đối trách nhiệm", AwaitingPayment: "Chờ chứng từ thanh toán",
-  PaymentProofSubmitted: "Chờ xác minh chứng từ", Resolved: "Đã xác minh hoàn tất", Rejected: "Hồ sơ bị từ chối",
-};
+export function getTrafficFineStatusLabels(t: TFunction): Record<string, string> {
+  return {
+    Submitted: t("trafficFine.status.Submitted"),
+    AwaitingCustomerResponse: t("trafficFine.status.AwaitingCustomerResponse"),
+    ResponsibilityDisputed: t("trafficFine.status.ResponsibilityDisputed"),
+    AwaitingPayment: t("trafficFine.status.AwaitingPayment"),
+    PaymentProofSubmitted: t("trafficFine.status.PaymentProofSubmitted"),
+    Resolved: t("trafficFine.status.Resolved"),
+    Rejected: t("trafficFine.status.Rejected"),
+  };
+}
 const date = (s?: string | null) => s ? new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
 const money = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 const input = "mt-1 w-full rounded-md border border-ui-border-strong p-2";
@@ -28,6 +35,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
   dispute: DisputeDetailResponse; userId?: number; role: string; onChange: (detail: DisputeDetailResponse) => void;
 }) {
   const { t } = useTranslation("disputes");
+  const statusLabels = useMemo(() => getTrafficFineStatusLabels(t), [t]);
   const [note, setNote] = useState("");
   const [paidAt, setPaidAt] = useState("");
   const [reference, setReference] = useState("");
@@ -72,7 +80,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
 
   return <section className="space-y-4 rounded-lg border border-sky-200 bg-surface-card p-5" aria-label={t("trafficFine.title")}>
     <div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold text-sky-900">{t("trafficFine.title")}</h3>
-      <span className="rounded-full bg-sky-50 px-3 py-1 text-sm">{t(`trafficFine.status.${fine.status}`, { defaultValue: trafficFineStatusLabels[fine.status] ?? fine.status })}{fine.isOverdue ? t("trafficFine.overdueSuffix") : ""}</span></div>
+      <span className="rounded-full bg-sky-50 px-3 py-1 text-sm">{statusLabels[fine.status] ?? fine.status}{fine.isOverdue ? t("trafficFine.overdueSuffix") : ""}</span></div>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <div><dt className="text-text-muted">{t("trafficFine.noticeNumber")}</dt><dd>{fine.noticeNumber}</dd></div>
       <div><dt className="text-text-muted">{t("trafficFine.issuingAuthority")}</dt><dd>{fine.issuingAuthority}</dd></div>

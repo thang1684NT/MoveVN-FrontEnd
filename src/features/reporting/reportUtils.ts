@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import type { ReportFilters } from "./types";
 
 export const numberFormat = new Intl.NumberFormat("vi-VN");
@@ -32,14 +33,17 @@ export function validateReportFilters(filters: ReportFilters) {
   if (days > 366) return "Khoảng báo cáo tối đa 366 ngày.";
   return null;
 }
+// Nhãn gốc tiếng Việt dùng làm defaultValue để các trang staff/admin dùng chung vẫn giữ nguyên văn bản vi.
+const t = (key: string, defaultValue: string) => i18n.t(key, { ns: "owner", defaultValue });
+
 export const reportLabels: Record<string, string> = {
-  Pending: "Chờ phản hồi", Approved: "Đã duyệt", DepositPaid: "Đã đặt cọc", Confirmed: "Đã xác nhận",
-  InProgress: "Đang thực hiện", Completed: "Hoàn tất", Cancelled: "Đã hủy", Rejected: "Từ chối",
-  Car: "Ô tô", Motorbike: "Xe máy", Unknown: "Không xác định", Open: "Đang mở", Resolved: "Đã xử lý", Closed: "Đã đóng",
-  Low: "Thấp", Normal: "Bình thường", High: "Cao", Urgent: "Khẩn cấp", Booking: "Đặt xe",
-  Payment: "Thanh toán", Vehicle: "Xe / Chủ xe", Account: "Tài khoản", Other: "Khác",
-  AwaitingEvidence: "Chờ bằng chứng", UnderReview: "Đang xem xét", Escalated: "Đã chuyển cấp",
-  AwaitingAcceptance: "Chờ đồng thuận", AwaitingExternalSettlement: "Chờ thanh toán ngoài",
+  Pending: t("analytics.reportLabels.Pending", "Chờ phản hồi"), Approved: t("analytics.reportLabels.Approved", "Đã duyệt"), DepositPaid: t("analytics.reportLabels.DepositPaid", "Đã đặt cọc"), Confirmed: t("analytics.reportLabels.Confirmed", "Đã xác nhận"),
+  InProgress: t("analytics.reportLabels.InProgress", "Đang thực hiện"), Completed: t("analytics.reportLabels.Completed", "Hoàn tất"), Cancelled: t("analytics.reportLabels.Cancelled", "Đã hủy"), Rejected: t("analytics.reportLabels.Rejected", "Từ chối"),
+  Car: t("analytics.reportLabels.Car", "Ô tô"), Motorbike: t("analytics.reportLabels.Motorbike", "Xe máy"), Unknown: t("analytics.reportLabels.Unknown", "Không xác định"), Open: t("analytics.reportLabels.Open", "Đang mở"), Resolved: t("analytics.reportLabels.Resolved", "Đã xử lý"), Closed: t("analytics.reportLabels.Closed", "Đã đóng"),
+  Low: t("analytics.reportLabels.Low", "Thấp"), Normal: t("analytics.reportLabels.Normal", "Bình thường"), High: t("analytics.reportLabels.High", "Cao"), Urgent: t("analytics.reportLabels.Urgent", "Khẩn cấp"), Booking: t("analytics.reportLabels.Booking", "Đặt xe"),
+  Payment: t("analytics.reportLabels.Payment", "Thanh toán"), Vehicle: t("analytics.reportLabels.Vehicle", "Xe / Chủ xe"), Account: t("analytics.reportLabels.Account", "Tài khoản"), Other: t("analytics.reportLabels.Other", "Khác"),
+  AwaitingEvidence: t("analytics.reportLabels.AwaitingEvidence", "Chờ bằng chứng"), UnderReview: t("analytics.reportLabels.UnderReview", "Đang xem xét"), Escalated: t("analytics.reportLabels.Escalated", "Đã chuyển cấp"),
+  AwaitingAcceptance: t("analytics.reportLabels.AwaitingAcceptance", "Chờ đồng thuận"), AwaitingExternalSettlement: t("analytics.reportLabels.AwaitingExternalSettlement", "Chờ thanh toán ngoài"),
 };
 export const bookingReportLabels: Record<string, string> = { ...reportLabels, Pending: "Chờ duyệt", InProgress: "Đang chạy" };
-export const vehicleReportLabels: Record<string, string> = { Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối", Hidden: "Đã ẩn" };
+export const vehicleReportLabels: Record<string, string> = { Pending: t("analytics.vehicleReportLabels.Pending", "Chờ duyệt"), Approved: t("analytics.vehicleReportLabels.Approved", "Đã duyệt"), Rejected: t("analytics.vehicleReportLabels.Rejected", "Từ chối"), Hidden: t("analytics.vehicleReportLabels.Hidden", "Đã ẩn") };

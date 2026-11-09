@@ -12,6 +12,7 @@
     },
     "errors": {
       "load": "Không thể tải lịch đội xe. Vui lòng thử lại.",
+      "fetch": "Chưa tải được lịch đội xe.",
       "invalidDates": "Chọn khoảng ngày hợp lệ, tối đa 62 ngày, từ năm 2000 đến 2100.",
       "loading": "Đang tải lịch đội xe"
     },

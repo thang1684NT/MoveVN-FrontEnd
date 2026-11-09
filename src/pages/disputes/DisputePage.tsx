@@ -5,7 +5,7 @@ import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
-import TrafficFinePanel, { validProofFiles, trafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
+import TrafficFinePanel, { validProofFiles, getTrafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
 import TrafficFineCreateFields, { emptyTrafficFineForm } from "@/features/disputes/TrafficFineCreateFields";
 import { auditActionLabels, formatAuditDetail, formatAuditRole } from "@/features/admin/auditLogLabels";
 import { useSearchParams, useLocation } from "react-router-dom";
@@ -47,13 +47,6 @@ type EvidenceImage = {
   previewUrl: string;
 };
 
-const statusLabels: Record<string, string> = {
-  Open: "Mới mở",
-  Investigating: "Đang điều tra",
-  Escalated: "Chuyển Admin",
-  Resolved: "Đã xử lý",
-};
-
 const statusColors: Record<string, string> = {
   Open: "bg-blue-50 text-blue-700 ring-blue-100",
   Investigating: "bg-amber-50 text-amber-700 ring-amber-100",
@@ -61,34 +54,9 @@ const statusColors: Record<string, string> = {
   Resolved: "bg-emerald-50 text-emerald-700 ring-emerald-100",
 };
 
-statusLabels.NeedMoreEvidence = "Chờ bổ sung";
 statusColors.NeedMoreEvidence = "bg-orange-50 text-orange-700 ring-orange-100";
-statusLabels.DecisionIssued = "Chờ xác nhận kết quả";
-statusLabels.AwaitingExternalSettlement = "Chờ xác nhận quyết toán";
 statusColors.DecisionIssued = "bg-cyan-50 text-cyan-700 ring-cyan-100";
 statusColors.AwaitingExternalSettlement = "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-100";
-
-const compensationDirectionLabels: Record<CompensationDirection, string> = {
-  CustomerPaysOwner: "Khách bồi thường cho chủ xe",
-  OwnerRefundsCustomer: "Chủ xe hoàn/giảm tiền cho khách",
-  NoCompensation: "Không phát sinh bồi thường",
-};
-
-const settlementMethodLabels: Record<DisputeSettlementMethod, string> = {
-  ExternalOnly: "Thanh toán trực tiếp giữa hai bên",
-  DepositThenExternal: "Thanh toán từ ví, phần thiếu thanh toán trực tiếp",
-};
-
-const problemLabels: Record<string, string> = {
-  Damage: "Hư hại xe", Payment: "Thanh toán", LateReturn: "Trả xe muộn",
-  Accident: "Tai nạn", TrafficFine: "Phạt nguội", Other: "Khác",
-};
-
-const evidenceTargetLabels: Record<EvidenceRequestedFrom, string> = {
-  Customer: "Khách thuê",
-  Owner: "Chủ xe",
-  Both: "Cả hai bên",
-};
 
 function formatDateTime(value?: string | null) {
   if (!value) return "-";
@@ -113,6 +81,38 @@ function formatCurrency(value?: number | null) {
 
 export default function DisputePage() {
   const { t } = useTranslation(["disputes", "common"]);
+  const statusLabels = useMemo<Record<string, string>>(() => ({
+    Open: t("status.Open"),
+    Investigating: t("status.Investigating"),
+    Escalated: t("status.Escalated"),
+    Resolved: t("status.Resolved"),
+    NeedMoreEvidence: t("status.NeedMoreEvidence"),
+    DecisionIssued: t("status.DecisionIssued"),
+    AwaitingExternalSettlement: t("status.AwaitingExternalSettlement"),
+  }), [t]);
+  const compensationDirectionLabels = useMemo<Record<CompensationDirection, string>>(() => ({
+    CustomerPaysOwner: t("compensationDirection.CustomerPaysOwner"),
+    OwnerRefundsCustomer: t("compensationDirection.OwnerRefundsCustomer"),
+    NoCompensation: t("compensationDirection.NoCompensation"),
+  }), [t]);
+  const settlementMethodLabels = useMemo<Record<DisputeSettlementMethod, string>>(() => ({
+    ExternalOnly: t("settlementMethod.ExternalOnly"),
+    DepositThenExternal: t("settlementMethod.DepositThenExternal"),
+  }), [t]);
+  const problemLabels = useMemo<Record<string, string>>(() => ({
+    Damage: t("problem.Damage"),
+    Payment: t("problem.Payment"),
+    LateReturn: t("problem.LateReturn"),
+    Accident: t("problem.Accident"),
+    TrafficFine: t("problem.TrafficFine"),
+    Other: t("problem.Other"),
+  }), [t]);
+  const evidenceTargetLabels = useMemo<Record<EvidenceRequestedFrom, string>>(() => ({
+    Customer: t("party.Customer"),
+    Owner: t("party.Owner"),
+    Both: t("party.Both"),
+  }), [t]);
+  const trafficFineStatusLabels = useMemo(() => getTrafficFineStatusLabels(t), [t]);
   const [searchParams] = useSearchParams();
   const linkedDisputeId = Number(searchParams.get("disputeId"));
   useEffect(() => {
@@ -559,15 +559,15 @@ export default function DisputePage() {
             >
               <option value="">{t("list.statusAll")}</option>
               {Object.entries(statusLabels).map(([value, label]) => (
-                <option key={value} value={value}>{t(`status.${value}`, { defaultValue: label })}</option>
+                <option key={value} value={value}>{label}</option>
               ))}
             </select>
             <span className="text-sm text-text-muted">{t("list.count", { count: totalCount })}</span>
             <select aria-label={t("list.typeFilterAria")} value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setFineStatusFilter(""); }} className="h-9 rounded-md border px-3 text-sm">
-              <option value="">{t("list.typeAll")}</option>{Object.entries(problemLabels).map(([v, label]) => <option key={v} value={v}>{t(`problem.${v}`, { defaultValue: label })}</option>)}
+              <option value="">{t("list.typeAll")}</option>{Object.entries(problemLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
             {typeFilter === "TrafficFine" && <select aria-label={t("list.fineFilterAria")} value={fineStatusFilter} onChange={e => setFineStatusFilter(e.target.value)} className="h-9 rounded-md border px-3 text-sm">
-              <option value="">{t("list.fineAll")}</option>{Object.entries(trafficFineStatusLabels).map(([v, label]) => <option key={v} value={v}>{t(`trafficFine.status.${v}`, { defaultValue: label })}</option>)}
+              <option value="">{t("list.fineAll")}</option>{Object.entries(trafficFineStatusLabels).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>}
           </div>
 
@@ -625,7 +625,7 @@ export default function DisputePage() {
                       <p className="line-clamp-2">{item.openedByName}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <p className="font-medium">{t(`problem.${item.reportType}`, { defaultValue: problemLabels[item.reportType] ?? item.reportType })}</p>
+                      <p className="font-medium">{problemLabels[item.reportType] ?? item.reportType}</p>
                       <p className="line-clamp-2 text-text-secondary">{item.description}</p>
                       {item.trafficFineAmount != null && <p className="mt-1 text-xs text-text-muted">{formatCurrency(item.trafficFineAmount)} · {t("list.dueAt", { date: formatDateTime(item.trafficFineDueAt) })}</p>}
                     </td>
@@ -634,7 +634,7 @@ export default function DisputePage() {
                     </td>
                     <td className="px-3 py-3 align-top">
                       <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-surface-base text-text-secondary ring-slate-200"}`}>
-                        {item.trafficFineStatus ? t(`trafficFine.status.${item.trafficFineStatus}`, { defaultValue: trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus }) : t(`status.${item.status}`, { defaultValue: statusLabels[item.status] ?? item.status })}
+                        {item.trafficFineStatus ? trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus : statusLabels[item.status] ?? item.status}
                       </span>
                     </td>
                     <td className="px-3 py-3 align-top text-text-secondary">
@@ -696,7 +696,7 @@ export default function DisputePage() {
               {/* Scrollable Content */}
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
                 {selected.adminManaged && <p className="text-sm font-medium text-rose-700">{t("detail.adminManaged")}</p>}
-                <p className="text-sm font-medium">{t(`problem.${selected.reportType}`, { defaultValue: problemLabels[selected.reportType] ?? selected.reportType })}</p>
+                <p className="text-sm font-medium">{problemLabels[selected.reportType] ?? selected.reportType}</p>
                 <div className="space-y-2">
                   {/* --- Thông tin cơ bản --- */}
                   <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
@@ -704,7 +704,7 @@ export default function DisputePage() {
                       <div className="flex items-center gap-3">
                         <span className="text-sm font-bold text-text-primary">{selected.bookingCode}</span>
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[selected.status] ?? ""}`}>
-                          {t(`status.${selected.status}`, { defaultValue: statusLabels[selected.status] ?? selected.status })}
+                          {statusLabels[selected.status] ?? selected.status}
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
@@ -823,9 +823,9 @@ export default function DisputePage() {
                     ) : restrictedCompensation ? (
                       <p>{t("detail.noPlatformCompensation")}</p>
                     ) : (
-                      <><p>{t(`compensationDirection.${selected.compensationDirection}`, { defaultValue: compensationDirectionLabels[selected.compensationDirection] })}</p>
+                      <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
                       <p className="font-semibold">{t("detail.referenceCompensation")} {formatCurrency(selected.finalCompensationAmount)}</p>
-                      <p>{t(`settlementMethod.${selected.settlementMethod}`, { defaultValue: settlementMethodLabels[selected.settlementMethod] })}</p><p>{selected.platformSettlementCompletedAt ? t("detail.platformSettled") : t("detail.platformSettlementPending")}: {formatCurrency(selected.platformSettledAmount)}</p><p>{t("detail.externalSettlement")} {formatCurrency(selected.externalSettlementAmount)}</p></>
+                      <p>{settlementMethodLabels[selected.settlementMethod]}</p><p>{selected.platformSettlementCompletedAt ? t("detail.platformSettled") : t("detail.platformSettlementPending")}: {formatCurrency(selected.platformSettledAmount)}</p><p>{t("detail.externalSettlement")} {formatCurrency(selected.externalSettlementAmount)}</p></>
                     )}
                   </div>
                 )}
@@ -909,7 +909,7 @@ export default function DisputePage() {
                         className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(compensationDirectionLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{t(`compensationDirection.${value}`, { defaultValue: label })}</option>
+                          <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
                     </label>
@@ -923,7 +923,7 @@ export default function DisputePage() {
                         className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                       >
                         {Object.entries(settlementMethodLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{t(`settlementMethod.${value}`, { defaultValue: label })}</option>
+                          <option key={value} value={value}>{label}</option>
                         ))}
                       </select>
                     </label>
@@ -948,7 +948,7 @@ export default function DisputePage() {
                       className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm"
                     >
                       {Object.entries(evidenceTargetLabels).map(([value, label]) => (
-                        <option key={value} value={value}>{t(`party.${value}`, { defaultValue: label })}</option>
+                        <option key={value} value={value}>{label}</option>
                       ))}
                     </select>
                     <textarea
@@ -1144,7 +1144,7 @@ export default function DisputePage() {
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, reportType: event.target.value }))}
                   className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
-                  {Object.entries(problemLabels).map(([value, label]) => <option key={value} value={value}>{t(`problem.${value}`, { defaultValue: label })}</option>)}
+                  {Object.entries(problemLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
               {createForm.reportType === "Damage" && <p className="text-sm text-amber-800">{t("create.damageHint")}</p>}

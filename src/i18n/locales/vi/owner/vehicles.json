@@ -21,6 +21,16 @@
       "rejected": "Từ chối",
       "hidden": "Đã ẩn"
     },
+    "cavetErrors": {
+      "pendingReview": "Cà vẹt đang chờ nhân viên duyệt. Bạn chưa thể tải ảnh khác lên lúc này.",
+      "tooManyAttemptsDate": "Bạn đã gửi ảnh không đạt quá nhiều lần. Vui lòng thử lại sau {{date}}.",
+      "tooManyAttempts": "Bạn đã gửi ảnh không đạt quá nhiều lần. Vui lòng thử lại sau.",
+      "ocrUnavailable": "Hệ thống xác thực cà vẹt đang gián đoạn. Vui lòng thử lại sau.",
+      "needMoreInfo": "Ảnh cà vẹt thiếu thông tin hoặc chưa đủ rõ. Vui lòng chụp lại và xác thực lại.",
+      "mismatch": "Thông tin cà vẹt không khớp với xe. Vui lòng kiểm tra và chọn lại ảnh.",
+      "sessionExpired": "Phiên xác thực cà vẹt đã hết hạn hoặc thông tin đã thay đổi. Vui lòng xác thực lại.",
+      "generic": "Không thể xử lý cà vẹt xe. Vui lòng thử lại."
+    },
     "steps": {
       "type": "Loại xe",
       "brandModel": "Hãng & dòng xe",

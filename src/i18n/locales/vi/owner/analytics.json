@@ -209,6 +209,42 @@
         },
         "empty": "Không có yêu cầu đặt xe tạo trong kỳ."
       }
+    },
+    "reportLabels": {
+      "Pending": "Chờ phản hồi",
+      "Approved": "Đã duyệt",
+      "DepositPaid": "Đã đặt cọc",
+      "Confirmed": "Đã xác nhận",
+      "InProgress": "Đang thực hiện",
+      "Completed": "Hoàn tất",
+      "Cancelled": "Đã hủy",
+      "Rejected": "Từ chối",
+      "Car": "Ô tô",
+      "Motorbike": "Xe máy",
+      "Unknown": "Không xác định",
+      "Open": "Đang mở",
+      "Resolved": "Đã xử lý",
+      "Closed": "Đã đóng",
+      "Low": "Thấp",
+      "Normal": "Bình thường",
+      "High": "Cao",
+      "Urgent": "Khẩn cấp",
+      "Booking": "Đặt xe",
+      "Payment": "Thanh toán",
+      "Vehicle": "Xe / Chủ xe",
+      "Account": "Tài khoản",
+      "Other": "Khác",
+      "AwaitingEvidence": "Chờ bằng chứng",
+      "UnderReview": "Đang xem xét",
+      "Escalated": "Đã chuyển cấp",
+      "AwaitingAcceptance": "Chờ đồng thuận",
+      "AwaitingExternalSettlement": "Chờ thanh toán ngoài"
+    },
+    "vehicleReportLabels": {
+      "Pending": "Chờ duyệt",
+      "Approved": "Đã duyệt",
+      "Rejected": "Từ chối",
+      "Hidden": "Đã ẩn"
     }
   },
   "availabilityAlerts": {

@@ -128,5 +128,32 @@
     "descriptionStaff": "Prioritize tickets nearing their deadline, track performance and review your support.",
     "viewTickets": "View ticket list",
     "navAria": "Support quality content"
+  },
+  "ticketQuality": {
+    "title": "Handling quality",
+    "description": "Deadlines run continuously 24/7. Times are shown in Vietnam time; AI replies don't count as staff replies.",
+    "metricFirstResponse": "First response",
+    "metricResolution": "Ticket resolution",
+    "deadline": "Deadline",
+    "actualTime": "Actual time",
+    "cycleStarted": "Round {{number}} · Started {{time}}",
+    "cyclePrefix": "Round {{number}} · ",
+    "previousCycles": "Previous handling rounds ({{count}})",
+    "noDeadlineData": "This ticket has no deadline-tracking data yet. Tickets created before the feature was enabled, or whose priority paused tracking, are not counted as overdue retroactively.",
+    "savedThanks": "Thank you! Your rating has been saved.",
+    "ratingQuestion": "Are you happy with the support you just received?",
+    "ratingAria": "Satisfaction level",
+    "starAria": "{{count}} stars",
+    "commentLabel": "Comment (optional)",
+    "commentPlaceholder": "Share your experience with our support…",
+    "rateOnce": "Each handling round can be rated once.",
+    "submitRating": "Submit rating",
+    "loadFailed": "Unable to load the ticket's handling quality.",
+    "submitFailed": "Couldn't submit your rating. Please try again.",
+    "feedbackTitle": "Support ratings",
+    "notRecorded": "Not recorded",
+    "durationMinutes": "{{value}} minutes",
+    "durationHours": "{{value}} hours",
+    "serverDataMissing": "The server didn't return support quality data."
   }
 }

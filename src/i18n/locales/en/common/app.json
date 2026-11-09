@@ -33,6 +33,8 @@
   "cancel": "Cancel",
   "confirm": "Confirm",
   "genericError": "Something went wrong.",
+  "mapCenterVehicle": "Center on vehicle",
+  "mapFullscreen": "Fullscreen",
   "selectPlaceholder": "Select",
   "selectListAriaLabel": "Options",
   "pages": {

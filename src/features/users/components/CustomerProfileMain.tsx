@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { ClipboardList } from "lucide-react";
 import ProfileReviewsPanel from "@/features/users/components/ProfileReviewsPanel";
 import type { PublicUserProfile } from "@/features/users/services/publicUserProfileService";
 
 export default function CustomerProfileMain({ profile }: { profile: PublicUserProfile }) {
+  const { t } = useTranslation("profile");
   return (
     <div className="space-y-5">
       {/* Info notice for customer profile */}
@@ -11,14 +13,14 @@ export default function CustomerProfileMain({ profile }: { profile: PublicUserPr
           <ClipboardList className="h-5 w-5 text-brand-600 dark:text-brand-300" />
         </div>
         <div>
-          <p className="text-sm font-semibold text-brand-700 dark:text-brand-300">Hồ sơ khách thuê</p>
+          <p className="text-sm font-semibold text-brand-700 dark:text-brand-300">{t("renterProfileTitle")}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-text-muted dark:text-text-secondary">
-            Xem đánh giá người dùng nhận được khi thuê xe hoặc khi cho thuê xe.
+            {t("renterProfileDescription")}
           </p>
         </div>
       </div>
 
-      <ProfileReviewsPanel profile={profile} description="Lịch sử đánh giá công khai theo từng vai trò." />
+      <ProfileReviewsPanel profile={profile} description={t("publicReviewHistory")} />
     </div>
   );
 }
