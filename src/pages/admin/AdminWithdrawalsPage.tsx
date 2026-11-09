@@ -3,6 +3,7 @@ import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState, Fragment } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -23,7 +24,6 @@ import StatusBadge from "@/components/dashboard/StatusBadge";
 import TableNote from "@/components/common/TableNote";
 import TableTimestamp from "@/components/common/TableTimestamp";
 import { showToast } from "@/components/common/toastStore";
-import { formatAuditRole, formatAuditStatus } from "@/features/admin/auditLogLabels";
 import { makeVietQRContent } from "@/lib/vietqr";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -89,6 +89,7 @@ function resolveBankBin(bankBin: string | undefined, bankName: string): string {
 }
 
 export default function AdminWithdrawalsPage() {
+  const { t } = useTranslation("finance");
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedWithdrawalId = Number(searchParams.get("withdrawalId"));
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequestDto[]>([]);
@@ -159,7 +160,7 @@ export default function AdminWithdrawalsPage() {
       setWithdrawals([]);
       setTotalCount(0);
       console.error("Error loading withdrawals:", err);
-      setError("Không thể tải danh sách yêu cầu rút tiền.");
+      setError(t("withdrawals.loadError"));
     } finally {
       setLoading(false);
     }
@@ -172,11 +173,11 @@ export default function AdminWithdrawalsPage() {
   const handleActionSubmit = async () => {
     if (!selectedRequest || !actionType) return;
     if (actionType === "reject" && !note.trim()) {
-      showToast({ type: "error", title: "Lỗi", message: "Vui lòng nhập lý do từ chối." });
+      showToast({ type: "error", title: t("withdrawals.error"), message: t("withdrawals.reasonRequired") });
       return;
     }
     if (actionType === "complete" && selectedRequest.isPayoutAutomated === false && !externalRef.trim()) {
-      showToast({ type: "error", title: "Lỗi", message: "Vui lòng nhập mã giao dịch ngân hàng." });
+      showToast({ type: "error", title: t("withdrawals.error"), message: t("withdrawals.referenceRequired") });
       return;
     }
 
@@ -185,13 +186,13 @@ export default function AdminWithdrawalsPage() {
       setIsSubmitting(true);
       if (actionType === "approve") {
         await approveWithdrawal(selectedRequest.id, { note });
-        showToast({ type: "success", title: "Thành công", message: `Đã duyệt yêu cầu #${selectedRequest.id}` });
+        showToast({ type: "success", title: t("withdrawals.success"), message: t("withdrawals.approved", { id: selectedRequest.id }) });
       } else if (actionType === "complete") {
         await completeWithdrawal(selectedRequest.id, { note, externalTransactionRef: externalRef.trim() || undefined });
-        showToast({ type: "success", title: "Thành công", message: `Đã xác nhận thanh toán yêu cầu #${selectedRequest.id}` });
+        showToast({ type: "success", title: t("withdrawals.success"), message: t("withdrawals.completed", { id: selectedRequest.id }) });
       } else if (actionType === "reject") {
         await rejectWithdrawal(selectedRequest.id, { reason: note });
-        showToast({ type: "success", title: "Thành công", message: `Đã từ chối yêu cầu #${selectedRequest.id}` });
+        showToast({ type: "success", title: t("withdrawals.success"), message: t("withdrawals.rejected", { id: selectedRequest.id }) });
       }
       setSelectedRequest(null);
       setActionType(null);
@@ -199,8 +200,8 @@ export default function AdminWithdrawalsPage() {
       setExternalRef("");
       await fetchWithdrawals();
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || "Thao tác thất bại.";
-      showToast({ type: "error", title: "Lỗi", message: errMsg });
+      const errMsg = err.response?.data?.message || t("withdrawals.actionError");
+      showToast({ type: "error", title: t("withdrawals.error"), message: errMsg });
       await fetchWithdrawals();
     } finally {
       setIsSubmitting(false);
@@ -210,15 +211,15 @@ export default function AdminWithdrawalsPage() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "NeedsManualReview":
-        return <StatusBadge tone="amber">Đang đối soát</StatusBadge>;
+        return <StatusBadge tone="amber">{t("withdrawals.statuses.NeedsManualReview")}</StatusBadge>;
       case "Pending":
-        return <StatusBadge tone="amber">Chờ xử lý</StatusBadge>;
+        return <StatusBadge tone="amber">{t("withdrawals.statuses.Pending")}</StatusBadge>;
       case "Approved":
-        return <StatusBadge tone="blue">Đã duyệt</StatusBadge>;
+        return <StatusBadge tone="blue">{t("withdrawals.statuses.Approved")}</StatusBadge>;
       case "Completed":
-        return <StatusBadge tone="emerald">Thành công</StatusBadge>;
+        return <StatusBadge tone="emerald">{t("withdrawals.statuses.Completed")}</StatusBadge>;
       case "Rejected":
-        return <StatusBadge tone="rose">Bị từ chối</StatusBadge>;
+        return <StatusBadge tone="rose">{t("withdrawals.statuses.Rejected")}</StatusBadge>;
       default:
         return <StatusBadge>{status}</StatusBadge>;
     }
@@ -231,27 +232,27 @@ export default function AdminWithdrawalsPage() {
       <OperationsHero>
 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">Yêu cầu rút tiền</h1>
-          <p className="text-text-muted dark:text-text-muted mt-1">Duyệt, chi trả (QR thủ công hoặc PayOS) và đối soát các yêu cầu rút tiền.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">{t("withdrawals.title")}</h1>
+          <p className="text-text-muted dark:text-text-muted mt-1">{t("withdrawals.description")}</p>
         </div>
         {linkedWithdrawalId > 0 && (
           <Button variant="secondary" onClick={() => {
             setPage(1); setStatus(""); setExpandedAuditId(null);
             setSearchParams((params) => { params.delete("withdrawalId"); return params; }, { replace: true });
-          }}>Xem tất cả yêu cầu</Button>
+          }}>{t("withdrawals.viewAll")}</Button>
         )}
       </div>
       </OperationsHero>
 
-      <OperationsFilterPanel title="Trạng thái yêu cầu" action={<span role="status" className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">{loading ? "Đang tải..." : `${totalCount.toLocaleString("vi-VN")} yêu cầu`}</span>}>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo trạng thái rút tiền">
+      <OperationsFilterPanel title={t("withdrawals.statusTitle")} action={<span role="status" className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">{loading ? t("withdrawals.loading") : t("withdrawals.count", { value: totalCount.toLocaleString("vi-VN") })}</span>}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("withdrawals.filterAria")}>
           {[
-            { value: "", label: "Tất cả" },
-            { value: "Pending", label: "Chờ xử lý" },
-            { value: "Approved", label: "Đã duyệt" },
-            { value: "NeedsManualReview", label: "Đang đối soát" },
-            { value: "Completed", label: "Thành công" },
-            { value: "Rejected", label: "Bị từ chối" }
+            { value: "", label: t("withdrawals.all") },
+            { value: "Pending", label: t("withdrawals.statuses.Pending") },
+            { value: "Approved", label: t("withdrawals.statuses.Approved") },
+            { value: "NeedsManualReview", label: t("withdrawals.statuses.NeedsManualReview") },
+            { value: "Completed", label: t("withdrawals.statuses.Completed") },
+            { value: "Rejected", label: t("withdrawals.statuses.Rejected") }
           ].map(f => (
             <button
               key={f.value}
@@ -266,7 +267,7 @@ export default function AdminWithdrawalsPage() {
         </div>
       </OperationsFilterPanel>
 
-      {error && <Alert variant="error" title="Lỗi">{error}</Alert>}
+      {error && <Alert variant="error" title={t("withdrawals.error")}>{error}</Alert>}
 
       {loading ? (
         <LoadingSpinner />
@@ -274,24 +275,24 @@ export default function AdminWithdrawalsPage() {
         <Card className="bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border overflow-hidden !p-0">
           <div className="ops-table-scroll overflow-x-auto">
             <table className="min-w-[1160px] ops-data-table w-full table-fixed text-left border-collapse">
-              <caption className="sr-only">Danh sách yêu cầu rút tiền và trạng thái xử lý</caption>
+              <caption className="sr-only">{t("withdrawals.caption")}</caption>
               <colgroup><col className="w-[10%]" /><col className="w-[17%]" /><col className="w-[10%]" /><col className="w-[20%]" /><col className="w-[12%]" /><col className="w-[11%]" /><col className="w-[20%]" /></colgroup>
               <thead>
                 <tr className="border-b border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated/20 text-text-muted dark:text-text-muted text-xs font-bold uppercase tracking-wider">
-                  <th scope="col" className="p-4 text-center">Yêu cầu</th>
-                  <th scope="col" className="p-4">Người yêu cầu</th>
-                  <th scope="col" className="p-4 text-right">Số tiền</th>
-                  <th scope="col" className="p-4">Tài khoản nhận</th>
-                  <th scope="col" className="p-4 text-center">Trạng thái</th>
-                  <th scope="col" className="p-4 text-center">Xử lý / ghi chú</th>
-                  <th scope="col" className="p-4 text-center">Thao tác</th>
+                  <th scope="col" className="p-4 text-center">{t("withdrawals.request")}</th>
+                  <th scope="col" className="p-4">{t("withdrawals.requester")}</th>
+                  <th scope="col" className="p-4 text-right">{t("withdrawals.amount")}</th>
+                  <th scope="col" className="p-4">{t("withdrawals.recipient")}</th>
+                  <th scope="col" className="p-4 text-center">{t("withdrawals.status")}</th>
+                  <th scope="col" className="p-4 text-center">{t("withdrawals.processingNote")}</th>
+                  <th scope="col" className="p-4 text-center">{t("withdrawals.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-ui-border text-text-secondary dark:text-text-secondary text-sm">
                 {withdrawals.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-12 text-center text-text-muted">
-                      Chưa có yêu cầu rút tiền nào phù hợp bộ lọc.
+                      {t("withdrawals.empty")}
                     </td>
                   </tr>
                 ) : (
@@ -303,7 +304,7 @@ export default function AdminWithdrawalsPage() {
                         <div className="mt-2 text-xs"><TableTimestamp value={w.createdAt} /></div>
                       </td>
                       <td className="p-4">
-                        <p className="truncate font-semibold text-text-primary dark:text-white" title={w.userFullName || undefined}>{w.userFullName || "Chưa có tên"}</p>
+                        <p className="truncate font-semibold text-text-primary dark:text-white" title={w.userFullName || undefined}>{w.userFullName || t("withdrawals.unnamed")}</p>
                         <p className="mt-1 truncate text-xs text-text-secondary" title={w.userEmail}>{w.userEmail}</p>
                       </td>
                       <td className="p-4 font-bold text-text-primary dark:text-white text-right tabular-nums whitespace-nowrap">
@@ -324,7 +325,7 @@ export default function AdminWithdrawalsPage() {
                             )}
                           </>
                         ) : (
-                          <span className="text-text-muted">Chưa xử lý</span>
+                          <span className="text-text-muted">{t("withdrawals.unprocessed")}</span>
                         )}
                         {w.processNote && <div className="mt-3 rounded-lg bg-surface-base p-2 text-left"><TableNote text={w.processNote} /></div>}
                       </td>
@@ -336,7 +337,7 @@ export default function AdminWithdrawalsPage() {
                             className="gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs text-brand-800 transition-colors hover:bg-brand-100 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-900/40"
                           >
                             <History className="h-3.5 w-3.5" />
-                            {expandedAuditId === w.id ? "Ẩn lịch sử" : "Lịch sử"}
+                            {expandedAuditId === w.id ? t("withdrawals.hideHistory") : t("withdrawals.history")}
                           </button>
                           {w.status === "Pending" && (
                             <>
@@ -344,13 +345,13 @@ export default function AdminWithdrawalsPage() {
                                 onClick={() => { setSelectedRequest(w); setActionType("approve"); }}
                                 className="px-3 py-1.5 text-xs font-bold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400 transition-colors"
                               >
-                                Duyệt
+                                {t("withdrawals.approve")}
                               </button>
                               <button
                                 onClick={() => { setSelectedRequest(w); setActionType("reject"); }}
                                 className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900/20 dark:text-rose-400 transition-colors"
                               >
-                                Từ chối
+                                {t("withdrawals.reject")}
                               </button>
                             </>
                           )}
@@ -360,13 +361,13 @@ export default function AdminWithdrawalsPage() {
                                 onClick={() => { setSelectedRequest(w); setActionType("complete"); setExternalRef(w.externalTransactionRef ?? ""); }}
                                 className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 transition-colors"
                               >
-                                {w.isPayoutAutomated === false ? "Đã chuyển khoản" : "Đối soát kết quả"}
+                                {w.isPayoutAutomated === false ? t("withdrawals.transferred") : t("withdrawals.reconcile")}
                               </button>
                               <button
                                 onClick={() => { setSelectedRequest(w); setActionType("reject"); }}
                                 className="px-3 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-900/20 dark:text-rose-400 transition-colors"
                               >
-                                {w.isPayoutAutomated === false ? "Từ chối & hoàn ví" : "Hoàn ví nếu thất bại"}
+                                {w.isPayoutAutomated === false ? t("withdrawals.rejectRefund") : t("withdrawals.refundIfFailed")}
                               </button>
                             </>
                           )}
@@ -377,23 +378,23 @@ export default function AdminWithdrawalsPage() {
                       <tr className="bg-surface-base/70 dark:bg-surface-elevated/20">
                         <td colSpan={7} className="p-4">
                           <p className="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted mb-2">
-                            Lịch sử xử lý (ai đã xử lý yêu cầu này)
+                            {t("withdrawals.historyTitle")}
                           </p>
                           {loadingAuditId === w.id ? (
-                            <p className="text-xs text-text-muted">Đang tải...</p>
+                            <p className="text-xs text-text-muted">{t("withdrawals.loading")}</p>
                           ) : (auditItems[w.id] ?? []).length === 0 ? (
-                            <p className="text-xs text-text-muted">Chưa có lịch sử xử lý.</p>
+                            <p className="text-xs text-text-muted">{t("withdrawals.noHistory")}</p>
                           ) : (
                             <div className="space-y-2">
                               {(auditItems[w.id] ?? []).map((item, index) => (
                                 <div key={`${item.timestamp}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                                   <span className="font-bold text-text-primary dark:text-white">{item.actorName}</span>
                                   <span className="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
-                                    {formatAuditRole(item.actorRole)}
+                                    {t(`withdrawals.roles.${item.actorRole || "System"}`, { defaultValue: item.actorRole })}
                                   </span>
                                   <span className="text-text-secondary dark:text-text-secondary">
-                                    {item.action === "Approve" ? "đã duyệt" : item.action === "Complete" ? "đã hoàn tất" : item.action === "Reject" ? "đã từ chối" : item.action}
-                                    {item.oldStatus && item.newStatus ? ` (${formatAuditStatus(item.oldStatus)} → ${formatAuditStatus(item.newStatus)})` : ""}
+                                    {t(`withdrawals.auditActions.${item.action}`, { defaultValue: item.action })}
+                                    {item.oldStatus && item.newStatus ? ` (${t(`withdrawals.auditStatuses.${item.oldStatus}`, { defaultValue: item.oldStatus })} → ${t(`withdrawals.auditStatuses.${item.newStatus}`, { defaultValue: item.newStatus })})` : ""}
                                   </span>
                                   {item.note && <span className="italic text-text-muted">“{item.note}”</span>}
                                   <span className="ml-auto text-text-muted">{new Date(item.timestamp).toLocaleString("vi-VN")}</span>
@@ -426,11 +427,11 @@ export default function AdminWithdrawalsPage() {
                 {actionType === "approve" && <CheckCircle className="w-5 h-5 text-blue-600" />}
                 {actionType === "complete" && <CheckCircle className="w-5 h-5 text-emerald-600" />}
                 {actionType === "reject" && <XCircle className="w-5 h-5 text-rose-600" />}
-                {actionType === "approve" && "Duyệt yêu cầu rút tiền"}
-                {actionType === "complete" && "Xác nhận chuyển khoản"}
-                {actionType === "reject" && (selectedRequest.status === "Pending" || selectedRequest.isPayoutAutomated === false ? "Từ chối yêu cầu rút tiền" : "Xác minh lệnh chuyển thất bại")}
+                {actionType === "approve" && t("withdrawals.approveTitle")}
+                {actionType === "complete" && t("withdrawals.completeTitle")}
+                {actionType === "reject" && (selectedRequest.status === "Pending" || selectedRequest.isPayoutAutomated === false ? t("withdrawals.rejectTitle") : t("withdrawals.verifyFailureTitle"))}
               </h3>
-              <button type="button" aria-label="Đóng hộp thoại"
+              <button type="button" aria-label={t("withdrawals.close")}
                 onClick={() => { setSelectedRequest(null); setActionType(null); }} 
                 className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary transition-colors"
               >
@@ -442,29 +443,29 @@ export default function AdminWithdrawalsPage() {
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
               <div className="ops-card bg-surface-base dark:bg-surface-elevated/40 p-4 rounded-xl border border-ui-border dark:border-ui-border text-sm space-y-1.5">
                 <p className="flex justify-between">
-                  <span className="text-text-muted dark:text-text-muted">Mã yêu cầu:</span>
+                  <span className="text-text-muted dark:text-text-muted">{t("withdrawals.requestId")}:</span>
                   <span className="font-bold text-text-primary dark:text-white">#{selectedRequest.id}</span>
                 </p>
                 <p className="flex justify-between">
-                  <span className="text-text-muted dark:text-text-muted">Chủ xe:</span>
+                  <span className="text-text-muted dark:text-text-muted">{t("withdrawals.owner")}:</span>
                   <span className="font-semibold text-text-primary dark:text-white">{selectedRequest.userFullName}</span>
                 </p>
                 <p className="flex justify-between">
-                  <span className="text-text-muted dark:text-text-muted">Số tiền rút:</span>
+                  <span className="text-text-muted dark:text-text-muted">{t("withdrawals.withdrawalAmount")}:</span>
                   <span className="font-bold text-rose-500">{formatCurrency(selectedRequest.amount)}</span>
                 </p>
                 <div className="mt-2 pt-2 border-t border-ui-border dark:border-ui-border font-mono text-xs space-y-1">
                   <p className="flex justify-between">
-                    <span className="text-text-muted dark:text-text-muted">Ngân hàng:</span>
+                    <span className="text-text-muted dark:text-text-muted">{t("withdrawals.bank")}:</span>
                     <span className="font-semibold text-text-primary dark:text-text-secondary">{selectedRequest.bankName}</span>
                   </p>
                   <p className="flex justify-between">
-                    <span className="text-text-muted dark:text-text-muted">Số tài khoản:</span>
+                    <span className="text-text-muted dark:text-text-muted">{t("withdrawals.accountNumber")}:</span>
                     <span className="font-bold text-text-primary dark:text-white">{selectedRequest.bankAccountNumber}</span>
                   </p>
                   {selectedRequest.bankBin && (
                     <p className="flex justify-between">
-                      <span className="text-text-muted dark:text-text-muted">Mã BIN:</span>
+                      <span className="text-text-muted dark:text-text-muted">{t("withdrawals.bin")}:</span>
                       <span className="font-semibold text-text-primary dark:text-text-secondary">{selectedRequest.bankBin}</span>
                     </p>
                   )}
@@ -486,23 +487,23 @@ export default function AdminWithdrawalsPage() {
                     return (
                       <div className="space-y-3">
                         <p className="text-sm text-text-secondary dark:text-text-secondary">
-                          Duyệt để xác nhận yêu cầu. Sau đó quét mã QR dưới đây để chuyển khoản thủ công, rồi bấm “Đã chuyển khoản” và nhập mã giao dịch ngân hàng.
+                          {t("withdrawals.manualInstructions")}
                         </p>
                         {qrValue ? (
                           <div className="bg-blue-50/50 dark:bg-blue-950/20 p-4 rounded-xl border border-blue-100 dark:border-blue-900/50 text-center space-y-3">
-                            <p className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">Mã QR chuyển khoản</p>
+                            <p className="text-xs font-bold text-blue-800 dark:text-blue-300 uppercase tracking-wider">{t("withdrawals.qrTitle")}</p>
                             <div className="ops-card bg-surface-card p-2 rounded-lg inline-block border border-ui-border dark:border-ui-border shadow-sm">
-                              <QRCodeSVG value={qrValue} size={180} className="mx-auto rounded" aria-label={`QR chuyển khoản #${selectedRequest.id}`} />
+                              <QRCodeSVG value={qrValue} size={180} className="mx-auto rounded" aria-label={t("withdrawals.qrAria", { id: selectedRequest.id })} />
                             </div>
                             <p className="text-caption font-mono text-text-muted dark:text-text-muted">
-                              BIN: {bin} · STK: {selectedRequest.bankAccountNumber} · {formatCurrency(selectedRequest.amount)}
+                              {t("withdrawals.qrDetails", { bin, account: selectedRequest.bankAccountNumber, amount: formatCurrency(selectedRequest.amount) })}
                             </p>
-                            <p className="text-xs text-blue-600 dark:text-blue-400">Quét mã bằng ứng dụng ngân hàng để chuyển đúng số tiền và nội dung.</p>
+                            <p className="text-xs text-blue-600 dark:text-blue-400">{t("withdrawals.qrHint")}</p>
                           </div>
                         ) : (
                           <div className="bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-xs p-3 rounded-lg flex gap-2">
                             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                            <span>Không tạo được mã QR (thiếu BIN ngân hàng). Vui lòng chuyển khoản theo thông tin tài khoản ở trên.</span>
+                            <span>{t("withdrawals.qrUnavailable")}</span>
                           </div>
                         )}
                       </div>
@@ -512,11 +513,11 @@ export default function AdminWithdrawalsPage() {
                   {actionType === "complete" && (
                     <OperationsField className="space-y-1.5">
                       <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary block">
-                        Mã giao dịch ngân hàng *
+                        {t("withdrawals.bankReference")}
                       </label>
                       <input
                         type="text"
-                        placeholder="Nhập mã giao dịch ngân hàng chuyển tiền..."
+                        placeholder={t("withdrawals.bankReferencePlaceholder")}
                         value={externalRef}
                         onChange={(e) => setExternalRef(e.target.value)}
                         className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"
@@ -527,31 +528,31 @@ export default function AdminWithdrawalsPage() {
                   {actionType === "reject" && (
                     <div className="bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-xs p-3 rounded-lg flex gap-2">
                       <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                      <span>Yêu cầu chưa được gửi qua ngân hàng. Tiền đóng băng sẽ được hoàn ngay vào ví chủ xe.</span>
+                      <span>{t("withdrawals.manualRejectNote")}</span>
                     </div>
                   )}
                 </>
               ) : (
                 <>
                   <p className="text-sm text-text-secondary dark:text-text-secondary">
-                    Duyệt yêu cầu sẽ gửi lệnh chuyển tiền qua PayOS. Hệ thống chỉ hoàn tất sau khi xác minh tiền đã chuyển thành công. Yêu cầu đã gửi chỉ được hoàn ví khi PayOS xác nhận chuyển thất bại.
+                    {t("withdrawals.automatedInstructions")}
                   </p>
 
                   {actionType === "reject" && selectedRequest.status !== "Pending" && (
                     <div className="bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300 text-xs p-3 rounded-lg flex gap-2">
                       <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-                      <span>Hệ thống sẽ tra cứu PayOS. Tiền chỉ được hoàn vào ví nếu đúng lệnh này có trạng thái FAILED; PROCESSING hoặc không tìm thấy lệnh vẫn tiếp tục giữ tiền.</span>
+                      <span>{t("withdrawals.automatedRejectNote")}</span>
                     </div>
                   )}
 
                   {actionType === "complete" && (
                     <OperationsField className="space-y-1.5">
                       <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary block">
-                        Mã lệnh chi PayOS (tùy chọn)
+                        {t("withdrawals.payosReference")}
                       </label>
                       <input
                         type="text"
-                        placeholder="Để trống để hệ thống tra cứu lệnh đã gửi"
+                        placeholder={t("withdrawals.payosReferencePlaceholder")}
                         value={externalRef}
                         onChange={(e) => setExternalRef(e.target.value)}
                         className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 font-mono"
@@ -563,10 +564,10 @@ export default function AdminWithdrawalsPage() {
 
               <OperationsField className="space-y-1.5">
                 <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary block">
-                  {actionType === "reject" ? "Lý do từ chối *" : "Ghi chú xử lý (Tùy chọn)"}
+                  {actionType === "reject" ? t("withdrawals.rejectReason") : t("withdrawals.note")}
                 </label>
                 <textarea
-                  placeholder={actionType === "reject" ? "Nhập lý do từ chối chi tiết..." : "Nhập ghi chú lưu lại hệ thống..."}
+                  placeholder={actionType === "reject" ? t("withdrawals.rejectPlaceholder") : t("withdrawals.notePlaceholder")}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 h-20 resize-none"
@@ -576,7 +577,7 @@ export default function AdminWithdrawalsPage() {
               {actionType === "complete" && (
                 <div className="bg-blue-50/50 dark:bg-blue-950/20 text-blue-800 dark:text-blue-300 text-xs p-3 rounded-lg flex gap-2">
                   <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-blue-600 dark:text-blue-400" />
-                  <span>Chủ xe sẽ nhận được thông báo về việc rút tiền thành công cùng thông tin chi tiết tài khoản nhận.</span>
+                  <span>{t("withdrawals.completeNote")}</span>
                 </div>
               )}
             </div>
@@ -588,7 +589,7 @@ export default function AdminWithdrawalsPage() {
                 onClick={() => { setSelectedRequest(null); setActionType(null); }}
                 className="flex-1 h-11 rounded-xl text-text-secondary dark:text-text-secondary border border-ui-border dark:border-ui-border font-bold text-sm"
               >
-                Hủy bỏ
+                {t("withdrawals.cancel")}
               </Button>
               <Button
                 onClick={handleActionSubmit}
@@ -596,7 +597,7 @@ export default function AdminWithdrawalsPage() {
                 variant={actionType === "reject" ? "danger" : actionType === "complete" ? "success" : "primary"}
                 className="flex-1 h-11 rounded-xl text-sm font-bold"
               >
-                Xác nhận
+                {t("withdrawals.confirm")}
               </Button>
             </div>
           </Card>

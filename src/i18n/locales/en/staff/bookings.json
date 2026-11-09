@@ -1,0 +1,37 @@
+{
+  "bookings": {
+    "eyebrow": "Booking operations",
+    "title": "System-wide booking management",
+    "description": "Track every booking on the platform, check deposit status and risk, and open details to help resolve issues.",
+    "resultCount": "{{count}} bookings",
+    "searchPlaceholder": "Booking code, customer, address...",
+    "sectionTitle": "Booking list",
+    "sectionDescription": "Real-time data from all rental requests.",
+    "emptyTitle": "No bookings yet",
+    "emptyDescription": "Customer bookings will appear here.",
+    "colCode": "Booking code",
+    "colCustomer": "Customer",
+    "colOwner": "Owner",
+    "colRentalTime": "Rental time",
+    "colTotal": "Total",
+    "colRisk": "Risk",
+    "colStatus": "Status",
+    "colActions": "Actions",
+    "customerFallback": "Customer #{{id}}",
+    "ownerFallback": "Owner #{{id}}",
+    "viewDetail": "Details",
+    "status": {
+      "all": "All",
+      "pending": "Pending approval",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "depositPaid": "Deposit paid",
+      "confirmed": "Confirmed",
+      "inProgress": "Picking up",
+      "returning": "Returning vehicle",
+      "returned": "Returned, awaiting receipt",
+      "completed": "Completed"
+    }
+  }
+}

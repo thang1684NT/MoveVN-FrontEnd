@@ -177,13 +177,6 @@ export default function RegisterPage() {
           </Link>
         </p>
       </form>
-
-      <p className="mt-4 text-center text-sm font-medium text-text-secondary">
-        {t("register.ownerPrompt")}{" "}
-        <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" replace to="/register-owner">
-          {t("register.ownerRegister")}
-        </Link>
-      </p>
     </AuthLayout>
   );
 }

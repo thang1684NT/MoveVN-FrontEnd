@@ -73,6 +73,33 @@
   }
   .booking-detail-compact .ops-hero h1 { font-size: 1.25rem; }
   .booking-detail-compact .ops-hero h1 + p { font-size: .75rem; }
+  .booking-list-compact {
+    --font-size-caption: .6875rem;
+    --font-size-small: .75rem;
+    --font-size-body: .8125rem;
+    --font-size-body-lg: .875rem;
+    --font-size-section: .9375rem;
+    --font-size-h3: 1rem;
+    --font-size-h2: 1.125rem;
+    --font-size-h1: 1.5rem;
+    --font-size-display: 2rem;
+    font-size: var(--font-size-body);
+  }
+  .booking-list-compact .ops-hero { padding: .75rem 1rem; gap: .5rem; }
+  .booking-list-compact .ops-hero-icon { flex-basis: 2rem; width: 2rem; height: 2rem; border-radius: .625rem; }
+  .booking-list-compact .ops-hero h1 { font-size: 1.125rem; line-height: 1.3; }
+  .booking-list-compact .ops-hero h1 + p { font-size: .75rem; line-height: 1.5; }
+  .booking-list-compact .ops-panel-heading { padding: .625rem .875rem; }
+  .booking-list-compact .ops-panel-heading h2 { font-size: .8125rem; }
+  .booking-list-compact .ops-panel-heading p { font-size: .6875rem; margin-top: .125rem; }
+  .booking-list-compact .ops-panel-body { padding: .875rem; }
+  .booking-list-compact .ops-filter-panel label, .booking-list-compact .ops-filter-label { font-size: .6875rem; }
+  .booking-list-compact .ops-filter-panel p { font-size: .6875rem; }
+  .booking-list-compact :is(input, select, textarea) { font-size: .75rem; }
+  .booking-list-compact .ops-data-table { font-size: .75rem; }
+  .booking-list-compact .ops-data-table th { font-size: .6875rem; padding-block: .5rem; }
+  .booking-list-compact .ops-data-table td { font-size: .75rem; padding-block: .5rem; }
+  .booking-list-compact nav p, .booking-list-compact nav button { font-size: .75rem; }
   @media (max-width: 639px) {
     .booking-detail-compact .ops-hero h1 { font-size: 1.125rem; }
   }

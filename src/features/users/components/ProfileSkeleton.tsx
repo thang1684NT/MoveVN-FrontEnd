@@ -1,8 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/common/Skeleton";
 
 export default function ProfileSkeleton() {
+  const { t } = useTranslation("profile");
+
   return (
-    <div aria-hidden aria-label="Đang tải hồ sơ..." className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+    <div role="status" aria-label={t("loadingAria")} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
       {/* Sidebar skeleton */}
       <div className="lg:col-span-4">
         <div className="overflow-hidden rounded-2xl border border-ui-border/80 bg-surface-card shadow-sm dark:border-ui-border dark:bg-surface-card">

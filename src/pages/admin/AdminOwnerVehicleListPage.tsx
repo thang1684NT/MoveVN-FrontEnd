@@ -1,5 +1,7 @@
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Skeleton } from "@/components/common/Skeleton";
 import { getAdminOwnerVehicles } from "@/features/admin/services/adminPostManagementService";
@@ -10,23 +12,23 @@ import EditVehicleModal from "@/features/admin/components/EditVehicleModal";
 import { ChevronLeft, ChevronRight, Plus, Car, Bike, ArrowLeft, Pencil } from "lucide-react";
 import fallbackImg from "../../../Logo/logo.png";
 
-function statusBadge(status: string) {
-  const map: Record<string, { bg: string; text: string; label: string }> = {
-    Pending: { bg: "bg-amber-50", text: "text-amber-700", label: "Chờ duyệt" },
-    Approved: { bg: "bg-emerald-50", text: "text-emerald-700", label: "Đã duyệt" },
-    Rejected: { bg: "bg-red-50", text: "text-red-700", label: "Từ chối" },
-    Hidden: { bg: "bg-surface-subtle", text: "text-text-secondary", label: "Đã ẩn" },
+function statusBadge(status: string, t: TFunction<"admin">) {
+  const map: Record<string, { bg: string; text: string }> = {
+    Pending: { bg: "bg-amber-50", text: "text-amber-700" },
+    Approved: { bg: "bg-emerald-50", text: "text-emerald-700" },
+    Rejected: { bg: "bg-red-50", text: "text-red-700" },
+    Hidden: { bg: "bg-surface-subtle", text: "text-text-secondary" },
   };
-  const s = map[status] ?? { bg: "bg-surface-subtle", text: "text-text-secondary", label: status };
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s.bg} ${s.text}`}>{s.label}</span>;
+  const s = map[status] ?? { bg: "bg-surface-subtle", text: "text-text-secondary" };
+  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s.bg} ${s.text}`}>{t(`ownerVehicles.statuses.${status}`, { defaultValue: status })}</span>;
 }
 
 function compactNumber(value: number) {
   return value.toLocaleString("vi-VN");
 }
 
-function formatOwnerName(name: string | null, fallbackId: number) {
-  if (!name) return `chủ xe #${fallbackId}`;
+function formatOwnerName(name: string | null, fallbackId: number, t: TFunction<"admin">) {
+  if (!name) return t("ownerVehicles.ownerFallback", { id: fallbackId });
   const trimmed = name.trim().replace(/\s+/g, " ");
   // Nếu tên lưu HOA toàn bộ (VD: NGUYỄN NAM THẮNG) thì chuẩn hoá về Title Case cho dễ đọc
   const letters = trimmed.replace(/[^A-Za-zÀ-ỹ]/g, "");
@@ -41,6 +43,7 @@ function formatOwnerName(name: string | null, fallbackId: number) {
 }
 
 export default function AdminOwnerVehicleListPage() {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const location = useLocation();
   const { ownerId } = useParams<{ ownerId: string }>();
@@ -79,7 +82,7 @@ export default function AdminOwnerVehicleListPage() {
     return () => { cancelled = true; };
   }, [numericOwnerId, vehicleType, page, refreshKey]);
 
-  const displayName = formatOwnerName(ownerName, numericOwnerId);
+  const displayName = formatOwnerName(ownerName, numericOwnerId, t);
   const backTo = (location.state as { from?: string } | null)?.from;
 
   function handleBack() {
@@ -104,7 +107,7 @@ export default function AdminOwnerVehicleListPage() {
           <button
             type="button"
             onClick={handleBack}
-            title={backTo ? `Quay lại (${backTo})` : "Quay lại"}
+            title={backTo ? t("ownerVehicles.backTo", { path: backTo }) : t("createOwner.back")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-secondary hover:bg-surface-base transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -115,12 +118,12 @@ export default function AdminOwnerVehicleListPage() {
                 <Skeleton className="inline-block h-7 w-48 align-middle" />
               ) : (
                 <>
-                  <span className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">Xe của </span>
+                  <span className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">{t("ownerVehicles.vehiclesOf")} </span>
                   <button
                     type="button"
                     onClick={goToOwnerDetail}
                     className="bg-transparent p-0 text-left align-baseline text-xl font-bold tracking-tight text-text-primary underline-offset-4 sm:text-2xl hover:text-brand-700 hover:underline"
-                    title="Xem chi tiết người dùng"
+                    title={t("ownerVehicles.userDetails")}
                   >
                     {displayName}
                   </button>
@@ -128,7 +131,7 @@ export default function AdminOwnerVehicleListPage() {
               )}
             </h1>
             <p className="text-sm text-text-muted">
-              Danh sách xe. Nhấn &ldquo;Thêm xe&rdquo; để tạo tin đăng mới. Nhấn vào tên chủ xe để xem chi tiết người dùng.
+              {t("ownerVehicles.listDescription")}
             </p>
           </div>
         </div>
@@ -137,7 +140,7 @@ export default function AdminOwnerVehicleListPage() {
           onClick={() => setShowCreateModal(true)}
           className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
         >
-          <Plus className="h-4 w-4" /> Thêm xe
+          <Plus className="h-4 w-4" /> {t("ownerVehicles.add")}
         </button>
       </div>
       </OperationsHero>
@@ -145,9 +148,9 @@ export default function AdminOwnerVehicleListPage() {
       <div className="flex items-center gap-3">
         <div className="ops-card inline-flex items-center gap-1.5 rounded-lg border border-ui-border bg-surface-card p-1">
           {[
-            { value: "", label: "Tất cả" },
-            { value: "Car", label: "Ô tô" },
-            { value: "Motorbike", label: "Xe máy" },
+            { value: "", label: t("users.all") },
+            { value: "Car", label: t("createOwner.car") },
+            { value: "Motorbike", label: t("createOwner.motorbike") },
           ].map((opt) => (
             <button
               key={opt.value}
@@ -182,7 +185,7 @@ export default function AdminOwnerVehicleListPage() {
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setEditVehicleId(vehicle.id); }}
                   className="absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card/90 text-text-muted shadow-sm backdrop-blur-sm transition-colors hover:bg-brand-50 hover:text-brand-600"
-                  title="Chỉnh sửa xe"
+                  title={t("ownerVehicles.edit")}
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -201,28 +204,28 @@ export default function AdminOwnerVehicleListPage() {
                       <h3 className="text-sm font-semibold text-text-primary truncate">{vehicle.brandName} {vehicle.modelName}</h3>
                       {vehicle.variantName && <p className="text-xs text-text-muted truncate">{vehicle.variantName}</p>}
                     </div>
-                    {statusBadge(vehicle.status)}
+                    {statusBadge(vehicle.status, t)}
                   </div>
                   <div className="mt-3 flex items-center justify-between text-xs text-text-muted">
                     <span className="font-mono">{vehicle.licensePlate}</span>
                     <span>{vehicle.year}</span>
                   </div>
                   <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-bold text-brand-700">{compactNumber(vehicle.pricePerDay)}đ/ngày</span>
+                    <span className="text-sm font-bold text-brand-700">{t("ownerVehicles.pricePerDay", { amount: compactNumber(vehicle.pricePerDay) })}</span>
                     <span className="text-xs text-text-muted">{new Date(vehicle.createdAt).toLocaleDateString("vi-VN")}</span>
                   </div>
                 </div>
               </div>
             ))}
             {data?.items.length === 0 && (
-              <div className="col-span-full py-10 text-center text-sm text-text-muted">Chủ xe chưa có xe nào.</div>
+              <div className="col-span-full py-10 text-center text-sm text-text-muted">{t("ownerVehicles.emptyVehicles")}</div>
             )}
           </div>
 
           {data && data.totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-xs text-text-muted">
-                Hiển thị {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, data.totalCount)} / {data.totalCount}
+                {t("ownerVehicles.pagination", { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, data.totalCount), total: data.totalCount })}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -231,7 +234,7 @@ export default function AdminOwnerVehicleListPage() {
                   disabled={page <= 1}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 text-xs font-medium text-text-secondary hover:bg-surface-base disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  <ChevronLeft className="h-3.5 w-3.5" /> {t("ownerVehicles.previous")}
                 </button>
                 <span className="text-xs text-text-muted">{page} / {data.totalPages}</span>
                 <button
@@ -240,7 +243,7 @@ export default function AdminOwnerVehicleListPage() {
                   disabled={page >= data.totalPages}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 text-xs font-medium text-text-secondary hover:bg-surface-base disabled:opacity-40"
                 >
-                  Sau <ChevronRight className="h-3.5 w-3.5" />
+                  {t("ownerVehicles.next")} <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>

@@ -1,0 +1,90 @@
+{
+  "period": { "day": "Day", "week": "Week", "month": "Month", "quarter": "Quarter", "year": "Year", "custom": "Custom" },
+  "errors": {
+    "overview": "Unable to load the financial overview.",
+    "revenue": "Unable to load the revenue report.",
+    "details": "Unable to load financial records.",
+    "audit": "Unable to load processing history.",
+    "alerts": "Unable to load financial alerts."
+  },
+  "overview": {
+    "loadError": "Unable to load financial data.",
+    "eyebrow": "System finances", "title": "Finance management",
+    "description": "Reconcile platform fees, held deposits, wallet credits and bank payouts for each period.",
+    "withdrawals": "Withdrawal requests", "periodTitle": "Reporting period",
+    "periodDescription": "Totals, charts and records use the date range below in Vietnam time. Weeks run from Monday to Sunday.",
+    "filterPeriod": "Filter by period", "from": "From date", "to": "To date", "fromAria": "Report start date", "toAria": "Report end date",
+    "anchor": "Select a date in the period", "previous": "Previous period", "next": "Next period", "current": "Current period",
+    "viewing": "Viewing: {{from}} – {{to}} (UTC+7).",
+    "invalidRange": "Select both dates; the start date must be on or before the end date.",
+    "reportError": "Unable to load report", "alertsTitle": "Financial alerts requiring attention", "viewBookings": "View bookings requiring attention",
+    "feesAria": "View platform fee records", "fees": "Platform fees collected", "feesDescription": "In period · {{amount}} from cancelled bookings",
+    "heldAria": "View held deposit records", "held": "On hold", "heldDescription": "{{count}} deposits received in the period are still held",
+    "payoutsAria": "View bank payout records", "payouts": "Paid to banks", "payoutsDescription": "Withdrawals and automatic payouts completed in the period",
+    "transactionsAria": "View wallet transactions", "transactions": "Wallet transactions", "transactionCount": "{{count}} transactions", "transactionVolume": "Ledger value {{amount}}",
+    "ownerEarnings": "Credited to owner wallets: {{amount}}", "refunds": "Refunded to wallets: {{amount}}", "cancellations": "Cancelled bookings: {{count}}",
+    "allHeld": "The system currently holds {{amount}} in deposits. Select a total to view its records.",
+    "chartTitle": "Revenue report", "chartDescription": "Platform fees collected and withdrawals paid over time.", "groupBy": "Group chart by:",
+    "empty": "No revenue data for this date range.", "platformFee": "Platform fees", "withdrawalsPaid": "Withdrawals paid",
+    "chartTotals": "Fees: {{fees}} · Payouts: {{payouts}}", "chartAria": "Revenue chart", "tableAria": "Data table", "period": "Period",
+    "feePoint": "{{period}}: platform fees {{amount}}", "payoutPoint": "{{period}}: withdrawals paid {{amount}}",
+    "billion": "{{value}}B", "million": "{{value}}M"
+  },
+  "detail": {
+    "labels": { "fees": "Platform fees collected", "held": "Deposits on hold", "payouts": "Bank payouts", "transactions": "Wallet transactions", "cancellations": "Cancelled bookings", "owner-earnings": "Owner wallet credits", "refunds": "Wallet refunds" },
+    "descriptions": {
+      "fees": "Fees actually credited to the system wallet, including fees for completed and cancelled bookings.",
+      "held": "Deposits received in the selected period that are still held. This is not the held balance at the end of a historical period.",
+      "payouts": "Withdrawals or automatic payouts successfully transferred to banks, grouped by completion date.",
+      "transactions": "Individual completed wallet entries. One internal transfer may have two entries; the total ledger value is not revenue or bank inflow.",
+      "cancellations": "Allocation of collected deposits on cancellation. Total deposit = customer refund + platform share + owner share. Bookings without a collected deposit show 0 VND.",
+      "owner-earnings": "Amounts credited to owner wallets from completed bookings or cancellation compensation. This does not mean the money has been transferred to a bank.",
+      "refunds": "Refunds credited to recipients' wallets. A wallet refund does not mean a refund to a bank account."
+    },
+    "sources": { "Cancellation": "From booking cancellation", "Customer": "Cancelled by customer", "Owner": "Cancelled by owner", "ContractOverdue": "Contract signing overdue", "PreviousBookingLateReturn": "Previous booking returned late", "PaymentTimeout": "Payment deadline exceeded", "OwnerNoShow": "Owner did not deliver vehicle", "OverdueNoShow": "Pickup deadline exceeded" },
+    "statuses": { "Completed": "Completed", "Held": "On hold", "Refunded": "Fully refunded", "PartiallyForfeited": "Partially refunded", "Forfeited": "Deposit forfeited", "None": "Deposit not collected" },
+    "title": "Financial records", "typeAria": "Financial record type", "user": "User #{{id}}",
+    "searchAria": "Search financial records", "searchPlaceholder": "User name, booking code or transaction ID...", "transactionTypeAria": "Wallet transaction type", "allTypes": "All transaction types", "search": "Search", "loadErrorTitle": "Unable to load data",
+    "records": "{{count}} records", "ledgerTotal": "Total ledger value", "total": "Total amount", "customerRefund": "Customer refund", "platformReceived": "Platform share", "ownerReceived": "Owner share",
+    "tableAria": "Financial details table", "time": "Time", "subject": "Reference", "customer": "Customer", "owner": "Owner", "recipient": "Recipient / wallet owner", "cancelSource": "Cancellation source", "typeSource": "Type / source", "depositCollected": "Deposit collected", "amount": "Amount", "status": "Status", "note": "Note",
+    "empty": "No data for this period or filter.", "withdrawal": "Withdrawal #{{id}}", "wallet": "Wallet #{{id}}", "transaction": "Transaction #{{id}}", "deposit": "Deposit", "bankTransfer": "Bank transfer"
+  },
+  "withdrawals": {
+    "title": "Withdrawal requests", "description": "Approve, pay (manual QR or PayOS) and reconcile withdrawal requests.", "loadError": "Unable to load withdrawal requests.", "error": "Error", "success": "Success", "reasonRequired": "Enter a rejection reason.", "referenceRequired": "Enter the bank transaction reference.", "approved": "Request #{{id}} approved", "completed": "Payment confirmed for request #{{id}}", "rejected": "Request #{{id}} rejected", "actionError": "The action failed.",
+    "statuses": { "NeedsManualReview": "Under reconciliation", "Pending": "Pending", "Approved": "Approved", "Completed": "Successful", "Rejected": "Rejected" },
+    "viewAll": "View all requests", "statusTitle": "Request status", "loading": "Loading...", "count": "{{value}} requests", "filterAria": "Filter by withdrawal status", "all": "All", "caption": "Withdrawal requests and processing status",
+    "request": "Request", "requester": "Requested by", "amount": "Amount", "recipient": "Receiving account", "status": "Status", "processingNote": "Processing / notes", "actions": "Actions", "empty": "No withdrawal requests match the filter.", "unnamed": "No name provided", "unprocessed": "Not processed", "hideHistory": "Hide history", "history": "History", "approve": "Approve", "reject": "Reject", "transferred": "Transferred", "reconcile": "Reconcile result", "rejectRefund": "Reject & refund wallet", "refundIfFailed": "Refund wallet if failed",
+    "historyTitle": "Processing history (who handled this request)", "noHistory": "No processing history yet.", "auditActions": { "Approve": "approved", "Complete": "completed", "Reject": "rejected" },
+    "approveTitle": "Approve withdrawal request", "completeTitle": "Confirm bank transfer", "rejectTitle": "Reject withdrawal request", "verifyFailureTitle": "Verify failed transfer", "close": "Close dialog", "requestId": "Request ID", "owner": "Owner", "withdrawalAmount": "Withdrawal amount", "bank": "Bank", "accountNumber": "Account number", "bin": "BIN code",
+    "manualInstructions": "Approve to confirm the request. Then scan the QR code below to transfer manually, select “Transferred” and enter the bank transaction reference.", "qrTitle": "Bank transfer QR code", "qrAria": "Bank transfer QR #{{id}}", "qrDetails": "BIN: {{bin}} · Account: {{account}} · {{amount}}", "qrHint": "Scan with your banking app to transfer the exact amount and reference.", "qrUnavailable": "Unable to generate a QR code (missing bank BIN). Transfer using the account details above.", "bankReference": "Bank transaction reference *", "bankReferencePlaceholder": "Enter the bank transfer reference...",
+    "manualRejectNote": "The request has not been sent to the bank. Frozen funds will be returned to the owner's wallet immediately.",
+    "automatedInstructions": "Approving sends a transfer request through PayOS. The system marks it complete only after verifying a successful transfer. Submitted requests can only be refunded to the wallet when PayOS confirms the transfer failed.",
+    "automatedRejectNote": "The system will query PayOS. Funds are refunded only if this exact transfer has FAILED status; PROCESSING or a missing transfer record keeps the funds on hold.",
+    "payosReference": "PayOS payout reference (optional)", "payosReferencePlaceholder": "Leave blank to look up the submitted transfer", "rejectReason": "Rejection reason *", "note": "Processing note (optional)", "rejectPlaceholder": "Enter a detailed rejection reason...", "notePlaceholder": "Enter a note to save in the system...", "completeNote": "The owner will be notified of the successful withdrawal with details of the receiving account.", "cancel": "Cancel", "confirm": "Confirm",
+    "roles": { "Admin": "Administrator", "Staff": "Staff", "Customer": "Customer", "Owner": "Owner", "System": "System" },
+    "auditStatuses": { "Pending": "Pending", "Approved": "Approved", "Completed": "Completed", "Rejected": "Rejected", "NeedsManualReview": "Manual reconciliation required" }
+  },
+  "wallets": {
+    "title": "Account wallet management", "descriptionAdmin": "Monitor wallet balances, view transaction history and adjust system users' balances.", "descriptionStaff": "Monitor wallet balances and view system users' transaction history.",
+    "loadError": "Unable to load system wallets.", "error": "Error", "detailError": "Unable to load wallet details.", "adjustRequired": "Enter both the adjustment amount and the reason.", "success": "Success", "adjustSuccess": "Wallet balance adjusted successfully.", "adjustError": "Unable to adjust the wallet balance.",
+    "searchTitle": "Find account wallets", "keyword": "Keyword", "placeholder": "Search by wallet owner's name or email...", "search": "Search", "walletId": "Wallet ID", "owner": "Owner", "balance": "Current balance", "earned": "Total earnings", "spent": "Total spending", "actions": "Actions", "empty": "No matching wallets found.", "viewDetail": "Details & transactions",
+    "detailTitle": "Wallet #{{id}} details", "walletOwner": "Wallet owner", "close": "Close", "available": "Available balance", "withdrawnSpent": "Total withdrawn / spent", "adjustTitle": "Adjust wallet balance", "amount": "Adjustment amount (Add/deduct balance) *", "amountPlaceholder": "E.g. 100000 (add) or -50000 (deduct)", "reason": "Adjustment reason (Audit Log) *", "reasonPlaceholder": "E.g. Adjustment for a failed refund...", "cancel": "Cancel", "save": "Save changes", "adjust": "Adjust balance",
+    "recent": "Recent wallet transactions", "all": "All", "income": "Income", "expense": "Expense", "incomeBadge": "IN", "expenseBadge": "OUT", "noTransactions": "No transactions recorded yet.", "noMatchingTransactions": "No income/expense transactions match the filter.", "balanceAfter": "Balance after",
+    "types": { "TopUp": "Top-up", "BookingEarning": "Rental earnings", "Refund": "Refund", "PayoutReversal": "Withdrawal reversal", "AdminAdjust": "System adjustment", "BookingPayment": "Deposit payment", "Withdrawal": "Withdrawal", "Penalty": "Penalty fee", "PlatformFee": "Platform fee", "PlatformFeeRevenue": "Platform fee revenue", "BookingEarningReversal": "Duplicate payout recovery", "BookingDeposit": "Booking deposit payment", "BookingDepositTopUp": "Additional booking deposit", "CheckIn": "Vehicle handover", "CheckOut": "Vehicle return", "LateReturn": "Late return", "DisputeCompensation": "Dispute compensation", "AutoPayout": "Automatic bank transfer" },
+    "statuses": { "Pending": "Pending", "Completed": "Completed", "Failed": "Failed", "Cancelled": "Cancelled" }
+  },
+  "rules": {
+    "targets": { "All": "All", "Owner": "Owner", "VehicleBrand": "Vehicle brand", "VehicleModel": "Vehicle model", "PricingRegion": "Pricing region" },
+    "feeTypes": { "Percentage": "Percentage", "Fixed": "Fixed" },
+    "notSet": "Not set", "loadError": "Unable to load platform fees.", "ownerRulesError": "Unable to load owner fees.", "globalRulesError": "Unable to load default fees.", "ownersError": "Unable to load owners.",
+    "invalidForm": "Enter valid information.", "targetRequired": "Select all required targets.", "saveError": "Unable to save the platform fee.", "toggleError": "Unable to update the fee status.", "deleteError": "Unable to delete the platform fee.",
+    "title": "Platform fees", "description": "Configure global and owner-specific fees and monitor the fees currently applied.", "add": "Add fee", "filtersTitle": "List filters", "keyword": "Keyword", "searchPlaceholder": "Search fee names...", "filters": "Filters", "search": "Search", "targetType": "Target type", "all": "All", "status": "Status", "active": "Active", "inactive": "Inactive", "reset": "Reset",
+    "listAria": "Platform fee list", "listTitle": "Fee list", "name": "Fee name", "appliesTo": "Applies to", "target": "Target", "feeType": "Fee type", "value": "Value", "actions": "Actions", "edit": "Edit", "delete": "Delete", "empty": "No data available.", "page": "Page {{page}} / {{total}}", "previous": "Previous page", "next": "Next page",
+    "ownersAria": "Owner fee configuration", "ownersTitle": "Owner list", "bulkApply": "Apply to selected ({{count}})", "ownerSearch": "Find owners", "ownerPlaceholder": "Search owners...", "selectAll": "Select all", "reload": "Reload", "selectOwner": "Select {{name}}", "currentFee": "Current fee", "default": "default", "noOwners": "No matching owners.",
+    "bulkTitle": "Set fees for multiple owners", "editTitle": "Edit platform fee", "createTitle": "Add platform fee", "namePlaceholder": "E.g. Basic service fee", "bulkHint": "Applying to {{count}} selected owners.", "chooseOwner": "Select owner", "allHint": "Leave blank to apply to all", "percentagePlaceholder": "E.g. 10", "fixedPlaceholder": "E.g. 50000", "minFee": "Minimum fee (VND)", "maxFee": "Maximum fee (VND)", "optional": "Optional", "priority": "Priority", "priorityPlaceholder": "E.g. 100", "priorityHint": "Lower numbers are applied first.", "from": "From date", "to": "To date", "cancel": "Cancel", "update": "Update", "save": "Save fee",
+    "deleteTitle": "Delete platform fee", "deleteConfirm": "Are you sure you want to delete <strong>\"{{name}}\"</strong>? This action cannot be undone.", "close": "Close", "confirmDelete": "Confirm deletion"
+  },
+  "transactionTypes": {
+    "TopUp": "Top-up", "BookingEarning": "Booking earnings", "BookingPayment": "Deposit payment", "Refund": "Refund", "Withdrawal": "Withdrawal", "AutoPayout": "Automatic payout", "Penalty": "Surcharge / penalty", "DisputeCompensation": "Dispute compensation", "PlatformFeeRevenue": "Platform fee", "PlatformFee": "Platform fee (legacy transaction)", "PayoutReversal": "Bank transfer reversal", "AdminAdjust": "Wallet adjustment", "BookingEarningReversal": "Payout recovery"
+  }
+}

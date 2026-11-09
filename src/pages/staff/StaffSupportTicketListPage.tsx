@@ -4,6 +4,8 @@ import { CheckCircle2, ChevronLeft, ChevronRight, Clock3, Eye, Inbox, ListFilter
 import type { ComponentType, FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import FormDropdown from "@/components/common/FormDropdown";
@@ -20,6 +22,7 @@ import {
   supportTicketPriorityOptions,
   supportTicketStatusLabels,
   supportTicketStatusOptions,
+  ticketCategory,
 } from "@/features/supportTickets/supportTicketConstants";
 import { getStaffSupportTickets } from "@/features/supportTickets/supportTicketService";
 import type { SupportTicketListItem, SupportTicketListRequest } from "@/features/supportTickets/types";
@@ -38,24 +41,19 @@ type StaffTicketStats = typeof emptyStats;
 type StaffTicketStatsKey = keyof StaffTicketStats;
 
 const statusSummaryCards: Array<{
-  description: string;
+  descriptionKey: string;
   icon: ComponentType<{ className?: string }>;
   key: StaffTicketStatsKey;
-  label: string;
+  labelKey: string;
   status: string;
   tone: "amber" | "blue" | "brand" | "emerald" | "slate";
 }> = [
-  { key: "all", status: "", label: "Tất cả", description: "Toàn bộ ticket", icon: ListFilter, tone: "slate" },
-  { key: "Open", status: "Open", label: "Cần xử lý", description: "Ticket mới mở", icon: Inbox, tone: "amber" },
-  { key: "InProgress", status: "InProgress", label: "Đang xử lý", description: "Đã có staff nhận", icon: Clock3, tone: "blue" },
-  { key: "Resolved", status: "Resolved", label: "Đã xử lý", description: "Chờ đóng hoặc xác nhận", icon: CheckCircle2, tone: "emerald" },
-  { key: "Closed", status: "Closed", label: "Đã đóng", description: "Hoàn tất hỗ trợ", icon: CheckCircle2, tone: "slate" },
+  { key: "all", status: "", labelKey: "tickets.list.cardAll", descriptionKey: "tickets.list.cardAllDesc", icon: ListFilter, tone: "slate" },
+  { key: "Open", status: "Open", labelKey: "tickets.list.cardOpen", descriptionKey: "tickets.list.cardOpenDesc", icon: Inbox, tone: "amber" },
+  { key: "InProgress", status: "InProgress", labelKey: "tickets.list.cardInProgress", descriptionKey: "tickets.list.cardInProgressDesc", icon: Clock3, tone: "blue" },
+  { key: "Resolved", status: "Resolved", labelKey: "tickets.list.cardResolved", descriptionKey: "tickets.list.cardResolvedDesc", icon: CheckCircle2, tone: "emerald" },
+  { key: "Closed", status: "Closed", labelKey: "tickets.list.cardClosed", descriptionKey: "tickets.list.cardClosedDesc", icon: CheckCircle2, tone: "slate" },
 ];
-
-const supportTicketCategoryLabels = supportTicketCategoryOptions.reduce<Record<string, string>>((labels, option) => {
-  labels[option.value] = option.label;
-  return labels;
-}, {});
 
 function getStatusTone(status: string) {
   if (["Resolved", "Closed"].includes(status)) return "emerald" as const;
@@ -79,6 +77,7 @@ const toneClasses = {
 };
 
 export default function StaffSupportTicketListPage() {
+  const { t } = useTranslation("staff");
   const [items, setItems] = useState<SupportTicketListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -109,7 +108,7 @@ export default function StaffSupportTicketListPage() {
       setItems([]);
       setTotalCount(0);
       setTotalPages(0);
-      showToast({ type: "error", title: "Không thể tải ticket", message: "Vui lòng thử lại sau vài giây." });
+      showToast({ type: "error", title: i18n.t("staff:tickets.list.toastLoadTitle"), message: i18n.t("staff:tickets.list.toastLoadMessage") });
     } finally {
       setIsLoading(false);
     }
@@ -179,9 +178,9 @@ export default function StaffSupportTicketListPage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <DashboardHeader
-        eyebrow="Staff support"
-        title="Ticket hỗ trợ"
-        description="Tiếp nhận, phân loại và xử lý yêu cầu hỗ trợ từ khách thuê và chủ xe."
+        eyebrow={t("tickets.eyebrow")}
+        title={t("tickets.list.title")}
+        description={t("tickets.list.description")}
       />
 
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -208,71 +207,66 @@ export default function StaffSupportTicketListPage() {
                 </span>
                 <span className="text-2xl font-semibold tracking-tight text-text-primary">{isStatsLoading ? "..." : stats[card.key]}</span>
               </div>
-              <p className="mt-3 text-sm font-semibold text-text-primary">{card.label}</p>
-              <p className="mt-1 text-xs leading-5 text-text-muted">{card.description}</p>
+              <p className="mt-3 text-sm font-semibold text-text-primary">{t(card.labelKey)}</p>
+              <p className="mt-1 text-xs leading-5 text-text-muted">{t(card.descriptionKey)}</p>
             </button>
           );
         })}
       </div>
 
-      <><OperationsFilterPanel title="Bộ lọc ticket"><div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <OperationsFilterField label="Trạng thái"><FormDropdown
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter(value);
-                setPage(1);
-              }}
-              options={supportTicketStatusOptions}
-              className="!mt-0 w-44"
-              triggerClassName="h-10 !min-h-10 font-medium"
-            /></OperationsFilterField>
-            <OperationsFilterField label="Danh mục"><FormDropdown
-              value={categoryFilter}
-              onChange={(value) => {
-                setCategoryFilter(value);
-                setPage(1);
-              }}
-              options={[{ value: "", label: "Tất cả danh mục" }, ...supportTicketCategoryOptions]}
-              className="!mt-0 w-48"
-              triggerClassName="h-10 !min-h-10 font-medium"
-            /></OperationsFilterField>
-            <OperationsFilterField label="Mức ưu tiên"><FormDropdown
-              value={priorityFilter}
-              onChange={(value) => {
-                setPriorityFilter(value);
-                setPage(1);
-              }}
-              options={[{ value: "", label: "Tất cả ưu tiên" }, ...supportTicketPriorityOptions]}
-              className="!mt-0 w-44"
-              triggerClassName="h-10 !min-h-10 font-medium"
-            /></OperationsFilterField>
-          </div>
-
-          <form onSubmit={submitSearch} className="flex w-full gap-2 xl:w-auto">
-            <OperationsFilterField label="Từ khóa"><div className="relative min-w-0 flex-1 xl:w-80">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-              <input
-                value={keywordDraft}
-                onChange={(event) => setKeywordDraft(event.target.value)}
-                placeholder="Tìm mã, tiêu đề, người gửi"
-                className="h-10 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-              />
-            </div></OperationsFilterField>
-            <Button type="submit" variant="secondary">
-              <Search className="h-4 w-4" />
-              Tìm
-            </Button>
-            <Button type="button" variant="ghost" disabled={!hasActiveFilters} onClick={resetFilters}>
-              <RotateCcw className="h-4 w-4" />
-              Xóa lọc
-            </Button>
-          </form>
-        </div></OperationsFilterPanel>
+      <><OperationsFilterPanel title={t("tickets.list.filterTitle")}><form onSubmit={submitSearch} className="flex flex-wrap items-end gap-3">
+          <OperationsFilterField label={t("tickets.list.filterStatus")} className="!flex-none w-40"><FormDropdown
+            value={statusFilter}
+            onChange={(value) => {
+              setStatusFilter(value);
+              setPage(1);
+            }}
+            options={supportTicketStatusOptions}
+            className="!mt-0 w-full"
+            triggerClassName="h-9 !min-h-9 text-caption font-medium"
+          /></OperationsFilterField>
+          <OperationsFilterField label={t("tickets.list.filterCategory")} className="!flex-none w-40"><FormDropdown
+            value={categoryFilter}
+            onChange={(value) => {
+              setCategoryFilter(value);
+              setPage(1);
+            }}
+            options={[{ value: "", label: t("tickets.list.allCategories") }, ...supportTicketCategoryOptions]}
+            className="!mt-0 w-full"
+            triggerClassName="h-9 !min-h-9 text-caption font-medium"
+          /></OperationsFilterField>
+          <OperationsFilterField label={t("tickets.list.filterPriority")} className="!flex-none w-40"><FormDropdown
+            value={priorityFilter}
+            onChange={(value) => {
+              setPriorityFilter(value);
+              setPage(1);
+            }}
+            options={[{ value: "", label: t("tickets.list.allPriorities") }, ...supportTicketPriorityOptions]}
+            className="!mt-0 w-full"
+            triggerClassName="h-9 !min-h-9 text-caption font-medium"
+          /></OperationsFilterField>
+          <OperationsFilterField label={t("tickets.list.filterKeyword")} className="!flex-none w-full sm:w-52"><div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input
+              value={keywordDraft}
+              onChange={(event) => setKeywordDraft(event.target.value)}
+              placeholder={t("tickets.list.searchPlaceholder")}
+              className="h-9 !min-h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-caption text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+            />
+          </div></OperationsFilterField>
+          <Button type="submit" variant="secondary" size="sm" className="!min-h-9 text-caption">
+            <Search className="h-4 w-4" />
+            {t("tickets.list.search")}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" className="!min-h-9 text-caption" disabled={!hasActiveFilters} onClick={resetFilters}>
+            <RotateCcw className="h-4 w-4" />
+            {t("tickets.list.clearFilters")}
+          </Button>
+        </form></OperationsFilterPanel>
 <SectionPanel
-        title="Danh sách ticket"
-        description="Kết hợp bộ lọc trạng thái, danh mục, ưu tiên và từ khóa để tìm đúng ticket cần xử lý."
-        action={<span className="text-sm font-semibold text-text-muted">{totalCount} ticket</span>}
+        title={t("tickets.list.listTitle")}
+        description={t("tickets.list.listDescription")}
+        action={<span className="text-sm font-semibold text-text-muted">{t("tickets.list.count", { count: totalCount })}</span>}
         contentClassName="space-y-4"
       >
 
@@ -282,10 +276,10 @@ export default function StaffSupportTicketListPage() {
             <LoadingSpinner />
           </div>
         ) : items.length === 0 ? (
-          <EmptyState title="Không có ticket" description="Ticket phù hợp bộ lọc sẽ xuất hiện tại đây." />
+          <EmptyState title={t("tickets.list.emptyTitle")} description={t("tickets.list.emptyDescription")} />
         ) : (
           <div className="overflow-hidden rounded-md border border-ui-border">
-            <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[880px] ops-data-table w-full table-fixed text-left text-sm">
+            <div className="ops-table-scroll" role="region" aria-label={t("tickets.list.tableAria")} tabIndex={0}><table className="min-w-[880px] ops-data-table w-full table-fixed text-left text-sm">
               <colgroup>
                 <col className="w-[14%]" />
                 <col className="w-[14%]" />
@@ -299,15 +293,15 @@ export default function StaffSupportTicketListPage() {
               </colgroup>
               <thead className="bg-gradient-to-r from-brand-50 via-white to-sky-50 text-caption font-bold uppercase tracking-[0.08em] text-text-secondary">
                 <tr>
-                  <th className="whitespace-nowrap px-3 py-4">Mã ticket</th>
-                  <th className="whitespace-nowrap px-3 py-4">Người gửi</th>
-                  <th className="whitespace-nowrap px-3 py-4">Tiêu đề</th>
-                  <th className="whitespace-nowrap px-3 py-4">Danh mục</th>
-                  <th className="whitespace-nowrap px-3 py-4">Ưu tiên</th>
-                  <th className="whitespace-nowrap px-3 py-4">Trạng thái</th>
-                  <th className="whitespace-nowrap px-3 py-4">Staff</th>
-                  <th className="whitespace-nowrap px-3 py-4 text-center">Tin</th>
-                  <th className="whitespace-nowrap px-3 py-4 text-right">Xử lý</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("tickets.list.colCode")}</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("tickets.list.colSender")}</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("tickets.list.colSubject")}</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("tickets.list.colCategory")}</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("tickets.list.colPriority")}</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("tickets.list.colStatus")}</th>
+                  <th className="whitespace-nowrap px-3 py-4">{t("users.detail.staff")}</th>
+                  <th className="whitespace-nowrap px-3 py-4 text-center">{t("tickets.list.colMessages")}</th>
+                  <th className="whitespace-nowrap px-3 py-4 text-right">{t("tickets.list.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -324,7 +318,7 @@ export default function StaffSupportTicketListPage() {
                       <p className="mt-1 text-xs text-text-muted">{formatSupportTicketDateTime(item.lastMessageAt ?? item.createdAt)}</p>
                     </td>
                     <td className="px-3 py-4 align-top">
-                      <StatusBadge>{supportTicketCategoryLabels[item.category] ?? item.category}</StatusBadge>
+                      <StatusBadge>{ticketCategory(item.category)}</StatusBadge>
                     </td>
                     <td className="px-3 py-4 align-top">
                       <StatusBadge tone={getPriorityTone(item.priority)}>
@@ -335,14 +329,14 @@ export default function StaffSupportTicketListPage() {
                       <StatusBadge tone={getStatusTone(item.status)}>{supportTicketStatusLabels[item.status] ?? item.status}</StatusBadge>
                     </td>
                     <td className="px-3 py-4 align-top text-text-secondary">
-                      <p className="line-clamp-2">{item.assignedStaffName ?? "Chưa nhận"}</p>
+                      <p className="line-clamp-2">{item.assignedStaffName ?? t("tickets.list.unassigned")}</p>
                     </td>
                     <td className="px-3 py-4 text-center align-top text-text-secondary">{item.messageCount}</td>
                     <td className="px-3 py-4 text-right align-top">
                       <Link to={`/support-tickets/${item.id}`}>
-                        <Button variant="ghost" size="sm" className="px-2" title="Xử lý ticket">
+                        <Button variant="ghost" size="sm" className="px-2" title={t("tickets.list.handleTitle")}>
                           <Eye className="h-4 w-4" />
-                          <span className="sr-only">Xử lý</span>
+                          <span className="sr-only">{t("tickets.list.handleSr")}</span>
                         </Button>
                       </Link>
                     </td>
@@ -355,7 +349,7 @@ export default function StaffSupportTicketListPage() {
 
         {totalPages > 1 ? (
           <div className="flex items-center justify-center gap-2">
-            <button aria-label="Trang trước"
+            <button aria-label={t("tickets.list.prevPage")}
               type="button"
               onClick={() => goToPage(page - 1)}
               disabled={page <= 1}
@@ -366,7 +360,7 @@ export default function StaffSupportTicketListPage() {
             <span className="min-w-24 text-center text-sm font-semibold text-text-secondary">
               {page}/{totalPages}
             </span>
-            <button aria-label="Trang sau"
+            <button aria-label={t("tickets.list.nextPage")}
               type="button"
               onClick={() => goToPage(page + 1)}
               disabled={page >= totalPages}

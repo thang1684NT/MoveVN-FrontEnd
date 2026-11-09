@@ -1,5 +1,6 @@
 import { CalendarCheck, Eye } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -11,34 +12,36 @@ import { BookingListFilters, BookingPagination, type BookingFilters } from "@/fe
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { getAllBookings } from "@/features/booking/bookingService";
 import type { BookingListRequest, BookingResponse } from "@/features/booking/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 
-const statusLabels: Record<string, string> = {
-  Approved: "Đã duyệt",
-  Cancelled: "Đã hủy",
-  Completed: "Hoàn thành",
-  Confirmed: "Đã xác nhận",
-  DepositPaid: "Đã đặt cọc",
-  InProgress: "Đang nhận xe",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe, chờ nhận",
-  Pending: "Chờ duyệt",
-  Rejected: "Đã từ chối",
+// Giá trị là key i18n trong namespace "staff", không phải text hiển thị.
+const statusKeys: Record<string, string> = {
+  Approved: "bookings.status.approved",
+  Cancelled: "bookings.status.cancelled",
+  Completed: "bookings.status.completed",
+  Confirmed: "bookings.status.confirmed",
+  DepositPaid: "bookings.status.depositPaid",
+  InProgress: "bookings.status.inProgress",
+  Returning: "bookings.status.returning",
+  Returned: "bookings.status.returned",
+  Pending: "bookings.status.pending",
+  Rejected: "bookings.status.rejected",
 };
 
 const statusOptions = [
-  { value: "", label: "Tất cả" },
-  { value: "Pending", label: "Chờ duyệt" },
-  { value: "Approved", label: "Đã duyệt" },
-  { value: "Confirmed", label: "Đã xác nhận" },
-  { value: "DepositPaid", label: "Đã đặt cọc" },
-  { value: "InProgress", label: "Đang nhận xe" },
-  { value: "Returning", label: "Đang trả xe" },
-  { value: "Returned", label: "Đã trả xe, chờ nhận" },
-  { value: "Completed", label: "Hoàn thành" },
-  { value: "Rejected", label: "Đã từ chối" },
-  { value: "Cancelled", label: "Đã hủy" },
+  { value: "", key: "bookings.status.all" },
+  { value: "Pending", key: "bookings.status.pending" },
+  { value: "Approved", key: "bookings.status.approved" },
+  { value: "Confirmed", key: "bookings.status.confirmed" },
+  { value: "DepositPaid", key: "bookings.status.depositPaid" },
+  { value: "InProgress", key: "bookings.status.inProgress" },
+  { value: "Returning", key: "bookings.status.returning" },
+  { value: "Returned", key: "bookings.status.returned" },
+  { value: "Completed", key: "bookings.status.completed" },
+  { value: "Rejected", key: "bookings.status.rejected" },
+  { value: "Cancelled", key: "bookings.status.cancelled" },
 ];
 
 const emptyFilters: BookingFilters = { fromDate: "", keyword: "", status: "", toDate: "" };
@@ -53,7 +56,7 @@ function formatDate(dateStr: string) {
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
 }
 
 function getStatusTone(status: string) {
@@ -65,6 +68,7 @@ function getStatusTone(status: string) {
 }
 
 export default function StaffBookingListPage() {
+  const { t } = useTranslation("staff");
   const location = useLocation();
   const basePath = location.pathname.startsWith("/admin") ? "/admin" : "/staff";
   const [items, setItems] = useState<BookingResponse[]>([]);
@@ -119,84 +123,84 @@ export default function StaffBookingListPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="booking-list-compact mx-auto w-full max-w-7xl space-y-4">
       <DashboardHeader
-        eyebrow="Booking operations"
-        title="Quản lý booking toàn hệ thống"
-        description="Theo dõi toàn bộ booking trên nền tảng, kiểm tra trạng thái tiền cọc, rủi ro và mở chi tiết để hỗ trợ giải quyết."
-        actions={<StatusBadge>{`${totalCount} booking`}</StatusBadge>}
+        eyebrow={t("bookings.eyebrow")}
+        title={t("bookings.title")}
+        description={t("bookings.description")}
+        actions={<StatusBadge>{t("bookings.resultCount", { count: totalCount })}</StatusBadge>}
       />
 
       <BookingListFilters
         value={draftFilters}
-        statusOptions={statusOptions}
+        statusOptions={statusOptions.map((option) => ({ value: option.value, label: t(option.key) }))}
         resultCount={totalCount}
-        searchPlaceholder="Mã booking, khách hàng, địa chỉ..."
+        searchPlaceholder={t("bookings.searchPlaceholder")}
         onChange={setDraftFilters}
         onApply={applyFilters}
         onClear={clearFilters}
       />
 
       <SectionPanel
-        title="Danh sách booking"
-        description="Dữ liệu thời gian thực từ toàn bộ các yêu cầu thuê xe."
+        title={t("bookings.sectionTitle")}
+        description={t("bookings.sectionDescription")}
         contentClassName="p-0"
       >
         {isLoading ? (
-          <div className="flex min-h-[320px] items-center justify-center">
+          <div className="flex min-h-[240px] items-center justify-center">
             <LoadingSpinner />
           </div>
         ) : items.length === 0 ? (
-          <div className="p-5">
-            <EmptyState title="Chưa có booking nào" description="Các booking từ khách hàng sẽ xuất hiện tại đây." />
+          <div className="p-4">
+            <EmptyState title={t("bookings.emptyTitle")} description={t("bookings.emptyDescription")} />
           </div>
         ) : (
           <div className="ops-table-scroll overflow-x-auto">
-            <table className="min-w-[960px] table-fixed ops-data-table w-full text-center text-sm">
-              <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted">
+            <table className="min-w-[960px] table-fixed ops-data-table w-full text-center text-xs">
+              <thead className="bg-surface-base text-[11px] font-bold uppercase tracking-[0.12em] text-text-muted">
                 <tr>
-                  <th className="w-[12%] whitespace-nowrap px-3 py-4 text-center">Mã booking</th>
-                  <th className="w-[14%] whitespace-nowrap px-3 py-4 text-center">Khách hàng</th>
-                  <th className="w-[12%] whitespace-nowrap px-3 py-4 text-center">Chủ xe</th>
-                  <th className="w-[18%] whitespace-nowrap px-3 py-4 text-center">Thời gian thuê</th>
-                  <th className="w-[9%] whitespace-nowrap px-3 py-4 text-center">Tổng tiền</th>
-                  <th className="w-[9%] whitespace-nowrap px-3 py-4 text-center">Rủi ro</th>
-                  <th className="w-[16%] whitespace-nowrap px-3 py-4 text-center">Trạng thái</th>
-                  <th className="w-[10%] whitespace-nowrap px-3 py-4 text-center">Thao tác</th>
+                  <th className="w-[12%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colCode")}</th>
+                  <th className="w-[14%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colCustomer")}</th>
+                  <th className="w-[12%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colOwner")}</th>
+                  <th className="w-[18%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colRentalTime")}</th>
+                  <th className="w-[9%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colTotal")}</th>
+                  <th className="w-[9%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colRisk")}</th>
+                  <th className="w-[16%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colStatus")}</th>
+                  <th className="w-[10%] whitespace-nowrap px-2.5 py-2.5 text-center">{t("bookings.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
                 {items.map((item) => (
                   <tr key={item.id} className="transition hover:bg-surface-base/70">
-                    <td className="whitespace-nowrap px-3 py-4 text-center font-mono text-xs font-bold text-text-primary">{item.bookingCode}</td>
-                    <td className="px-3 py-4 text-center">
-                      <div className="flex items-center justify-center gap-3">
-                        <span className="grid h-10 w-10 place-items-center rounded-md bg-surface-subtle text-text-muted">
-                          <CalendarCheck className="h-4 w-4" />
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-center font-mono text-[11px] font-bold text-text-primary">{item.bookingCode}</td>
+                    <td className="px-2.5 py-2.5 text-center">
+                      <div className="flex items-center justify-center gap-2.5">
+                        <span className="grid h-8 w-8 place-items-center rounded-md bg-surface-subtle text-text-muted">
+                          <CalendarCheck className="h-3.5 w-3.5" />
                         </span>
                         <Link to={`${basePath}/users/${item.customerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
-                          {item.customerName?.trim() || `Khách hàng #${item.customerId}`}
+                          {item.customerName?.trim() || t("bookings.customerFallback", { id: item.customerId })}
                         </Link>
                       </div>
                     </td>
-                    <td className="px-3 py-4 text-center">
+                    <td className="px-2.5 py-2.5 text-center">
                       <Link to={`${basePath}/users/${item.ownerId}`} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800">
-                        {item.ownerName?.trim() || `Chủ xe #${item.ownerId}`}
+                        {item.ownerName?.trim() || t("bookings.ownerFallback", { id: item.ownerId })}
                       </Link>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-center text-text-secondary"><p>{formatDate(item.startDate)}</p><p className="mt-1">→ {formatDate(item.endDate)}</p></td>
-                    <td className="whitespace-nowrap px-3 py-4 text-center font-semibold tabular-nums text-text-primary">{formatCurrency(item.totalAmount)}</td>
-                    <td className="px-3 py-4 text-center">
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-center text-text-secondary"><p>{formatDate(item.startDate)}</p><p className="mt-0.5">→ {formatDate(item.endDate)}</p></td>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-center font-semibold tabular-nums text-text-primary">{formatCurrency(item.totalAmount)}</td>
+                    <td className="px-2.5 py-2.5 text-center">
                       <RiskScoreBadge score={item.riskScore} />
                     </td>
-                    <td className="px-3 py-4 text-center">
-                      <StatusBadge tone={getStatusTone(item.status)}>{statusLabels[item.status] ?? item.status}</StatusBadge>
+                    <td className="px-2.5 py-2.5 text-center">
+                      <StatusBadge tone={getStatusTone(item.status)}>{t(statusKeys[item.status] ?? item.status)}</StatusBadge>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-4 text-center">
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-center">
                       <Link to={`${basePath}/bookings/${item.id}`}>
                         <Button variant="ghost" size="sm" className="whitespace-nowrap">
                           <Eye className="h-3.5 w-3.5 shrink-0" />
-                          Chi tiết
+                          {t("bookings.viewDetail")}
                         </Button>
                       </Link>
                     </td>

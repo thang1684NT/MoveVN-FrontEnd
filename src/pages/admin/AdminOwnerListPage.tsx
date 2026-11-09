@@ -1,10 +1,12 @@
 import AdminUserListPage from "./AdminUserListPage";
+import { useTranslation } from "react-i18next";
 
 export default function AdminOwnerListPage() {
+  const { t } = useTranslation("admin");
   return (
     <AdminUserListPage
-      title="Quản lý chủ xe"
-      subtitle="Danh sách chủ xe. Chủ xe có thể đồng thời là khách hàng hoặc nhân viên."
+      title={t("users.ownerListTitle")}
+      subtitle={t("users.ownerListDescription")}
       roleFilter="Owner"
       showRoleColumn={true}
     />

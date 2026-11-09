@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
 
@@ -28,39 +29,22 @@ export interface AuthActivityListResponse {
   pageSize: number;
 }
 
-export const authEventLabels: Record<string, string> = {
-  LoginSucceeded: "Đăng nhập thành công",
-  LoginFailed: "Đăng nhập thất bại",
-  GoogleLogin: "Đăng nhập Google",
-  Logout: "Đăng xuất",
-  RefreshTokenIssued: "Cấp lại phiên đăng nhập",
-  RegisterRequested: "Yêu cầu đăng ký",
-  OtpVerified: "Xác minh OTP",
-  OtpFailed: "Nhập sai OTP",
-  PasswordResetRequested: "Yêu cầu đặt lại mật khẩu",
-  PasswordResetCompleted: "Đặt lại mật khẩu xong",
-  PasswordChanged: "Đổi mật khẩu",
-  PasswordForceReset: "Bị bắt buộc đặt lại mật khẩu",
-  StaffCreated: "Tạo tài khoản nhân viên",
-  OwnerApplicationCreated: "Tạo hồ sơ chủ xe",
-  OwnerApplicationBankUpdated: "Cập nhật ngân hàng hồ sơ chủ xe",
-  OwnerApplicationSubmitted: "Nộp hồ sơ chủ xe",
-  OwnerRoleAssigned: "Gán quyền chủ xe",
-  OwnerApplicationApproved: "Duyệt hồ sơ chủ xe",
-  OwnerApplicationRejected: "Từ chối hồ sơ chủ xe",
-  OwnerApplicationMoreInfoRequested: "Yêu cầu bổ sung hồ sơ chủ xe",
-  NationalIdSubmitted: "Nộp CCCD",
-  NationalIdVerified: "Duyệt CCCD",
-  NationalIdNeedMoreInfo: "Yêu cầu bổ sung CCCD",
-  NationalIdRejected: "Từ chối CCCD",
-};
+export const authEvents = [
+  "LoginSucceeded", "LoginFailed", "GoogleLogin", "Logout", "RefreshTokenIssued",
+  "RegisterRequested", "OtpVerified", "OtpFailed", "PasswordResetRequested",
+  "PasswordResetCompleted", "PasswordChanged", "PasswordForceReset", "StaffCreated",
+  "OwnerApplicationCreated", "OwnerApplicationBankUpdated", "OwnerApplicationSubmitted",
+  "OwnerRoleAssigned", "OwnerApplicationApproved", "OwnerApplicationRejected",
+  "OwnerApplicationMoreInfoRequested", "NationalIdSubmitted", "NationalIdVerified",
+  "NationalIdNeedMoreInfo", "NationalIdRejected",
+];
 
 const dangerEvents = new Set(["LoginFailed", "OtpFailed", "PasswordForceReset", "NationalIdRejected", "OwnerApplicationRejected"]);
 const successEvents = new Set(["LoginSucceeded", "GoogleLogin", "OtpVerified", "PasswordChanged", "PasswordResetCompleted"]);
 
 export function formatAuthEvent(value?: string | null) {
   if (!value) return "—";
-  return authEventLabels[value] ?? value;
+  return i18n.t(`admin:authActivity.events.${value}`, { defaultValue: value });
 }
 
 export function authEventTone(value?: string | null) {
@@ -71,6 +55,6 @@ export function authEventTone(value?: string | null) {
 
 export async function getAuthActivities(params: AuthActivityListRequest): Promise<AuthActivityListResponse> {
   const res = await apiClient.get<ApiResponse<AuthActivityListResponse>>("/api/admin/auth-activities", { params });
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được nhật ký đăng nhập.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("admin:authActivity.loadError"));
   return res.data.data!;
 }

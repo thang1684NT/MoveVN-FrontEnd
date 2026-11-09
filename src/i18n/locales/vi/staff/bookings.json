@@ -1,0 +1,37 @@
+{
+  "bookings": {
+    "eyebrow": "Booking operations",
+    "title": "Quản lý booking toàn hệ thống",
+    "description": "Theo dõi toàn bộ booking trên nền tảng, kiểm tra trạng thái tiền cọc, rủi ro và mở chi tiết để hỗ trợ giải quyết.",
+    "resultCount": "{{count}} booking",
+    "searchPlaceholder": "Mã booking, khách hàng, địa chỉ...",
+    "sectionTitle": "Danh sách booking",
+    "sectionDescription": "Dữ liệu thời gian thực từ toàn bộ các yêu cầu thuê xe.",
+    "emptyTitle": "Chưa có booking nào",
+    "emptyDescription": "Các booking từ khách hàng sẽ xuất hiện tại đây.",
+    "colCode": "Mã booking",
+    "colCustomer": "Khách hàng",
+    "colOwner": "Chủ xe",
+    "colRentalTime": "Thời gian thuê",
+    "colTotal": "Tổng tiền",
+    "colRisk": "Rủi ro",
+    "colStatus": "Trạng thái",
+    "colActions": "Thao tác",
+    "customerFallback": "Khách hàng #{{id}}",
+    "ownerFallback": "Chủ xe #{{id}}",
+    "viewDetail": "Chi tiết",
+    "status": {
+      "all": "Tất cả",
+      "pending": "Chờ duyệt",
+      "approved": "Đã duyệt",
+      "rejected": "Đã từ chối",
+      "cancelled": "Đã hủy",
+      "depositPaid": "Đã đặt cọc",
+      "confirmed": "Đã xác nhận",
+      "inProgress": "Đang nhận xe",
+      "returning": "Đang trả xe",
+      "returned": "Đã trả xe, chờ nhận",
+      "completed": "Hoàn thành"
+    }
+  }
+}

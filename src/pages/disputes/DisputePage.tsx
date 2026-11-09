@@ -36,6 +36,7 @@ import {
 } from "@/features/disputes/disputeService";
 import type { CompensationDirection, DisputeDetailResponse, DisputeListItem, DisputeListRequest, DisputeSettlementMethod, EvidenceRequestedFrom } from "@/features/disputes/types";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 const MAX_EVIDENCE_IMAGES = 6;
@@ -60,7 +61,7 @@ statusColors.AwaitingExternalSettlement = "bg-fuchsia-50 text-fuchsia-700 ring-f
 
 function formatDateTime(value?: string | null) {
   if (!value) return "-";
-  return new Date(value).toLocaleString("vi-VN", {
+  return new Date(value).toLocaleString(getFormatLocale(), {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -76,7 +77,7 @@ function evidenceList(value?: string | null) {
 
 function formatCurrency(value?: number | null) {
   if (value == null) return "-";
-  return value.toLocaleString("vi-VN") + "đ";
+  return value.toLocaleString(getFormatLocale()) + "đ";
 }
 
 export default function DisputePage() {

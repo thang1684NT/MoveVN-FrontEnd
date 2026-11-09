@@ -1,6 +1,6 @@
 export type FinancePeriod = "day" | "week" | "month" | "quarter" | "year" | "custom";
-export const financePeriodLabels: Record<FinancePeriod, string> = {
-  day: "Ngày", week: "Tuần", month: "Tháng", quarter: "Quý", year: "Năm", custom: "Tùy chọn",
+export const financePeriodKeys: Record<FinancePeriod, string> = {
+  day: "period.day", week: "period.week", month: "period.month", quarter: "period.quarter", year: "period.year", custom: "period.custom",
 };
 
 export function vietnamToday(now = new Date()) {

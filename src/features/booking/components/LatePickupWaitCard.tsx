@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
 import { showToast } from "@/components/common/toastStore";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { acceptLatePickup } from "../bookingService";
 import type { BookingResponse } from "../types";
 
@@ -14,7 +15,7 @@ function formatDateTime(dateStr: string) {
 }
 
 function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
 }
 
 export default function LatePickupWaitCard({ booking, hasCheckIn, onUpdated }: {

@@ -1,6 +1,7 @@
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -38,15 +39,16 @@ function MetricCard({ label, value, tone, icon: Icon, subtitle, accent }: { labe
 }
 
 function MiniBarChart({ title, data }: { title: string; data: VehicleModerationChartPoint[] }) {
+  const { t } = useTranslation("moderation");
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   function statusLabel(label: string) {
     const map: Record<string, string> = {
-      Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối",
-      Hidden: "Đã ẩn", Verified: "Đã xác thực", NeedMoreInfo: "Cần bổ sung",
-      ManualReview: "Cần xem", Failed: "Lỗi",
+      Pending: "vehicle.status.pending", Approved: "vehicle.status.approved", Rejected: "vehicle.status.rejected",
+      Hidden: "vehicle.status.hidden", Verified: "vehicle.doc.verified", NeedMoreInfo: "vehicle.doc.needMoreInfo",
+      ManualReview: "vehicle.doc.manualReview", Failed: "vehicle.doc.failed",
     };
-    return map[label] ?? label;
+    return map[label] ? t(map[label]) : label;
   }
 
   function chartColor(index: number) {
@@ -65,7 +67,7 @@ function MiniBarChart({ title, data }: { title: string; data: VehicleModerationC
         </div>
         <div>
           <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
-          <p className="text-xs text-text-muted">{compactNumber(total)} bản ghi</p>
+          <p className="text-xs text-text-muted">{t("staffDash.recordCount", { count: total })}</p>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -89,7 +91,7 @@ function MiniBarChart({ title, data }: { title: string; data: VehicleModerationC
             </div>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("staffDash.noData")}</p>}
       </div>
     </div>
   );
@@ -112,6 +114,7 @@ function SectionHeader({ icon: Icon, iconBg, iconColor, title, description }: { 
 const DL_STATUS_LIST = ["Pending", "Verified", "NeedMoreInfo", "Rejected", "Failed"];
 
 export default function StaffModerationDashboardPage() {
+  const { t } = useTranslation("moderation");
   const navigate = useNavigate();
   const [overview, setOverview] = useState<VehicleModerationOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -126,10 +129,10 @@ export default function StaffModerationDashboardPage() {
     setLoadError("");
     getStaffVehicleModerationOverview()
       .then((data) => { if (!cancelled) setOverview(data ?? null); })
-      .catch((error) => { if (!cancelled) setLoadError(getApiErrorMessage(error, "Không tải được tổng quan kiểm duyệt. Vui lòng thử lại.")); })
+      .catch((error) => { if (!cancelled) setLoadError(getApiErrorMessage(error, t("staffDash.loadError"))); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [retryKey]);
+  }, [retryKey, t]);
 
   useEffect(() => {
     async function load() {
@@ -171,7 +174,7 @@ export default function StaffModerationDashboardPage() {
     );
   }
 
-  if (loadError || !overview) return <section role="alert" className="ui-card space-y-4"><h1 className="ui-page-heading">Tổng quan kiểm duyệt</h1><p className="text-sm text-text-secondary">{loadError || "Chưa có dữ liệu tổng quan."}</p><Button onClick={() => setRetryKey((key) => key + 1)}>Thử lại</Button></section>;
+  if (loadError || !overview) return <section role="alert" className="ui-card space-y-4"><h1 className="ui-page-heading">{t("staffDash.overviewTitle")}</h1><p className="text-sm text-text-secondary">{loadError || t("staffDash.noOverview")}</p><Button onClick={() => setRetryKey((key) => key + 1)}>{t("staffDash.retry")}</Button></section>;
 
   const docPending = overview.pendingDocuments;
   const docManualReview = overview.manualReviewDocuments;
@@ -182,9 +185,9 @@ export default function StaffModerationDashboardPage() {
   const docWorkload = docPending + docManualReview + docNeedInfo + docFailed;
 
   const taskCards = [
-    { label: "Hồ sơ chờ duyệt", value: docWorkload, tone: "bg-amber-50 text-amber-600", icon: FileText, accent: "bg-amber-400", subtitle: `${docManualReview} cần xem lại` },
-    { label: "Tin đăng chờ duyệt", value: overview.pendingListings, tone: "bg-blue-50 text-blue-600", icon: Clock, accent: "bg-blue-400", subtitle: `${overview.approvedListings} đã duyệt` },
-    { label: "Cần bổ sung", value: docNeedInfo, tone: "bg-orange-50 text-orange-600", icon: AlertCircle, accent: "bg-orange-400", subtitle: `${docFailed} lỗi` },
+    { label: t("staffDash.docWorkload"), value: docWorkload, tone: "bg-amber-50 text-amber-600", icon: FileText, accent: "bg-amber-400", subtitle: t("staffDash.needReviewCount", { count: docManualReview }) },
+    { label: t("staffDash.pendingListings"), value: overview.pendingListings, tone: "bg-blue-50 text-blue-600", icon: Clock, accent: "bg-blue-400", subtitle: t("staffDash.approvedCount", { count: overview.approvedListings }) },
+    { label: t("staffDash.needMoreInfo"), value: docNeedInfo, tone: "bg-orange-50 text-orange-600", icon: AlertCircle, accent: "bg-orange-400", subtitle: t("staffDash.failedCount", { count: docFailed }) },
   ];
 
   const dlChartData: VehicleModerationChartPoint[] = dlOverview ? [
@@ -196,10 +199,10 @@ export default function StaffModerationDashboardPage() {
   ] : [];
 
   const statsList = [
-    { label: "Đã xác thực hồ sơ", value: docVerified, color: "text-emerald-700" },
-    { label: "Đã duyệt tin đăng", value: overview.approvedListings, color: "text-emerald-700" },
-    { label: "Hồ sơ cần bổ sung", value: docNeedInfo, color: "text-amber-700" },
-    { label: "Từ chối / Lỗi", value: docRejected + docFailed + overview.rejectedListings, color: "text-red-700" },
+    { label: t("staffDash.docVerified"), value: docVerified, color: "text-emerald-700" },
+    { label: t("staffDash.listingsApproved"), value: overview.approvedListings, color: "text-emerald-700" },
+    { label: t("staffDash.docNeedInfo"), value: docNeedInfo, color: "text-amber-700" },
+    { label: t("staffDash.rejectedFailed"), value: docRejected + docFailed + overview.rejectedListings, color: "text-red-700" },
   ];
 
   return (
@@ -212,8 +215,8 @@ export default function StaffModerationDashboardPage() {
             <Activity className="h-6 w-6 text-brand-600" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-text-primary">Kiểm duyệt</h1>
-            <p className="mt-0.5 text-sm text-text-muted">Danh sách công việc cần xử lý.</p>
+            <h1 className="text-xl font-bold text-text-primary">{t("staffDash.title")}</h1>
+            <p className="mt-0.5 text-sm text-text-muted">{t("staffDash.description")}</p>
           </div>
         </div>
       </div>
@@ -228,7 +231,7 @@ export default function StaffModerationDashboardPage() {
 
       {/* GPLX Section */}
       <div className="space-y-4">
-        <SectionHeader icon={FileBadge} iconBg="bg-amber-50" iconColor="text-amber-600" title="Giấy phép lái xe" description="Thống kê hồ sơ GPLX." />
+        <SectionHeader icon={FileBadge} iconBg="bg-amber-50" iconColor="text-amber-600" title={t("staffDash.dlSectionTitle")} description={t("staffDash.dlSectionDesc")} />
 
         {dlLoading ? (
           <div className="grid gap-4 md:grid-cols-3">
@@ -237,21 +240,21 @@ export default function StaffModerationDashboardPage() {
         ) : dlOverview && (
           <>
             <div className="grid gap-4 md:grid-cols-3">
-              <MetricCard label="Hồ sơ cần xử lý" value={dlOverview.pending + dlOverview.needMoreInfo + dlOverview.failed} tone="bg-amber-50 text-amber-600" icon={FileText} accent="bg-amber-400" subtitle={`${dlOverview.pending} chờ duyệt`} />
-              <MetricCard label="Đã xác thực" value={dlOverview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} accent="bg-emerald-400" />
-              <MetricCard label="Từ chối / Lỗi" value={dlOverview.rejected + dlOverview.failed} tone="bg-red-50 text-red-600" icon={XCircle} accent="bg-red-400" />
+              <MetricCard label={t("staffDash.dlWorkload")} value={dlOverview.pending + dlOverview.needMoreInfo + dlOverview.failed} tone="bg-amber-50 text-amber-600" icon={FileText} accent="bg-amber-400" subtitle={t("staffDash.pendingCount", { count: dlOverview.pending })} />
+              <MetricCard label={t("staffDash.verified")} value={dlOverview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} accent="bg-emerald-400" />
+              <MetricCard label={t("staffDash.rejectedFailed")} value={dlOverview.rejected + dlOverview.failed} tone="bg-red-50 text-red-600" icon={XCircle} accent="bg-red-400" />
             </div>
 
             <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-              <MiniBarChart title="Trạng thái GPLX" data={dlChartData} />
+              <MiniBarChart title={t("staffDash.dlChartTitle")} data={dlChartData} />
               <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm transition-all hover:shadow-md">
                 <div className="mb-4 flex items-center gap-2.5">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-50 to-amber-100">
                     <Play className="h-4.5 w-4.5 text-amber-600" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-semibold text-text-primary">Bắt đầu duyệt</h2>
-                    <p className="text-xs text-text-muted">Chọn tác vụ cần xử lý</p>
+                    <h2 className="text-sm font-semibold text-text-primary">{t("staffDash.startReview")}</h2>
+                    <p className="text-xs text-text-muted">{t("staffDash.startReviewDesc")}</p>
                   </div>
                 </div>
                 <div className="space-y-2.5">
@@ -263,7 +266,7 @@ export default function StaffModerationDashboardPage() {
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card shadow-sm transition-transform group-hover:scale-110">
                       <FileText className="h-4 w-4 text-blue-600" />
                     </div>
-                    <span className="flex-1 text-left font-semibold">Duyệt hồ sơ xe</span>
+                    <span className="flex-1 text-left font-semibold">{t("staffDash.reviewDocs")}</span>
                     <ArrowRight className="h-4 w-4 text-blue-400 transition-transform group-hover:translate-x-0.5" />
                   </button>
                   <button
@@ -274,7 +277,7 @@ export default function StaffModerationDashboardPage() {
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card shadow-sm transition-transform group-hover:scale-110">
                       <ClipboardList className="h-4 w-4 text-orange-600" />
                     </div>
-                    <span className="flex-1 text-left font-semibold">Duyệt bài đăng xe</span>
+                    <span className="flex-1 text-left font-semibold">{t("staffDash.reviewListings")}</span>
                     <ArrowRight className="h-4 w-4 text-orange-400 transition-transform group-hover:translate-x-0.5" />
                   </button>
                   <button
@@ -285,7 +288,7 @@ export default function StaffModerationDashboardPage() {
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-card shadow-sm transition-transform group-hover:scale-110">
                       <FileBadge className="h-4 w-4 text-amber-600" />
                     </div>
-                    <span className="flex-1 text-left font-semibold">Duyệt GPLX</span>
+                    <span className="flex-1 text-left font-semibold">{t("staffDash.reviewDl")}</span>
                     <ArrowRight className="h-4 w-4 text-amber-400 transition-transform group-hover:translate-x-0.5" />
                   </button>
                 </div>
@@ -297,7 +300,7 @@ export default function StaffModerationDashboardPage() {
 
       {/* Vehicle Chart + Stats */}
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <MiniBarChart title="Trạng thái hồ sơ" data={overview.documentStatusChart} />
+        <MiniBarChart title={t("staffDash.docChartTitle")} data={overview.documentStatusChart} />
         <div className="space-y-4">
           <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm transition-all hover:shadow-md">
             <div className="mb-4 flex items-center gap-2.5">
@@ -305,8 +308,8 @@ export default function StaffModerationDashboardPage() {
                 <ListChecks className="h-4.5 w-4.5 text-emerald-600" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-text-primary">Thống kê</h2>
-                <p className="text-xs text-text-muted">Kết quả đã xử lý</p>
+                <h2 className="text-sm font-semibold text-text-primary">{t("staffDash.statsTitle")}</h2>
+                <p className="text-xs text-text-muted">{t("staffDash.statsDesc")}</p>
               </div>
             </div>
             <div className="space-y-1">
