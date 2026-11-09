@@ -278,5 +278,21 @@
       "cancel": "Cancel",
       "confirmWaive": "Confirm waiver"
     }
+  },
+  "sponsorBudget": {
+    "title": "Voucher sponsorship budget",
+    "description": "Current period · total / committed / spent / remaining.",
+    "featureFlag": "SYSTEM/SHARED: {{state}}",
+    "obligationFlag": "Record obligation: {{state}}",
+    "on": "ON",
+    "off": "OFF",
+    "loadError": "Unable to load the budget (check Admin permissions).",
+    "budgetTotal": "Total budget",
+    "committed": "Committed",
+    "spent": "Spent",
+    "remaining": "Remaining",
+    "notConfigured": "Not configured",
+    "invalidConfig": "Sponsorship settings are invalid: the per-period budget and per-voucher cap must both be greater than 0. SYSTEM/SHARED vouchers will be rejected until the Admin updates both limits. A value of 0 does not mean unlimited.",
+    "periodSummary": "{{days}}-day period starting {{date}}. Per-voucher cap: {{cap}}. \"Committed\" includes holds and spent amounts; released funds stay reserved after payout and are only freed when cancelled before settlement."
   }
 }

@@ -4,6 +4,7 @@ import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Pencil, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ActiveToggle from "@/components/common/ActiveToggle";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -23,6 +24,7 @@ import {
 import type { Banner } from "@/features/banners/types";
 import { getPromotions } from "@/features/promotions/services/promotionService";
 import type { Promotion } from "@/features/promotions/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 const ALLOWED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
@@ -48,7 +50,7 @@ function formatDateTime(iso?: string | null) {
   if (!iso) return null;
   const d = new Date(iso);
   if (isNaN(d.getTime())) return null;
-  return d.toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(getFormatLocale(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function getApiMessage(err: unknown, fallback: string) {
@@ -57,6 +59,7 @@ function getApiMessage(err: unknown, fallback: string) {
 }
 
 export default function AdminBannersPage() {
+  const { t } = useTranslation("admin");
   const [items, setItems] = useState<Banner[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -115,7 +118,7 @@ export default function AdminBannersPage() {
         setPage(result.page);
         setTotalPages(result.totalPages || Math.max(1, Math.ceil(result.totalCount / PAGE_SIZE)));
       } catch {
-        setError("Không thể tải danh sách banner.");
+        setError("banners.loadError");
       } finally {
         setIsLoading(false);
       }
@@ -265,11 +268,11 @@ export default function AdminBannersPage() {
 
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
     if (!ALLOWED_EXTENSIONS.includes(ext)) {
-      setUploadError("Chỉ chấp nhận ảnh JPG/PNG/WebP.");
+      setUploadError(t("banners.imageInvalidType"));
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setUploadError("Ảnh phải dưới 5MB.");
+      setUploadError(t("banners.imageTooLarge"));
       return;
     }
 
@@ -288,7 +291,7 @@ export default function AdminBannersPage() {
       setImagePublicId(result.imagePublicId);
       setImageTouched(true);
     } catch (err) {
-      setUploadError(getApiMessage(err, "Tải ảnh thất bại."));
+      setUploadError(getApiMessage(err, t("banners.uploadFailed")));
     } finally {
       URL.revokeObjectURL(previewUrl);
       setLocalPreview(null);
@@ -330,20 +333,20 @@ export default function AdminBannersPage() {
   }
 
   function validateForm() {
-    if (!title.trim()) return "Vui lòng nhập tiêu đề banner.";
-    if (title.trim().length > 200) return "Tiêu đề tối đa 200 ký tự.";
-    if (!editItem && !imageUrl) return "Vui lòng tải ảnh banner.";
+    if (!title.trim()) return t("banners.validation.titleRequired");
+    if (title.trim().length > 200) return t("banners.validation.titleMax");
+    if (!editItem && !imageUrl) return t("banners.validation.imageRequired");
     if (selectedPromo && !selectedPromo.description?.trim())
-      return "Promotion đã chọn chưa có mô tả. Vui lòng bổ sung mô tả ở trang Khuyến mãi trước.";
-    if (!selectedPromo && !popupTitle.trim()) return "Vui lòng nhập tiêu đề popup.";
-    if (popupTitle.trim().length > 200) return "Tiêu đề popup tối đa 200 ký tự.";
-    if (!popupDescription.trim()) return "Vui lòng nhập nội dung popup.";
-    if (popupDescription.trim().length > 2000) return "Nội dung popup tối đa 2000 ký tự.";
-    if (!popupCtaLabel.trim()) return "Vui lòng nhập tên nút.";
-    if (popupCtaLabel.trim().length > 100) return "Tên nút tối đa 100 ký tự.";
+      return t("banners.validation.promoNoDescription");
+    if (!selectedPromo && !popupTitle.trim()) return t("banners.validation.popupTitleRequired");
+    if (popupTitle.trim().length > 200) return t("banners.validation.popupTitleMax");
+    if (!popupDescription.trim()) return t("banners.validation.popupContentRequired");
+    if (popupDescription.trim().length > 2000) return t("banners.validation.popupContentMax");
+    if (!popupCtaLabel.trim()) return t("banners.validation.ctaRequired");
+    if (popupCtaLabel.trim().length > 100) return t("banners.validation.ctaMax");
     const order = Number(displayOrder);
-    if (!Number.isInteger(order) || order < 0) return "Thứ tự hiển thị phải là số nguyên ≥ 0.";
-    if (startAt && endAt && new Date(startAt) >= new Date(endAt)) return "Ngày bắt đầu phải trước ngày kết thúc.";
+    if (!Number.isInteger(order) || order < 0) return t("banners.validation.orderInvalid");
+    if (startAt && endAt && new Date(startAt) >= new Date(endAt)) return t("banners.validation.dateRangeInvalid");
     return "";
   }
 
@@ -382,7 +385,7 @@ export default function AdminBannersPage() {
         if (endAt) payload.endAt = toUtcIso(endAt);
         else if (editItem.endAt) payload.clearEndAt = true;
         await updateBanner(editItem.id, payload);
-        showToast({ type: "success", title: "Thành công", message: "Đã cập nhật banner." });
+        showToast({ type: "success", title: t("banners.successTitle"), message: t("banners.updatedToast") });
       } else {
         await createBanner({
           title: title.trim(),
@@ -397,12 +400,12 @@ export default function AdminBannersPage() {
           startAt: toUtcIso(startAt),
           endAt: toUtcIso(endAt),
         });
-        showToast({ type: "success", title: "Thành công", message: "Đã tạo banner." });
+        showToast({ type: "success", title: t("banners.successTitle"), message: t("banners.createdToast") });
       }
       setModalOpen(false);
       void load(page);
     } catch (err) {
-      setFormError(getApiMessage(err, editItem ? "Cập nhật banner thất bại." : "Tạo banner thất bại."));
+      setFormError(getApiMessage(err, editItem ? t("banners.updateFailed") : t("banners.createFailed")));
     } finally {
       setSaving(false);
     }
@@ -413,7 +416,7 @@ export default function AdminBannersPage() {
       await toggleBanner(item.id);
       void load(page);
     } catch {
-      setError("Cập nhật trạng thái banner thất bại.");
+      setError("banners.toggleFailed");
     }
   }
 
@@ -429,10 +432,10 @@ export default function AdminBannersPage() {
     try {
       await deleteBanner(deleteTarget.id);
       setDeleteTarget(null);
-      showToast({ type: "success", title: "Thành công", message: "Đã xóa banner." });
+      showToast({ type: "success", title: t("banners.successTitle"), message: t("banners.deletedToast") });
       void load(page);
     } catch (err) {
-      setDeleteError(getApiMessage(err, "Xóa banner thất bại."));
+      setDeleteError(getApiMessage(err, t("banners.deleteFailed")));
     } finally {
       setDeleting(false);
     }
@@ -443,21 +446,21 @@ export default function AdminBannersPage() {
       <OperationsHero>
 <div className="flex w-full flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-text-primary">Banners</h1>
-          <p className="mt-1 text-sm text-text-muted">Quản lý banner quảng bá trên trang chủ.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">{t("banners.title")}</h1>
+          <p className="mt-1 text-sm text-text-muted">{t("banners.description")}</p>
         </div>
         <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Thêm banner
+          <Plus className="h-4 w-4" /> {t("banners.add")}
         </Button>
       </div>
       </OperationsHero>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <>
-      <OperationsFilterPanel title="Bộ lọc danh sách">
+      <OperationsFilterPanel title={t("banners.filtersTitle")}>
 <div className="flex flex-wrap items-end gap-3  p-4">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
+          <OperationsFilterField label={t("ui.keyword")}><div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keyword}
@@ -465,35 +468,35 @@ export default function AdminBannersPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void load(1);
               }}
-              placeholder="Tìm tiêu đề, target URL..."
+              placeholder={t("banners.searchPlaceholder")}
               className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500"
             />
           </div></OperationsFilterField>
           <Button onClick={() => setShowFilters((p) => !p)} variant="secondary">
-            <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
+            <SlidersHorizontal className="h-4 w-4" /> {t("ui.filter")}
           </Button>
           <Button onClick={() => void load(1)}>
-            <Search className="h-4 w-4" /> Tìm
+            <Search className="h-4 w-4" /> {t("ui.search")}
           </Button>
         </div>
 
         {showFilters && (
           <div className="relative z-20 flex flex-wrap items-end gap-4  bg-surface-base ">
             <OperationsField className="w-44">
-              <label className="mb-1 block text-xs font-medium text-text-secondary">Trạng thái</label>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">{t("ui.status")}</label>
               <FormDropdown
                 value={filterActive}
                 onChange={setFilterActive}
-                placeholder="Tất cả"
+                placeholder={t("ui.all")}
                 options={[
-                  { value: "", label: "Tất cả" },
-                  { value: "true", label: "Hoạt động" },
-                  { value: "false", label: "Đã tắt" },
+                  { value: "", label: t("ui.all") },
+                  { value: "true", label: t("banners.statusActive") },
+                  { value: "false", label: t("banners.statusInactive") },
                 ]}
               />
             </OperationsField>
             <Button variant="secondary" onClick={resetFilters}>
-              Đặt lại
+              {t("banners.reset")}
             </Button>
           </div>
         )}
@@ -505,14 +508,14 @@ export default function AdminBannersPage() {
           <table className="ops-data-table min-w-[1000px] w-full table-fixed divide-y divide-ui-border text-sm">
             <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
-                <th className="w-16 px-3 py-3">Ảnh</th>
-                <th className="w-1/6 px-3 py-3">Tiêu đề</th>
-                <th className="w-28 px-3 py-3">Promotion</th>
-                <th className="w-1/4 px-3 py-3">Nội dung popup</th>
-                <th className="w-14 px-2 py-3 text-center">Thứ tự</th>
-                <th className="w-36 px-3 py-3">Lịch hiển thị</th>
-                <th className="w-20 px-2 py-3">Trạng thái</th>
-                <th className="w-20 px-2 py-3 text-center">Thao tác</th>
+                <th className="w-16 px-3 py-3">{t("banners.columns.image")}</th>
+                <th className="w-1/6 px-3 py-3">{t("banners.columns.title")}</th>
+                <th className="w-28 px-3 py-3">{t("banners.columns.promotion")}</th>
+                <th className="w-1/4 px-3 py-3">{t("banners.columns.popup")}</th>
+                <th className="w-14 px-2 py-3 text-center">{t("banners.columns.order")}</th>
+                <th className="w-36 px-3 py-3">{t("banners.columns.schedule")}</th>
+                <th className="w-20 px-2 py-3">{t("banners.columns.status")}</th>
+                <th className="w-20 px-2 py-3 text-center">{t("banners.columns.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ui-border">
@@ -522,7 +525,7 @@ export default function AdminBannersPage() {
                 return (
                 <tr key={item.id} className="hover:bg-surface-base">
                   <td className="px-3 py-3">
-                    <button type="button" onClick={() => setPreviewSrc(item.imageUrl)} title="Xem ảnh">
+                    <button type="button" onClick={() => setPreviewSrc(item.imageUrl)} title={t("banners.viewImage")}>
                       <img src={item.imageUrl} alt={item.title} loading="lazy" className="h-12 w-12 rounded-lg border border-ui-border object-cover" />
                     </button>
                   </td>
@@ -542,9 +545,9 @@ export default function AdminBannersPage() {
                   </td>
                   <td className="px-2 py-3 text-center tabular-nums">{item.displayOrder}</td>
                   <td className="px-3 py-3 text-xs leading-5 text-text-secondary">
-                    {startLabel ? <span className="block truncate" title={`Từ ${startLabel}`}>Từ: {startLabel}</span> : null}
-                    {endLabel ? <span className="block truncate" title={`Đến ${endLabel}`}>Đến: {endLabel}</span> : null}
-                    {!startLabel && !endLabel && <span className="text-text-muted">Luôn hiển thị</span>}
+                    {startLabel ? <span className="block truncate" title={t("banners.fromDate", { date: startLabel })}>{t("banners.fromDate", { date: startLabel })}</span> : null}
+                    {endLabel ? <span className="block truncate" title={t("banners.toDate", { date: endLabel })}>{t("banners.toDate", { date: endLabel })}</span> : null}
+                    {!startLabel && !endLabel && <span className="text-text-muted">{t("banners.alwaysVisible")}</span>}
                   </td>
                   <td className="px-2 py-3">
                     <ActiveToggle isActive={item.isActive} itemName={item.title} onToggle={() => handleToggle(item)} />
@@ -554,7 +557,7 @@ export default function AdminBannersPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        title="Sửa"
+                        title={t("ui.edit")}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 hover:bg-brand-50"
                       >
                         <Pencil className="h-4 w-4" />
@@ -562,7 +565,7 @@ export default function AdminBannersPage() {
                       <button
                         type="button"
                         onClick={() => openDeleteConfirm(item)}
-                        title="Xóa"
+                        title={t("ui.delete")}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 hover:bg-red-50"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -575,7 +578,7 @@ export default function AdminBannersPage() {
               {!isLoading && items.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-text-muted">
-                    Không có dữ liệu.
+                    {t("banners.empty")}
                   </td>
                 </tr>
               )}
@@ -592,10 +595,10 @@ export default function AdminBannersPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
             <div className="text-sm text-text-muted">
-              Trang {page} / {totalPages}
+              {t("banners.page", { page, total: totalPages })}
             </div>
             <div className="flex items-center gap-1">
-              <button aria-label="Trang trước"
+              <button aria-label={t("ui.previous")}
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
@@ -619,7 +622,7 @@ export default function AdminBannersPage() {
                   </button>
                 ),
               )}
-              <button aria-label="Trang sau"
+              <button aria-label={t("ui.next")}
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
@@ -636,18 +639,18 @@ export default function AdminBannersPage() {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editItem ? "Sửa banner" : "Thêm banner"}
+        title={editItem ? t("banners.editTitle") : t("banners.createTitle")}
       >
         <div className="hide-scrollbar max-h-[70vh] space-y-4 overflow-y-auto">
           <OperationsField>
             <label className="block text-sm font-medium text-text-secondary">
-              Tiêu đề <span className="text-red-500">*</span>
+              {t("banners.fieldTitle")} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="VD: Ưu đãi hè 2026"
+              placeholder={t("banners.titlePlaceholder")}
               maxLength={200}
               className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500"
             />
@@ -655,7 +658,7 @@ export default function AdminBannersPage() {
 
           <OperationsField>
             <label className="block text-sm font-medium text-text-secondary">
-              Ảnh banner {!editItem && <span className="text-red-500">*</span>}
+              {t("banners.fieldImage")} {!editItem && <span className="text-red-500">*</span>}
             </label>
             <input
               ref={fileInputRef}
@@ -677,55 +680,55 @@ export default function AdminBannersPage() {
                 <button
                   type="button"
                   onClick={() => imageUrl && setPreviewSrc(imageUrl)}
-                  title={imageUrl ? "Xem ảnh" : "Đang tải lên..."}
+                  title={imageUrl ? t("banners.viewImage") : t("banners.uploading")}
                   className="relative"
                 >
-                  <img src={imageUrl || localPreview!} alt="Banner preview" className="h-20 w-36 rounded-md border border-ui-border bg-surface-card object-cover" />
+                  <img src={imageUrl || localPreview!} alt={t("banners.previewTitle")} className="h-20 w-36 rounded-md border border-ui-border bg-surface-card object-cover" />
                   {uploading && (
                     <span className="absolute inset-0 flex items-center justify-center rounded-md bg-surface-card/60 text-xs font-semibold text-text-secondary">
-                      Đang tải...
+                      {t("banners.uploading")}
                     </span>
                   )}
                 </button>
               ) : (
                 <div className="ops-card flex h-20 w-36 items-center justify-center rounded-md border border-dashed border-ui-border-strong bg-surface-card px-2 text-center text-xs text-text-muted">
-                  {dragActive ? "Thả ảnh vào đây" : "Chưa có ảnh"}
+                  {dragActive ? t("banners.dropHere") : t("banners.noImage")}
                 </div>
               )}
               <div>
                 <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-                  {uploading ? "Đang tải..." : imageUrl ? "Đổi ảnh" : "Tải ảnh"}
+                  {uploading ? t("banners.uploading") : imageUrl ? t("banners.changeImage") : t("banners.uploadImage")}
                 </Button>
-                <p className="mt-1.5 text-xs text-text-muted">hoặc kéo-thả ảnh vào khung này</p>
+                <p className="mt-1.5 text-xs text-text-muted">{t("banners.dragHint")}</p>
               </div>
             </div>
-            <p className="mt-1 text-xs text-text-muted">JPG/PNG/WebP, tối đa 5MB.</p>
+            <p className="mt-1 text-xs text-text-muted">{t("banners.imageFormats")}</p>
             {uploadError && <p className="mt-1 text-xs font-medium text-rose-600">{uploadError}</p>}
           </OperationsField>
 
           <OperationsField>
-            <label className="block text-sm font-medium text-text-secondary">Promotion (tùy chọn)</label>
+            <label className="block text-sm font-medium text-text-secondary">{t("banners.promotionOptional")}</label>
             <FormDropdown
               value={promotionId}
               onChange={handlePromotionChange}
-              placeholder={loadingPromos ? "Đang tải..." : "Không gắn promotion"}
+              placeholder={loadingPromos ? t("ui.loading") : t("banners.noPromotion")}
               disabled={loadingPromos}
               options={[
-                { value: "", label: "Không gắn promotion" },
+                { value: "", label: t("banners.noPromotion") },
                 ...approvedPromos.map((p) => ({ value: String(p.id), label: `${p.code} — ${p.name}` })),
               ]}
             />
-            <p className="mt-1 text-xs text-text-muted">Chỉ hiển thị promotion đã được duyệt.</p>
+            <p className="mt-1 text-xs text-text-muted">{t("banners.promotionHint")}</p>
             {selectedPromo && (
               <div className="mt-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                <p className="font-bold">✓ Đã gắn promotion</p>
-                <p className="mt-1"><span className="font-semibold">Mã:</span> {selectedPromo.code}</p>
-                <p className="mt-0.5"><span className="font-semibold">Tên:</span> {selectedPromo.name}</p>
+                <p className="font-bold">{t("banners.promotionLinked")}</p>
+                <p className="mt-1"><span className="font-semibold">{t("banners.codeLabel")}</span> {selectedPromo.code}</p>
+                <p className="mt-0.5"><span className="font-semibold">{t("banners.nameLabel")}</span> {selectedPromo.name}</p>
                 <p className="mt-0.5">
-                  <span className="font-semibold">Giảm:</span>{" "}
+                  <span className="font-semibold">{t("banners.discountLabel")}</span>{" "}
                   {selectedPromo.discountType === "Fixed"
-                    ? `${Number(selectedPromo.discountValue).toLocaleString("vi-VN")}đ`
+                    ? `${Number(selectedPromo.discountValue).toLocaleString(getFormatLocale())}đ`
                     : `${selectedPromo.discountValue}%`}
                 </p>
               </div>
@@ -733,21 +736,21 @@ export default function AdminBannersPage() {
           </OperationsField>
 
           <div className="rounded-md border border-ui-border bg-surface-base/60 p-4">
-            <p className="text-sm font-semibold text-text-primary">Nội dung popup</p>
+            <p className="text-sm font-semibold text-text-primary">{t("banners.popupSection")}</p>
             <p className="mt-1 text-xs text-text-muted">
-              Khi khách hàng bấm vào banner, hệ thống sẽ hiển thị popup này.
+              {t("banners.popupSectionHint")}
             </p>
             {selectedPromo ? (
               <div className="mt-3 space-y-3 rounded-md border border-brand-200 bg-brand-50/50 p-3">
                 <p className="text-xs font-semibold text-brand-800">
-                  Nội dung popup được lấy tự động từ Promotion đã chọn.
+                  {t("banners.popupFromPromotion")}
                 </p>
                 <div>
-                  <p className="text-xs font-medium text-text-muted">Tiêu đề:</p>
+                  <p className="text-xs font-medium text-text-muted">{t("banners.popupTitleLabel")}</p>
                   <p className="mt-0.5 text-sm font-bold text-text-primary">{selectedPromo.name}</p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-text-muted">Nội dung:</p>
+                  <p className="text-xs font-medium text-text-muted">{t("banners.popupContentLabel")}</p>
                   <p className="mt-0.5 whitespace-pre-line text-sm text-text-secondary">
                     {selectedPromo.description?.trim() || selectedPromo.name}
                   </p>
@@ -757,52 +760,52 @@ export default function AdminBannersPage() {
             <div className="mt-3 space-y-4">
               <OperationsField>
                 <label className="block text-sm font-medium text-text-secondary">
-                  Tiêu đề popup <span className="text-red-500">*</span>
+                  {t("banners.popupTitleField")} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={popupTitle}
                   onChange={(e) => setPopupTitle(e.target.value)}
-                  placeholder="VD: FPT Student Deal - Giảm 50%"
+                  placeholder={t("banners.popupTitlePlaceholder")}
                   maxLength={200}
                   className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500"
                 />
               </OperationsField>
               <OperationsField>
                 <label className="block text-sm font-medium text-text-secondary">
-                  Nội dung popup <span className="text-red-500">*</span>
+                  {t("banners.popupDescriptionField")} <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   value={popupDescription}
                   onChange={(e) => setPopupDescription(e.target.value)}
-                  placeholder={"VD:\nƯu đãi đặc biệt dành cho sinh viên FPT.\nGiảm 50% khi sử dụng dịch vụ Ride và Rent."}
+                  placeholder={t("banners.popupDescriptionPlaceholder")}
                   rows={5}
                   maxLength={2000}
                   className="mt-1 min-h-28 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500"
                 />
-                <p className="mt-1 text-xs text-text-muted">Văn bản thường, xuống dòng được giữ nguyên khi hiển thị.</p>
+                <p className="mt-1 text-xs text-text-muted">{t("banners.popupDescriptionHint")}</p>
               </OperationsField>
             </div>
             )}
               <OperationsField className="mt-3">
                 <label className="block text-sm font-medium text-text-secondary">
-                  Tên nút <span className="text-red-500">*</span>
+                  {t("banners.ctaLabel")} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={popupCtaLabel}
                   onChange={(e) => setPopupCtaLabel(e.target.value)}
-                  placeholder="VD: Nhận voucher"
+                  placeholder={t("banners.ctaPlaceholder")}
                   maxLength={100}
                   className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500"
                 />
-                <p className="mt-1 text-xs text-text-muted">Nút này sẽ đưa khách hàng đến khu vực săn voucher.</p>
+                <p className="mt-1 text-xs text-text-muted">{t("banners.ctaHint")}</p>
               </OperationsField>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">Thứ tự hiển thị</label>
+              <label className="block text-sm font-medium text-text-secondary">{t("banners.displayOrder")}</label>
               <input
                 type="number"
                 min={0}
@@ -820,14 +823,14 @@ export default function AdminBannersPage() {
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="h-4 w-4 accent-brand-600"
                 />
-                Đang hoạt động
+                {t("banners.activeCheckbox")}
               </label>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">Bắt đầu hiển thị</label>
+              <label className="block text-sm font-medium text-text-secondary">{t("banners.startAt")}</label>
               <input
                 type="datetime-local"
                 value={startAt}
@@ -836,7 +839,7 @@ export default function AdminBannersPage() {
               />
             </OperationsField>
             <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">Kết thúc hiển thị</label>
+              <label className="block text-sm font-medium text-text-secondary">{t("banners.endAt")}</label>
               <input
                 type="datetime-local"
                 value={endAt}
@@ -845,16 +848,16 @@ export default function AdminBannersPage() {
               />
             </OperationsField>
           </div>
-          <p className="text-xs text-text-muted">Bỏ trống cả hai để banner luôn hiển thị khi đang hoạt động.</p>
+          <p className="text-xs text-text-muted">{t("banners.scheduleHint")}</p>
 
           {formError && <Alert variant="error">{formError}</Alert>}
 
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={saving}>
-              Hủy
+              {t("ui.cancel")}
             </Button>
             <Button onClick={handleSave} isLoading={saving}>
-              {editItem ? "Lưu thay đổi" : "Tạo banner"}
+              {editItem ? t("banners.saveChanges") : t("banners.create")}
             </Button>
           </div>
         </div>
@@ -863,10 +866,10 @@ export default function AdminBannersPage() {
       <Modal
         isOpen={deleteTarget !== null}
         onClose={() => setDeleteTarget(null)}
-        title="Xóa banner"
+        title={t("banners.deleteTitle")}
       >
         <p className="text-sm text-text-secondary">
-          Bạn có chắc muốn xóa banner <strong>"{deleteTarget?.title}"</strong>? Ảnh trên Cloudinary cũng sẽ được dọn dẹp.
+          {t("banners.deleteMessage", { title: deleteTarget?.title })}
         </p>
         {deleteError && (
           <div className="mt-3">
@@ -875,16 +878,16 @@ export default function AdminBannersPage() {
         )}
         <div className="mt-5 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-            Hủy
+            {t("ui.cancel")}
           </Button>
           <Button variant="danger" onClick={handleConfirmDelete} isLoading={deleting}>
-            Xóa
+            {t("ui.delete")}
           </Button>
         </div>
       </Modal>
 
       {previewSrc && (
-        <ImagePreviewModal src={previewSrc} title="Ảnh banner" onClose={() => setPreviewSrc(null)} />
+        <ImagePreviewModal src={previewSrc} title={t("banners.previewTitle")} onClose={() => setPreviewSrc(null)} />
       )}
     </div>
   );

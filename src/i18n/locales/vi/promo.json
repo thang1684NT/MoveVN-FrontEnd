@@ -278,5 +278,21 @@
       "cancel": "Hủy",
       "confirmWaive": "Xác nhận miễn"
     }
+  },
+  "sponsorBudget": {
+    "title": "Ngân sách tài trợ voucher",
+    "description": "Kỳ hiện tại · tổng / đã cam kết / đã chi / còn lại.",
+    "featureFlag": "SYSTEM/SHARED: {{state}}",
+    "obligationFlag": "Ghi nghĩa vụ: {{state}}",
+    "on": "BẬT",
+    "off": "TẮT",
+    "loadError": "Không tải được ngân sách (kiểm tra quyền Admin).",
+    "budgetTotal": "Tổng ngân sách",
+    "committed": "Đã cam kết",
+    "spent": "Đã chi",
+    "remaining": "Còn lại",
+    "notConfigured": "Chưa cấu hình",
+    "invalidConfig": "Cấu hình tài trợ chưa hợp lệ: ngân sách mỗi kỳ và trần mỗi voucher đều phải lớn hơn 0. Voucher SYSTEM/SHARED sẽ bị từ chối cho đến khi Admin cập nhật đủ hai hạn mức. Giá trị 0 không phải là không giới hạn.",
+    "periodSummary": "Kỳ {{days}} ngày, bắt đầu {{date}}. Trần mỗi voucher: {{cap}}. \"Đã cam kết\" gồm giữ chỗ và đã chi; ngân sách được giữ nguyên khi đã giải ngân, chỉ giải phóng khi hủy trước tất toán."
   }
 }

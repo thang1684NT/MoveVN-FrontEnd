@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, FileText, Trash2, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import RichTextEditor from "@/components/editor/RichTextEditor";
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
@@ -58,6 +59,7 @@ function serialize(mode: EditorMode, sections: Section[], single: string, v2Sect
 }
 
 export default function CmsContentEditor({ content, onChange, onAddPendingImages }: Props) {
+  const { t } = useTranslation("admin");
   // Mount-time snapshot: the parent remounts this component (key) when it replaces
   // the whole content, e.g. "Sao chép từ bản VI". Typing never feeds props back here.
   const [initial] = useState<InitialState>(() => parseInitial(content));
@@ -191,20 +193,20 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-            <FileText className="h-4 w-4 text-text-muted" /> Nội dung (V2)
+            <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEditor.contentV2")}
           </label>
           <div className="flex gap-2">
             <button type="button" onClick={() => addV2Section("richtext")} className="rounded-lg border border-dashed border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
-              Thêm mục văn bản
+              {t("cmsEditor.addRichtext")}
             </button>
             <button type="button" onClick={() => addV2Section("accordion")} className="rounded-lg border border-dashed border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
-              Thêm hộp đóng/mở
+              {t("cmsEditor.addAccordion")}
             </button>
           </div>
         </div>
         {v2Sections.length === 0 && (
           <p className="rounded-lg border border-dashed border-ui-border-strong px-4 py-6 text-center text-xs text-text-muted">
-            Chưa có mục nào. Hãy thêm mục văn bản hoặc accordion.
+            {t("cmsEditor.emptySections")}
           </p>
         )}
         <div className="space-y-5">
@@ -212,35 +214,35 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
             <div key={section.key} className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                  Mục {si + 1} · {section.type === "accordion" ? "Hộp đóng/mở" : "Văn bản"}
+                  {t("cmsEditor.sectionIndex", { index: si + 1 })} · {section.type === "accordion" ? t("cmsEditor.sectionType.accordion") : t("cmsEditor.sectionType.richtext")}
                 </span>
                 <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => moveV2Section(section.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                  <button type="button" onClick={() => moveV2Section(section.key, -1)} aria-label={t("cmsEditor.moveUp")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" onClick={() => moveV2Section(section.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                  <button type="button" onClick={() => moveV2Section(section.key, 1)} aria-label={t("cmsEditor.moveDown")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
                   <button type="button" onClick={() => removeV2Section(section.key)} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">
-                    <Trash2 className="h-3.5 w-3.5" /> Xoá mục
+                    <Trash2 className="h-3.5 w-3.5" /> {t("cmsEditor.removeSection")}
                   </button>
                 </div>
               </div>
               <OperationsField className="mb-4 space-y-1.5">
-                <label className="text-xs font-semibold text-text-muted">Tiêu đề</label>
+                <label className="text-xs font-semibold text-text-muted">{t("cmsEditor.title")}</label>
                 <input
                   type="text"
                   value={section.title}
                   onChange={(e) => updateV2Section(section.key, { title: e.target.value })}
                   className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
-                  placeholder="Nhập tiêu đề mục"
+                  placeholder={t("cmsEditor.titlePlaceholder")}
                 />
               </OperationsField>
               {section.type === "richtext" ? (
                 <RichTextEditor
                   content={section.content}
                   onChange={(html) => updateV2Section(section.key, { content: html })}
-                  placeholder="Nhập nội dung..."
+                  placeholder={t("cmsEditor.contentPlaceholder")}
                   onAddPendingImages={onAddPendingImages}
                 />
               ) : (
@@ -248,38 +250,38 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
                   {section.items.map((item, ii) => (
                     <div key={item.key} className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
                       <div className="mb-3 flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Mục con {ii + 1}</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("cmsEditor.subItemIndex", { index: ii + 1 })}</span>
                         <div className="flex items-center gap-1">
-                          <button type="button" onClick={() => moveV2Item(section.key, item.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                          <button type="button" onClick={() => moveV2Item(section.key, item.key, -1)} aria-label={t("cmsEditor.moveUp")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
-                          <button type="button" onClick={() => moveV2Item(section.key, item.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                          <button type="button" onClick={() => moveV2Item(section.key, item.key, 1)} aria-label={t("cmsEditor.moveDown")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
-                          <button aria-label="Đóng" type="button" onClick={() => removeV2Item(section.key, item.key)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50">
+                          <button aria-label={t("ui.close")} type="button" onClick={() => removeV2Item(section.key, item.key)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50">
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
-                      <OperationsFilterField label="Tiêu đề mục con"><input
+                      <OperationsFilterField label={t("cmsEditor.subItemTitle")}><input
                         type="text"
                         value={item.title}
                         onChange={(e) => updateV2Item(section.key, item.key, { title: e.target.value })}
                         className="mb-3 h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
-                        placeholder="Tiêu đề mục con"
+                        placeholder={t("cmsEditor.subItemTitlePlaceholder")}
                       /></OperationsFilterField>
                       <div className="bg-surface-card">
                         <RichTextEditor
                           content={item.content}
                           onChange={(html) => updateV2Item(section.key, item.key, { content: html })}
-                          placeholder="Nội dung mục con..."
+                          placeholder={t("cmsEditor.subItemContentPlaceholder")}
                           onAddPendingImages={onAddPendingImages}
                         />
                       </div>
                     </div>
                   ))}
                   <button type="button" onClick={() => addV2Item(section.key)} className="flex items-center gap-1 rounded-lg border border-dashed border-ui-border-strong px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
-                    Thêm mục con
+                    {t("cmsEditor.addSubItem")}
                   </button>
                 </div>
               )}
@@ -294,32 +296,32 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
     return (
       <div>
         <label className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-          <FileText className="h-4 w-4 text-text-muted" /> Nội dung
+          <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEditor.content")}
         </label>
         <div className="space-y-5">
           {sections.map((section, si) => (
             <Fragment key={section.id}>
               <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
                 <div className="mb-5 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-text-muted">MỤC {si + 1}</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("cmsEditor.sectionHeading", { index: si + 1 })}</span>
                   <button type="button" onClick={() => removeSection(si)} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">
                     <Trash2 className="h-3.5 w-3.5" />
-                    Xoá mục
+                    {t("cmsEditor.removeSection")}
                   </button>
                 </div>
                 <OperationsField className="mb-5 space-y-1.5">
-                  <label className="text-xs font-semibold text-text-muted">Tiêu đề</label>
+                  <label className="text-xs font-semibold text-text-muted">{t("cmsEditor.title")}</label>
                   <input
                     type="text"
                     value={section.title}
                     onChange={(e) => updateSectionTitle(si, e.target.value)}
                     className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
-                    placeholder="Nhập tiêu đề mục"
+                    placeholder={t("cmsEditor.titlePlaceholder")}
                   />
                 </OperationsField>
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-semibold text-text-muted">Nội dung</label>
+                    <label className="text-xs font-semibold text-text-muted">{t("cmsEditor.content")}</label>
                   </div>
                   <div className="space-y-4">
                     {section.content.map((text, ci) => (
@@ -327,7 +329,7 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
                         <RichTextEditor
                           content={text}
                           onChange={(html) => updateContentItem(si, ci, html)}
-                          placeholder="Nhập nội dung..."
+                          placeholder={t("cmsEditor.contentPlaceholder")}
                           onAddPendingImages={onAddPendingImages}
                         />
                         {section.content.length > 1 && (
@@ -346,7 +348,7 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
                 <div className="mt-4">
                   <button type="button" onClick={() => addContentItem(si)} className="flex items-center gap-1 rounded-lg border border-dashed border-ui-border-strong px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
                     <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                    Thêm đoạn
+                    {t("cmsEditor.addParagraph")}
                   </button>
                 </div>
               </div>
@@ -356,7 +358,7 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
         <div className="mt-5">
           <button type="button" onClick={addSection} className="flex items-center gap-1.5 rounded-lg border border-dashed border-ui-border-strong px-5 py-2.5 text-sm font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-            Thêm mục
+            {t("cmsEditor.addSection")}
           </button>
         </div>
       </div>
@@ -366,12 +368,12 @@ export default function CmsContentEditor({ content, onChange, onAddPendingImages
   return (
     <div className="space-y-1.5">
       <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-        <FileText className="h-4 w-4 text-text-muted" /> Nội dung
+        <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEditor.content")}
       </label>
       <RichTextEditor
         content={singleContent}
         onChange={setSingleContent}
-        placeholder="Soạn nội dung trang..."
+        placeholder={t("cmsEditor.singlePlaceholder")}
         onAddPendingImages={onAddPendingImages}
         showHeadings
       />

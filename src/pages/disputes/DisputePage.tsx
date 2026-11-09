@@ -7,7 +7,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
 import TrafficFinePanel, { validProofFiles, getTrafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
 import TrafficFineCreateFields, { emptyTrafficFineForm } from "@/features/disputes/TrafficFineCreateFields";
-import { auditActionLabels, formatAuditDetail, formatAuditRole } from "@/features/admin/auditLogLabels";
+import { formatAuditAction, formatAuditDetail, formatAuditRole } from "@/features/admin/auditLogLabels";
 import { useSearchParams, useLocation } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -1097,7 +1097,7 @@ export default function DisputePage() {
                       {selected.auditLogs.map((log) => (
                         <div key={log.id} className="relative group">
                           <div className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-surface-card" />
-                          <p className="text-sm font-medium text-text-primary">{auditActionLabels[log.action] ?? log.action}</p>
+                          <p className="text-sm font-medium text-text-primary">{formatAuditAction(log.action)}</p>
                           <p className="text-xs text-text-muted">{log.actorName} · {formatAuditRole(log.actorRole)} · {formatDateTime(log.createdAt)}</p>
                           {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">{formatAuditDetail(log.newValue, "Dispute")}</p>}
                         </div>

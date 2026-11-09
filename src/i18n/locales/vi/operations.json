@@ -55,5 +55,29 @@
   "customers": "Khách hàng",
   "owners": "Chủ xe",
   "staffs": "Nhân viên",
-  "reportSections": { "overview": "Tổng quan kinh doanh", "bookings": "Booking", "vehicles": "Xe & khai thác", "vehicleDetails": "Thống kê từng xe", "users": "Người dùng", "operations": "Hỗ trợ & vận hành", "exports": "Xuất & lưu báo cáo" }
+  "reportSections": { "overview": "Tổng quan kinh doanh", "bookings": "Booking", "vehicles": "Xe & khai thác", "vehicleDetails": "Thống kê từng xe", "users": "Người dùng", "operations": "Hỗ trợ & vận hành", "exports": "Xuất & lưu báo cáo" },
+  "scopes": {
+    "trustSafety": { "label": "An toàn & tin cậy", "topics": { "account": "Tài khoản", "listings": "Tin đăng xe", "bookings": "Booking" } },
+    "support": { "label": "Hỗ trợ & chăm sóc", "topics": { "requests": "Yêu cầu hỗ trợ", "assignment": "Phân công xử lý", "conversations": "Nội dung trao đổi" } },
+    "disputes": { "label": "Xác minh & giải quyết", "topics": { "records": "Hồ sơ tranh chấp", "evidence": "Bằng chứng", "outcome": "Kết luận xử lý" } },
+    "reports": { "label": "Báo cáo & phân tích", "topics": { "period": "Kỳ báo cáo", "scope": "Phạm vi dữ liệu", "export": "Xuất báo cáo" } },
+    "bookings": { "label": "Điều phối chuyến thuê", "topics": { "status": "Trạng thái booking", "payments": "Thanh toán", "handover": "Biên bản nhận trả" } },
+    "finance": { "label": "Kiểm soát tài chính", "topics": { "transactions": "Giao dịch", "reconciliation": "Đối soát", "history": "Lịch sử xử lý" } },
+    "authActivities": { "label": "An toàn tài khoản", "topics": { "signIns": "Đăng nhập", "sessions": "Phiên truy cập", "history": "Lịch sử hoạt động" } },
+    "auditLogs": { "label": "Truy vết hệ thống", "topics": { "actor": "Người thực hiện", "changes": "Nội dung thay đổi", "timestamps": "Thời điểm" } },
+    "users": { "label": "Quản lý tài khoản", "topics": { "details": "Thông tin tài khoản", "roles": "Vai trò", "history": "Lịch sử hoạt động" } },
+    "identityVerification": { "label": "Xác minh danh tính", "topics": { "profile": "Thông tin hồ sơ", "documents": "Giấy tờ xác minh", "outcome": "Kết quả xử lý" } },
+    "vehicleModeration": { "label": "Kiểm duyệt phương tiện", "topics": { "records": "Hồ sơ xe", "listings": "Tin đăng", "history": "Lịch sử xác minh" } },
+    "pricing": { "label": "Cấu hình giá & phạm vi", "topics": { "eligibility": "Điều kiện áp dụng", "rules": "Quy tắc", "effective": "Hiệu lực" } },
+    "promotions": { "label": "Chương trình khuyến mãi", "topics": { "conditions": "Điều kiện sử dụng", "budget": "Ngân sách", "schedule": "Thời gian áp dụng" } },
+    "banners": { "label": "Nội dung quảng bá", "topics": { "images": "Hình ảnh", "placement": "Vị trí hiển thị", "schedule": "Lịch hiển thị" } },
+    "notifications": { "label": "Thông báo & truyền thông", "topics": { "content": "Nội dung", "recipients": "Người nhận", "history": "Lịch sử gửi" } },
+    "cms": { "label": "Quản trị nội dung", "topics": { "content": "Nội dung trang", "visibility": "Hiển thị", "publishing": "Xuất bản" } },
+    "aiSystem": { "label": "Vận hành trợ lý", "topics": { "configuration": "Cấu hình", "data": "Dữ liệu", "activity": "Hoạt động hệ thống" } },
+    "systemConfig": { "label": "Cấu hình hệ thống", "topics": { "parameters": "Thông số", "values": "Giá trị", "save": "Lưu thay đổi" } },
+    "vehicles": { "label": "Quản lý phương tiện", "topics": { "details": "Thông tin xe", "catalog": "Danh mục", "listingStatus": "Tình trạng hiển thị" } },
+    "account": { "label": "Hồ sơ nhân sự", "topics": { "personal": "Thông tin cá nhân", "security": "Bảo mật", "sessions": "Phiên truy cập" } },
+    "chat": { "label": "Trao đổi & hỗ trợ", "topics": { "conversations": "Hội thoại", "content": "Nội dung", "context": "Ngữ cảnh hỗ trợ" } },
+    "default": { "label": "Trung tâm điều hành", "topics": { "overview": "Tổng quan hệ thống", "pending": "Công việc cần xử lý", "recent": "Hoạt động gần đây" } }
+  }
 }

@@ -1,15 +1,17 @@
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/common/Skeleton";
 import { getAdminPostStats } from "@/features/admin/services/adminPostManagementService";
 import type { AdminPostStatsResponse, AdminPostRecentItem } from "@/features/admin/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import {
   BarChart3, CheckCircle, Clock, ClipboardList, ArrowRight, Car, TrendingUp, XCircle, Users,
 } from "lucide-react";
 
 function compactNumber(value: number) {
-  return value.toLocaleString("vi-VN");
+  return value.toLocaleString(getFormatLocale());
 }
 
 function MetricCard({ label, value, tone, icon: Icon, subtitle, accent }: { label: string; value: number; tone: string; icon: ComponentType<{ className?: string }>; subtitle?: string; accent?: string }) {
@@ -34,6 +36,7 @@ function MetricCard({ label, value, tone, icon: Icon, subtitle, accent }: { labe
 }
 
 function MiniBarChart({ title, data }: { title: string; data: { label: string; value: number }[] }) {
+  const { t } = useTranslation("admin");
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   function chartColor(index: number) {
@@ -52,7 +55,7 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
         </div>
         <div>
           <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
-          <p className="text-xs text-text-muted">{compactNumber(total)} bản ghi</p>
+          <p className="text-xs text-text-muted">{t("posts.records", { value: compactNumber(total) })}</p>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -73,13 +76,14 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
             </div>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("posts.empty")}</p>}
       </div>
     </div>
   );
 }
 
 function MonthlyBarChart({ data }: { data: { month: string; count: number }[] }) {
+  const { t } = useTranslation("admin");
   const maxCount = Math.max(...data.map((d) => d.count), 1);
   const maxBarHeight = 140;
 
@@ -89,7 +93,7 @@ function MonthlyBarChart({ data }: { data: { month: string; count: number }[] })
         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand-50 to-brand-100">
           <TrendingUp className="h-4.5 w-4.5 text-brand-500" />
         </div>
-        <h2 className="text-sm font-semibold text-text-primary">Tin đăng theo tháng</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{t("posts.monthlyTitle")}</h2>
       </div>
       <div className="flex items-end gap-2" style={{ height: maxBarHeight + 40 }}>
         {data.map((item) => {
@@ -104,49 +108,54 @@ function MonthlyBarChart({ data }: { data: { month: string; count: number }[] })
             </div>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted w-full">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted w-full">{t("posts.empty")}</p>}
       </div>
     </div>
   );
 }
 
 function RecentPostsTable({ posts }: { posts: AdminPostRecentItem[] }) {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
 
   function statusBadge(status: string) {
     const map: Record<string, { bg: string; text: string; label: string }> = {
-      Pending: { bg: "bg-amber-50", text: "text-amber-700", label: "Chờ duyệt" },
-      Approved: { bg: "bg-emerald-50", text: "text-emerald-700", label: "Đã duyệt" },
-      Rejected: { bg: "bg-red-50", text: "text-red-700", label: "Từ chối" },
-      Hidden: { bg: "bg-surface-subtle", text: "text-text-secondary", label: "Đã ẩn" },
+      Pending: { bg: "bg-amber-50", text: "text-amber-700", label: "posts.statuses.Pending" },
+      Approved: { bg: "bg-emerald-50", text: "text-emerald-700", label: "posts.statuses.Approved" },
+      Rejected: { bg: "bg-red-50", text: "text-red-700", label: "posts.statuses.Rejected" },
+      Hidden: { bg: "bg-surface-subtle", text: "text-text-secondary", label: "posts.statuses.Hidden" },
     };
-    const s = map[status] ?? { bg: "bg-surface-subtle", text: "text-text-secondary", label: status };
-    return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s.bg} ${s.text}`}>{s.label}</span>;
+    const s = map[status];
+    return (
+      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${s?.bg ?? "bg-surface-subtle"} ${s?.text ?? "text-text-secondary"}`}>
+        {s ? t(s.label) : status}
+      </span>
+    );
   }
 
   return (
     <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm transition-all hover:shadow-md">
       <div className="flex items-center justify-between border-b border-ui-border p-5">
-        <h2 className="text-sm font-semibold text-text-primary">Tin đăng gần đây</h2>
+        <h2 className="text-sm font-semibold text-text-primary">{t("posts.recentTitle")}</h2>
         <button
           type="button"
           onClick={() => navigate("/admin/vehicle-listings", { state: { from: "/admin/posts" } })}
           className="flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 transition-colors"
         >
-          Xem tất cả <ArrowRight className="h-3.5 w-3.5" />
+          {t("posts.viewAll")} <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
       <div className="ops-table-scroll overflow-x-auto">
         <table className="min-w-[640px] ops-data-table w-full text-sm">
           <thead>
             <tr className="border-b border-ui-border text-left text-xs font-medium text-text-muted">
-              <th className="px-5 py-3">ID</th>
-              <th className="px-5 py-3">Loại</th>
-              <th className="px-5 py-3">Hãng / Dòng</th>
-              <th className="px-5 py-3">Biển số</th>
-              <th className="px-5 py-3 text-right">Giá/ngày</th>
-              <th className="px-5 py-3">Trạng thái</th>
-              <th className="px-5 py-3">Ngày tạo</th>
+              <th className="px-5 py-3">{t("posts.columns.id")}</th>
+              <th className="px-5 py-3">{t("posts.columns.type")}</th>
+              <th className="px-5 py-3">{t("posts.columns.brandModel")}</th>
+              <th className="px-5 py-3">{t("posts.columns.licensePlate")}</th>
+              <th className="px-5 py-3 text-right">{t("posts.columns.pricePerDay")}</th>
+              <th className="px-5 py-3">{t("posts.columns.status")}</th>
+              <th className="px-5 py-3">{t("posts.columns.createdAt")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-ui-border">
@@ -156,18 +165,18 @@ function RecentPostsTable({ posts }: { posts: AdminPostRecentItem[] }) {
                 <td className="px-5 py-3">
                   <span className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
                     {post.vehicleType === "Car" ? <Car className="h-3.5 w-3.5" /> : null}
-                    {post.vehicleType === "Car" ? "Ô tô" : "Xe máy"}
+                    {post.vehicleType === "Car" ? t("ui.vehicleTypeCar") : t("ui.vehicleTypeMotorbike")}
                   </span>
                 </td>
                 <td className="px-5 py-3 text-text-secondary">{post.brandName} {post.modelName}</td>
                 <td className="px-5 py-3 font-mono text-xs text-text-secondary">{post.licensePlate}</td>
                 <td className="px-5 py-3 text-right font-medium text-text-primary">{compactNumber(post.pricePerDay)}đ</td>
                 <td className="px-5 py-3">{statusBadge(post.status)}</td>
-                <td className="px-5 py-3 text-xs text-text-muted">{new Date(post.createdAt).toLocaleDateString("vi-VN")}</td>
+                <td className="px-5 py-3 text-xs text-text-muted">{new Date(post.createdAt).toLocaleDateString(getFormatLocale())}</td>
               </tr>
             ))}
             {posts.length === 0 && (
-              <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-text-muted">Chưa có tin đăng nào.</td></tr>
+              <tr><td colSpan={7} className="px-5 py-10 text-center text-sm text-text-muted">{t("posts.noPosts")}</td></tr>
             )}
           </tbody>
         </table>
@@ -177,6 +186,7 @@ function RecentPostsTable({ posts }: { posts: AdminPostRecentItem[] }) {
 }
 
 export default function AdminPostDashboardPage() {
+  const { t } = useTranslation("admin");
   const [data, setData] = useState<AdminPostStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -186,10 +196,10 @@ export default function AdminPostDashboardPage() {
     setLoading(true);
     getAdminPostStats()
       .then((res) => { if (!cancelled) setData(res); })
-      .catch((err) => { if (!cancelled) setError(err?.message ?? "Lỗi tải dữ liệu"); })
+      .catch((err) => { if (!cancelled) setError(err?.message ?? t("posts.loadError")); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [t]);
 
   if (loading) {
     return (
@@ -220,20 +230,20 @@ export default function AdminPostDashboardPage() {
     <div className="space-y-6">
       <OperationsHero>
 <div>
-        <h1 className="text-2xl font-bold text-text-primary">Thống kê tin</h1>
-        <p className="text-sm text-text-muted">Tổng quan về các tin đăng xe trên nền tảng.</p>
+        <h1 className="text-2xl font-bold text-text-primary">{t("posts.title")}</h1>
+        <p className="text-sm text-text-muted">{t("posts.description")}</p>
       </div>
       </OperationsHero>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Tổng xe" value={data.totalVehicles} tone="bg-brand-50 text-brand-600" icon={Car} accent="bg-brand-500" />
-        <MetricCard label="Chờ duyệt" value={data.pendingListings} tone="bg-amber-50 text-amber-600" icon={Clock} accent="bg-amber-500" />
-        <MetricCard label="Đã duyệt" value={data.approvedListings} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} accent="bg-emerald-500" />
-        <MetricCard label="Chủ xe" value={data.totalOwners} tone="bg-sky-50 text-sky-600" icon={Users} accent="bg-sky-500" />
+        <MetricCard label={t("posts.totalVehicles")} value={data.totalVehicles} tone="bg-brand-50 text-brand-600" icon={Car} accent="bg-brand-500" />
+        <MetricCard label={t("posts.pending")} value={data.pendingListings} tone="bg-amber-50 text-amber-600" icon={Clock} accent="bg-amber-500" />
+        <MetricCard label={t("posts.approved")} value={data.approvedListings} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} accent="bg-emerald-500" />
+        <MetricCard label={t("posts.owners")} value={data.totalOwners} tone="bg-sky-50 text-sky-600" icon={Users} accent="bg-sky-500" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <MiniBarChart title="Phân loại xe" data={data.vehicleTypeChart} />
+        <MiniBarChart title={t("posts.vehicleTypeChart")} data={data.vehicleTypeChart} />
         <MonthlyBarChart data={data.monthlyPostStats} />
       </div>
 

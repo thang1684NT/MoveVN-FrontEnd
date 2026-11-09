@@ -1,5 +1,6 @@
 import { AlertTriangle, CheckCircle2, Copy, Languages, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -44,28 +45,30 @@ function normalizeState(raw: string | null | undefined): EnState {
 }
 
 function StateBadge({ state }: { state: EnState }) {
+  const { t } = useTranslation("admin");
   if (state === "ok") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300">
-        <CheckCircle2 className="h-3.5 w-3.5" /> Đã dịch
+        <CheckCircle2 className="h-3.5 w-3.5" /> {t("cmsEditor.translation.stateOk")}
       </span>
     );
   }
   if (state === "stale") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300">
-        <AlertTriangle className="h-3.5 w-3.5" /> Bản VI đã thay đổi
+        <AlertTriangle className="h-3.5 w-3.5" /> {t("cmsEditor.translation.stateStale")}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text-secondary ring-1 ring-inset ring-slate-500/20 dark:bg-surface-elevated dark:text-text-muted">
-      Chưa có bản dịch
+      {t("cmsEditor.translation.stateMissing")}
     </span>
   );
 }
 
 export default function CmsTranslationEditor({ pageId, getSource, draft, initialDraft }: Props) {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const isDraftMode = pageId == null;
   const seed = isDraftMode ? draft?.value : initialDraft;
@@ -118,11 +121,11 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
       setFormError("");
       setVersionConflict(false);
     } catch {
-      setLoadError("Không thể tải bản dịch tiếng Anh.");
+      setLoadError(t("cmsEditor.translation.loadError"));
     } finally {
       setLoading(false);
     }
-  }, [pageId, isDraftMode, initialDraft]);
+  }, [pageId, isDraftMode, initialDraft, t]);
 
   useEffect(() => {
     void load();
@@ -142,7 +145,7 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
     const result = getSource();
     if (!result.ok || !result.source) {
       setConfirmCopy(false);
-      setFormError(result.error ?? "Nội dung bản VI chưa hợp lệ.");
+      setFormError(result.error ?? t("cmsEditor.translation.sourceInvalid"));
       return;
     }
     setTitle(result.source.title);
@@ -165,11 +168,11 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
   async function handleSave() {
     if (pageId == null) return;
     if (!title.trim()) {
-      setFormError("Vui lòng nhập tiêu đề tiếng Anh.");
+      setFormError(t("cmsEditor.translation.titleRequired"));
       return;
     }
     if (!content.trim()) {
-      setFormError("Vui lòng nhập nội dung tiếng Anh.");
+      setFormError(t("cmsEditor.translation.contentRequired"));
       return;
     }
 
@@ -188,15 +191,15 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
       setCopied(false);
       showToast({
         type: "success",
-        title: "Đã lưu bản dịch",
-        message: "Bản tiếng Anh đã được cập nhật.",
+        title: t("cmsEditor.translation.savedTitle"),
+        message: t("cmsEditor.translation.savedMessage"),
       });
     } catch (err) {
       if (getApiErrorCode(err) === "CMS_11003") {
         setVersionConflict(true);
-        setFormError("Bản dịch vừa được người khác cập nhật. Vui lòng tải lại bản dịch trước khi tiếp tục.");
+        setFormError(t("cmsEditor.translation.conflict"));
       } else {
-        setFormError(getApiErrorMessage(err, "Không thể lưu bản dịch. Vui lòng thử lại."));
+        setFormError(getApiErrorMessage(err, t("cmsEditor.translation.saveFailed")));
       }
     } finally {
       setSaving(false);
@@ -220,7 +223,7 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
           onClick={() => void load()}
           className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
         >
-          <RefreshCw className="h-3.5 w-3.5" /> Thử lại
+          <RefreshCw className="h-3.5 w-3.5" /> {t("ui.retry")}
         </button>
       </div>
     );
@@ -231,10 +234,10 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Languages className="h-5 w-5 text-text-muted" />
-          <h2 className="text-base font-semibold text-text-primary">Bản tiếng Anh</h2>
+          <h2 className="text-base font-semibold text-text-primary">{t("cmsEditor.translation.title")}</h2>
           {isDraftMode ? (
             <span className="inline-flex items-center rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text-secondary ring-1 ring-inset ring-slate-500/20 dark:bg-surface-elevated dark:text-text-muted">
-              Chưa lưu
+              {t("cmsEditor.translation.unsaved")}
             </span>
           ) : (
             <StateBadge state={state} />
@@ -246,27 +249,26 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
           disabled={saving}
           className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-secondary transition-colors hover:border-brand-400 hover:text-brand-600 disabled:opacity-50"
         >
-          <Copy className="h-3.5 w-3.5" /> Sao chép từ bản VI
+          <Copy className="h-3.5 w-3.5" /> {t("cmsEditor.translation.copyFromVi")}
         </button>
       </div>
 
       {!isDraftMode && state === "stale" && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs leading-5 text-amber-800">
-          Bản tiếng Việt đã được cập nhật sau lần lưu bản EN gần nhất. Hãy kiểm tra lại nội dung
-          tiếng Anh và lưu lại để tránh hiển thị thông tin cũ.
+          {t("cmsEditor.translation.staleNotice")}
         </p>
       )}
 
       {copied && (
         <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs leading-5 text-blue-800">
-          Đã sao chép nội dung từ bản VI. Hãy dịch phần chữ và bấm “Lưu bản dịch” để hoàn tất.
+          {t("cmsEditor.translation.copiedNotice")}
         </p>
       )}
 
       {confirmCopy && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="text-xs text-amber-800">
-            Ghi đè toàn bộ nội dung EN đang nhập bằng bản VI? Thay đổi chưa lưu sẽ mất.
+            {t("cmsEditor.translation.overwritePrompt")}
           </p>
           <div className="flex gap-2">
             <button
@@ -274,14 +276,14 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
               onClick={doCopy}
               className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
             >
-              Ghi đè
+              {t("cmsEditor.translation.overwrite")}
             </button>
             <button
               type="button"
               onClick={() => setConfirmCopy(false)}
               className="rounded-lg border border-amber-300 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
             >
-              Huỷ
+              {t("ui.cancel")}
             </button>
           </div>
         </div>
@@ -296,7 +298,7 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
               onClick={() => void load()}
               className="rounded-lg border border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-secondary hover:border-brand-400 hover:text-brand-600"
             >
-              Tải lại bản dịch
+              {t("cmsEditor.translation.reload")}
             </button>
           )}
         </div>
@@ -304,7 +306,7 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
 
       <div className="space-y-1.5">
         <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-          Tiêu đề (EN)
+          {t("cmsEditor.translation.fieldTitle")}
         </label>
         <input
           type="text"
@@ -312,13 +314,13 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
           onChange={(e) => setTitle(e.target.value)}
           disabled={saving}
           className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 disabled:opacity-60"
-          placeholder="VD: Privacy Policy"
+          placeholder={t("cmsEditor.translation.titlePlaceholder")}
         />
       </div>
 
       <div className="space-y-1.5">
         <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-          Mô tả ngắn (EN)
+          {t("cmsEditor.translation.fieldDescription")}
         </label>
         <textarea
           value={description}
@@ -327,13 +329,12 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
           rows={2}
           maxLength={500}
           className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-400 disabled:opacity-60"
-          placeholder="Short description shown under the title"
+          placeholder={t("cmsEditor.translation.descriptionPlaceholder")}
         />
       </div>
 
       <div className="rounded-lg border border-dashed border-ui-border-strong px-4 py-3 text-xs leading-5 text-text-muted">
-        Bản EN dùng chung ảnh và banner với bản VI (URL Cloudinary tuyệt đối). Không cần tải ảnh mới;
-        chỉ dịch phần chữ, giữ nguyên cấu trúc mục và đường dẫn ảnh.
+        {t("cmsEditor.translation.assetNote")}
       </div>
 
       {content.trim() ? (
@@ -347,9 +348,9 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
       ) : (
         <div className="rounded-xl border border-dashed border-ui-border-strong px-6 py-10 text-center">
           <Languages className="mx-auto h-8 w-8 text-text-muted" />
-          <p className="mt-3 text-sm font-semibold text-text-secondary">Chưa có nội dung tiếng Anh</p>
+          <p className="mt-3 text-sm font-semibold text-text-secondary">{t("cmsEditor.translation.emptyTitle")}</p>
           <p className="mt-1 text-xs text-text-muted">
-            Bắt đầu bằng cách sao chép cấu trúc nội dung từ bản VI, sau đó dịch phần chữ.
+            {t("cmsEditor.translation.emptyHint")}
           </p>
           <button
             type="button"
@@ -357,7 +358,7 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
             disabled={saving}
             className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
           >
-            <Copy className="h-3.5 w-3.5" /> Sao chép từ bản VI
+            <Copy className="h-3.5 w-3.5" /> {t("cmsEditor.translation.copyFromVi")}
           </button>
         </div>
       )}
@@ -365,19 +366,19 @@ export default function CmsTranslationEditor({ pageId, getSource, draft, initial
       <hr className="border-ui-border" />
       {isDraftMode ? (
         <p className="text-xs leading-5 text-text-muted">
-          Bản EN sẽ được lưu cùng trang khi bạn bấm <span className="font-semibold text-text-secondary">Lưu</span> ở tab
-          tiếng Việt.
+          {t("cmsEditor.translation.draftNotePrefix")} <span className="font-semibold text-text-secondary">{t("ui.save")}</span>{" "}
+          {t("cmsEditor.translation.draftNoteSuffix")}
         </p>
       ) : (
         <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
-          <Button variant="ghost" onClick={() => navigate("/admin/cms-pages")}>Huỷ</Button>
+          <Button variant="ghost" onClick={() => navigate("/admin/cms-pages")}>{t("ui.cancel")}</Button>
           <button
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
             className="rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-700 disabled:opacity-50"
           >
-            {saving ? "Đang lưu..." : "Lưu bản dịch"}
+            {saving ? t("cmsEditor.translation.saving") : t("cmsEditor.translation.save")}
           </button>
         </div>
       )}

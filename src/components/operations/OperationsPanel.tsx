@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useMemberScope } from "@/components/dashboard/memberContext";
 import { Layers3, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { cn } from "@/utils/cn";
@@ -11,10 +12,11 @@ export default function OperationsPanel({ title, description, action, children, 
   </section>;
 }
 
-export function OperationsFilterPanel({ children, title = "Bộ lọc dữ liệu", description, action, className }: { children: ReactNode; title?: string; description?: string; action?: ReactNode; className?: string }) {
+export function OperationsFilterPanel({ children, title, description, action, className }: { children: ReactNode; title?: string; description?: string; action?: ReactNode; className?: string }) {
+  const { t } = useTranslation("common");
   const operationScope = useOperationsScope();
   const memberScope = useMemberScope();
   const operations = operationScope ?? memberScope;
   if (!operations) return <>{children}</>;
-  return <OperationsPanel title={title} description={description} action={action} icon={SlidersHorizontal} className={cn("ops-filter-panel", className)}>{children}</OperationsPanel>;
+  return <OperationsPanel title={title ?? t("filters.title")} description={description} action={action} icon={SlidersHorizontal} className={cn("ops-filter-panel", className)}>{children}</OperationsPanel>;
 }

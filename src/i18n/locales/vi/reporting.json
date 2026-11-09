@@ -8,6 +8,726 @@
     "resultCount": "{{count}} kết quả",
     "pageInfo": "Trang {{page}}/{{total}}",
     "paginationAria": "Phân trang báo cáo",
-    "pageAria": "Trang {{number}}"
+    "pageAria": "Trang {{number}}",
+    "loadError": "Không thể tải dữ liệu báo cáo."
+  },
+  "navigation": {
+    "sectionsAria": "Các mục báo cáo",
+    "overview": {
+      "label": "Tổng quan kinh doanh",
+      "description": "Theo dõi kết quả kinh doanh, so sánh kỳ trước và xuất số liệu theo khoảng thời gian."
+    },
+    "bookings": {
+      "label": "Booking",
+      "description": "Thống kê trạng thái, tra cứu lịch sử booking và xem hợp đồng, check-in/check-out."
+    },
+    "vehicles": {
+      "label": "Xe & khai thác",
+      "description": "Theo dõi xe có booking theo ngày, số booking từng xe và xe chưa được đặt trong kỳ."
+    },
+    "vehicleDetails": {
+      "label": "Thống kê từng xe",
+      "description": "Đơn thuê, thu nhập và tranh chấp chi tiết theo từng xe."
+    },
+    "users": {
+      "label": "Người dùng",
+      "description": "Thống kê tài khoản mới và lượt hoạt động của người dùng theo khoảng thời gian."
+    },
+    "operations": {
+      "label": "Hỗ trợ & vận hành",
+      "description": "Theo dõi yêu cầu hỗ trợ, tranh chấp và kết quả xử lý của nhân viên trong kỳ."
+    },
+    "exports": {
+      "label": "Xuất & lưu báo cáo",
+      "description": "Lưu mẫu bộ lọc, xuất Excel chi tiết và tạo báo cáo theo lịch."
+    }
+  },
+  "reportUtils": {
+    "validation": {
+      "fromToRequired": "Vui lòng chọn đầy đủ ngày bắt đầu và kết thúc.",
+      "startBeforeEnd": "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
+      "startFrom2000": "Ngày bắt đầu phải từ năm 2000.",
+      "endNotFuture": "Ngày kết thúc không được ở tương lai.",
+      "invalidDate": "Ngày không hợp lệ.",
+      "maxDays": "Khoảng báo cáo tối đa 366 ngày.",
+      "nameLength": "Tên báo cáo phải có từ 1 đến 100 ký tự.",
+      "kindRequired": "Vui lòng chọn loại báo cáo.",
+      "columnRequired": "Vui lòng chọn ít nhất một cột xuất."
+    },
+    "reportLabels": {
+      "Pending": "Chờ phản hồi",
+      "Approved": "Đã duyệt",
+      "DepositPaid": "Đã đặt cọc",
+      "Confirmed": "Đã xác nhận",
+      "InProgress": "Đang thực hiện",
+      "Completed": "Hoàn tất",
+      "Cancelled": "Đã hủy",
+      "Rejected": "Từ chối",
+      "Car": "Ô tô",
+      "Motorbike": "Xe máy",
+      "Unknown": "Không xác định",
+      "Open": "Đang mở",
+      "Resolved": "Đã xử lý",
+      "Closed": "Đã đóng",
+      "Low": "Thấp",
+      "Normal": "Bình thường",
+      "High": "Cao",
+      "Urgent": "Khẩn cấp",
+      "Booking": "Đặt xe",
+      "Payment": "Thanh toán",
+      "Vehicle": "Xe / Chủ xe",
+      "Account": "Tài khoản",
+      "Other": "Khác",
+      "AwaitingEvidence": "Chờ bằng chứng",
+      "UnderReview": "Đang xem xét",
+      "Escalated": "Đã chuyển cấp",
+      "AwaitingAcceptance": "Chờ đồng thuận",
+      "AwaitingExternalSettlement": "Chờ thanh toán ngoài"
+    },
+    "bookingReportLabels": {
+      "Pending": "Chờ duyệt",
+      "InProgress": "Đang chạy"
+    },
+    "vehicleReportLabels": {
+      "Pending": "Chờ duyệt",
+      "Approved": "Đã duyệt",
+      "Rejected": "Từ chối",
+      "Hidden": "Đã ẩn"
+    },
+    "rangeLabels": {
+      "custom": "Khoảng ngày tùy chọn",
+      "last7days": "7 ngày gần nhất",
+      "last30days": "30 ngày gần nhất",
+      "previousWeek": "Tuần trước",
+      "previousMonth": "Tháng trước"
+    },
+    "statusLabels": {
+      "Pending": "Đang chờ",
+      "Processing": "Đang tạo file",
+      "Completed": "Hoàn thành",
+      "Failed": "Thất bại",
+      "Cancelled": "Đã hủy"
+    },
+    "defaultReportName": "Báo cáo booking",
+    "schedule": {
+      "monthlyDay": "Ngày {{day}} mỗi tháng",
+      "weekday": "{{weekday}} hàng tuần",
+      "text": "{{day}} · {{time}} (giờ Việt Nam)",
+      "weekdays": {
+        "1": "Thứ 2",
+        "2": "Thứ 3",
+        "3": "Thứ 4",
+        "4": "Thứ 5",
+        "5": "Thứ 6",
+        "6": "Thứ 7",
+        "7": "Chủ nhật"
+      }
+    },
+    "serviceLoadError": "Không thể tải dữ liệu báo cáo."
+  },
+  "center": {
+    "eyebrow": "BÁO CÁO THỐNG KÊ",
+    "title": "Xuất & lưu báo cáo",
+    "description": "Tạo file Excel, dùng lại bộ lọc và theo dõi báo cáo định kỳ. Mẫu, lịch và file được lưu riêng theo tài khoản.",
+    "refresh": "Làm mới",
+    "mobileNavSummary": "Chọn mục báo cáo · {{section}}",
+    "defaultReportName": "Báo cáo {{kind}}",
+    "defaultKind": "booking",
+    "defaultScheduleName": "Báo cáo định kỳ",
+    "features": {
+      "detailTitle": "Xuất Excel chi tiết",
+      "detailDescription": "Đầy đủ kết quả phù hợp bộ lọc, gồm cả các trang chưa mở.",
+      "scheduleTitle": "Lịch theo giờ Việt Nam",
+      "scheduleDescription": "Hàng tuần hoặc hàng tháng; file được lưu trong lịch sử.",
+      "retentionTitle": "Lưu file {{days}} ngày",
+      "retentionDescription": "Tối đa {{rows}} bản ghi mỗi file. Lịch sử vẫn được giữ sau khi file hết hạn."
+    },
+    "tabs": {
+      "create": "Tạo báo cáo",
+      "templates": "Mẫu đã lưu",
+      "schedules": "Lịch tự động",
+      "history": "Lịch sử xuất"
+    },
+    "tabsAria": "Chức năng xuất báo cáo",
+    "errors": {
+      "metadata": "Không thể tải mẫu và lịch báo cáo.",
+      "jobs": "Không thể tải lịch sử xuất báo cáo.",
+      "operation": "Thao tác chưa thành công. Vui lòng thử lại.",
+      "scheduleRequired": "Vui lòng chọn mẫu và nhập tên lịch."
+    },
+    "notice": {
+      "exportQueued": "Đã nhận yêu cầu. File sẽ xuất hiện trong lịch sử khi xử lý xong.",
+      "templateSaved": "Đã lưu mẫu báo cáo.",
+      "scheduleSaved": "Đã lưu lịch báo cáo theo giờ Việt Nam.",
+      "jobCancelled": "Đã hủy yêu cầu xuất báo cáo.",
+      "deleted": "Đã xóa.",
+      "retryQueued": "Đã đưa báo cáo vào hàng đợi để thử lại.",
+      "schedulePaused": "Đã tạm dừng lịch.",
+      "scheduleEnabled": "Đã bật lịch."
+    },
+    "templates": {
+      "title": "Mẫu báo cáo của tôi",
+      "description": "Lưu bộ lọc để dùng lại. Khi chỉnh sửa mẫu, các file đã tạo vẫn giữ nguyên dữ liệu.",
+      "empty": "Bạn chưa lưu mẫu báo cáo nào.",
+      "createFirst": "Tạo mẫu đầu tiên",
+      "updatedAt": "Cập nhật {{time}}",
+      "use": "Dùng mẫu",
+      "edit": "Sửa",
+      "createSchedule": "Tạo lịch",
+      "relativeRequired": "Lịch tự động cần kỳ tương đối",
+      "createScheduleHint": "Tạo lịch từ mẫu này",
+      "delete": "Xóa"
+    },
+    "schedules": {
+      "title": "Lịch tạo báo cáo",
+      "description": "Mẫu cần dùng kỳ tương đối. Khi đến lịch, hệ thống tạo file và đưa vào lịch sử xuất.",
+      "add": "Thêm lịch",
+      "emptyHint": "Hãy lưu một mẫu với kỳ “Tuần trước”, “Tháng trước” hoặc “Ngày gần nhất” để tạo lịch tự động.",
+      "templatePrefix": "Mẫu: {{name}}",
+      "enabled": "Đang bật",
+      "paused": "Tạm dừng",
+      "lastRun": "Gần nhất: {{time}}",
+      "edit": "Sửa",
+      "pause": "Tạm dừng",
+      "enable": "Bật lịch",
+      "delete": "Xóa",
+      "headers": {
+        "name": "Lịch báo cáo",
+        "status": "Trạng thái",
+        "nextRun": "Lần tạo kế tiếp",
+        "actions": "Thao tác"
+      }
+    },
+    "history": {
+      "title": "Lịch sử xuất báo cáo",
+      "description": "Trạng thái tự cập nhật mỗi 5 giây khi bạn đang xem trang. File thành công giữ nguyên dữ liệu tại thời điểm tạo.",
+      "status": "Trạng thái",
+      "statusAria": "Lọc trạng thái xuất báo cáo",
+      "allStatuses": "Tất cả",
+      "scheduled": "Theo lịch",
+      "manual": "Tạo thủ công",
+      "viewFilters": "Xem bộ lọc",
+      "kind": "Loại: {{value}}",
+      "keyword": "Từ khóa: {{value}}",
+      "noKeyword": "Không lọc",
+      "bookingStatus": "Trạng thái booking: {{value}}",
+      "all": "Tất cả",
+      "onlyWithoutBookings": "Chỉ xe chưa có booking: {{value}}",
+      "yes": "Có",
+      "no": "Không",
+      "columns": "Cột: {{value}}",
+      "defaultColumns": "Mặc định",
+      "rowCount": "{{value}} dòng dữ liệu",
+      "expiresAt": "Hết hạn {{time}}",
+      "expired": "File đã hết hạn lưu trữ",
+      "preparing": "Đang chuẩn bị file…",
+      "noFile": "Chưa có file",
+      "download": "Tải Excel",
+      "retry": "Thử lại",
+      "cancel": "Hủy",
+      "reuseFilters": "Dùng lại bộ lọc",
+      "headers": {
+        "reportPeriod": "Báo cáo / kỳ dữ liệu",
+        "status": "Trạng thái",
+        "result": "Kết quả",
+        "actions": "Thao tác"
+      }
+    },
+    "scheduleDialog": {
+      "editTitle": "Chỉnh sửa lịch báo cáo",
+      "createTitle": "Tạo lịch báo cáo",
+      "name": "Tên lịch",
+      "template": "Mẫu báo cáo",
+      "templatePlaceholder": "Chọn mẫu có kỳ tương đối",
+      "frequency": "Tần suất",
+      "weekly": "Hàng tuần",
+      "monthly": "Hàng tháng",
+      "dayOfWeek": "Thứ",
+      "dayOfMonth": "Ngày trong tháng",
+      "dayOfMonthValue": "Ngày {{day}}",
+      "hour": "Giờ tạo file (giờ Việt Nam)",
+      "enabled": "Bật lịch sau khi lưu",
+      "hint": "{{description}}. Mẫu được đọc khi chạy lịch; file kết quả xuất hiện trong Lịch sử xuất.",
+      "close": "Đóng",
+      "save": "Lưu lịch",
+      "weekdays": {
+        "1": "Thứ 2",
+        "2": "Thứ 3",
+        "3": "Thứ 4",
+        "4": "Thứ 5",
+        "5": "Thứ 6",
+        "6": "Thứ 7",
+        "7": "Chủ nhật"
+      }
+    },
+    "confirm": {
+      "cancelTitle": "Hủy xuất báo cáo",
+      "deleteTitle": "Xác nhận xóa",
+      "cancelAction": "Hủy yêu cầu",
+      "deleteAction": "Xóa",
+      "scheduleNote": "Các báo cáo đã tạo được giữ trong lịch sử.",
+      "back": "Quay lại"
+    }
+  },
+  "statistical": {
+    "eyebrow": "BÁO CÁO THỐNG KÊ",
+    "refresh": "Làm mới",
+    "overviewCsv": "CSV tổng quan",
+    "exportCsv": "Xuất CSV",
+    "apply": "Áp dụng bộ lọc",
+    "retry": "Thử lại",
+    "loading": "Đang tổng hợp báo cáo…",
+    "mobileNavSummary": "Chọn mục báo cáo · {{section}}",
+    "csvScope": "CSV tổng quan gồm số liệu kinh doanh và hỗ trợ & vận hành theo kỳ đã chọn. Danh sách trong mục đang xem được tra cứu trực tiếp trên trang.",
+    "noActivity": "Không phát sinh hoạt động trong kỳ đã chọn. Bạn có thể chọn khoảng thời gian khác; hiện trạng toàn hệ thống vẫn hiển thị bên dưới.",
+    "updatedAt": "Cập nhật {{time}}",
+    "viewing": "Đang xem",
+    "compare": "So sánh",
+    "comparison": {
+      "none": "Không phát sinh ở cả hai kỳ",
+      "noPrevious": "Kỳ trước chưa phát sinh",
+      "change": "{{change}}% so với kỳ trước"
+    },
+    "period": {
+      "title": "Thời gian báo cáo",
+      "description": "Ngày Việt Nam (UTC+7), tính cả ngày bắt đầu và kết thúc. Tối đa 366 ngày.",
+      "fromDate": "Từ ngày",
+      "toDate": "Đến ngày",
+      "granularity": "Nhóm dữ liệu",
+      "day": "Theo ngày",
+      "week": "Theo tuần (thứ Hai)",
+      "month": "Theo tháng"
+    },
+    "presets": {
+      "days7": "7 ngày",
+      "days30": "30 ngày",
+      "month": "Tháng này",
+      "previousMonth": "Tháng trước"
+    },
+    "errors": {
+      "load": "Không thể tải báo cáo. Vui lòng thử lại.",
+      "export": "Không thể xuất báo cáo. Vui lòng thử lại."
+    },
+    "metrics": {
+      "recordedRevenue": "Doanh thu đã ghi nhận",
+      "bookingsCreated": "Đơn tạo mới",
+      "newUsers": "Người dùng mới",
+      "newVehicles": "Xe đăng mới",
+      "completionRate": "Tỷ lệ hoàn tất",
+      "completionRateDescription": "{{completed}}/{{created}} đơn tạo trong kỳ hiện hoàn tất",
+      "cancellationRate": "Tỷ lệ hủy",
+      "cancellationRateDescription": "{{cancelled}} đơn đã hủy · {{rejected}} bị từ chối",
+      "bookingValue": "Giá trị đơn tạo mới",
+      "bookingValueDescription": "Tổng giá trị đơn, gồm cả đơn chưa hoàn tất",
+      "completionEvents": "Hoàn tất trong kỳ",
+      "completionEventsDescription": "Lần đầu hoàn tất theo lịch sử trạng thái"
+    },
+    "charts": {
+      "businessTrend": "Xu hướng kinh doanh",
+      "supportTrend": "Xu hướng hỗ trợ"
+    },
+    "breakdowns": {
+      "bookingStatusesTitle": "Trạng thái đơn thuê",
+      "bookingStatusesDescription": "Trạng thái hiện tại của các đơn tạo trong kỳ.",
+      "vehicleTypesTitle": "Đơn thuê theo loại xe",
+      "vehicleTypesDescription": "Phân bố loại xe của các đơn tạo trong kỳ."
+    },
+    "topVehicles": {
+      "title": "Top 10 xe theo kết quả đặt thuê",
+      "description": "Đơn tạo trong kỳ. Xếp theo số đơn hiện hoàn tất, rồi giá trị của các đơn đó.",
+      "empty": "Chưa có đơn thuê trong kỳ."
+    },
+    "headers": {
+      "vehicleId": "Mã xe",
+      "vehicle": "Xe",
+      "vehicleType": "Loại xe",
+      "newBookings": "Đơn mới",
+      "completedBookings": "Đơn hoàn tất",
+      "completedValue": "Giá trị đơn hoàn tất",
+      "period": "Kỳ",
+      "firstCompletion": "Hoàn tất lần đầu",
+      "revenue": "Doanh thu",
+      "newUsers": "Người dùng mới",
+      "newVehicles": "Xe mới",
+      "newTickets": "Ticket mới"
+    },
+    "operations": {
+      "ticketsCreated": "Ticket tạo mới",
+      "ticketsResolved": "Ticket xử lý trong kỳ",
+      "ticketsResolvedDescription": "Theo ResolvedAt, kể cả ticket tạo trước kỳ",
+      "averageResolution": "Thời gian xử lý trung bình",
+      "averageResolutionDescription": "Từ lúc tạo đến lúc xử lý ticket",
+      "hours": "{{value}} giờ",
+      "disputesCreated": "Tranh chấp tạo mới",
+      "disputesCreatedDescription": "{{count}} tranh chấp được xử lý trong kỳ",
+      "ticketStatusesTitle": "Trạng thái ticket",
+      "ticketStatusesDescription": "Ticket tạo trong kỳ.",
+      "categoriesTitle": "Danh mục hỗ trợ",
+      "categoriesDescription": "Ticket tạo trong kỳ.",
+      "prioritiesTitle": "Độ ưu tiên",
+      "prioritiesDescription": "Ticket tạo trong kỳ.",
+      "disputesTitle": "Trạng thái tranh chấp",
+      "disputesDescription": "Tranh chấp tạo trong kỳ.",
+      "staffTitle": "Kết quả xử lý ticket theo nhân viên",
+      "staffDescription": "Theo người được phân công hiện tại, không phải lịch sử phân công. Ticket xử lý có thể được tạo trước kỳ.",
+      "sortAria": "Sắp xếp nhân viên",
+      "sortResolved": "Xử lý nhiều nhất",
+      "sortOpen": "Còn mở nhiều nhất",
+      "empty": "Chưa có ticket được phân công phù hợp.",
+      "headers": {
+        "staff": "Nhân viên",
+        "assigned": "Ticket mới được phân công",
+        "open": "Còn mở hiện tại",
+        "resolved": "Xử lý trong kỳ",
+        "average": "Thời gian TB"
+      }
+    },
+    "snapshot": {
+      "title": "Hiện trạng toàn hệ thống",
+      "description": "Số liệu tại thời điểm tải báo cáo, không chịu bộ lọc ngày.",
+      "activeUsers": "Người dùng đang hoạt động",
+      "approvedVehicles": "Xe đã duyệt / tổng xe",
+      "pendingVehicles": "Xe chờ duyệt",
+      "pendingBookings": "Đơn chờ chủ xe phản hồi",
+      "activeBookings": "Đơn đang hoạt động",
+      "openTickets": "Ticket mở / chưa phân công",
+      "urgentTickets": "Ticket khẩn cấp còn mở",
+      "openDisputes": "Tranh chấp chưa đóng"
+    },
+    "detail": {
+      "title": "Bảng số liệu chi tiết theo kỳ"
+    },
+    "methodology": {
+      "title": "Cách tính & phạm vi dữ liệu",
+      "methodology1": "Doanh thu là tổng giao dịch <strong>PlatformFeeRevenue</strong> đã <strong>Completed</strong>, theo ngày ghi nhận giao dịch. Bao gồm phí hủy/phạt nếu đã ghi nhận; tiền nạp ví và tiền cọc không được cộng vào chỉ số này.",
+      "methodology2": "Trạng thái, tỷ lệ hoàn tất/hủy và top xe xét các đơn <strong>tạo trong kỳ</strong>, theo trạng thái hiện tại. Giá trị đơn tạo mới không phải doanh thu thực thu.",
+      "methodology3": "“Hoàn tất trong kỳ” lấy lần đầu chuyển sang Completed trong lịch sử booking. Đơn thiếu lịch sử không được suy đoán từ ngày sửa dữ liệu.",
+      "methodology4": "Ticket xử lý là ticket hiện Resolved/Closed có ResolvedAt trong kỳ. Thời gian xử lý tính từ ngày tạo đến ngày xử lý; mốc thời gian âm bị loại khỏi trung bình. Tranh chấp dùng ResolvedAt, hoặc ClosedAt nếu thiếu ResolvedAt.",
+      "methodology5": "Kỳ trước có cùng số ngày và kết thúc ngay trước kỳ đang chọn. Khi kỳ trước bằng 0, không tính phần trăm tăng trưởng. Các trạng thái hiện tại có thể thay đổi sau khi tạo báo cáo.",
+      "methodology6": "Tuần bắt đầu thứ Hai; tuần/tháng ở biên chỉ cộng dữ liệu thuộc khoảng đã chọn. CSV gồm cả hai nhóm báo cáo và được tổng hợp lại theo bộ lọc đang áp dụng."
+    }
+  },
+  "bookingReport": {
+    "title": "Thống kê booking",
+    "description": "Theo ngày tạo booking trong kỳ và trạng thái hiện tại. Tỷ lệ tính trên tổng tạo, không thay đổi theo tìm kiếm danh sách.",
+    "totalCreated": "Tổng booking tạo",
+    "percentOfCreated": "{{percent}}% tổng booking tạo",
+    "approvedDepositConfirmed": "Đã duyệt / Cọc / Xác nhận",
+    "approvedDepositConfirmedDescription": "Các đơn đang chuẩn bị trước khi nhận xe",
+    "historyTitle": "Lịch sử booking",
+    "historyDescription": "Bấm một dòng để xem booking, hợp đồng và check-in/out. Ngày lọc là ngày tạo booking.",
+    "searchAria": "Tìm booking",
+    "searchPlaceholder": "Mã booking, tên xe, khách hoặc chủ xe…",
+    "statusAria": "Trạng thái booking",
+    "allStatuses": "Tất cả trạng thái",
+    "search": "Tìm kiếm",
+    "clear": "Xóa lọc",
+    "ownerPrefix": "Chủ xe: {{name}}",
+    "headers": {
+      "booking": "Booking",
+      "vehicle": "Xe",
+      "parties": "Khách / Chủ xe",
+      "period": "Thời gian thuê",
+      "status": "Trạng thái",
+      "value": "Giá trị"
+    }
+  },
+  "bookingDetail": {
+    "aria": "Chi tiết booking",
+    "back": "Quay lại lịch sử booking",
+    "errors": {
+      "booking": "Không thể tải booking.",
+      "contract": "Không thể tải hợp đồng. Hãy thử lại.",
+      "inspection": "Không thể tải biên bản. Hãy thử lại.",
+      "contractRead": "Không thể đọc hợp đồng."
+    },
+    "contractStatus": {
+      "Draft": "Soạn thảo",
+      "PendingSigning": "Chờ ký",
+      "Overdue": "Quá hạn",
+      "Active": "Đang hiệu lực",
+      "Completed": "Hoàn thành",
+      "Cancelled": "Đã hủy",
+      "Terminated": "Chấm dứt",
+      "Superseded": "Đã thay thế"
+    },
+    "fuel": {
+      "Full": "Đầy bình",
+      "Half": "Nửa bình",
+      "Quarter": "1/4 bình",
+      "ThreeQuarters": "3/4 bình",
+      "Empty": "Cạn bình"
+    },
+    "inspection": {
+      "count": "{{count}} biên bản",
+      "emptyTitlePickup": "Chưa có biên bản nhận xe",
+      "emptyTitleReturn": "Chưa có biên bản trả xe",
+      "emptyDescription": "Thông tin bàn giao sẽ hiển thị tại đây khi có biên bản.",
+      "record": "Biên bản #{{id}} · {{time}}",
+      "customerConfirmed": "Khách đã xác nhận",
+      "customerUnconfirmed": "Khách chưa xác nhận",
+      "odometer": "Công-tơ-mét",
+      "fuelLabel": "Nhiên liệu",
+      "damageYes": "Có ghi nhận hư hại",
+      "damageNo": "Không ghi nhận hư hại",
+      "photos": "Ảnh bàn giao · {{count}} ảnh",
+      "photoAlt": "Ảnh bàn giao #{{id}}",
+      "noPhotos": "Chưa có ảnh bàn giao.",
+      "openPdf": "Mở PDF biên bản"
+    },
+    "titleBadge": "Chi tiết booking",
+    "createdAt": "Ngày tạo · {{time}}",
+    "vehicleFallback": "Xe #{{id}}",
+    "vehicleCode": "Mã xe #{{id}}",
+    "daysRented": " · {{value}} ngày thuê",
+    "tripTitle": "Thông tin chuyến thuê",
+    "pickup": "Nhận xe",
+    "return": "Trả xe",
+    "pickupAddress": "Địa điểm nhận xe",
+    "returnAddress": "Địa điểm trả xe",
+    "noAddress": "Chưa có thông tin",
+    "customerNote": "Ghi chú của khách",
+    "costTitle": "Chi phí booking",
+    "bookingValue": "Giá trị booking",
+    "deposit": "Tiền cọc",
+    "platformFee": "Phí nền tảng",
+    "partiesTitle": "Khách hàng & chủ xe",
+    "customer": "Khách hàng",
+    "owner": "Chủ xe",
+    "cancelReason": "Lý do hủy",
+    "contractsTitle": "Hợp đồng",
+    "contractsDescription": "Nội dung, phiên bản và tình trạng ký của từng hợp đồng.",
+    "noContractsTitle": "Chưa có hợp đồng",
+    "noContractsDescription": "Hợp đồng sẽ hiển thị khi được tạo cho booking này.",
+    "version": "Phiên bản {{version}} · {{time}}",
+    "signed": "Đã ký",
+    "unsigned": "Chưa ký",
+    "viewContract": "Xem hợp đồng",
+    "pdf": "PDF",
+    "checkTitle": "Check-in / Check-out",
+    "checkDescription": "Đối chiếu biên bản nhận và trả xe, tình trạng xe và ảnh bàn giao.",
+    "checkIn": "Check-in · Nhận xe",
+    "checkOut": "Check-out · Trả xe",
+    "historyTitle": "Lịch sử trạng thái booking",
+    "noHistoryTitle": "Chưa có lịch sử trạng thái",
+    "noHistoryDescription": "Các thay đổi trạng thái sẽ hiển thị theo lịch sử của booking."
+  },
+  "verification": {
+    "aria": "Báo cáo xác thực CCCD và OTP",
+    "purposes": {
+      "Register": "Đăng ký tài khoản",
+      "VerifyEmail": "Xác minh email",
+      "ForgotPassword": "Đặt lại mật khẩu",
+      "BankAccountUpdate": "Cập nhật ngân hàng",
+      "SetupPin": "Thiết lập PIN",
+      "ForgotPin": "Đặt lại PIN",
+      "ContractView": "Xem hợp đồng",
+      "ContractSign": "Ký hợp đồng"
+    },
+    "statuses": {
+      "Processing": "Đang xử lý",
+      "Pending": "Chờ duyệt",
+      "NeedMoreInfo": "Cần bổ sung",
+      "Verified": "Đã xác minh",
+      "Rejected": "Bị từ chối",
+      "Failed": "Xử lý lỗi"
+    },
+    "otpTitle": "OTP · Gửi mã và xác nhận",
+    "otpDescription": "Bao gồm đăng ký, email, mật khẩu, ngân hàng, PIN và hợp đồng. Mỗi mã được tạo khi gửi hoặc gửi lại tính một lần.",
+    "otpCreated": "Mã OTP tạo trong kỳ",
+    "otpCreatedDescription": "Theo thời điểm tạo mã",
+    "otpSuccessful": "Xác nhận OTP trong kỳ",
+    "otpSuccessfulDescription": "Theo thời điểm dùng mã thành công, gồm cả mã tạo trước kỳ",
+    "otpFailed": "Lượt OTP thất bại đã lưu",
+    "otpFailedDescription": "Tổng lượt nhập sai/hết hạn đã lưu trên các mã tạo trong kỳ",
+    "headers": {
+      "purpose": "Mục đích",
+      "created": "Mã tạo trong kỳ",
+      "used": "Đã dùng¹",
+      "unused": "Chưa dùng¹",
+      "failed": "Thất bại đã lưu¹",
+      "successful": "Xác nhận trong kỳ"
+    },
+    "total": "Tổng cộng",
+    "note1": "¹ Trạng thái hiện tại của các mã được tạo trong kỳ. “Chưa dùng” gồm cả mã đã hết hạn. Một mã có thể có nhiều lượt thất bại rồi mới được dùng thành công.",
+    "note2": "Lượt thất bại được lưu theo từng mã, chưa có thời điểm riêng cho mỗi lần thử. Chỉ số này chưa bao gồm các lần bị chặn do vượt giới hạn, dùng lại mã hoặc không tìm thấy mã.",
+    "note3": "“Xác nhận trong kỳ” lọc theo thời điểm dùng thành công, nên có thể lớn hơn số mã tạo trong kỳ. Các cột này không cộng chung thành tổng lượt test.",
+    "usedWithoutTimestamp": "Có {{value}} mã tạo trong kỳ đã dùng nhưng thiếu thời điểm xác nhận. Các mã này chỉ tính ở cột “Đã dùng”, chưa được tính vào “Xác nhận trong kỳ”.",
+    "nidTitle": "CCCD · Yêu cầu và kết quả xác minh",
+    "nidDescription": "Bao gồm hồ sơ được hệ thống xác minh tự động và hồ sơ do admin/staff duyệt. Mỗi yêu cầu lưu thành công tính một lần, kể cả cùng tài khoản gửi lại.",
+    "nidSubmitted": "Yêu cầu CCCD tạo trong kỳ",
+    "nidSubmittedDescription": "Theo thời điểm tạo yêu cầu",
+    "nidVerified": "CCCD xác minh trong kỳ",
+    "nidVerifiedDescription": "Theo ngày xử lý gần nhất đã lưu, gồm cả hồ sơ tạo trước kỳ",
+    "nidApplicants": "Tài khoản gửi CCCD",
+    "nidApplicantsDescription": "Mỗi tài khoản gửi yêu cầu trong kỳ chỉ tính một lần",
+    "nidStatusesTitle": "Trạng thái hiện tại của yêu cầu tạo trong kỳ",
+    "nidStatusNote": "Tỷ lệ trạng thái tính trên số yêu cầu tạo trong kỳ. Số xác minh trong kỳ dựa vào ngày nhân viên duyệt hoặc ngày hệ thống xử lý; đây là kết quả gần nhất còn lưu của hồ sơ, chưa phải toàn bộ lịch sử các lần duyệt.",
+    "nidVerifiedWithoutTimestamp": "Có {{value}} hồ sơ tạo trong kỳ đã xác minh nhưng thiếu ngày xử lý. Các hồ sơ này vẫn nằm trong trạng thái “Đã xác minh”, chưa được tính vào “CCCD xác minh trong kỳ”.",
+    "footer": "Số liệu xác thực cập nhật {{time}}. Không phụ thuộc nhật ký hoạt động tài khoản."
+  },
+  "userReport": {
+    "events": {
+      "LoginSucceeded": "Đăng nhập thành công",
+      "LoginFailed": "Đăng nhập thất bại",
+      "GoogleLogin": "Đăng nhập Google",
+      "RefreshTokenIssued": "Gia hạn phiên",
+      "Logout": "Đăng xuất",
+      "RegisterRequested": "Yêu cầu đăng ký",
+      "OtpVerified": "Xác nhận OTP",
+      "OtpFailed": "OTP thất bại",
+      "PasswordChanged": "Đổi mật khẩu",
+      "PasswordResetRequested": "Yêu cầu đặt lại mật khẩu",
+      "PasswordResetCompleted": "Đặt lại mật khẩu",
+      "StaffCreated": "Tạo nhân viên",
+      "PasswordForceReset": "Buộc đặt lại mật khẩu",
+      "OwnerApplicationCreated": "Tạo hồ sơ chủ xe",
+      "OwnerApplicationBankUpdated": "Cập nhật hồ sơ ngân hàng",
+      "OwnerApplicationSubmitted": "Gửi hồ sơ chủ xe",
+      "OwnerRoleAssigned": "Cấp quyền chủ xe",
+      "NationalIdSubmitted": "Gửi CCCD",
+      "NationalIdVerified": "Xác minh CCCD",
+      "NationalIdNeedMoreInfo": "Yêu cầu bổ sung CCCD",
+      "NationalIdRejected": "Từ chối CCCD",
+      "OwnerApplicationApproved": "Duyệt chủ xe",
+      "OwnerApplicationRejected": "Từ chối chủ xe",
+      "OwnerApplicationMoreInfoRequested": "Yêu cầu bổ sung hồ sơ"
+    },
+    "statuses": {
+      "Active": "Hoạt động",
+      "Pending": "Chờ xác minh",
+      "Inactive": "Ngừng hoạt động",
+      "Banned": "Bị khóa",
+      "Suspended": "Tạm khóa"
+    },
+    "roles": {
+      "Admin": "Quản trị",
+      "Staff": "Nhân viên",
+      "Owner": "Chủ xe",
+      "Customer": "Khách hàng"
+    },
+    "newAccounts": "Tài khoản mới",
+    "activityEvents": "Lượt nhật ký tài khoản",
+    "activityEventsDescription": "Số sự kiện có mã tài khoản được ghi nhật ký trong kỳ",
+    "activeAccounts": "Tài khoản có nhật ký",
+    "activeAccountsDescription": "Đếm tài khoản duy nhất trong nguồn nhật ký",
+    "notice": "Nhật ký tài khoản chỉ phản ánh các sự kiện đã được ghi nhận, chưa bao phủ mọi lượt sử dụng. Nhật ký cũ được lưu trong 90 ngày; một tài khoản có nhiều sự kiện sẽ được cộng nhiều lượt. Thống kê CCCD và OTP đầy đủ hơn được trình bày riêng bên dưới.",
+    "activityUnavailable": "Nguồn nhật ký hoạt động chưa truy cập được. Thống kê tài khoản mới vẫn hiển thị; lượt hoạt động chưa có dữ liệu để kết luận.",
+    "newAccountsTrend": "Tài khoản mới theo kỳ",
+    "newAccountsLabel": "Tài khoản mới",
+    "activityTrend": "Nhật ký tài khoản theo kỳ",
+    "activityEventsLabel": "Lượt nhật ký",
+    "activityAccountsLabel": "Tài khoản có nhật ký",
+    "viewEventTypes": "Xem loại sự kiện trong nhật ký tài khoản",
+    "eventSectionTitle": "Sự kiện đã ghi nhật ký",
+    "eventSectionDescription": "Các lượt CCCD/OTP trong bảng này chỉ là nhật ký đã ghi, chưa đầy đủ các luồng xác thực. Dùng báo cáo CCCD/OTP riêng để xem số liệu tổng hợp.",
+    "eventHeaders": {
+      "event": "Sự kiện nhật ký",
+      "count": "Số lượt"
+    },
+    "accountsTitle": "Tài khoản mới trong kỳ",
+    "accountsDescription": "Theo ngày tạo tài khoản. Vai trò và trạng thái hiển thị là giá trị hiện tại.",
+    "searchAria": "Tìm tài khoản mới",
+    "searchPlaceholder": "Tìm theo họ tên…",
+    "search": "Tìm kiếm",
+    "clear": "Xóa lọc",
+    "headers": {
+      "id": "Mã tài khoản",
+      "account": "Tài khoản",
+      "role": "Vai trò",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo"
+    }
+  },
+  "vehicleReport": {
+    "summary": "Khai thác tính theo <strong>thời gian thuê giao với kỳ đã chọn</strong>, gồm booking Đã duyệt/Đã cọc/Đã xác nhận/Đang chạy/Hoàn tất. Loại đơn chờ duyệt, hủy, từ chối. Mỗi xe chỉ tính một lần trong một ngày dù có nhiều booking.",
+    "total": "Tổng xe trong phạm vi",
+    "totalDescription": "Xe được tạo trước cuối kỳ, gồm mọi trạng thái",
+    "withBookings": "Xe có booking",
+    "withoutBookings": "Xe chưa có booking",
+    "withoutBookingsDescription": "Chưa có đơn hợp lệ giao với kỳ này",
+    "chartTitle": "Xe có booking theo ngày",
+    "chartFirstLabel": "Số xe có booking",
+    "chartSecondLabel": "Số booking",
+    "tableTitle": "Số booking từng xe",
+    "tableDescription": "Số booking hợp lệ giao với kỳ. Ngày khai thác là số ngày có booking, được giới hạn trong kỳ.",
+    "searchAria": "Tìm xe báo cáo",
+    "searchPlaceholder": "Tên xe hoặc biển số…",
+    "search": "Tìm kiếm",
+    "clear": "Xóa lọc",
+    "onlyWithoutBookings": "Chỉ xe chưa có booking",
+    "headers": {
+      "vehicleId": "Mã xe",
+      "vehicle": "Xe",
+      "licensePlate": "Biển số",
+      "typeStatus": "Loại / Trạng thái",
+      "bookings": "Số booking",
+      "bookedDays": "Ngày khai thác"
+    }
+  },
+  "trendChart": {
+    "metricNames": {
+      "bookingsCreated": "Đơn tạo mới",
+      "recordedRevenue": "Doanh thu ghi nhận",
+      "ticketsCreated": "Ticket tạo mới",
+      "newUsers": "Người dùng mới"
+    },
+    "description": "Rê chuột hoặc chạm biểu đồ để xem số liệu. Dùng Tab và phím mũi tên để chọn từng kỳ.",
+    "metricAria": "Chỉ số {{title}}",
+    "total": "Tổng trong kỳ",
+    "chartAria": "{{title}}: {{metric}}",
+    "viewTable": "Xem bảng số liệu",
+    "caption": "{{metric}} theo kỳ",
+    "period": "Kỳ",
+    "noData": "Không phát sinh {{metric}} trong kỳ đã chọn.",
+    "seriesDescription": "Rê chuột hoặc chạm biểu đồ để xem số liệu từng kỳ. Dùng Tab và phím mũi tên để chọn điểm; bảng chi tiết ở bên dưới.",
+    "seriesNoData": "Chưa phát sinh số liệu trong kỳ.",
+    "pointAria": "{{date}}: {{first}} {{firstValue}}{{second}}"
+  },
+  "breakdown": {
+    "empty": "Không có dữ liệu trong kỳ.",
+    "aria": "Phân bố {{title}}",
+    "itemAria": "{{label}}: {{value}} ({{percent}}%)",
+    "tooltipCount": "Số lượng",
+    "tooltipPercent": "Tỷ lệ",
+    "total": "Tổng cộng {{total}}"
+  },
+  "reportCenterDialog": {
+    "close": "Đóng hộp thoại"
+  },
+  "exportLink": {
+    "label": "Xuất Excel"
+  },
+  "reportDefinition": {
+    "editTitle": "Chỉnh sửa mẫu báo cáo",
+    "createTitle": "Tạo báo cáo Excel",
+    "description": "Chọn dữ liệu cần xuất. File gồm thông tin bộ lọc, số liệu tổng hợp và các sheet phù hợp với loại báo cáo.",
+    "name": "Tên báo cáo",
+    "namePlaceholder": "Ví dụ: Booking hoàn tất tháng trước",
+    "kind": "Loại báo cáo",
+    "range": "Kỳ báo cáo",
+    "granularity": "Nhóm dữ liệu",
+    "day": "Theo ngày",
+    "week": "Theo tuần",
+    "month": "Theo tháng",
+    "fromDate": "Từ ngày",
+    "toDate": "Đến ngày",
+    "keyword": "Từ khóa",
+    "keywordBooking": "Mã booking, tên xe, khách thuê, chủ xe",
+    "keywordVehicle": "Tên xe hoặc biển số",
+    "keywordUser": "Họ tên người dùng",
+    "bookingStatus": "Trạng thái booking",
+    "allStatuses": "Tất cả trạng thái",
+    "onlyWithoutBookings": "Chỉ xuất xe chưa có booking trong kỳ",
+    "currentRange": "Kỳ hiện tại: {{from}} – {{to}}",
+    "notChosen": "Chưa chọn",
+    "customHint": "Khoảng ngày cố định, phù hợp cho xuất một lần.",
+    "relativeHint": "Kỳ tương đối được tính lại khi tạo báo cáo. Có thể dùng mẫu này cho lịch tự động.",
+    "columns": "Cột dữ liệu · {{selected}}/{{total}}",
+    "selectAll": "Chọn tất cả",
+    "create": "Tạo file Excel",
+    "updateTemplate": "Cập nhật mẫu",
+    "saveTemplate": "Lưu thành mẫu",
+    "newTemplate": "Tạo mẫu mới"
   }
 }

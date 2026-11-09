@@ -1,12 +1,24 @@
+import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
 import type { ReportCatalog, ReportDefinition, ReportForm, ReportJobStatus, ReportRangeMode, ReportSchedule } from "./types";
 
-export const rangeLabels: Record<ReportRangeMode, string> = {
-  custom: "Khoảng ngày tùy chọn", last7days: "7 ngày gần nhất", last30days: "30 ngày gần nhất", previousWeek: "Tuần trước", previousMonth: "Tháng trước",
-};
-export const statusLabels: Record<ReportJobStatus, string> = { Pending: "Đang chờ", Processing: "Đang tạo file", Completed: "Hoàn thành", Failed: "Thất bại", Cancelled: "Đã hủy" };
+const t = (key: string, vars?: Record<string, string | number>) => i18n.t(key, { ns: "reporting", ...vars });
+function translated<T extends string>(keys: Record<T, string>): Record<T, string> {
+  const result = {} as Record<T, string>;
+  (Object.entries(keys) as [T, string][]).forEach(([code, key]) => {
+    Object.defineProperty(result, code, { get: () => t(key), enumerable: true });
+  });
+  return result;
+}
+export const rangeLabels: Record<ReportRangeMode, string> = translated({
+  custom: "reportUtils.rangeLabels.custom", last7days: "reportUtils.rangeLabels.last7days", last30days: "reportUtils.rangeLabels.last30days", previousWeek: "reportUtils.rangeLabels.previousWeek", previousMonth: "reportUtils.rangeLabels.previousMonth",
+});
+export const statusLabels: Record<ReportJobStatus, string> = translated({
+  Pending: "reportUtils.statusLabels.Pending", Processing: "reportUtils.statusLabels.Processing", Completed: "reportUtils.statusLabels.Completed", Failed: "reportUtils.statusLabels.Failed", Cancelled: "reportUtils.statusLabels.Cancelled",
+});
 export function defaultReportForm(): ReportForm {
-  return { name: "Báo cáo booking", definition: { kind: "bookings", rangeMode: "last30days", granularity: "day", keyword: "", status: "", onlyWithoutBookings: false, columns: [] } };
+  return { name: t("reportUtils.defaultReportName"), definition: { kind: "bookings", rangeMode: "last30days", granularity: "day", keyword: "", status: "", onlyWithoutBookings: false, columns: [] } };
 }
 export function resolveRange(definition: ReportDefinition) {
   const today = vietnamToday();
@@ -22,16 +34,16 @@ export function resolveRange(definition: ReportDefinition) {
   }
 }
 export function validateReportForm(form: ReportForm, catalog: ReportCatalog) {
-  if (!form.name.trim() || form.name.trim().length > 100) return "Tên báo cáo phải có từ 1 đến 100 ký tự.";
+  if (!form.name.trim() || form.name.trim().length > 100) return t("reportUtils.validation.nameLength");
   const kind = catalog.kinds.find(x => x.id === form.definition.kind);
-  if (!kind) return "Vui lòng chọn loại báo cáo.";
-  if (kind.columns.length && form.definition.columns.length === 0) return "Vui lòng chọn ít nhất một cột xuất.";
+  if (!kind) return t("reportUtils.validation.kindRequired");
+  if (kind.columns.length && form.definition.columns.length === 0) return t("reportUtils.validation.columnRequired");
   return validateReportFilters({ ...resolveRange(form.definition), granularity: form.definition.granularity });
 }
 export function scheduleDescription(schedule: Pick<ReportSchedule, "frequency" | "day" | "hour">) {
-  const day = schedule.frequency === "monthly" ? `Ngày ${schedule.day} mỗi tháng`
-    : `${schedule.day === 7 ? "Chủ nhật" : `Thứ ${schedule.day + 1}`} hàng tuần`;
-  return `${day} · ${String(schedule.hour).padStart(2, "0")}:00 (giờ Việt Nam)`;
+  const weekday = t(`reportUtils.schedule.weekdays.${schedule.day}`);
+  const day = schedule.frequency === "monthly" ? t("reportUtils.schedule.monthlyDay", { day: schedule.day }) : t("reportUtils.schedule.weekday", { weekday });
+  return t("reportUtils.schedule.text", { day, time: `${String(schedule.hour).padStart(2, "0")}:00` });
 }
 export const reportTimestamp = (value?: string | null) => value
-  ? new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+  ? new Date(value).toLocaleString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }) : "—";

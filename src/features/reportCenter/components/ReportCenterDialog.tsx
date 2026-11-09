@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 
 export default function ReportCenterDialog({ isOpen, title, onClose, children }: {
   isOpen: boolean; title: string; onClose: () => void; children: ReactNode;
 }) {
+  const { t } = useTranslation("reporting");
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -43,7 +45,7 @@ export default function ReportCenterDialog({ isOpen, title, onClose, children }:
   if (!isOpen) return null;
   return createPortal(<div className={dark ? "dark" : ""}><div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
     <div ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ui-border bg-surface-card text-text-primary shadow-2xl outline-none">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ui-border px-5 py-4"><h2 className="text-base font-semibold">{title}</h2><button type="button" aria-label="Đóng hộp thoại" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"><X className="h-4 w-4" /></button></div>
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ui-border px-5 py-4"><h2 className="text-base font-semibold">{title}</h2><button type="button" aria-label={t("reportCenterDialog.close")} onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"><X className="h-4 w-4" /></button></div>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-5">{children}</div>
     </div>
   </div></div>, document.body);

@@ -1,22 +1,22 @@
 /**
- * Vietnamese labels for CMS metadata.
+ * i18n keys for CMS metadata (admin namespace).
  * The backend API only accepts the English `value`s below;
- * `label` is what admins see in the UI.
+ * `label` and `hint` are keys the rendering component translates.
  */
 
 export const CONTENT_TYPE_OPTIONS: Array<{ value: string; label: string; hint: string }> = [
-  { value: "POLICY", label: "Chính sách", hint: "Các trang chính sách, điều khoản." },
-  { value: "GUIDE", label: "Hướng dẫn", hint: "Các bài hướng dẫn sử dụng, hiển thị ở cột Tìm Hiểu Thêm." },
-  { value: "FAQ", label: "Hỏi đáp", hint: "Các trang hỏi đáp, hiển thị ở trang Hỏi và trả lời." },
+  { value: "POLICY", label: "cmsCommon.contentTypes.POLICY", hint: "cmsCommon.contentTypeHints.POLICY" },
+  { value: "GUIDE", label: "cmsCommon.contentTypes.GUIDE", hint: "cmsCommon.contentTypeHints.GUIDE" },
+  { value: "FAQ", label: "cmsCommon.contentTypes.FAQ", hint: "cmsCommon.contentTypeHints.FAQ" },
 ];
 
 export const CATEGORY_OPTIONS: Array<{ value: string; label: string; hint: string }> = [
-  { value: "POLICY", label: "Chính sách", hint: "Giá trị legacy, không dùng cho bài mới." },
-  { value: "REGULATION", label: "Quy chế", hint: "Quy định thuộc nhóm Chính sách." },
-  { value: "HELP", label: "Trợ giúp", hint: "Giá trị cũ, không dùng cho bài mới." },
-  { value: "GENERAL", label: "Chung", hint: "Nội dung chung cho tất cả audience trong loại tương ứng." },
-  { value: "OWNER", label: "Chủ xe", hint: "Dành cho Chủ xe." },
-  { value: "CUSTOMER", label: "Khách thuê", hint: "Dành cho Khách thuê." },
+  { value: "POLICY", label: "cmsCommon.categories.POLICY", hint: "cmsCommon.categoryHints.POLICY" },
+  { value: "REGULATION", label: "cmsCommon.categories.REGULATION", hint: "cmsCommon.categoryHints.REGULATION" },
+  { value: "HELP", label: "cmsCommon.categories.HELP", hint: "cmsCommon.categoryHints.HELP" },
+  { value: "GENERAL", label: "cmsCommon.categories.GENERAL", hint: "cmsCommon.categoryHints.GENERAL" },
+  { value: "OWNER", label: "cmsCommon.categories.OWNER", hint: "cmsCommon.categoryHints.OWNER" },
+  { value: "CUSTOMER", label: "cmsCommon.categories.CUSTOMER", hint: "cmsCommon.categoryHints.CUSTOMER" },
 ];
 
 /**
@@ -42,10 +42,11 @@ export function isValidCombination(contentType: string | null | undefined, categ
 }
 
 export const STATUS_OPTIONS: Array<{ value: string; label: string; hint: string }> = [
-  { value: "DRAFT", label: "Nháp", hint: "Chỉ admin thấy, ẩn khỏi website." },
-  { value: "PUBLISHED", label: "Đã xuất bản", hint: "Hiển thị công khai ngoài website." },
+  { value: "DRAFT", label: "cmsCommon.statuses.DRAFT", hint: "cmsCommon.statusHints.DRAFT" },
+  { value: "PUBLISHED", label: "cmsCommon.statuses.PUBLISHED", hint: "cmsCommon.statusHints.PUBLISHED" },
 ];
 
+/** Returns the i18n key for the value (caller translates), or the raw value when unknown. */
 export function cmsLabel(
   options: Array<{ value: string; label: string }>,
   value: string | null | undefined,

@@ -3,6 +3,7 @@ import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ActiveToggle from "@/components/common/ActiveToggle";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -17,6 +18,7 @@ import type { PricingRegionResponse } from "@/features/pricingRegions/types";
 const PAGE_SIZE = 20;
 
 function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const { t } = useTranslation("admin");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
@@ -25,13 +27,13 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
         <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? "Tất cả"}</span>
+        <span className="font-medium">{current?.label ?? t("ui.all")}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-52 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
           <button type="button" onClick={() => { onChange(""); setOpen(false); }}
-            className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${"" === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>Tất cả</button>
+            className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${"" === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{t("ui.all")}</button>
           {options.map((opt) => (
             <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
               className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
@@ -43,6 +45,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
 }
 
 export default function AdminAreasPage() {
+  const { t } = useTranslation("admin");
   const [items, setItems] = useState<AreaResponse[]>([]);
   const [regions, setRegions] = useState<PricingRegionResponse[]>([]);
   const [page, setPage] = useState(1);
@@ -82,9 +85,9 @@ export default function AdminAreasPage() {
       setTotalPages(result.totalPages || 1);
       setTotalCount(result.totalCount ?? 0);
     } catch {
-      setError("Không thể tải danh sách khu vực.");
+      setError(t("areas.loadFailed"));
     }
-  }, [keyword, provinceFilter, regionFilter, page]);
+  }, [keyword, provinceFilter, regionFilter, page, t]);
 
   useEffect(() => { void load(1); }, []);
   useEffect(() => { void load(1); }, [keyword, provinceFilter, regionFilter]);
@@ -143,7 +146,7 @@ export default function AdminAreasPage() {
 
   async function handleSave() {
     if (!province.trim() || !district.trim() || !pricingRegionId) {
-      setFormError("Vui lòng nhập đầy đủ tỉnh/thành, phường/xã và vùng giá.");
+      setFormError(t("areas.requiredFields"));
       return;
     }
 
@@ -155,7 +158,7 @@ export default function AdminAreasPage() {
       void loadProvinces();
       void load(page);
     } catch {
-      setFormError("Lưu khu vực thất bại.");
+      setFormError(t("areas.saveFailed"));
     }
   }
 
@@ -165,26 +168,26 @@ export default function AdminAreasPage() {
     <div className="space-y-5">
       <OperationsHero>
 <div className="flex flex-wrap items-center gap-4">
-        <div><h1 className="text-2xl font-semibold text-text-primary">Khu vực</h1><p className="mt-1 text-sm text-text-muted">Map tỉnh/quận vào vùng giá.</p></div>
-        <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm khu vực</Button>
+        <div><h1 className="text-2xl font-semibold text-text-primary">{t("areas.title")}</h1><p className="mt-1 text-sm text-text-muted">{t("areas.description")}</p></div>
+        <Button onClick={openCreate}><Plus className="h-4 w-4" /> {t("areas.addArea")}</Button>
       </div>
       </OperationsHero>
       {error && <Alert variant="error">{error}</Alert>}
       <>
-      <OperationsFilterPanel title="Bộ lọc danh sách">
+      <OperationsFilterPanel title={t("areas.filtersTitle")}>
 <div className="space-y-3  p-4">
           <div className="flex gap-2">
-            <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
-              <input ref={searchRef} value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder="Tìm tỉnh/phường xã..." className="h-9 w-full rounded-md border border-ui-border-strong pl-8 pr-3 text-sm outline-none focus:border-brand-500" />
+            <OperationsFilterField label={t("ui.keyword")}><div className="relative flex-1">
+              <input ref={searchRef} value={keyword} onChange={(e) => setKeyword(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void load(1); }} placeholder={t("areas.searchPlaceholder")} className="h-9 w-full rounded-md border border-ui-border-strong pl-8 pr-3 text-sm outline-none focus:border-brand-500" />
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             </div></OperationsFilterField>
-            <button type="button" onClick={() => setShowFilters((p) => !p)} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary hover:bg-surface-base"><SlidersHorizontal className="h-4 w-4" /> Bộ lọc</button>
+            <button type="button" onClick={() => setShowFilters((p) => !p)} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary hover:bg-surface-base"><SlidersHorizontal className="h-4 w-4" /> {t("ui.filter")}</button>
           </div>
           {showFilters && (
             <div className="flex flex-wrap items-end gap-3">
-              <FilterDropdown value={provinceFilter} label="Tỉnh/Thành" onChange={setProvinceFilter} options={provinces.map((p) => ({ value: p, label: p }))} />
-              <FilterDropdown value={regionFilter} label="Vùng giá" onChange={setRegionFilter} options={regions.map((r) => ({ value: String(r.id), label: r.code }))} />
-              {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs text-brand-700 hover:text-brand-800">Xóa bộ lọc</button>}
+              <FilterDropdown value={provinceFilter} label={t("areas.provinceFilter")} onChange={setProvinceFilter} options={provinces.map((p) => ({ value: p, label: p }))} />
+              <FilterDropdown value={regionFilter} label={t("areas.region")} onChange={setRegionFilter} options={regions.map((r) => ({ value: String(r.id), label: r.code }))} />
+              {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs text-brand-700 hover:text-brand-800">{t("ui.clearFilters")}</button>}
             </div>
           )}
         </div>
@@ -192,33 +195,33 @@ export default function AdminAreasPage() {
 <div className="ops-card rounded-md border border-ui-border bg-surface-card">
 
         <div className="overflow-hidden">
-          <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
-            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted"><tr><th className="w-10 px-4 py-3 text-center">#</th><th className="px-4 py-3">Tỉnh/TP</th><th className="px-4 py-3">Phường/Xã</th><th className="px-4 py-3">Vùng giá</th><th className="px-4 py-3">Trạng thái</th><th className="px-4 py-3 text-center">Thao tác</th></tr></thead>
-            <tbody className="divide-y divide-ui-border">{items.map((item, idx) => <tr key={item.id}><td className="w-10 px-4 py-3 text-center text-text-muted">{(page - 1) * PAGE_SIZE + idx + 1}</td><td className="px-4 py-3 font-medium">{item.province}</td><td className="px-4 py-3">{item.district}</td><td className="px-4 py-3">{item.pricingRegionCode}</td><td className="px-4 py-3"><ActiveToggle isActive={item.isActive} itemName={`${item.province} - ${item.district}`} onToggle={() => handleToggleActive(item)} /></td><td className="px-4 py-3 text-center"><button aria-label="Chỉnh sửa" onClick={() => openEdit(item)} className="text-brand-700"><Pencil className="h-4 w-4" /></button></td></tr>)}</tbody>
+          <div className="ops-table-scroll" role="region" aria-label={t("areas.dataTable")} tabIndex={0}><table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+            <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted"><tr><th className="w-10 px-4 py-3 text-center">#</th><th className="px-4 py-3">{t("areas.province")}</th><th className="px-4 py-3">{t("areas.district")}</th><th className="px-4 py-3">{t("areas.region")}</th><th className="px-4 py-3">{t("ui.status")}</th><th className="px-4 py-3 text-center">{t("ui.actions")}</th></tr></thead>
+            <tbody className="divide-y divide-ui-border">{items.map((item, idx) => <tr key={item.id}><td className="w-10 px-4 py-3 text-center text-text-muted">{(page - 1) * PAGE_SIZE + idx + 1}</td><td className="px-4 py-3 font-medium">{item.province}</td><td className="px-4 py-3">{item.district}</td><td className="px-4 py-3">{item.pricingRegionCode}</td><td className="px-4 py-3"><ActiveToggle isActive={item.isActive} itemName={`${item.province} - ${item.district}`} onToggle={() => handleToggleActive(item)} /></td><td className="px-4 py-3 text-center"><button aria-label={t("ui.edit")} onClick={() => openEdit(item)} className="text-brand-700"><Pencil className="h-4 w-4" /></button></td></tr>)}</tbody>
           </table></div>
           {totalPages > 1 && (
             <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
-              <div className="text-sm text-text-muted">Trang {page} / {totalPages} ({totalCount} khu vực)</div>
+              <div className="text-sm text-text-muted">{t("areas.pagination", { page, total: totalPages, value: totalCount })}</div>
               <div className="flex items-center gap-1">
-                <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+                <button aria-label={t("ui.previous")} type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
                 {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
                   <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
                 ))}
-                <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+                <button aria-label={t("ui.next")} type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
               </div>
             </div>
           )}
         </div>
       </div>
       </>
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? "Sửa khu vực" : "Thêm khu vực"}>
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? t("areas.editTitle") : t("areas.addTitle")}>
         <div className="space-y-4">
-          <OperationsFilterField label="Tỉnh/Thành phố"><input value={province} onChange={(e) => setProvince(e.target.value)} placeholder="Tỉnh/Thành phố" className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
-          <OperationsFilterField label="Phường/Xã"><input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="Phường/Xã" className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
-          <OperationsFilterField label="Vùng giá"><FormDropdown value={pricingRegionId} onChange={setPricingRegionId} placeholder="Chọn vùng giá" options={regions.map((r) => ({ value: String(r.id), label: r.code }))} /></OperationsFilterField>
-          {editItem && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Hoạt động</label>}
+          <OperationsFilterField label={t("areas.provinceLabel")}><input value={province} onChange={(e) => setProvince(e.target.value)} placeholder={t("areas.provinceLabel")} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+          <OperationsFilterField label={t("areas.districtLabel")}><input value={district} onChange={(e) => setDistrict(e.target.value)} placeholder={t("areas.districtLabel")} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+          <OperationsFilterField label={t("areas.region")}><FormDropdown value={pricingRegionId} onChange={setPricingRegionId} placeholder={t("areas.chooseRegion")} options={regions.map((r) => ({ value: String(r.id), label: r.code }))} /></OperationsFilterField>
+          {editItem && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> {t("ui.active")}</label>}
           {formError && <p className="text-sm text-red-600">{formError}</p>}
-          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setModalOpen(false)}>Hủy</Button><Button onClick={handleSave}>Lưu</Button></div>
+          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setModalOpen(false)}>{t("ui.cancel")}</Button><Button onClick={handleSave}>{t("ui.save")}</Button></div>
         </div>
       </Modal>
     </div>

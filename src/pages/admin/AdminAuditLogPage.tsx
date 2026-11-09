@@ -2,6 +2,7 @@ import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsField from "@/components/operations/OperationsField";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUpRight, CalendarDays, Eye, FileText, History, Scale, Search, UserRound, Wallet } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -9,24 +10,25 @@ import Alert from "@/components/common/Alert";
 import Card from "@/components/ui/Card";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { getAuditLogs, type AuditLogItem } from "@/features/admin/services/auditLogService";
-import { auditActionLabels, formatAuditAction, formatAuditEntity, formatAuditRole, getAuditActionFilter } from "@/features/admin/auditLogLabels";
+import { auditActionCodes, formatAuditAction, formatAuditEntity, formatAuditRole, getAuditActionFilter } from "@/features/admin/auditLogLabels";
 import { getAuditTargetUrl } from "@/features/admin/auditLogNavigation";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import TableTimestamp from "@/components/common/TableTimestamp";
 import Pagination from "@/components/common/Pagination";
 import AuditLogDetailModal from "@/features/admin/AuditLogDetailModal";
 
 const entityTabs = [
-  { value: "", label: "Tất cả" },
-  { value: "User", label: "Người dùng" },
-  { value: "Contract", label: "Hợp đồng" },
-  { value: "Booking", label: "Đơn đặt xe" },
-  { value: "Wallet", label: "Ví" },
-  { value: "WithdrawalRequest", label: "Rút tiền" },
-  { value: "Payment", label: "Thanh toán" },
-  { value: "Dispute", label: "Khiếu nại / phạt nguội" },
-  { value: "OwnerProfile", label: "Hồ sơ chủ xe" },
-  { value: "CustomerProfile", label: "Hồ sơ khách hàng" },
-  { value: "SystemConfig", label: "Cấu hình" },
+  { value: "", labelKey: "auditLog.entityTabs.all" },
+  { value: "User", labelKey: "auditLog.entityTabs.user" },
+  { value: "Contract", labelKey: "auditLog.entityTabs.contract" },
+  { value: "Booking", labelKey: "auditLog.entityTabs.booking" },
+  { value: "Wallet", labelKey: "auditLog.entityTabs.wallet" },
+  { value: "WithdrawalRequest", labelKey: "auditLog.entityTabs.withdrawal" },
+  { value: "Payment", labelKey: "auditLog.entityTabs.payment" },
+  { value: "Dispute", labelKey: "auditLog.entityTabs.dispute" },
+  { value: "OwnerProfile", labelKey: "auditLog.entityTabs.ownerProfile" },
+  { value: "CustomerProfile", labelKey: "auditLog.entityTabs.customerProfile" },
+  { value: "SystemConfig", labelKey: "auditLog.entityTabs.systemConfig" },
 ];
 
 const roleTones: Record<string, string> = {
@@ -40,19 +42,20 @@ const roleTones: Record<string, string> = {
 const skeletonBar = "animate-pulse rounded bg-surface-subtle dark:bg-surface-elevated";
 
 function AuditLogSkeleton() {
+  const { t } = useTranslation("admin");
   return (
-    <div className="max-h-[560px] overflow-hidden" role="status" aria-label="Đang tải nhật ký hoạt động">
-      <span className="sr-only">Đang tải nhật ký hoạt động…</span>
-      <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="ops-data-table w-full min-w-[840px] table-fixed text-left text-sm">
-        <caption className="sr-only">Nhật ký hoạt động của hệ thống</caption>
+    <div className="max-h-[560px] overflow-hidden" role="status" aria-label={t("auditLog.skeletonAria")}>
+      <span className="sr-only">{t("auditLog.skeletonText")}</span>
+      <div className="ops-table-scroll" role="region" aria-label={t("auditLog.dataTable")} tabIndex={0}><table className="ops-data-table w-full min-w-[840px] table-fixed text-left text-sm">
+        <caption className="sr-only">{t("auditLog.caption")}</caption>
         <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
         <thead className="border-b border-ui-border bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
           <tr>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">Thời gian</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">Người thực hiện</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">Hành động</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">Đối tượng</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3 text-center">Thao tác</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.time")}</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.actor")}</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.action")}</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.entity")}</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3 text-center">{t("ui.actions")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
@@ -78,6 +81,7 @@ function AuditLogSkeleton() {
 }
 
 export default function AdminAuditLogPage() {
+  const { t } = useTranslation("admin");
   const [items, setItems] = useState<AuditLogItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [pendingAuditCount, setPendingAuditCount] = useState(0);
@@ -108,7 +112,7 @@ export default function AdminAuditLogPage() {
       setTotalCount(res.totalCount);
       setPendingAuditCount(res.pendingAuditCount ?? 0);
     } catch {
-      setError("Không tải được nhật ký hoạt động.");
+      setError("auditLog.loadFailed");
     } finally {
       setIsLoading(false);
     }
@@ -130,12 +134,12 @@ export default function AdminAuditLogPage() {
     <div className="mx-auto w-full max-w-7xl space-y-4">
       <DashboardHeader
         compact
-        eyebrow="Nhật ký hệ thống"
-        title="Nhật ký hoạt động"
-        description="Theo dõi ai đã làm gì trên hệ thống: hợp đồng, đơn đặt xe, ví, rút tiền và hồ sơ người dùng."
+        eyebrow={t("auditLog.eyebrow")}
+        title={t("auditLog.title")}
+        description={t("auditLog.description")}
       />
 
-      <OperationsFilterPanel title="Bộ lọc nhật ký">
+      <OperationsFilterPanel title={t("auditLog.filtersTitle")}>
         <div className="mb-4 flex flex-wrap gap-2 border-b border-ui-border pb-3 dark:border-[#30283d]">
           {entityTabs.map((tab) => (
             <button
@@ -148,29 +152,29 @@ export default function AdminAuditLogPage() {
                   : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
               }`}
             >
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
         <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
           <OperationsField className="space-y-1">
-            <label htmlFor="audit-action" className="block text-xs font-semibold text-text-muted">Hành động</label>
+            <label htmlFor="audit-action" className="block text-xs font-semibold text-text-muted">{t("auditLog.actionLabel")}</label>
             <input
               id="audit-action"
               list="audit-action-options"
               value={actionKeyword}
               onChange={(e) => setActionKeyword(e.target.value)}
-              placeholder="Ví dụ: Ký hợp đồng"
+              placeholder={t("auditLog.actionPlaceholder")}
               className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
             />
             <datalist id="audit-action-options">
-              {Object.entries(auditActionLabels).map(([action, label]) => (
-                <option key={action} value={label} />
+              {auditActionCodes.map((code) => (
+                <option key={code} value={formatAuditAction(code)} />
               ))}
             </datalist>
           </OperationsField>
           <OperationsField className="space-y-1">
-            <label htmlFor="audit-from" className="block text-xs font-semibold text-text-muted">Từ ngày</label>
+            <label htmlFor="audit-from" className="block text-xs font-semibold text-text-muted">{t("auditLog.fromDate")}</label>
             <input
               id="audit-from"
               type="date"
@@ -180,7 +184,7 @@ export default function AdminAuditLogPage() {
             />
           </OperationsField>
           <OperationsField className="space-y-1">
-            <label htmlFor="audit-to" className="block text-xs font-semibold text-text-muted">Đến ngày</label>
+            <label htmlFor="audit-to" className="block text-xs font-semibold text-text-muted">{t("auditLog.toDate")}</label>
             <input
               id="audit-to"
               type="date"
@@ -191,39 +195,39 @@ export default function AdminAuditLogPage() {
           </OperationsField>
           <Button type="submit" variant="primary" size="sm" className="h-10" isLoading={isLoading}>
             <Search className="h-4 w-4" />
-            Lọc
+            {t("auditLog.filterAction")}
           </Button>
         </form>
       </OperationsFilterPanel>
 
-      {error && <Alert variant="error" title="Lỗi">{error}</Alert>}
-      {!isLoading && !error && pendingAuditCount > 0 && <Alert variant="warning" title="Nhật ký đang đồng bộ">
-        Có {pendingAuditCount.toLocaleString("vi-VN")} sự kiện trên toàn hệ thống đang chờ đồng bộ sang nhật ký. Nhấn Lọc để tải lại; danh sách hiện tại chưa bao gồm các sự kiện này.
+      {error && <Alert variant="error" title={t("auditLog.errorTitle")}>{t(error)}</Alert>}
+      {!isLoading && !error && pendingAuditCount > 0 && <Alert variant="warning" title={t("auditLog.syncTitle")}>
+        {t("auditLog.syncBody", { value: pendingAuditCount.toLocaleString(getFormatLocale()) })}
       </Alert>}
 
       <Card className="overflow-hidden !p-0">
         <div className="flex items-center justify-between gap-3 border-b border-ui-border px-4 py-3 dark:border-ui-border">
-          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary dark:text-text-primary"><History aria-hidden="true" className="h-4 w-4 text-text-muted" />Lịch sử thao tác</div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary dark:text-text-primary"><History aria-hidden="true" className="h-4 w-4 text-text-muted" />{t("auditLog.historyTitle")}</div>
           {isLoading && items.length > 0
-            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />Đang tải…</span>
-            : <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{totalCount.toLocaleString("vi-VN")} bản ghi</span>}
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />{t("auditLog.loading")}</span>
+            : <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{t("auditLog.recordCount", { value: totalCount.toLocaleString(getFormatLocale()) })}</span>}
         </div>
         {isFirstLoad ? (
           <AuditLogSkeleton />
         ) : items.length === 0 ? (
-          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">Chưa có bản ghi nào phù hợp bộ lọc.</p>
+          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">{t("auditLog.empty")}</p>
         ) : (
-          <div className="max-h-[560px] overflow-auto" tabIndex={0} role="region" aria-label="Bảng nhật ký hoạt động" aria-busy={isLoading}>
+          <div className="max-h-[560px] overflow-auto" tabIndex={0} role="region" aria-label={t("auditLog.tableAria")} aria-busy={isLoading}>
             <table className={`w-full min-w-[840px] table-fixed text-left text-sm dark:text-text-secondary ${isLoading ? "opacity-60" : ""}`}>
-              <caption className="sr-only">Nhật ký hoạt động của hệ thống</caption>
+              <caption className="sr-only">{t("auditLog.caption")}</caption>
               <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
               <thead className="sticky top-0 z-10 border-b border-ui-border bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
                 <tr>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">Thời gian</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">Người thực hiện</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">Hành động</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">Đối tượng</th>
-                  <th scope="col" className="sticky right-0 whitespace-nowrap bg-surface-base px-3 py-3 text-center dark:bg-surface-elevated">Thao tác</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.time")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.actor")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.actionColumn")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.entity")}</th>
+                  <th scope="col" className="sticky right-0 whitespace-nowrap bg-surface-base px-3 py-3 text-center dark:bg-surface-elevated">{t("ui.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
@@ -233,14 +237,14 @@ export default function AdminAuditLogPage() {
                   const linkClass = "rounded-sm text-text-primary hover:text-brand-700 hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-text-secondary dark:hover:text-brand-300";
                   const EntityIcon = item.entityType === "Booking" ? CalendarDays : item.entityType === "User" ? UserRound : item.entityType === "Wallet" ? Wallet : item.entityType === "Dispute" ? Scale : FileText;
                   const hasActor = item.actorId != null && item.actorId > 0;
-                  const actorName = item.actorName?.trim() || (hasActor ? `Người dùng #${item.actorId}`
-                    : item.actorRole && item.actorRole !== "System" ? "Không rõ người thực hiện" : "Hệ thống");
+                  const actorName = item.actorName?.trim() || (hasActor ? t("auditLog.actorFallback", { id: item.actorId })
+                    : item.actorRole && item.actorRole !== "System" ? t("auditLog.unknownActor") : t("auditLog.systemActor"));
                   return (
                   <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-surface-card/[0.04]">
                     <td className="px-3 py-3 align-top"><TableTimestamp value={item.createdAt} /></td>
                     <td className="px-3 py-3 align-top">
                       <div className="flex flex-col items-start gap-1.5">
-                        {hasActor ? <Link to={`/admin/users/${item.actorId}`} className={`${linkClass} break-words font-semibold leading-5`} title={`Mở hồ sơ ${actorName}`}>{actorName}</Link>
+                        {hasActor ? <Link to={`/admin/users/${item.actorId}`} className={`${linkClass} break-words font-semibold leading-5`} title={t("auditLog.openProfile", { name: actorName })}>{actorName}</Link>
                           : <span className="font-semibold leading-5 text-text-secondary dark:text-text-secondary">{actorName}</span>}
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${roleTones[item.actorRole ?? ""] ?? roleTones.System}`}>
@@ -251,10 +255,10 @@ export default function AdminAuditLogPage() {
                       </div>
                     </td>
                     <td className="break-words px-3 py-3 align-top font-semibold leading-5 text-text-primary dark:text-text-primary">
-                      {targetUrl ? <Link to={targetUrl} className={linkClass} title={`Mở ${entityLabel}`}>{formatAuditAction(item.action)}</Link> : formatAuditAction(item.action)}
+                      {targetUrl ? <Link to={targetUrl} className={linkClass} title={t("auditLog.openEntity", { name: entityLabel })}>{formatAuditAction(item.action)}</Link> : formatAuditAction(item.action)}
                     </td>
                     <td className="px-3 py-3 align-top text-text-secondary dark:text-text-secondary">
-                      {targetUrl ? <Link to={targetUrl} className={`${linkClass} inline-flex max-w-full items-center gap-1.5 rounded-lg border border-ui-border bg-surface-card px-2 py-1.5 text-xs font-medium hover:border-brand-200 dark:border-ui-border dark:bg-surface-card/[0.03]`} title={`Mở ${entityLabel}`}>
+                      {targetUrl ? <Link to={targetUrl} className={`${linkClass} inline-flex max-w-full items-center gap-1.5 rounded-lg border border-ui-border bg-surface-card px-2 py-1.5 text-xs font-medium hover:border-brand-200 dark:border-ui-border dark:bg-surface-card/[0.03]`} title={t("auditLog.openEntity", { name: entityLabel })}>
                         <EntityIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-muted" /><span className="truncate">{entityLabel}</span><ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0 text-text-muted" />
                       </Link> : <span className="text-xs leading-5">{entityLabel}</span>}
                     </td>
@@ -262,8 +266,8 @@ export default function AdminAuditLogPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedLog(item)}
-                        title={`Xem chi tiết nhật ký #${item.id}`}
-                        aria-label={`Xem chi tiết nhật ký #${item.id}`}
+                        title={t("auditLog.openDetail", { id: item.id })}
+                        aria-label={t("auditLog.openDetail", { id: item.id })}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-ui-border dark:bg-surface-card/[0.03] dark:text-text-secondary dark:hover:border-brand-700 dark:hover:text-brand-300"
                       >
                         <Eye aria-hidden="true" className="h-4 w-4" />
@@ -280,13 +284,13 @@ export default function AdminAuditLogPage() {
           page={page}
           totalPages={totalPages}
           onPageChange={(p) => { if (!isLoading) setPage(p); }}
-          label={`Trang ${page}/${totalPages} · ${totalCount.toLocaleString("vi-VN")} bản ghi`}
+          label={t("auditLog.pagination", { page, total: totalPages, value: totalCount.toLocaleString(getFormatLocale()) })}
         />
       </Card>
 
       <p className="flex items-center gap-1.5 text-xs text-text-muted">
         <History className="h-3.5 w-3.5" />
-        Nhấn biểu tượng mắt để xem chi tiết thay đổi; nhấn vào hành động hoặc đối tượng để mở chi tiết liên quan.
+        {t("auditLog.footerHint")}
       </p>
 
       <AuditLogDetailModal log={selectedLog} onClose={() => setSelectedLog(null)} />

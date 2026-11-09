@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
 
@@ -39,6 +40,6 @@ export interface AuditLogListResponse {
 
 export async function getAuditLogs(params: AuditLogListRequest): Promise<AuditLogListResponse> {
   const res = await apiClient.get<ApiResponse<AuditLogListResponse>>("/api/admin/audit-logs", { params });
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được nhật ký hoạt động.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("auditLog.errors.loadLogs", { ns: "admin" }));
   return res.data.data!;
 }

@@ -3,6 +3,7 @@ import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertCircle, CheckCircle2, Megaphone, Send, Users } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import { broadcastNotification, type BroadcastNotificationRequest } from "@/features/notifications/broadcastService";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -10,22 +11,22 @@ import BroadcastLogPanel from "@/features/notifications/BroadcastLogPanel";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 
 const CHANNEL_OPTIONS = [
-  { value: "InApp", label: "In-app (chuông thông báo)" },
-  { value: "Email", label: "Email" },
-  { value: "Both", label: "Cả hai (In-app + Email)" },
+  { value: "InApp", labelKey: "broadcast.channels.inApp" },
+  { value: "Email", labelKey: "broadcast.channels.email" },
+  { value: "Both", labelKey: "broadcast.channels.both" },
 ];
 
 const TARGET_OPTIONS = [
-  { value: "All", label: "Tất cả người dùng" },
-  { value: "ByRole", label: "Theo nhóm vai trò" },
-  { value: "ByUser", label: "Theo tài khoản cụ thể" },
+  { value: "All", labelKey: "broadcast.targets.all" },
+  { value: "ByRole", labelKey: "broadcast.targets.byRole" },
+  { value: "ByUser", labelKey: "broadcast.targets.byUser" },
 ];
 
 const ROLE_OPTIONS = [
-  { value: "Customer", label: "Customer (Khách hàng)" },
-  { value: "Owner", label: "Owner (Chủ xe)" },
-  { value: "Staff", label: "Staff (Nhân viên)" },
-  { value: "Admin", label: "Admin (Quản trị viên)" },
+  { value: "Customer", labelKey: "broadcast.roleOptions.customer" },
+  { value: "Owner", labelKey: "broadcast.roleOptions.owner" },
+  { value: "Staff", labelKey: "broadcast.roleOptions.staff" },
+  { value: "Admin", labelKey: "broadcast.roleOptions.admin" },
 ];
 
 const defaultForm: BroadcastNotificationRequest = {
@@ -45,6 +46,7 @@ interface ResultState {
 }
 
 export default function AdminBroadcastNotificationPage() {
+  const { t } = useTranslation("admin");
   const [form, setForm] = useState<BroadcastNotificationRequest>(defaultForm);
   const [userIdsInput, setUserIdsInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -80,17 +82,17 @@ export default function AdminBroadcastNotificationPage() {
     };
 
     if (!payload.title.trim() || !payload.body.trim()) {
-      setError("Tiêu đề và nội dung không được để trống.");
+      setError(t("broadcast.errors.titleBodyRequired"));
       return;
     }
 
     if (payload.targetType === "ByRole" && payload.targetRoles.length === 0) {
-      setError("Vui lòng chọn ít nhất một vai trò.");
+      setError(t("broadcast.errors.roleRequired"));
       return;
     }
 
     if (payload.targetType === "ByUser" && payload.targetUserIds.length === 0) {
-      setError("Vui lòng nhập ít nhất một User ID hợp lệ.");
+      setError(t("broadcast.errors.userIdRequired"));
       return;
     }
 
@@ -104,14 +106,14 @@ export default function AdminBroadcastNotificationPage() {
         setUserIdsInput("");
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, "Gửi thông báo thất bại. Vui lòng thử lại."));
+      setError(getApiErrorMessage(err, t("broadcast.errors.sendFailed")));
     } finally {
       setIsLoading(false);
     }
   }
 
-  const channelLabel = CHANNEL_OPTIONS.find((o) => o.value === form.channel)?.label ?? form.channel;
-  const targetLabel = TARGET_OPTIONS.find((o) => o.value === form.targetType)?.label ?? form.targetType;
+  const channelLabel = CHANNEL_OPTIONS.find((o) => o.value === form.channel)?.labelKey ?? form.channel;
+  const targetLabel = TARGET_OPTIONS.find((o) => o.value === form.targetType)?.labelKey ?? form.targetType;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -121,10 +123,10 @@ export default function AdminBroadcastNotificationPage() {
 
         <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-text-primary">
           <Megaphone className="h-6 w-6 text-brand-600" />
-          Gửi thông báo hàng loạt
+          {t("broadcast.title")}
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          Gửi thông báo in-app hoặc email đến nhóm người dùng được chọn.
+          {t("broadcast.description")}
         </p>
       </div>
       </OperationsHero>
@@ -144,27 +146,27 @@ export default function AdminBroadcastNotificationPage() {
               className={`h-5 w-5 ${result.failedCount === 0 ? "text-emerald-600" : "text-amber-600"}`}
             />
             <p className={`text-sm font-semibold ${result.failedCount === 0 ? "text-emerald-800" : "text-amber-800"}`}>
-              Gửi xong!
+              {t("broadcast.result.done")}
             </p>
           </div>
           <div className="mt-2 grid grid-cols-3 gap-3">
             <div className="rounded-lg bg-surface-card px-3 py-2 text-center shadow-sm">
               <p className="text-xl font-bold text-text-primary">{result.totalTargeted}</p>
-              <p className="text-xs text-text-muted">Tổng đối tượng</p>
+              <p className="text-xs text-text-muted">{t("broadcast.result.totalTargeted")}</p>
             </div>
             <div className="rounded-lg bg-surface-card px-3 py-2 text-center shadow-sm">
               <p className="text-xl font-bold text-emerald-600">{result.successCount}</p>
-              <p className="text-xs text-text-muted">Thành công</p>
+              <p className="text-xs text-text-muted">{t("broadcast.result.success")}</p>
             </div>
             <div className="rounded-lg bg-surface-card px-3 py-2 text-center shadow-sm">
               <p className="text-xl font-bold text-red-500">{result.failedCount}</p>
-              <p className="text-xs text-text-muted">Thất bại</p>
+              <p className="text-xs text-text-muted">{t("broadcast.result.failed")}</p>
             </div>
           </div>
           {result.errors.length > 0 && (
             <details className="mt-3">
               <summary className="cursor-pointer text-xs font-medium text-amber-700">
-                Xem chi tiết lỗi ({result.errors.length})
+                {t("broadcast.result.viewErrors", { value: result.errors.length })}
               </summary>
               <ul className="mt-2 max-h-40 overflow-y-auto rounded-lg bg-surface-card p-3 text-xs text-red-600">
                 {result.errors.map((e, i) => (
@@ -190,11 +192,11 @@ export default function AdminBroadcastNotificationPage() {
 
         {/* Nội dung thông báo */}
         <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
-          <h2 className="mb-4 text-sm font-semibold text-text-primary">Nội dung thông báo</h2>
+          <h2 className="mb-4 text-sm font-semibold text-text-primary">{t("broadcast.contentTitle")}</h2>
           <div className="space-y-4">
             <OperationsField>
               <label htmlFor="broadcast-title" className="mb-1.5 block text-sm font-medium text-text-secondary">
-                Tiêu đề <span className="text-red-500">*</span>
+                {t("broadcast.fields.title")} <span className="text-red-500">*</span>
               </label>
               <input
                 id="broadcast-title"
@@ -202,13 +204,13 @@ export default function AdminBroadcastNotificationPage() {
                 value={form.title}
                 onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
                 maxLength={200}
-                placeholder="VD: Bảo trì hệ thống ngày 25/07"
+                placeholder={t("broadcast.fields.titlePlaceholder")}
                 className="w-full rounded-lg border border-ui-border px-3 py-2 text-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               />
             </OperationsField>
             <OperationsField>
               <label htmlFor="broadcast-body" className="mb-1.5 block text-sm font-medium text-text-secondary">
-                Nội dung <span className="text-red-500">*</span>
+                {t("broadcast.fields.body")} <span className="text-red-500">*</span>
               </label>
               <textarea
                 id="broadcast-body"
@@ -216,7 +218,7 @@ export default function AdminBroadcastNotificationPage() {
                 onChange={(e) => setForm((prev) => ({ ...prev, body: e.target.value }))}
                 rows={4}
                 maxLength={2000}
-                placeholder="Nội dung chi tiết của thông báo..."
+                placeholder={t("broadcast.fields.bodyPlaceholder")}
                 className="w-full resize-y rounded-lg border border-ui-border px-3 py-2 text-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               />
               <p className="mt-1 text-right text-xs text-text-muted">{form.body.length}/2000</p>
@@ -226,7 +228,7 @@ export default function AdminBroadcastNotificationPage() {
 
         {/* Kênh gửi */}
         <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
-          <h2 className="mb-4 text-sm font-semibold text-text-primary">Kênh gửi</h2>
+          <h2 className="mb-4 text-sm font-semibold text-text-primary">{t("broadcast.channelSection")}</h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {CHANNEL_OPTIONS.map((opt) => (
               <label
@@ -246,7 +248,7 @@ export default function AdminBroadcastNotificationPage() {
                   onChange={() => setForm((prev) => ({ ...prev, channel: opt.value }))}
                   className="accent-brand-600"
                 />
-                <span className="text-sm font-medium text-text-secondary">{opt.label}</span>
+                <span className="text-sm font-medium text-text-secondary">{t(opt.labelKey)}</span>
               </label>
             ))}
           </div>
@@ -256,7 +258,7 @@ export default function AdminBroadcastNotificationPage() {
         <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
           <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-text-primary">
             <Users className="h-4 w-4 text-text-muted" />
-            Đối tượng nhận
+            {t("broadcast.targetSection")}
           </h2>
           <div className="space-y-3">
             {TARGET_OPTIONS.map((opt) => (
@@ -279,7 +281,7 @@ export default function AdminBroadcastNotificationPage() {
                   }
                   className="accent-brand-600"
                 />
-                <span className="text-sm font-medium text-text-secondary">{opt.label}</span>
+                <span className="text-sm font-medium text-text-secondary">{t(opt.labelKey)}</span>
               </label>
             ))}
           </div>
@@ -287,7 +289,7 @@ export default function AdminBroadcastNotificationPage() {
           {/* ByRole: chọn role */}
           {form.targetType === "ByRole" && (
             <div className="mt-4 rounded-lg border border-dashed border-brand-300 bg-brand-50/50 p-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-brand-700">Chọn vai trò</p>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-brand-700">{t("broadcast.chooseRoles")}</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {ROLE_OPTIONS.map((role) => (
                   <label
@@ -305,13 +307,13 @@ export default function AdminBroadcastNotificationPage() {
                       onChange={() => handleRoleToggle(role.value)}
                       className="accent-brand-600"
                     />
-                    <span className="text-sm text-text-secondary">{role.label}</span>
+                    <span className="text-sm text-text-secondary">{t(role.labelKey)}</span>
                   </label>
                 ))}
               </div>
               {form.targetRoles.length > 0 && (
                 <p className="mt-2 text-xs text-brand-700">
-                  Đã chọn: {form.targetRoles.join(", ")}
+                  {t("broadcast.selectedRoles", { roles: form.targetRoles.join(", ") })}
                 </p>
               )}
             </div>
@@ -320,17 +322,19 @@ export default function AdminBroadcastNotificationPage() {
           {/* ByUser: nhập userId */}
           {form.targetType === "ByUser" && (
             <div className="mt-4 rounded-lg border border-dashed border-brand-300 bg-brand-50/50 p-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-700">Nhập User ID</p>
-              <OperationsFilterField label="Nhập các User ID, ngăn cách bằng dấu phẩy hoặc xuống dòng&#10;VD: 1, 2, 3"><textarea
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-700">{t("broadcast.userIdsLabel")}</p>
+              <OperationsFilterField label={t("broadcast.userIdsHint")}><textarea
                 id="broadcast-user-ids"
                 value={userIdsInput}
                 onChange={(e) => setUserIdsInput(e.target.value)}
                 rows={3}
-                placeholder="Nhập các User ID, ngăn cách bằng dấu phẩy hoặc xuống dòng&#10;VD: 1, 2, 3"
+                placeholder={t("broadcast.userIdsHint")}
                 className="w-full resize-y rounded-lg border border-ui-border bg-surface-card px-3 py-2 text-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               /></OperationsFilterField>
               <p className="mt-1 text-xs text-text-muted">
-                Các ID hợp lệ: {userIdsInput.split(/[\s,;]+/).filter((s) => /^\d+$/.test(s.trim())).length} user
+                {t("broadcast.validIds", {
+                  value: userIdsInput.split(/[\s,;]+/).filter((s) => /^\d+$/.test(s.trim())).length,
+                })}
               </p>
             </div>
           )}
@@ -339,16 +343,16 @@ export default function AdminBroadcastNotificationPage() {
         {/* Summary + submit */}
         <div className="rounded-xl border border-ui-border bg-surface-base p-4">
           <p className="text-sm text-text-secondary">
-            <span className="font-semibold">Tóm tắt:</span> Gửi thông báo qua{" "}
-            <span className="font-semibold text-brand-700">{channelLabel}</span> đến{" "}
-            <span className="font-semibold text-brand-700">{targetLabel}</span>.
+            <span className="font-semibold">{t("broadcast.summaryLabel")}</span> {t("broadcast.summaryVia")}{" "}
+            <span className="font-semibold text-brand-700">{t(channelLabel)}</span> {t("broadcast.summaryTarget")}{" "}
+            <span className="font-semibold text-brand-700">{t(targetLabel)}</span>.
           </p>
         </div>
 
         <div className="flex justify-end">
           <Button type="submit" isLoading={isLoading} disabled={isLoading}>
             <Send className="h-4 w-4" />
-            Gửi thông báo
+            {t("broadcast.send")}
           </Button>
         </div>
       </form>

@@ -3,6 +3,7 @@ import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -14,14 +15,16 @@ import { getVehicleModelsByBrand } from "@/features/vehicleModels/services/vehic
 import type { VehicleModelResponse } from "@/features/vehicleModels/types";
 import { createVehicleModelPricing, getRegionPrices, getVehicleModelPricings, updateVehicleModelPricing } from "@/features/vehicleModelPricings/services/vehicleModelPricingService";
 import type { RegionPriceResponse, VehicleModelPricingResponse } from "@/features/vehicleModelPricings/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 
 function money(value: number) {
-  return value.toLocaleString("vi-VN");
+  return value.toLocaleString(getFormatLocale());
 }
 
 function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const { t } = useTranslation("admin");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
@@ -30,7 +33,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
         <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? "Tất cả"}</span>
+        <span className="font-medium">{current?.label ?? t("ui.all")}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -50,6 +53,7 @@ function normalizeVehicleType(value: string) {
 }
 
 export default function AdminVehicleModelPricingsPage() {
+  const { t } = useTranslation("admin");
   const [items, setItems] = useState<VehicleModelPricingResponse[]>([]);
   const [brands, setBrands] = useState<VehicleBrandResponse[]>([]);
   const [models, setModels] = useState<VehicleModelResponse[]>([]);
@@ -122,7 +126,7 @@ export default function AdminVehicleModelPricingsPage() {
       setPage(result.page);
       setTotalPages(result.totalPages || 1);
     } catch {
-      setError("Không thể tải khung giá dòng xe.");
+      setError("modelPricings.loadError");
     } finally {
       setIsLoading(false);
     }
@@ -211,7 +215,7 @@ export default function AdminVehicleModelPricingsPage() {
     const base = Number(basePrice);
     const max = Number(suggestedMaxPrice);
     if (!formModelId || min <= 0 || base <= 0 || max <= 0 || min > base || base > max) {
-      setFormError("Vui lòng chọn dòng xe và nhập giá theo thứ tự min <= base <= max.");
+      setFormError("modelPricings.invalidForm");
       return;
     }
 
@@ -222,7 +226,7 @@ export default function AdminVehicleModelPricingsPage() {
       setModalOpen(false);
       void load(page);
     } catch {
-      setFormError("Lưu khung giá thất bại.");
+      setFormError("modelPricings.saveFailed");
     }
   }
 
@@ -230,39 +234,39 @@ export default function AdminVehicleModelPricingsPage() {
     <div className="space-y-5">
       <OperationsHero>
 <div className="flex flex-wrap items-center gap-4">
-        <div><h1 className="text-2xl font-semibold text-text-primary">Khung giá dòng xe</h1><p className="mt-1 text-sm text-text-muted">Giá gợi ý theo dòng xe và vùng giá.</p></div>
-        <Button onClick={openCreate}><Plus className="h-4 w-4" /> Thêm khung giá</Button>
+        <div><h1 className="text-2xl font-semibold text-text-primary">{t("modelPricings.title")}</h1><p className="mt-1 text-sm text-text-muted">{t("modelPricings.description")}</p></div>
+        <Button onClick={openCreate}><Plus className="h-4 w-4" /> {t("modelPricings.addNew")}</Button>
       </div>
       </OperationsHero>
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <>
-      <OperationsFilterPanel title="Bộ lọc danh sách">
+      <OperationsFilterPanel title={t("modelPricings.filtersTitle")}>
 <div className="flex flex-wrap items-end gap-3  ">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-sm">
+          <OperationsFilterField label={t("ui.keyword")}><div className="relative flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-            <input ref={searchRef} type="text" value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} placeholder="Tìm dòng xe, vùng giá..." className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+            <input ref={searchRef} type="text" value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} placeholder={t("modelPricings.searchPlaceholder")} className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
           </div></OperationsFilterField>
           <button type="button" onClick={() => setShowFilters((prev) => !prev)}
             className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors ${showFilters || hasActiveFilters ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ui-border-strong text-text-secondary hover:bg-surface-base"}`}>
-            <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
+            <SlidersHorizontal className="h-4 w-4" /> {t("ui.filter")}
           </button>
         </div>
 
         {showFilters && (
           <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
-            <FilterDropdown label="Sắp xếp" value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); }} options={[{ value: "", label: "Mới nhất" }, { value: "price_asc", label: "Giá tăng dần" }, { value: "price_desc", label: "Giá giảm dần" }]} />
-            <FilterDropdown label="Loại xe" value={vehicleType} onChange={(v) => { setVehicleType(v); setBrandId(""); setModelId(""); setPage(1); }} options={[{ value: "", label: "Tất cả" }, { value: "Car", label: "Ô tô" }, { value: "Motorbike", label: "Xe máy" }]} />
-            <FilterDropdown label="Hãng" value={brandId} onChange={(v) => { setBrandId(v); setModelId(""); setPage(1); }} options={[{ value: "", label: "Tất cả" }, ...visibleBrands.map((b) => ({ value: String(b.id), label: b.name }))]} />
-            <FilterDropdown label="Dòng xe" value={modelId} onChange={(v) => { setModelId(v); setPage(1); }} options={[{ value: "", label: "Tất cả" }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
+            <FilterDropdown label={t("modelPricings.sortLabel")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); }} options={[{ value: "", label: t("modelPricings.sort.newest") }, { value: "price_asc", label: t("modelPricings.sort.priceAsc") }, { value: "price_desc", label: t("modelPricings.sort.priceDesc") }]} />
+            <FilterDropdown label={t("modelPricings.vehicleType")} value={vehicleType} onChange={(v) => { setVehicleType(v); setBrandId(""); setModelId(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "Car", label: t("ui.vehicleTypeCar") }, { value: "Motorbike", label: t("ui.vehicleTypeMotorbike") }]} />
+            <FilterDropdown label={t("modelPricings.brand")} value={brandId} onChange={(v) => { setBrandId(v); setModelId(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...visibleBrands.map((b) => ({ value: String(b.id), label: b.name }))]} />
+            <FilterDropdown label={t("modelPricings.model")} value={modelId} onChange={(v) => { setModelId(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
             <div className="flex items-center gap-1">
-              <span className="text-xs text-text-muted">Giá:</span>
-              <OperationsFilterField label="Từ"><input type="number" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder="Từ" className="h-8 w-24 rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
+              <span className="text-xs text-text-muted">{t("modelPricings.priceLabel")}</span>
+              <OperationsFilterField label={t("modelPricings.from")}><input type="number" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} placeholder={t("modelPricings.from")} className="h-8 w-24 rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
               <span className="text-xs text-text-muted">-</span>
-              <OperationsFilterField label="Đến"><input type="number" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="Đến" className="h-8 w-24 rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
+              <OperationsFilterField label={t("modelPricings.to")}><input type="number" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder={t("modelPricings.to")} className="h-8 w-24 rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500" /></OperationsFilterField>
             </div>
-            <FilterDropdown label="Trạng thái" value={isActiveFilter} onChange={(v) => { setIsActiveFilter(v); setPage(1); }} options={[{ value: "", label: "Tất cả" }, { value: "true", label: "Hoạt động" }, { value: "false", label: "Đã tắt" }]} />
-            {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">Xóa bộ lọc</button>}
+            <FilterDropdown label={t("ui.status")} value={isActiveFilter} onChange={(v) => { setIsActiveFilter(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "true", label: t("ui.active") }, { value: "false", label: t("ui.inactive") }]} />
+            {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">{t("ui.clearFilters")}</button>}
           </div>
         )}
       </OperationsFilterPanel>
@@ -270,7 +274,7 @@ export default function AdminVehicleModelPricingsPage() {
 
 
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
-          <div className="text-sm font-medium text-text-secondary">{totalCount} khung giá</div>
+          <div className="text-sm font-medium text-text-secondary">{t("modelPricings.count", { count: totalCount })}</div>
           {isLoading && <LoadingSpinner className="h-4 w-4" />}
         </div>
 
@@ -278,12 +282,12 @@ export default function AdminVehicleModelPricingsPage() {
           <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
             <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
-                <th className="px-4 py-3">Dòng xe</th>
-                <th className="px-4 py-3">Min</th>
-                <th className="px-4 py-3">Base</th>
-                <th className="px-4 py-3">Max</th>
-                <th className="px-4 py-3">Trạng thái</th>
-                <th className="px-4 py-3 text-center">Thao tác</th>
+                <th className="px-4 py-3">{t("modelPricings.columns.model")}</th>
+                <th className="px-4 py-3">{t("modelPricings.columns.min")}</th>
+                <th className="px-4 py-3">{t("modelPricings.columns.base")}</th>
+                <th className="px-4 py-3">{t("modelPricings.columns.max")}</th>
+                <th className="px-4 py-3">{t("ui.status")}</th>
+                <th className="px-4 py-3 text-center">{t("ui.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ui-border">
@@ -295,10 +299,10 @@ export default function AdminVehicleModelPricingsPage() {
                     <td className="px-4 py-3 text-text-secondary">{money(item.basePrice)}</td>
                     <td className="px-4 py-3 text-text-secondary">{money(item.suggestedMaxPrice)}</td>
                     <td className="px-4 py-3">
-                      <span className={`rounded px-2 py-1 text-xs font-medium ${item.isActive ? "bg-emerald-100 text-emerald-700" : "bg-surface-subtle text-text-secondary"}`}>{item.isActive ? "Hoạt động" : "Đã tắt"}</span>
+                      <span className={`rounded px-2 py-1 text-xs font-medium ${item.isActive ? "bg-emerald-100 text-emerald-700" : "bg-surface-subtle text-text-secondary"}`}>{item.isActive ? t("ui.active") : t("ui.inactive")}</span>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <button aria-label="Chỉnh sửa" onClick={(e) => { e.stopPropagation(); openEdit(item); }} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50"><Pencil className="h-4 w-4" /></button>
+                      <button aria-label={t("ui.edit")} onClick={(e) => { e.stopPropagation(); openEdit(item); }} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50"><Pencil className="h-4 w-4" /></button>
                     </td>
                   </tr>
                   {expandedId === item.modelId && (
@@ -307,17 +311,17 @@ export default function AdminVehicleModelPricingsPage() {
                         {loadingRegion ? (
                           <LoadingSpinner className="mx-auto h-5 w-5" />
                         ) : regionPrices.length === 0 ? (
-                          <p className="text-center text-sm text-text-muted">Không có dữ liệu vùng giá.</p>
+                          <p className="text-center text-sm text-text-muted">{t("modelPricings.regionPrices.empty")}</p>
                         ) : (
-                          <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="min-w-[640px] ops-data-table min-w-full text-sm">
+                          <div className="ops-table-scroll" role="region" aria-label={t("modelPricings.regionPrices.dataTable")} tabIndex={0}><table className="min-w-[640px] ops-data-table min-w-full text-sm">
                             <thead>
                               <tr className="text-left text-xs font-semibold uppercase text-text-muted">
-                                <th className="px-3 py-2">Vùng</th>
-                                <th className="px-3 py-2">Tên vùng</th>
-                                <th className="px-3 py-2">Hệ số giá</th>
-                                <th className="px-3 py-2">Giá Min</th>
-                                <th className="px-3 py-2">Giá Base</th>
-                                <th className="px-3 py-2">Giá Max</th>
+                                <th className="px-3 py-2">{t("modelPricings.regionPrices.region")}</th>
+                                <th className="px-3 py-2">{t("modelPricings.regionPrices.regionName")}</th>
+                                <th className="px-3 py-2">{t("modelPricings.regionPrices.coefficient")}</th>
+                                <th className="px-3 py-2">{t("modelPricings.regionPrices.min")}</th>
+                                <th className="px-3 py-2">{t("modelPricings.regionPrices.base")}</th>
+                                <th className="px-3 py-2">{t("modelPricings.regionPrices.max")}</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-ui-border">
@@ -339,44 +343,44 @@ export default function AdminVehicleModelPricingsPage() {
                   )}
                 </Fragment>
               ))}
-              {!isLoading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-text-muted">Không có khung giá nào.</td></tr>}
+              {!isLoading && items.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-text-muted">{t("modelPricings.empty")}</td></tr>}
             </tbody>
           </table>
         </div>
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
-            <div className="text-sm text-text-muted">Trang {page} / {totalPages}</div>
+            <div className="text-sm text-text-muted">{t("modelPricings.page", { page, total: totalPages })}</div>
             <div className="flex items-center gap-1">
-              <button aria-label="Trang trước" type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
+              <button aria-label={t("ui.previous")} type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
               {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
                 <button key={p} type="button" onClick={() => goToPage(p as number)} className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${p === page ? "bg-brand-700 text-white" : "text-text-secondary hover:bg-surface-subtle"}`}>{p}</button>
               ))}
-              <button aria-label="Trang sau" type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+              <button aria-label={t("ui.next")} type="button" disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
             </div>
           </div>
         )}
       </div>
       </>
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? "Sửa khung giá" : "Thêm khung giá"}>
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? t("modelPricings.editTitle") : t("modelPricings.createTitle")}>
         <div className="space-y-4">
-          <OperationsFilterField label="Hãng xe"><select value={formBrandId} onChange={(e) => { setFormBrandId(e.target.value); setFormModelId(""); }} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm">
-            <option value="">Chọn hãng xe</option>
-            {brands.map((b) => <option key={b.id} value={b.id}>{b.name} - {b.vehicleType === "Car" ? "Ô tô" : "Xe máy"}</option>)}
+          <OperationsFilterField label={t("modelPricings.form.brand")}><select value={formBrandId} onChange={(e) => { setFormBrandId(e.target.value); setFormModelId(""); }} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm">
+            <option value="">{t("modelPricings.form.brandPlaceholder")}</option>
+            {brands.map((b) => <option key={b.id} value={b.id}>{b.name} - {b.vehicleType === "Car" ? t("ui.vehicleTypeCar") : t("ui.vehicleTypeMotorbike")}</option>)}
           </select></OperationsFilterField>
-          <OperationsFilterField label="Dòng xe"><select value={formModelId} onChange={(e) => setFormModelId(e.target.value)} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm">
-            <option value="">Chọn dòng xe</option>
+          <OperationsFilterField label={t("modelPricings.form.model")}><select value={formModelId} onChange={(e) => setFormModelId(e.target.value)} className="h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm">
+            <option value="">{t("modelPricings.form.modelPlaceholder")}</option>
             {models.filter((m) => !formBrandId || brands.some((b) => b.id === Number(formBrandId))).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select></OperationsFilterField>
           <div className="grid grid-cols-3 gap-3">
-            <OperationsFilterField label="Min"><input type="number" value={suggestedMinPrice} onChange={(e) => setSuggestedMinPrice(e.target.value)} placeholder="Min" className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
-            <OperationsFilterField label="Base"><input type="number" value={basePrice} onChange={(e) => setBasePrice(e.target.value)} placeholder="Base" className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
-            <OperationsFilterField label="Max"><input type="number" value={suggestedMaxPrice} onChange={(e) => setSuggestedMaxPrice(e.target.value)} placeholder="Max" className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+            <OperationsFilterField label={t("modelPricings.columns.min")}><input type="number" value={suggestedMinPrice} onChange={(e) => setSuggestedMinPrice(e.target.value)} placeholder={t("modelPricings.columns.min")} className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+            <OperationsFilterField label={t("modelPricings.columns.base")}><input type="number" value={basePrice} onChange={(e) => setBasePrice(e.target.value)} placeholder={t("modelPricings.columns.base")} className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
+            <OperationsFilterField label={t("modelPricings.columns.max")}><input type="number" value={suggestedMaxPrice} onChange={(e) => setSuggestedMaxPrice(e.target.value)} placeholder={t("modelPricings.columns.max")} className="h-10 rounded-md border border-ui-border-strong px-3 text-sm" /></OperationsFilterField>
           </div>
-          {editItem && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={formIsActive} onChange={(e) => setFormIsActive(e.target.checked)} /> Hoạt động</label>}
-          {formError && <p className="text-sm text-red-600">{formError}</p>}
-          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setModalOpen(false)}>Hủy</Button><Button onClick={handleSave}>Lưu</Button></div>
+          {editItem && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={formIsActive} onChange={(e) => setFormIsActive(e.target.checked)} /> {t("ui.active")}</label>}
+          {formError && <p className="text-sm text-red-600">{t(formError)}</p>}
+          <div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setModalOpen(false)}>{t("ui.cancel")}</Button><Button onClick={handleSave}>{t("ui.save")}</Button></div>
         </div>
       </Modal>
     </div>
