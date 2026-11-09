@@ -1,4 +1,6 @@
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
@@ -30,15 +32,6 @@ import TestOcrModal from "@/components/verification/TestOcrModal";
 import type { DriverLicenseAiResult, DriverLicenseApproveRequest, DriverLicenseVerificationListItem, DriverLicenseVerificationRequestDto } from "@/features/driverLicenses/types";
 
 type Scope = "staff" | "admin";
-
-const statusOptions = [
-  { value: "", label: "Tất cả" },
-  { value: "Pending", label: "Chờ duyệt" },
-  { value: "Verified", label: "Đã xác thực" },
-  { value: "NeedMoreInfo", label: "Cần bổ sung" },
-  { value: "Rejected", label: "Từ chối" },
-  { value: "Failed", label: "Lỗi" },
-];
 
 const STATUS_LIST = ["Pending", "Verified", "NeedMoreInfo", "Rejected", "Failed"];
 
@@ -72,9 +65,9 @@ function formatDate(value?: string | null) {
   });
 }
 
-function vehicleTypeLabel(value?: string | null) {
-  if (value === "Car") return "Ô tô";
-  if (value === "Motorbike" || value === "Motorcycle") return "Xe máy";
+function vehicleTypeLabel(t: TFunction, value?: string | null) {
+  if (value === "Car") return t("driverLicense.vehicleTypeCar");
+  if (value === "Motorbike" || value === "Motorcycle") return t("driverLicense.vehicleTypeMotorbike");
   return value ?? "-";
 }
 
@@ -93,6 +86,7 @@ function canManualOverrideOcr(ai: DriverLicenseAiResult | null) {
 }
 
 function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const { t } = useTranslation("moderation");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
@@ -102,7 +96,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
         <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? "Tất cả"}</span>
+        <span className="font-medium">{current?.label ?? t("driverLicense.statusAll")}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -143,6 +137,7 @@ function OverviewMetricCard({ label, value, tone, icon: Icon }: { label: string;
 }
 
 function MiniBarChart({ title, data }: { title: string; data: { label: string; value: number }[] }) {
+  const { t } = useTranslation("moderation");
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   function statusLabel(label: string) {
@@ -157,7 +152,7 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
         </div>
         <div>
           <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
-          <p className="text-xs text-text-muted">{compactNumber(total)} bản ghi</p>
+          <p className="text-xs text-text-muted">{t("driverLicense.recordCount", { count: compactNumber(total) })}</p>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -181,17 +176,18 @@ function MiniBarChart({ title, data }: { title: string; data: { label: string; v
             </div>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("driverLicense.noData")}</p>}
       </div>
     </div>
   );
 }
 
 function LogItem({ action, user, licenseClass, time, reason }: { action: "approve" | "reject" | "more"; user: string; licenseClass?: string | null; time: string; reason?: string | null }) {
+  const { t } = useTranslation("moderation");
   const cfg = {
-    approve: { icon: ThumbsUp, bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400", label: "Đã duyệt" },
-    reject: { icon: ThumbsDown, bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400", label: "Từ chối" },
-    more: { icon: AlertCircle, bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400", label: "Yêu cầu bổ sung" },
+    approve: { icon: ThumbsUp, bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400", label: t("driverLicense.logApproved") },
+    reject: { icon: ThumbsDown, bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400", label: t("driverLicense.logRejected") },
+    more: { icon: AlertCircle, bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400", label: t("driverLicense.logMoreInfo") },
   }[action];
   const Icon = cfg.icon;
 
@@ -217,6 +213,15 @@ function LogItem({ action, user, licenseClass, time, reason }: { action: "approv
 }
 
 export default function DriverLicenseModerationPage({ scope }: { scope: Scope }) {
+  const { t } = useTranslation("moderation");
+  const statusOptions = [
+    { value: "", label: t("driverLicense.statusAll") },
+    { value: "Pending", label: t("driverLicense.statusPending") },
+    { value: "Verified", label: t("driverLicense.statusVerified") },
+    { value: "NeedMoreInfo", label: t("driverLicense.statusNeedMoreInfo") },
+    { value: "Rejected", label: t("driverLicense.statusRejected") },
+    { value: "Failed", label: t("driverLicense.statusFailed") },
+  ];
   const [items, setItems] = useState<DriverLicenseVerificationListItem[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -280,7 +285,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       setPage(result.page);
       setLogLoading(false);
     } catch (error) {
-      showToast({ type: "error", title: "Không tải được GPLX", message: error instanceof Error ? translateDriverLicenseMessage(error.message) : "Vui lòng thử lại." });
+      showToast({ type: "error", title: t("driverLicense.toastLoadFailedTitle"), message: error instanceof Error ? translateDriverLicenseMessage(error.message) : t("driverLicense.pleaseRetry") });
     } finally {
       setIsLoading(false);
     }
@@ -299,7 +304,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       setManualForm(emptyManualForm);
       setOcrTest(null);
     } catch (error) {
-      showToast({ type: "error", title: "Không tải được chi tiết", message: error instanceof Error ? translateDriverLicenseMessage(error.message) : "Vui lòng thử lại." });
+      showToast({ type: "error", title: t("driverLicense.toastLoadDetailFailedTitle"), message: error instanceof Error ? translateDriverLicenseMessage(error.message) : t("driverLicense.pleaseRetry") });
     }
   }
 
@@ -310,7 +315,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       const result = await testDriverLicenseOcr(scope, detail.id);
       setOcrTest(result);
     } catch (error) {
-      showToast({ type: "error", title: "Test OCR thất bại", message: getApiErrorMessage(error, "Vui lòng thử lại.") });
+      showToast({ type: "error", title: t("driverLicense.toastOcrTestFailedTitle"), message: getApiErrorMessage(error, t("driverLicense.pleaseRetry")) });
     } finally {
       setIsOcrTesting(false);
     }
@@ -319,14 +324,14 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
   async function runAction(kind: "approve" | "reject" | "more") {
     if (!detail) return;
     if (kind !== "approve" && !actionReason.trim()) {
-      showToast({ type: "error", title: "Thiếu lý do", message: "Vui lòng nhập lý do xử lý." });
+      showToast({ type: "error", title: t("driverLicense.toastMissingReasonTitle"), message: t("driverLicense.toastMissingReasonMessage") });
       return;
     }
 
     const currentAi = parseAiResult(detail.externalResultJson);
     const allowManualOverride = canManualOverrideOcr(currentAi);
     if (kind === "approve" && allowManualOverride && (!manualForm.driverLicenseNumber?.trim() || !manualForm.licenseClass?.trim())) {
-      showToast({ type: "error", title: "Thiếu thông tin GPLX", message: "Vui lòng nhập số GPLX và hạng bằng trước khi duyệt." });
+      showToast({ type: "error", title: t("driverLicense.toastMissingInfoTitle"), message: t("driverLicense.toastMissingInfoMessage") });
       return;
     }
 
@@ -346,11 +351,11 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       }
       if (kind === "reject") await rejectDriverLicenseVerification(scope, detail.id, actionReason);
       if (kind === "more") await requestMoreDriverLicenseInfo(scope, detail.id, actionReason);
-      showToast({ type: "success", title: "Đã xử lý GPLX", message: "Trạng thái hồ sơ đã được cập nhật." });
+      showToast({ type: "success", title: t("driverLicense.toastProcessedTitle"), message: t("driverLicense.toastProcessedMessage") });
       setDetail(null);
       await load();
     } catch (error) {
-      showToast({ type: "error", title: "Xử lý thất bại", message: error instanceof Error ? translateDriverLicenseMessage(error.message) : "Vui lòng thử lại." });
+      showToast({ type: "error", title: t("driverLicense.toastActionFailedTitle"), message: error instanceof Error ? translateDriverLicenseMessage(error.message) : t("driverLicense.pleaseRetry") });
     } finally {
       setIsActing(false);
     }
@@ -366,7 +371,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
   const classStats = useMemo(() => {
     const map = new Map<string, { total: number; approved: number }>();
     for (const item of allItems) {
-      const cls = item.licenseClass || "Không rõ";
+      const cls = item.licenseClass || t("driverLicense.licenseClassUnknown");
       if (!map.has(cls)) map.set(cls, { total: 0, approved: 0 });
       const s = map.get(cls)!;
       s.total++;
@@ -375,7 +380,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
     return Array.from(map.entries())
       .map(([cls, stats]) => ({ cls, ...stats, rate: stats.total > 0 ? Math.round((stats.approved / stats.total) * 100) : 0 }))
       .sort((a, b) => b.total - a.total);
-  }, [allItems]);
+  }, [allItems, t]);
 
   // Recent activity log
   const recentLog = useMemo(() => {
@@ -394,8 +399,8 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
             <ShieldAlert className="h-5 w-5 text-amber-600" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-text-primary">Xác minh GPLX</h1>
-            <p className="mt-0.5 text-sm text-text-muted">Duyệt các hồ sơ GPLX cần xử lý.</p>
+            <h1 className="text-xl font-bold text-text-primary">{t("driverLicense.title")}</h1>
+            <p className="mt-0.5 text-sm text-text-muted">{t("driverLicense.subtitle")}</p>
           </div>
         </div>
       </div>
@@ -408,10 +413,10 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
         </div>
       ) : overview && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <OverviewMetricCard label="Hồ sơ cần xử lý" value={workload} tone="bg-amber-50 text-amber-600" icon={FileText} />
-          <OverviewMetricCard label="Đã xác thực" value={overview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} />
-          <OverviewMetricCard label="Cần bổ sung" value={overview.needMoreInfo} tone="bg-blue-50 text-blue-600" icon={AlertCircle} />
-          <OverviewMetricCard label="Từ chối / Lỗi" value={overview.rejected + overview.failed} tone="bg-red-50 text-red-600" icon={XCircle} />
+          <OverviewMetricCard label={t("driverLicense.metricWorkload")} value={workload} tone="bg-amber-50 text-amber-600" icon={FileText} />
+          <OverviewMetricCard label={t("driverLicense.metricVerified")} value={overview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} />
+          <OverviewMetricCard label={t("driverLicense.metricNeedMoreInfo")} value={overview.needMoreInfo} tone="bg-blue-50 text-blue-600" icon={AlertCircle} />
+          <OverviewMetricCard label={t("driverLicense.metricRejectedFailed")} value={overview.rejected + overview.failed} tone="bg-red-50 text-red-600" icon={XCircle} />
         </div>
       )}
 
@@ -420,7 +425,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
         {/* Status chart */}
         {overview && (
           <MiniBarChart
-            title="Trạng thái GPLX"
+            title={t("driverLicense.chartStatusTitle")}
             data={[
               { label: "Pending", value: overview.pending },
               { label: "Verified", value: overview.verified },
@@ -438,8 +443,8 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
               <ThumbsUp className="h-4.5 w-4.5 text-emerald-600" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-text-primary">Tỉ lệ duyệt theo hạng</h2>
-              <p className="text-xs text-text-muted">{classStats.length} hạng</p>
+              <h2 className="text-sm font-semibold text-text-primary">{t("driverLicense.approvalRateTitle")}</h2>
+              <p className="text-xs text-text-muted">{t("driverLicense.classCount", { count: classStats.length })}</p>
             </div>
           </div>
           {logLoading ? (
@@ -447,14 +452,14 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
               {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-10 rounded-lg" />)}
             </div>
           ) : classStats.length === 0 ? (
-            <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>
+            <p className="py-6 text-center text-sm text-text-muted">{t("driverLicense.noData")}</p>
           ) : (
             <div className="space-y-2">
               {classStats.map((stat) => (
                 <div key={stat.cls} className="flex items-center justify-between gap-3 rounded-lg border border-ui-border px-3 py-2.5">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-text-primary">{stat.cls}</span>
-                    <span className="text-xs text-text-muted">({stat.total} hồ sơ)</span>
+                    <span className="text-xs text-text-muted">{t("driverLicense.recordsPerClass", { count: stat.total })}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="flex h-5 w-16 overflow-hidden rounded-full bg-surface-subtle">
@@ -477,45 +482,45 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       {/* Filter bar + table */}
       <div className="ops-card rounded-md border border-ui-border bg-surface-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-ui-border px-4 py-3">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-sm">
+          <OperationsFilterField label={t("driverLicense.filterKeyword")}><div className="relative flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Tìm tên hoặc email..."
+              placeholder={t("driverLicense.searchPlaceholder")}
               className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               onKeyDown={(e) => { if (e.key === "Enter") void load(1); }}
             />
           </div></OperationsFilterField>
-          <FilterDropdown label="Trạng thái" value={status} onChange={setStatus} options={statusOptions} />
-          <Button type="button" variant="secondary" onClick={() => void load(1)}><RefreshCw className="h-4 w-4" />Lọc</Button>
-          <Button type="button" variant="secondary" onClick={() => setOcrUploadOpen(true)}><FlaskConical className="h-4 w-4" />Test OCR</Button>
+          <FilterDropdown label={t("driverLicense.filterStatus")} value={status} onChange={setStatus} options={statusOptions} />
+          <Button type="button" variant="secondary" onClick={() => void load(1)}><RefreshCw className="h-4 w-4" />{t("driverLicense.filterButton")}</Button>
+          <Button type="button" variant="secondary" onClick={() => setOcrUploadOpen(true)}><FlaskConical className="h-4 w-4" />{t("driverLicense.ocrCheckTitle")}</Button>
         </div>
 
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-2.5">
-          <div className="text-sm font-medium text-text-secondary">{totalCount} hồ sơ</div>
+          <div className="text-sm font-medium text-text-secondary">{t("driverLicense.recordsCount", { count: totalCount })}</div>
         </div>
 
         {isLoading ? (
           <div className="flex min-h-[200px] items-center justify-center">
             <div className="flex items-center gap-2 text-sm text-text-muted">
-              <RefreshCw className="h-4 w-4 animate-spin" /> Đang tải...
+              <RefreshCw className="h-4 w-4 animate-spin" /> {t("driverLicense.loading")}
             </div>
           </div>
         ) : items.length === 0 ? (
-          <EmptyState title="Không có hồ sơ GPLX" description="Không tìm thấy hồ sơ phù hợp với bộ lọc hiện tại." />
+          <EmptyState title={t("driverLicense.emptyTitle")} description={t("driverLicense.emptyDescription")} />
         ) : (
           <div className="ops-table-scroll overflow-x-auto">
             <table className="min-w-[640px] ops-data-table w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-ui-border bg-surface-base">
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Người dùng</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Hạng</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Loại xe</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Trạng thái</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableUser")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableClass")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableVehicleType")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableStatus")}</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">OCR</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Ngày gửi</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">Thao tác</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableSubmittedAt")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">{t("driverLicense.tableActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -534,7 +539,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                           <span className="text-xs text-text-muted">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-text-secondary">{vehicleTypeLabel(item.requestedVehicleType)}</td>
+                      <td className="px-4 py-3.5 text-text-secondary">{vehicleTypeLabel(t, item.requestedVehicleType)}</td>
                       <td className="px-4 py-3.5">
                         <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${badge.bg} ${badge.text}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
@@ -545,7 +550,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                       <td className="px-4 py-3.5 text-text-secondary">{formatDate(item.createdAt)}</td>
                       <td className="px-4 py-3.5 text-center">
                         <button type="button" onClick={() => void openDetail(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-xs font-medium text-text-secondary shadow-sm transition-all hover:border-ui-border-strong hover:bg-surface-base">
-                          <Eye className="h-3.5 w-3.5" /> Xem
+                          <Eye className="h-3.5 w-3.5" /> {t("driverLicense.viewButton")}
                         </button>
                       </td>
                     </tr>
@@ -560,10 +565,10 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-text-muted">Trang {page}/{totalPages}</span>
+          <span className="text-sm text-text-muted">{t("driverLicense.pageIndicator", { page, totalPages })}</span>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={page <= 1} onClick={() => void load(page - 1)}>Trước</Button>
-            <Button type="button" variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => void load(page + 1)}>Sau</Button>
+            <Button type="button" variant="secondary" size="sm" disabled={page <= 1} onClick={() => void load(page - 1)}>{t("driverLicense.previous")}</Button>
+            <Button type="button" variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => void load(page + 1)}>{t("driverLicense.next")}</Button>
           </div>
         </div>
       )}
@@ -575,8 +580,8 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
             <Clock className="h-4.5 w-4.5 text-text-muted" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-text-primary">Nhật ký duyệt gần đây</h2>
-            <p className="text-xs text-text-muted">Các hồ sơ đã được xử lý</p>
+            <h2 className="text-sm font-semibold text-text-primary">{t("driverLicense.logTitle")}</h2>
+            <p className="text-xs text-text-muted">{t("driverLicense.logSubtitle")}</p>
           </div>
         </div>
         {logLoading ? (
@@ -584,7 +589,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
             {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-16 rounded-lg" />)}
           </div>
         ) : recentLog.length === 0 ? (
-          <p className="py-6 text-center text-sm text-text-muted">Chưa có hồ sơ nào được xử lý.</p>
+          <p className="py-6 text-center text-sm text-text-muted">{t("driverLicense.logEmpty")}</p>
         ) : (
           <div className="space-y-2">
             {recentLog.map((item) => (
@@ -604,102 +609,102 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       {/* Detail modal */}
       {detail && (
         createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Hồ sơ GPLX" className="ops-dialog max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
+          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("driverLicense.detailAriaLabel")} className="ops-dialog max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
             <div className="flex items-center justify-between border-b border-ui-border px-5 py-4">
               <div>
-                <h2 className="font-semibold text-text-primary">GPLX #{detail.id}</h2>
+                <h2 className="font-semibold text-text-primary">{t("driverLicense.documentLabel")} #{detail.id}</h2>
                 <p className="text-sm text-text-muted">{detail.userFullName} · {detail.userEmail}</p>
               </div>
-              <button type="button" aria-label="Đóng hồ sơ" onClick={() => setDetail(null)} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
+              <button type="button" aria-label={t("driverLicense.closeAriaLabel")} onClick={() => setDetail(null)} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
             </div>
             <div className="grid gap-5 p-5 lg:grid-cols-[360px_1fr]">
               <div>
                 {detail.frontImageUrl ? (
                   <button type="button" onClick={() => setImageOpen(true)} className="block overflow-hidden rounded-lg border border-ui-border">
-                    <img src={detail.frontImageUrl} alt="GPLX" className="h-60 w-full object-cover" />
+                    <img src={detail.frontImageUrl} alt={t("driverLicense.documentLabel")} className="h-60 w-full object-cover" />
                   </button>
                 ) : (
                   <div className="flex h-60 items-center justify-center rounded-lg border border-ui-border bg-surface-base text-text-muted"><FileBadge className="h-10 w-10" /></div>
                 )}
                 <dl className="mt-4 space-y-2 text-sm">
-                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">Trạng thái</dt><dd className="font-medium text-text-primary"><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${(statusBadge[detail.status] ?? statusBadge.Pending).bg} ${(statusBadge[detail.status] ?? statusBadge.Pending).text}`}>{driverLicenseStatusLabel[detail.status] ?? detail.status}</span></dd></div>
-                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">Ngày gửi</dt><dd className="font-medium text-text-primary">{formatDate(detail.createdAt)}</dd></div>
+                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">{t("driverLicense.fieldStatus")}</dt><dd className="font-medium text-text-primary"><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${(statusBadge[detail.status] ?? statusBadge.Pending).bg} ${(statusBadge[detail.status] ?? statusBadge.Pending).text}`}>{driverLicenseStatusLabel[detail.status] ?? detail.status}</span></dd></div>
+                  <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">{t("driverLicense.fieldSubmittedAt")}</dt><dd className="font-medium text-text-primary">{formatDate(detail.createdAt)}</dd></div>
                   <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2"><dt className="text-text-muted">OCR</dt><dd className="font-medium text-text-primary">{detail.confidence != null ? `${Math.round(detail.confidence * 100)}%` : "-"}</dd></div>
                 </dl>
               </div>
               <div className="space-y-4">
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <Info label="Tên OCR" value={ai?.extracted?.fullName} />
-                  <Info label="Số GPLX" value={ai?.extracted?.driverLicenseNumber} />
-                  <Info label="Hạng bằng" value={ai?.extracted?.licenseClass} />
-                  <Info label="Xác minh cho" value={vehicleTypeLabel(detail.requestedVehicleType)} />
-                  <Info label="Hết hạn" value={ai?.extracted?.expiryDate} />
-                  <Info label="Khớp tên" value={ai?.nameMatch?.matched == null ? "-" : ai.nameMatch.matched ? "Khớp" : "Không khớp"} />
-                  <Info label="Điểm tên" value={ai?.nameMatch?.score?.toString()} />
+                  <Info label={t("driverLicense.fieldOcrName")} value={ai?.extracted?.fullName} />
+                  <Info label={t("driverLicense.fieldLicenseNumber")} value={ai?.extracted?.driverLicenseNumber} />
+                  <Info label={t("driverLicense.fieldLicenseClass")} value={ai?.extracted?.licenseClass} />
+                  <Info label={t("driverLicense.fieldVerifyFor")} value={vehicleTypeLabel(t, detail.requestedVehicleType)} />
+                  <Info label={t("driverLicense.fieldExpiry")} value={ai?.extracted?.expiryDate} />
+                  <Info label={t("driverLicense.fieldNameMatch")} value={ai?.nameMatch?.matched == null ? "-" : ai.nameMatch.matched ? t("driverLicense.nameMatched") : t("driverLicense.nameNotMatched")} />
+                  <Info label={t("driverLicense.fieldNameScore")} value={ai?.nameMatch?.score?.toString()} />
                 </div>
-                {aiFlags.length > 0 && <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">Lý do cần kiểm tra: {aiFlags.join(", ")}</div>}
+                {aiFlags.length > 0 && <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">{t("driverLicense.aiFlagsPrefix")}: {aiFlags.join(", ")}</div>}
                 {detail.decisionReason && <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{translateDriverLicenseMessage(detail.decisionReason)}</div>}
                 <div className="rounded-md border border-ui-border p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-text-secondary">Kiểm tra OCR</p>
+                    <p className="text-sm font-medium text-text-secondary">{t("driverLicense.ocrCheckTitle")}</p>
                     <Button type="button" variant="secondary" size="sm" isLoading={isOcrTesting} onClick={() => void runOcrTest()}>
-                      <FlaskConical className="h-4 w-4" />Test OCR
+                      <FlaskConical className="h-4 w-4" />{t("driverLicense.ocrCheckTitle")}
                     </Button>
                   </div>
-                  <p className="mt-1 text-xs text-text-muted">Chạy lại OCR trên ảnh đã lưu, không thay đổi trạng thái hồ sơ.</p>
+                  <p className="mt-1 text-xs text-text-muted">{t("driverLicense.ocrCheckDescription")}</p>
                   {ocrTest && (
                     <div className="mt-3 space-y-2 rounded-md bg-surface-base p-3 text-sm">
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-text-secondary">Kết quả OCR mới nhất</span>
+                        <span className="font-medium text-text-secondary">{t("driverLicense.ocrLatestResult")}</span>
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ocrTest.valid ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-                          {ocrTest.valid ? "Hợp lệ" : "Không hợp lệ"}
+                          {ocrTest.valid ? t("driverLicense.ocrValid") : t("driverLicense.ocrInvalid")}
                         </span>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <Info label="Số GPLX" value={ocrTest.extracted?.driverLicenseNumber} />
-                        <Info label="Tên OCR" value={ocrTest.extracted?.fullName} />
-                        <Info label="Hạng bằng" value={ocrTest.extracted?.licenseClass} />
-                        <Info label="Độ tin cậy" value={`${Math.round(ocrTest.ocrConfidence * 100)}%`} />
+                        <Info label={t("driverLicense.fieldLicenseNumber")} value={ocrTest.extracted?.driverLicenseNumber} />
+                        <Info label={t("driverLicense.fieldOcrName")} value={ocrTest.extracted?.fullName} />
+                        <Info label={t("driverLicense.fieldLicenseClass")} value={ocrTest.extracted?.licenseClass} />
+                        <Info label={t("driverLicense.fieldConfidence")} value={`${Math.round(ocrTest.ocrConfidence * 100)}%`} />
                       </div>
                       {ocrTest.recommendation && (
-                        <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
+                        <p className="text-xs text-text-muted">{t("driverLicense.aiAssessment")}: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
                       )}
                       {ocrTest.message && (
                         <p className="text-xs text-text-muted">{ocrTest.message}</p>
                       )}
                       {ocrTest.flags.length > 0 && (
-                        <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(ocrTest.flags).join(", ")}</p>
+                        <p className="text-xs text-amber-800">{t("driverLicense.warning")}: {formatDriverLicenseFlags(ocrTest.flags).join(", ")}</p>
                       )}
                     </div>
                   )}
                 </div>
-                <OperationsFilterField label="Lý do nếu từ chối hoặc yêu cầu bổ sung"><textarea value={actionReason} onChange={(event) => setActionReason(event.target.value)} rows={3} placeholder="Lý do nếu từ chối hoặc yêu cầu bổ sung" className="w-full rounded-md border border-ui-border px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" /></OperationsFilterField>
+                <OperationsFilterField label={t("driverLicense.reasonLabel")}><textarea value={actionReason} onChange={(event) => setActionReason(event.target.value)} rows={3} placeholder={t("driverLicense.reasonLabel")} className="w-full rounded-md border border-ui-border px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" /></OperationsFilterField>
                 {allowManualOverride && (
                   <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
                     <div className="mb-3">
-                      <p className="text-sm font-semibold text-amber-900">Nhập thông tin thay thế OCR</p>
-                      <p className="mt-0.5 text-xs text-amber-800">Chỉ dùng khi hệ thống OCR không đọc được GPLX. Hồ sơ bị reject sẽ không vào bước này.</p>
+                      <p className="text-sm font-semibold text-amber-900">{t("driverLicense.manualOverrideTitle")}</p>
+                      <p className="mt-0.5 text-xs text-amber-800">{t("driverLicense.manualOverrideDescription")}</p>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <OperationsFilterField label="Số GPLX *"><input value={manualForm.driverLicenseNumber ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, driverLicenseNumber: event.target.value }))} placeholder="Số GPLX *" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
-                      <OperationsFilterField label="Hạng bằng *"><input value={manualForm.licenseClass ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, licenseClass: event.target.value.toUpperCase() }))} placeholder="Hạng bằng *" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
-                      <OperationsFilterField label="Họ tên trên GPLX"><input value={manualForm.fullName ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, fullName: event.target.value }))} placeholder="Họ tên trên GPLX" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
-                      <OperationsFilterField label="Ngày hết hạn"><input value={manualForm.expiryDate ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, expiryDate: event.target.value }))} placeholder="Ngày hết hạn" className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label={t("driverLicense.manualLicenseNumberLabel")}><input value={manualForm.driverLicenseNumber ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, driverLicenseNumber: event.target.value }))} placeholder={t("driverLicense.manualLicenseNumberLabel")} className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label={t("driverLicense.manualLicenseClassLabel")}><input value={manualForm.licenseClass ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, licenseClass: event.target.value.toUpperCase() }))} placeholder={t("driverLicense.manualLicenseClassLabel")} className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label={t("driverLicense.manualFullNameLabel")}><input value={manualForm.fullName ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, fullName: event.target.value }))} placeholder={t("driverLicense.manualFullNameLabel")} className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                      <OperationsFilterField label={t("driverLicense.manualExpiryLabel")}><input value={manualForm.expiryDate ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, expiryDate: event.target.value }))} placeholder={t("driverLicense.manualExpiryLabel")} className="rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
                     </div>
-                    <OperationsFilterField label="Ghi chú duyệt thủ công"><textarea value={manualForm.reason ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, reason: event.target.value }))} rows={2} placeholder="Ghi chú duyệt thủ công" className="mt-3 w-full rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
+                    <OperationsFilterField label={t("driverLicense.manualNoteLabel")}><textarea value={manualForm.reason ?? ""} onChange={(event) => setManualForm((prev) => ({ ...prev, reason: event.target.value }))} rows={2} placeholder={t("driverLicense.manualNoteLabel")} className="mt-3 w-full rounded-md border border-amber-200 bg-surface-card px-3 py-2 text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500" /></OperationsFilterField>
                   </div>
                 )}
                 {detail.status === "Pending" && (
                   <div className="flex flex-wrap justify-end gap-2">
-                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("more")}>Yêu cầu bổ sung</Button>
-                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("reject")}><X className="h-4 w-4" />Từ chối</Button>
-                    <Button type="button" isLoading={isActing} onClick={() => void runAction("approve")}><Check className="h-4 w-4" />Duyệt</Button>
+                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("more")}>{t("driverLicense.requestMoreInfo")}</Button>
+                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("reject")}><X className="h-4 w-4" />{t("driverLicense.reject")}</Button>
+                    <Button type="button" isLoading={isActing} onClick={() => void runAction("approve")}><Check className="h-4 w-4" />{t("driverLicense.approve")}</Button>
                   </div>
                 )}
               </div>
             </div>
           </div>
-          {detail.frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={detail.frontImageUrl} title="GPLX" onClose={() => setImageOpen(false)} />}
+          {detail.frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={detail.frontImageUrl} title={t("driverLicense.documentLabel")} onClose={() => setImageOpen(false)} />}
         </div>, window.document.body)
       )}
 
@@ -707,7 +712,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
         open={ocrUploadOpen}
         onClose={() => setOcrUploadOpen(false)}
         mode="gplx"
-        title="Test OCR GPLX"
+        title={`${t("driverLicense.ocrCheckTitle")} · ${t("driverLicense.documentLabel")}`}
         runTest={(file, fullName) => testDriverLicenseOcrUpload(scope, file, fullName)}
       />
     </div>

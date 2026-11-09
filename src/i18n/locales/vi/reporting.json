@@ -1,0 +1,13 @@
+{
+  "explorer": {
+    "loading": "Đang tải dữ liệu…",
+    "retry": "Thử lại",
+    "swipeHint": "Vuốt ngang để xem đầy đủ bảng.",
+    "tableAria": "Bảng {{headers}}",
+    "empty": "Không có dữ liệu phù hợp bộ lọc.",
+    "resultCount": "{{count}} kết quả",
+    "pageInfo": "Trang {{page}}/{{total}}",
+    "paginationAria": "Phân trang báo cáo",
+    "pageAria": "Trang {{number}}"
+  }
+}

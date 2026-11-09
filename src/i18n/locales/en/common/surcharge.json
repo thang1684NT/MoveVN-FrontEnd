@@ -22,6 +22,9 @@
       "deodorization": "Deodorizing fee",
       "custom": "Other fee"
     },
+    "feeTypeAlt": {
+      "excessMileage": "Excess km fee"
+    },
     "feeTypeDescription": {
       "cleaning": "Applies when the vehicle is returned in an unclean condition.",
       "deodorization": "Applies when the vehicle retains cigarette or strong food odors."

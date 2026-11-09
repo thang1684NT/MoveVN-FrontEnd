@@ -98,6 +98,7 @@
       "forbidden": "You do not have permission to perform this action.",
       "notFound": "The requested data was not found.",
       "server": "The system is busy. Please try again later.",
+      "requestFailed": "Request failed.",
       "generic": "Something went wrong. Please try again later."
     }
   }

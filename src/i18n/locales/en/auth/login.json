@@ -29,8 +29,6 @@
     "submit": "Sign up",
     "hasAccount": "Already have an account?",
     "loginNow": "Sign in now",
-    "ownerPrompt": "Or",
-    "ownerRegister": "register as a vehicle owner",
     "successTitle": "Registration successful",
     "successMessage": "MoveVN has sent an OTP to your email."
   },

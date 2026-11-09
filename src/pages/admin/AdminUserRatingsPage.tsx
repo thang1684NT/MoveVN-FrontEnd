@@ -2,6 +2,7 @@ import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, ChevronRight, Star, User } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { getAdminUserRatings } from "@/features/admin/services/adminUserService";
@@ -10,15 +11,10 @@ import type { AdminUserRatingItem, AdminUserRatings } from "@/features/admin/typ
 type RatingsScopeTab = "received" | "written";
 type RatingsRoleTab = "owner" | "customer";
 
-const scopeTabs: { key: RatingsScopeTab; label: string }[] = [
-  { key: "received", label: "Đánh giá nhận được" },
-  { key: "written", label: "Đánh giá đã viết" },
-];
-
-const ownerRoleLabel = "Chủ xe";
-const customerRoleLabel = "Khách hàng";
+const scopeTabs: RatingsScopeTab[] = ["received", "written"];
 
 export default function AdminUserRatingsPage() {
+  const { t } = useTranslation("admin");
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -37,12 +33,12 @@ export default function AdminUserRatingsPage() {
     try {
       const result = await getAdminUserRatings(Number(id));
       if (!result) {
-        setError("Không tìm thấy dữ liệu đánh giá của người dùng này.");
+        setError("ratings.notFound");
       } else {
         setData(result);
       }
     } catch {
-      setError("Không thể tải lịch sử đánh giá.");
+      setError("ratings.loadError");
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +91,7 @@ export default function AdminUserRatingsPage() {
           <button
             type="button"
             onClick={() => navigate(backTo)}
-            title="Quay lại"
+            title={t("createOwner.back")}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary dark:border-ui-border dark:bg-surface-card dark:text-text-muted dark:hover:bg-surface-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -103,45 +99,45 @@ export default function AdminUserRatingsPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-1 text-caption text-text-muted dark:text-text-muted">
               <Link to={backTo} className="truncate hover:text-text-primary dark:hover:text-white">
-                Chi tiết người dùng
+                {t("detail.title")}
               </Link>
               <ChevronRight className="h-3 w-3 shrink-0 text-slate-300 dark:text-text-muted" />
-              <span className="shrink-0 font-medium text-brand-700 dark:text-brand-300">Đánh giá</span>
+              <span className="shrink-0 font-medium text-brand-700 dark:text-brand-300">{t("ratings.label")}</span>
             </div>
             <h1 className="mt-0.5 truncate text-[15px] font-semibold tracking-tight text-text-primary dark:text-white">
-              Đánh giá của {data?.userFullName ?? "người dùng"}
+              {t("ratings.title", { name: data?.userFullName ?? t("users.user") })}
             </h1>
           </div>
         </div>
         <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-caption font-medium text-brand-700 dark:border-brand-900/50 dark:bg-brand-950/30 dark:text-brand-300">
-          {data ? `${data.totalReceived + data.totalWritten} đánh giá` : "Đang tải"}
+          {data ? t("ratings.count", { count: data.totalReceived + data.totalWritten }) : t("authActivity.loading")}
         </span>
       </div>
       </OperationsHero>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ui-border bg-surface-subtle dark:border-ui-border dark:bg-ui-border sm:grid-cols-4">
         <StatCell
           accent
-          label="Điểm trung bình"
+          label={t("ratings.average")}
           value={data?.averageReceivedRating != null ? `${data.averageReceivedRating.toFixed(1)}/5` : "—"}
-          helper={`${data?.totalReceived ?? 0} đánh giá nhận được`}
+          helper={t("ratings.receivedCount", { count: data?.totalReceived ?? 0 })}
         />
         <StatCell
-          label="Đã nhận"
+          label={t("ratings.receivedLabel")}
           value={data?.totalReceived ?? 0}
-          helper="Người khác đánh giá"
+          helper={t("ratings.receivedHelp")}
         />
         <StatCell
-          label="Đã viết"
+          label={t("ratings.writtenLabel")}
           value={data?.totalWritten ?? 0}
-          helper="Người dùng đánh giá khác"
+          helper={t("ratings.writtenHelp")}
         />
         <StatCell
-          label="Vai trò chủ xe"
+          label={t("ratings.ownerRole")}
           value={counts.receivedAsOwner}
-          helper={`${counts.writtenAsOwner} đánh giá đã viết`}
+          helper={t("ratings.writtenCount", { count: counts.writtenAsOwner })}
         />
       </div>
 
@@ -149,20 +145,20 @@ export default function AdminUserRatingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-border px-4 dark:border-ui-border">
           <div className="flex items-center gap-4">
             {scopeTabs.map((tab) => {
-              const count = tab.key === "received" ? data?.totalReceived ?? 0 : data?.totalWritten ?? 0;
-              const active = scopeTab === tab.key;
+              const count = tab === "received" ? data?.totalReceived ?? 0 : data?.totalWritten ?? 0;
+              const active = scopeTab === tab;
               return (
                 <button
-                  key={tab.key}
+                  key={tab}
                   type="button"
-                  onClick={() => setScopeTab(tab.key)}
+                  onClick={() => setScopeTab(tab)}
                   className={`-mb-px border-b-2 py-2.5 text-caption font-medium transition-colors ${
                     active
                       ? "border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300"
                       : "border-transparent text-text-muted hover:text-brand-700 dark:text-text-muted dark:hover:text-brand-300"
                   }`}
                 >
-                  {tab.label}
+                  {t(`ratings.${tab}`)}
                   <span className={`ml-1.5 text-caption ${active ? "text-brand-500 dark:text-brand-400" : "text-text-muted dark:text-text-muted"}`}>
                     {count}
                   </span>
@@ -176,19 +172,19 @@ export default function AdminUserRatingsPage() {
           <div className="inline-flex items-center gap-0.5 rounded-md bg-surface-subtle p-0.5 dark:bg-surface-card">
             <RoleButton
               active={roleTab === "owner"}
-              label={ownerRoleLabel}
+              label={t("users.roles.Owner")}
               count={scopeTab === "received" ? counts.receivedAsOwner : counts.writtenAsOwner}
               onClick={() => setRoleTab("owner")}
             />
             <RoleButton
               active={roleTab === "customer"}
-              label={customerRoleLabel}
+              label={t("users.roles.Customer")}
               count={scopeTab === "received" ? counts.receivedAsCustomer : counts.writtenAsCustomer}
               onClick={() => setRoleTab("customer")}
             />
           </div>
           <span className="text-caption text-text-muted dark:text-text-muted">
-            {selectedRoleCount} mục
+            {t("ratings.items", { count: selectedRoleCount })}
           </span>
         </div>
 
@@ -198,9 +194,9 @@ export default function AdminUserRatingsPage() {
           </div>
         ) : visibleItems.length === 0 ? (
           <div className="px-4 py-14 text-center">
-            <p className="text-caption font-medium text-text-secondary dark:text-text-secondary">Chưa có đánh giá nào</p>
+            <p className="text-caption font-medium text-text-secondary dark:text-text-secondary">{t("ratings.empty")}</p>
             <p className="mx-auto mt-1 max-w-md text-caption leading-5 text-text-muted dark:text-text-muted">
-              Nhóm đánh giá này hiện chưa có dữ liệu. Đánh giá sẽ xuất hiện sau khi chuyến đi hoàn thành.
+              {t("ratings.emptyHint")}
             </p>
           </div>
         ) : (
@@ -253,8 +249,9 @@ function RoleButton({
 }
 
 function RatingRow({ item, counterpart }: { item: AdminUserRatingItem; counterpart: "reviewer" | "reviewee" }) {
+  const { t } = useTranslation("admin");
   const counterpartId = counterpart === "reviewer" ? item.reviewerId : item.revieweeId;
-  const counterpartName = counterpart === "reviewer" ? item.reviewerName : item.revieweeName ?? "Người dùng";
+  const counterpartName = counterpart === "reviewer" ? item.reviewerName : item.revieweeName ?? t("users.user");
   const counterpartRole = counterpart === "reviewer" ? item.reviewerRole : item.revieweeRole;
   const counterpartAvatar = counterpart === "reviewer" ? item.reviewerAvatar : null;
 
@@ -271,11 +268,11 @@ function RatingRow({ item, counterpart }: { item: AdminUserRatingItem; counterpa
             {counterpartName}
           </Link>
           <span className="rounded border border-ui-border px-1.5 text-caption font-medium leading-4 text-text-secondary dark:border-ui-border dark:text-text-secondary">
-            {counterpartRole === "Owner" ? "Chủ xe" : "Khách hàng"}
+            {counterpartRole === "Owner" ? t("users.roles.Owner") : t("users.roles.Customer")}
           </span>
           {!item.isPublic && (
             <span className="rounded border border-ui-border px-1.5 text-caption font-medium leading-4 text-text-muted dark:border-ui-border dark:text-text-muted">
-              Đang ẩn
+              {t("ratings.hidden")}
             </span>
           )}
           <span className="text-caption text-text-muted dark:text-text-muted">
@@ -299,7 +296,7 @@ function RatingRow({ item, counterpart }: { item: AdminUserRatingItem; counterpa
           >
             {item.bookingCode}
           </Link>
-          {item.vehicleName && <span className="truncate">Xe: {item.vehicleName}</span>}
+          {item.vehicleName && <span className="truncate">{t("ratings.vehicle", { name: item.vehicleName })}</span>}
         </div>
 
         {item.comment && (
@@ -308,9 +305,9 @@ function RatingRow({ item, counterpart }: { item: AdminUserRatingItem; counterpa
 
         {(item.cleanlinessScore != null || item.accuracyScore != null || item.supportScore != null) && (
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-text-muted dark:text-text-muted">
-            {item.cleanlinessScore != null && <ScoreChip label="Sạch sẽ" score={item.cleanlinessScore} />}
-            {item.accuracyScore != null && <ScoreChip label="Chính xác" score={item.accuracyScore} />}
-            {item.supportScore != null && <ScoreChip label="Hỗ trợ" score={item.supportScore} />}
+            {item.cleanlinessScore != null && <ScoreChip label={t("ratings.cleanliness")} score={item.cleanlinessScore} />}
+            {item.accuracyScore != null && <ScoreChip label={t("ratings.accuracy")} score={item.accuracyScore} />}
+            {item.supportScore != null && <ScoreChip label={t("ratings.support")} score={item.supportScore} />}
           </div>
         )}
       </div>

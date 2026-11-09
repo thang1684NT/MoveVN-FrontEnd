@@ -1,0 +1,90 @@
+{
+  "period": { "day": "Ngày", "week": "Tuần", "month": "Tháng", "quarter": "Quý", "year": "Năm", "custom": "Tùy chọn" },
+  "errors": {
+    "overview": "Không tải được tổng quan tài chính.",
+    "revenue": "Không tải được báo cáo doanh thu.",
+    "details": "Không tải được danh sách tài chính.",
+    "audit": "Không tải được lịch sử xử lý.",
+    "alerts": "Không tải được cảnh báo tài chính."
+  },
+  "overview": {
+    "loadError": "Không tải được dữ liệu tài chính.",
+    "eyebrow": "Tài chính hệ thống", "title": "Quản lý tài chính",
+    "description": "Đối chiếu phí nền tảng, cọc đang giữ, tiền về ví và tiền chuyển ra ngân hàng theo từng kỳ.",
+    "withdrawals": "Yêu cầu rút tiền", "periodTitle": "Kỳ báo cáo",
+    "periodDescription": "Số tổng, biểu đồ và danh sách cùng dùng khoảng ngày dưới đây, theo giờ Việt Nam. Tuần tính từ thứ Hai đến Chủ nhật.",
+    "filterPeriod": "Lọc theo kỳ", "from": "Từ ngày", "to": "Đến ngày", "fromAria": "Từ ngày báo cáo", "toAria": "Đến ngày báo cáo",
+    "anchor": "Chọn ngày trong kỳ", "previous": "Kỳ trước", "next": "Kỳ sau", "current": "Kỳ hiện tại",
+    "viewing": "Đang xem: {{from}} – {{to}} (UTC+7).",
+    "invalidRange": "Vui lòng chọn đủ ngày; ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
+    "reportError": "Không thể tải báo cáo", "alertsTitle": "Cảnh báo tài chính cần xử lý", "viewBookings": "Xem danh sách booking cần xử lý",
+    "feesAria": "Xem danh sách phí nền tảng", "fees": "Phí nền tảng đã thu", "feesDescription": "Trong kỳ · {{amount}} từ hủy booking",
+    "heldAria": "Xem danh sách cọc đang giữ", "held": "Tạm giữ", "heldDescription": "{{count}} khoản cọc nhận trong kỳ còn đang giữ",
+    "payoutsAria": "Xem danh sách tiền chi ngân hàng", "payouts": "Đã chi ngân hàng", "payoutsDescription": "Rút tiền và chi tự động đã hoàn tất trong kỳ",
+    "transactionsAria": "Xem danh sách giao dịch ví", "transactions": "Giao dịch ví", "transactionCount": "{{count}} GD", "transactionVolume": "Giá trị ghi sổ {{amount}}",
+    "ownerEarnings": "Về ví chủ xe: {{amount}}", "refunds": "Hoàn vào ví: {{amount}}", "cancellations": "Booking đã hủy: {{count}}",
+    "allHeld": "Toàn hệ thống hiện đang giữ {{amount}} tiền cọc. Nhấn các ô tổng tiền để xem danh sách.",
+    "chartTitle": "Báo cáo doanh thu", "chartDescription": "Phí nền tảng thu được và tiền rút đã chi theo thời gian.", "groupBy": "Nhóm biểu đồ theo:",
+    "empty": "Chưa có dữ liệu doanh thu trong khoảng này.", "platformFee": "Phí nền tảng", "withdrawalsPaid": "Tiền rút đã chi",
+    "chartTotals": "Phí: {{fees}} · Chi: {{payouts}}", "chartAria": "Biểu đồ doanh thu", "tableAria": "Bảng dữ liệu", "period": "Kỳ",
+    "feePoint": "{{period}}: phí nền tảng {{amount}}", "payoutPoint": "{{period}}: tiền rút đã chi {{amount}}",
+    "billion": "{{value}}Tỷ", "million": "{{value}}tr"
+  },
+  "detail": {
+    "labels": { "fees": "Phí nền tảng đã thu", "held": "Cọc đang tạm giữ", "payouts": "Tiền đã chi ra ngân hàng", "transactions": "Giao dịch ví", "cancellations": "Booking đã hủy", "owner-earnings": "Tiền về ví chủ xe", "refunds": "Tiền hoàn vào ví" },
+    "descriptions": {
+      "fees": "Phí thực tế đã ghi nhận vào ví hệ thống, gồm phí khi hoàn tất và phí khi hủy booking.",
+      "held": "Cọc nhận trong kỳ được chọn và hiện còn đang giữ. Đây không phải số dư tạm giữ tại thời điểm kết thúc một kỳ trong quá khứ.",
+      "payouts": "Các khoản rút tiền hoặc chi tự động đã hoàn tất chuyển ra ngân hàng, tính theo ngày hoàn tất.",
+      "transactions": "Từng bút toán ví đã hoàn tất. Một lần chuyển tiền nội bộ có thể có hai bút toán; tổng giá trị ghi sổ không phải doanh thu hay tiền vào ngân hàng.",
+      "cancellations": "Phân chia cọc thực thu khi hủy. Tổng cọc = hoàn khách + hệ thống nhận + chủ xe nhận. Booking chưa thu cọc hiển thị 0đ.",
+      "owner-earnings": "Tiền đã ghi nhận vào ví chủ xe từ booking hoàn tất hoặc bồi thường khi hủy. Khoản này chưa đồng nghĩa đã chuyển ra ngân hàng.",
+      "refunds": "Các giao dịch hoàn tiền đã ghi nhận vào ví người nhận. Hoàn vào ví chưa đồng nghĩa hoàn ra tài khoản ngân hàng."
+    },
+    "sources": { "Cancellation": "Từ hủy booking", "Customer": "Khách hàng hủy", "Owner": "Chủ xe hủy", "ContractOverdue": "Quá hạn ký hợp đồng", "PreviousBookingLateReturn": "Booking trước trả xe trễ", "PaymentTimeout": "Quá hạn thanh toán", "OwnerNoShow": "Chủ xe không giao xe", "OverdueNoShow": "Quá hạn nhận xe" },
+    "statuses": { "Completed": "Hoàn tất", "Held": "Đang giữ", "Refunded": "Đã hoàn đủ", "PartiallyForfeited": "Hoàn một phần", "Forfeited": "Không hoàn cọc", "None": "Chưa thu cọc" },
+    "title": "Danh sách tài chính", "typeAria": "Loại danh sách tài chính", "user": "Người dùng #{{id}}",
+    "searchAria": "Tìm trong danh sách tài chính", "searchPlaceholder": "Tên người dùng, mã booking hoặc mã giao dịch...", "transactionTypeAria": "Loại giao dịch ví", "allTypes": "Tất cả loại giao dịch", "search": "Tìm kiếm", "loadErrorTitle": "Không thể tải dữ liệu",
+    "records": "{{count}} bản ghi", "ledgerTotal": "Tổng giá trị ghi sổ", "total": "Tổng tiền", "customerRefund": "Hoàn khách", "platformReceived": "Hệ thống nhận", "ownerReceived": "Chủ xe nhận",
+    "tableAria": "Bảng chi tiết tài chính", "time": "Thời gian", "subject": "Đối tượng", "customer": "Khách hàng", "owner": "Chủ xe", "recipient": "Người nhận / chủ ví", "cancelSource": "Nguồn hủy", "typeSource": "Loại / nguồn", "depositCollected": "Cọc thực thu", "amount": "Số tiền", "status": "Trạng thái", "note": "Ghi chú",
+    "empty": "Chưa có dữ liệu trong kỳ hoặc bộ lọc này.", "withdrawal": "Rút tiền #{{id}}", "wallet": "Ví #{{id}}", "transaction": "Giao dịch #{{id}}", "deposit": "Tiền cọc", "bankTransfer": "Chuyển ngân hàng"
+  },
+  "withdrawals": {
+    "title": "Yêu cầu rút tiền", "description": "Duyệt, chi trả (QR thủ công hoặc PayOS) và đối soát các yêu cầu rút tiền.", "loadError": "Không thể tải danh sách yêu cầu rút tiền.", "error": "Lỗi", "success": "Thành công", "reasonRequired": "Vui lòng nhập lý do từ chối.", "referenceRequired": "Vui lòng nhập mã giao dịch ngân hàng.", "approved": "Đã duyệt yêu cầu #{{id}}", "completed": "Đã xác nhận thanh toán yêu cầu #{{id}}", "rejected": "Đã từ chối yêu cầu #{{id}}", "actionError": "Thao tác thất bại.",
+    "statuses": { "NeedsManualReview": "Đang đối soát", "Pending": "Chờ xử lý", "Approved": "Đã duyệt", "Completed": "Thành công", "Rejected": "Bị từ chối" },
+    "viewAll": "Xem tất cả yêu cầu", "statusTitle": "Trạng thái yêu cầu", "loading": "Đang tải...", "count": "{{value}} yêu cầu", "filterAria": "Lọc theo trạng thái rút tiền", "all": "Tất cả", "caption": "Danh sách yêu cầu rút tiền và trạng thái xử lý",
+    "request": "Yêu cầu", "requester": "Người yêu cầu", "amount": "Số tiền", "recipient": "Tài khoản nhận", "status": "Trạng thái", "processingNote": "Xử lý / ghi chú", "actions": "Thao tác", "empty": "Chưa có yêu cầu rút tiền nào phù hợp bộ lọc.", "unnamed": "Chưa có tên", "unprocessed": "Chưa xử lý", "hideHistory": "Ẩn lịch sử", "history": "Lịch sử", "approve": "Duyệt", "reject": "Từ chối", "transferred": "Đã chuyển khoản", "reconcile": "Đối soát kết quả", "rejectRefund": "Từ chối & hoàn ví", "refundIfFailed": "Hoàn ví nếu thất bại",
+    "historyTitle": "Lịch sử xử lý (ai đã xử lý yêu cầu này)", "noHistory": "Chưa có lịch sử xử lý.", "auditActions": { "Approve": "đã duyệt", "Complete": "đã hoàn tất", "Reject": "đã từ chối" },
+    "approveTitle": "Duyệt yêu cầu rút tiền", "completeTitle": "Xác nhận chuyển khoản", "rejectTitle": "Từ chối yêu cầu rút tiền", "verifyFailureTitle": "Xác minh lệnh chuyển thất bại", "close": "Đóng hộp thoại", "requestId": "Mã yêu cầu", "owner": "Chủ xe", "withdrawalAmount": "Số tiền rút", "bank": "Ngân hàng", "accountNumber": "Số tài khoản", "bin": "Mã BIN",
+    "manualInstructions": "Duyệt để xác nhận yêu cầu. Sau đó quét mã QR dưới đây để chuyển khoản thủ công, rồi bấm “Đã chuyển khoản” và nhập mã giao dịch ngân hàng.", "qrTitle": "Mã QR chuyển khoản", "qrAria": "QR chuyển khoản #{{id}}", "qrDetails": "BIN: {{bin}} · STK: {{account}} · {{amount}}", "qrHint": "Quét mã bằng ứng dụng ngân hàng để chuyển đúng số tiền và nội dung.", "qrUnavailable": "Không tạo được mã QR (thiếu BIN ngân hàng). Vui lòng chuyển khoản theo thông tin tài khoản ở trên.", "bankReference": "Mã giao dịch ngân hàng *", "bankReferencePlaceholder": "Nhập mã giao dịch ngân hàng chuyển tiền...",
+    "manualRejectNote": "Yêu cầu chưa được gửi qua ngân hàng. Tiền đóng băng sẽ được hoàn ngay vào ví chủ xe.",
+    "automatedInstructions": "Duyệt yêu cầu sẽ gửi lệnh chuyển tiền qua PayOS. Hệ thống chỉ hoàn tất sau khi xác minh tiền đã chuyển thành công. Yêu cầu đã gửi chỉ được hoàn ví khi PayOS xác nhận chuyển thất bại.",
+    "automatedRejectNote": "Hệ thống sẽ tra cứu PayOS. Tiền chỉ được hoàn vào ví nếu đúng lệnh này có trạng thái FAILED; PROCESSING hoặc không tìm thấy lệnh vẫn tiếp tục giữ tiền.",
+    "payosReference": "Mã lệnh chi PayOS (tùy chọn)", "payosReferencePlaceholder": "Để trống để hệ thống tra cứu lệnh đã gửi", "rejectReason": "Lý do từ chối *", "note": "Ghi chú xử lý (Tùy chọn)", "rejectPlaceholder": "Nhập lý do từ chối chi tiết...", "notePlaceholder": "Nhập ghi chú lưu lại hệ thống...", "completeNote": "Chủ xe sẽ nhận được thông báo về việc rút tiền thành công cùng thông tin chi tiết tài khoản nhận.", "cancel": "Hủy bỏ", "confirm": "Xác nhận",
+    "roles": { "Admin": "Quản trị viên", "Staff": "Nhân viên", "Customer": "Khách hàng", "Owner": "Chủ xe", "System": "Hệ thống" },
+    "auditStatuses": { "Pending": "Chờ xử lý", "Approved": "Đã duyệt", "Completed": "Hoàn tất", "Rejected": "Đã từ chối", "NeedsManualReview": "Cần đối soát thủ công" }
+  },
+  "wallets": {
+    "title": "Quản lý ví tài khoản", "descriptionAdmin": "Theo dõi số dư ví, xem lịch sử giao dịch và thực hiện điều chỉnh số dư của người dùng hệ thống.", "descriptionStaff": "Theo dõi số dư ví và xem lịch sử giao dịch của người dùng hệ thống.",
+    "loadError": "Không thể tải danh sách ví của hệ thống.", "error": "Lỗi", "detailError": "Không thể tải chi tiết ví.", "adjustRequired": "Vui lòng điền đầy đủ số tiền điều chỉnh và lý do.", "success": "Thành công", "adjustSuccess": "Điều chỉnh số dư ví thành công.", "adjustError": "Điều chỉnh số dư thất bại.",
+    "searchTitle": "Tìm ví tài khoản", "keyword": "Từ khóa", "placeholder": "Tìm theo tên hoặc email chủ ví...", "search": "Tìm kiếm", "walletId": "Ví ID", "owner": "Chủ sở hữu", "balance": "Số dư hiện tại", "earned": "Tổng thu nhập", "spent": "Tổng chi tiêu", "actions": "Hành động", "empty": "Không tìm thấy ví nào phù hợp.", "viewDetail": "Chi tiết & Giao dịch",
+    "detailTitle": "Chi tiết ví #{{id}}", "walletOwner": "Chủ ví", "close": "Đóng", "available": "Số dư khả dụng", "withdrawnSpent": "Tổng đã rút / chi tiêu", "adjustTitle": "Điều chỉnh số dư ví", "amount": "Số tiền thay đổi (Cộng/trừ số dư) *", "amountPlaceholder": "VD: 100000 (cộng) hoặc -50000 (trừ)", "reason": "Lý do điều chỉnh (Audit Log) *", "reasonPlaceholder": "VD: Điều chỉnh do giao dịch hoàn tiền bị lỗi...", "cancel": "Hủy bỏ", "save": "Lưu thay đổi", "adjust": "Điều chỉnh số dư",
+    "recent": "Giao dịch ví gần đây", "all": "Tất cả", "income": "Thu", "expense": "Chi", "incomeBadge": "THU", "expenseBadge": "CHI", "noTransactions": "Chưa có giao dịch nào được ghi nhận.", "noMatchingTransactions": "Không có giao dịch thu/chi nào phù hợp bộ lọc.", "balanceAfter": "SD sau",
+    "types": { "TopUp": "Nạp tiền", "BookingEarning": "Thu nhập cho thuê", "Refund": "Hoàn tiền", "PayoutReversal": "Hủy rút tiền", "AdminAdjust": "Điều chỉnh hệ thống", "BookingPayment": "Thanh toán cọc", "Withdrawal": "Rút tiền", "Penalty": "Phí phạt", "PlatformFee": "Phí nền tảng", "PlatformFeeRevenue": "Doanh thu phí nền tảng", "BookingEarningReversal": "Thu hồi khoản giải ngân trùng", "BookingDeposit": "Thanh toán cọc booking", "BookingDepositTopUp": "Bổ sung cọc booking", "CheckIn": "Giao xe", "CheckOut": "Trả xe", "LateReturn": "Trả xe trễ", "DisputeCompensation": "Bồi thường khiếu nại", "AutoPayout": "Tự động chuyển tiền" },
+    "statuses": { "Pending": "Đang chờ", "Completed": "Hoàn tất", "Failed": "Thất bại", "Cancelled": "Đã hủy" }
+  },
+  "rules": {
+    "targets": { "All": "Toàn bộ", "Owner": "Chủ xe", "VehicleBrand": "Hãng xe", "VehicleModel": "Dòng xe", "PricingRegion": "Vùng giá" },
+    "feeTypes": { "Percentage": "Phần trăm", "Fixed": "Cố định" },
+    "notSet": "Chưa set", "loadError": "Không thể tải danh sách phí nền tảng.", "ownerRulesError": "Không thể tải phí theo chủ xe.", "globalRulesError": "Không thể tải phí mặc định.", "ownersError": "Không thể tải danh sách chủ xe.",
+    "invalidForm": "Vui lòng nhập thông tin hợp lệ.", "targetRequired": "Vui lòng chọn đầy đủ đối tượng áp dụng.", "saveError": "Lưu phí nền tảng thất bại.", "toggleError": "Cập nhật trạng thái phí thất bại.", "deleteError": "Xóa phí nền tảng thất bại.",
+    "title": "Phí nền tảng", "description": "Thiết lập phí chung, phí theo chủ xe và theo dõi mức phí đang áp dụng.", "add": "Thêm phí", "filtersTitle": "Bộ lọc danh sách", "keyword": "Từ khóa", "searchPlaceholder": "Tìm tên phí...", "filters": "Bộ lọc", "search": "Tìm", "targetType": "Loại áp dụng", "all": "Tất cả", "status": "Trạng thái", "active": "Hoạt động", "inactive": "Đã tắt", "reset": "Đặt lại",
+    "listAria": "Danh sách phí nền tảng", "listTitle": "Danh sách phí", "name": "Tên phí", "appliesTo": "Áp dụng", "target": "Đối tượng", "feeType": "Loại phí", "value": "Giá trị", "actions": "Thao tác", "edit": "Chỉnh sửa", "delete": "Xóa", "empty": "Không có dữ liệu.", "page": "Trang {{page}} / {{total}}", "previous": "Trang trước", "next": "Trang sau",
+    "ownersAria": "Thiết lập phí theo chủ xe", "ownersTitle": "Danh sách chủ xe", "bulkApply": "Áp dụng chung ({{count}})", "ownerSearch": "Tìm chủ xe", "ownerPlaceholder": "Tìm chủ xe...", "selectAll": "Chọn tất cả", "reload": "Tải lại", "selectOwner": "Chọn {{name}}", "currentFee": "Phí hiện tại", "default": "mặc định", "noOwners": "Không có chủ xe phù hợp.",
+    "bulkTitle": "Set phí cho nhiều chủ xe", "editTitle": "Sửa phí nền tảng", "createTitle": "Thêm phí nền tảng", "namePlaceholder": "VD: Phí dịch vụ cơ bản", "bulkHint": "Đang áp dụng cho {{count}} chủ xe đã chọn.", "chooseOwner": "Chọn chủ xe", "allHint": "Để trống nếu áp dụng toàn bộ", "percentagePlaceholder": "VD: 10", "fixedPlaceholder": "VD: 50000", "minFee": "Phí tối thiểu (VNĐ)", "maxFee": "Phí tối đa (VNĐ)", "optional": "Không bắt buộc", "priority": "Độ ưu tiên", "priorityPlaceholder": "VD: 100", "priorityHint": "Số nhỏ hơn sẽ được áp dụng trước.", "from": "Từ ngày", "to": "Đến ngày", "cancel": "Hủy", "update": "Cập nhật", "save": "Lưu phí",
+    "deleteTitle": "Xóa phí nền tảng", "deleteConfirm": "Bạn có chắc muốn xóa <strong>\"{{name}}\"</strong>? Hành động này không thể hoàn tác.", "close": "Đóng", "confirmDelete": "Xác nhận xóa"
+  },
+  "transactionTypes": {
+    "TopUp": "Nạp ví", "BookingEarning": "Thu nhập từ booking", "BookingPayment": "Thanh toán cọc", "Refund": "Hoàn tiền", "Withdrawal": "Rút tiền", "AutoPayout": "Chi tự động", "Penalty": "Phụ phí / phạt", "DisputeCompensation": "Bồi thường khiếu nại", "PlatformFeeRevenue": "Phí nền tảng", "PlatformFee": "Phí nền tảng (giao dịch cũ)", "PayoutReversal": "Hoàn lại tiền chuyển khoản", "AdminAdjust": "Điều chỉnh ví", "BookingEarningReversal": "Thu hồi khoản giải ngân"
+  }
+}

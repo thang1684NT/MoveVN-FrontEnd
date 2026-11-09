@@ -59,5 +59,11 @@
     "permissionDenied": "You haven't allowed location sharing in your browser. The owner can't track this trip.",
     "ownerFollowing": "The owner can track this trip",
     "updated": "updated {{time}}"
+  },
+  "publisher": {
+    "sendFailed": "Couldn't send your location. Will retry.",
+    "geolocationUnsupported": "Your browser doesn't support GPS location.",
+    "permissionDenied": "You haven't granted location permission to the browser. The owner can't track this trip.",
+    "positionFailed": "Couldn't get your current location. Will retry."
   }
 }

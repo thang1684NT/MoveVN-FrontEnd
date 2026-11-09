@@ -1,6 +1,8 @@
 import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import {
   ArrowRight,
   Banknote,
@@ -28,20 +30,21 @@ import {
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getApiErrorMessage } from "@/services/apiClient";
 import FinanceDetailPanel from "@/features/finance/components/FinanceDetailPanel";
-import { financePeriodLabels, financePeriodRange, shiftFinancePeriod, vietnamToday, type FinancePeriod } from "@/features/finance/financePeriod";
+import { financePeriodKeys, financePeriodRange, shiftFinancePeriod, vietnamToday, type FinancePeriod } from "@/features/finance/financePeriod";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
 }
 
-function formatCompact(value: number) {
+function formatCompact(value: number, t: TFunction<"finance">) {
   if (value >= 1_000_000_000) {
     const v = Math.round((value / 1_000_000_000) * 10) / 10;
-    return `${Number.isInteger(v) ? v.toFixed(0) : v}Tỷ`;
+    return t("overview.billion", { value: Number.isInteger(v) ? v.toFixed(0) : v });
   }
   if (value >= 1_000_000) {
     const v = Math.round((value / 1_000_000) * 10) / 10;
-    return `${Number.isInteger(v) ? v.toFixed(0) : v}tr`;
+    return t("overview.million", { value: Number.isInteger(v) ? v.toFixed(0) : v });
   }
   if (value >= 1000) return `${Math.round(value / 1000)}k`;
   return `${Math.round(value)}`;
@@ -61,15 +64,10 @@ function niceCeiling(value: number): number {
 
 type Granularity = FinanceGranularity;
 
-const granularityLabels: Record<Granularity, string> = {
-  day: "Ngày",
-  week: "Tuần",
-  month: "Tháng",
-  quarter: "Quý",
-  year: "Năm",
-};
+const granularities: Granularity[] = ["day", "week", "month", "quarter", "year"];
 
 export default function AdminFinancePage() {
+  const { t } = useTranslation("finance");
   const user = useAuthStore((state) => state.user);
   const isAdmin = user?.roles?.includes("Admin") ?? false;
   const basePath = isAdmin ? "/admin" : "/staff";
@@ -103,10 +101,10 @@ export default function AdminFinancePage() {
     setIsLoadingOverview(true); setIsLoadingReport(true); setError(null);
     void Promise.all([getFinanceOverview(range), getRevenueReport({ ...range, granularity })])
       .then(([summary, revenue]) => { if (active) { setOverview(summary); setReport(revenue); } })
-      .catch(err => { if (active) { setOverview(null); setReport(null); setError(getApiErrorMessage(err, "Không tải được dữ liệu tài chính.")); } })
+      .catch(err => { if (active) { setOverview(null); setReport(null); setError(getApiErrorMessage(err, t("overview.loadError"))); } })
       .finally(() => { if (active) { setIsLoadingOverview(false); setIsLoadingReport(false); } });
     return () => { active = false; };
-  }, [range, granularity, validRange]);
+  }, [range, granularity, validRange, t]);
 
   useEffect(() => {
     let active = true;
@@ -176,48 +174,48 @@ export default function AdminFinancePage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <DashboardHeader
-        eyebrow="Tài chính hệ thống"
-        title="Quản lý tài chính"
-        description="Đối chiếu phí nền tảng, cọc đang giữ, tiền về ví và tiền chuyển ra ngân hàng theo từng kỳ."
+        eyebrow={t("overview.eyebrow")}
+        title={t("overview.title")}
+        description={t("overview.description")}
         actions={
           <Link to={`${basePath}/withdrawals`}>
             <Button variant="secondary" className="inline-flex items-center gap-2">
-              Yêu cầu rút tiền
+              {t("overview.withdrawals")}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
         }
       />
 
-      <OperationsFilterPanel title="Kỳ báo cáo" description="Số tổng, biểu đồ và danh sách cùng dùng khoảng ngày dưới đây, theo giờ Việt Nam. Tuần tính từ thứ Hai đến Chủ nhật.">
+      <OperationsFilterPanel title={t("overview.periodTitle")} description={t("overview.periodDescription")}>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1 text-sm"><span className="block font-semibold">Lọc theo kỳ</span>
-            <select aria-label="Lọc theo kỳ" value={period} onChange={event => {
+          <label className="space-y-1 text-sm"><span className="block font-semibold">{t("overview.filterPeriod")}</span>
+            <select aria-label={t("overview.filterPeriod")} value={period} onChange={event => {
               const next = event.target.value as FinancePeriod;
               if (next === "custom") setCustomRange(range);
               else setGranularity(next === "year" || next === "quarter" ? "month" : "day");
               setPeriod(next);
             }} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card">
-              {Object.entries(financePeriodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              {Object.entries(financePeriodKeys).map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}
             </select>
           </label>
           {period === "custom" ? <>
-            <label className="space-y-1 text-sm"><span className="block font-semibold">Từ ngày</span><input aria-label="Từ ngày báo cáo" type="date" value={customRange.from} onChange={e => setCustomRange(prev => ({ ...prev, from: e.target.value }))} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
-            <label className="space-y-1 text-sm"><span className="block font-semibold">Đến ngày</span><input aria-label="Đến ngày báo cáo" type="date" value={customRange.to} onChange={e => setCustomRange(prev => ({ ...prev, to: e.target.value }))} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">{t("overview.from")}</span><input aria-label={t("overview.fromAria")} type="date" value={customRange.from} onChange={e => setCustomRange(prev => ({ ...prev, from: e.target.value }))} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">{t("overview.to")}</span><input aria-label={t("overview.toAria")} type="date" value={customRange.to} onChange={e => setCustomRange(prev => ({ ...prev, to: e.target.value }))} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
           </> : <>
-            <label className="space-y-1 text-sm"><span className="block font-semibold">Chọn ngày trong kỳ</span><input aria-label="Chọn ngày trong kỳ" type="date" value={anchor} onChange={e => setAnchor(e.target.value)} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
-            <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, -1))}>Kỳ trước</Button>
-            <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, 1))}>Kỳ sau</Button>
-            <Button variant="ghost" onClick={() => setAnchor(vietnamToday())}>Kỳ hiện tại</Button>
+            <label className="space-y-1 text-sm"><span className="block font-semibold">{t("overview.anchor")}</span><input aria-label={t("overview.anchor")} type="date" value={anchor} onChange={e => setAnchor(e.target.value)} className="h-10 rounded-md border border-ui-border px-3 dark:bg-surface-card" /></label>
+            <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, -1))}>{t("overview.previous")}</Button>
+            <Button variant="secondary" onClick={() => setAnchor(shiftFinancePeriod(period, anchor, 1))}>{t("overview.next")}</Button>
+            <Button variant="ghost" onClick={() => setAnchor(vietnamToday())}>{t("overview.current")}</Button>
           </>}
         </div>
-        <p className="mt-3 text-sm text-text-muted">Đang xem: {range.from.split("-").reverse().join("/")} – {range.to.split("-").reverse().join("/")} (UTC+7).</p>
-        {!validRange && <p className="mt-2 text-sm text-rose-600">Vui lòng chọn đủ ngày; ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
+        <p className="mt-3 text-sm text-text-muted">{t("overview.viewing", { from: range.from.split("-").reverse().join("/"), to: range.to.split("-").reverse().join("/") })}</p>
+        {!validRange && <p className="mt-2 text-sm text-rose-600">{t("overview.invalidRange")}</p>}
       </OperationsFilterPanel>
-      {error && <Alert variant="error" title="Không thể tải báo cáo">{error}</Alert>}
+      {error && <Alert variant="error" title={t("overview.reportError")}>{error}</Alert>}
 
       {alerts && alerts.messages.length > 0 && (
-        <Alert variant="warning" title="Cảnh báo tài chính cần xử lý">
+        <Alert variant="warning" title={t("overview.alertsTitle")}>
           <ul className="list-disc space-y-1 pl-5">
             {alerts.messages.map((message, index) => <li key={index}>{message}</li>)}
           </ul>
@@ -225,7 +223,7 @@ export default function AdminFinancePage() {
             <div className="mt-3">
               <Link to={`${basePath}/bookings`}>
                 <Button variant="secondary" className="inline-flex items-center gap-2">
-                  Xem danh sách booking cần xử lý
+                  {t("overview.viewBookings")}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -240,54 +238,54 @@ export default function AdminFinancePage() {
         </div>
       ) : overview ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <button type="button" aria-label="Xem danh sách phí nền tảng" onClick={() => selectDetail("fees")} className="text-left">
+          <button type="button" aria-label={t("overview.feesAria")} onClick={() => selectDetail("fees")} className="text-left">
           <StatCard
             className="h-full"
             icon={Banknote}
-            label="Phí nền tảng đã thu"
+            label={t("overview.fees")}
             tone="brand"
             value={formatCurrency(overview?.systemRevenue ?? 0)}
-            description={`Trong kỳ · ${formatCurrency(overview.cancellationFeeRevenue)} từ hủy booking`}
+            description={t("overview.feesDescription", { amount: formatCurrency(overview.cancellationFeeRevenue) })}
           />
           </button>
-          <button type="button" aria-label="Xem danh sách cọc đang giữ" onClick={() => selectDetail("held")} className="text-left">
+          <button type="button" aria-label={t("overview.heldAria")} onClick={() => selectDetail("held")} className="text-left">
           <StatCard
             className="h-full"
             icon={Hourglass}
-            label="Tạm giữ"
+            label={t("overview.held")}
             tone="amber"
             value={formatCurrency(overview?.heldAmount ?? 0)}
-            description={`${overview.heldCount} khoản cọc nhận trong kỳ còn đang giữ`}
+            description={t("overview.heldDescription", { count: overview.heldCount })}
           />
           </button>
-          <button type="button" aria-label="Xem danh sách tiền chi ngân hàng" onClick={() => selectDetail("payouts")} className="text-left">
+          <button type="button" aria-label={t("overview.payoutsAria")} onClick={() => selectDetail("payouts")} className="text-left">
           <StatCard
             className="h-full"
             icon={Wallet}
-            label="Đã chi ngân hàng"
+            label={t("overview.payouts")}
             tone="blue"
             value={formatCurrency(overview?.paidOutAmount ?? 0)}
-            description="Rút tiền và chi tự động đã hoàn tất trong kỳ"
+            description={t("overview.payoutsDescription")}
           />
           </button>
-          <button type="button" aria-label="Xem danh sách giao dịch ví" onClick={() => selectDetail("transactions")} className="text-left">
+          <button type="button" aria-label={t("overview.transactionsAria")} onClick={() => selectDetail("transactions")} className="text-left">
           <StatCard
             className="h-full"
             icon={ReceiptText}
-            label="Giao dịch ví"
+            label={t("overview.transactions")}
             tone="emerald"
-            value={`${overview?.transactionCount ?? 0} GD`}
-            description={`Giá trị ghi sổ ${formatCurrency(overview.transactionVolume)}`}
+            value={t("overview.transactionCount", { count: overview?.transactionCount ?? 0 })}
+            description={t("overview.transactionVolume", { amount: formatCurrency(overview.transactionVolume) })}
           />
           </button>
         </div>
       ) : null}
 
       {overview && !isLoadingOverview && <div className="flex flex-wrap gap-3">
-        <Button variant="secondary" onClick={() => selectDetail("owner-earnings")}>Về ví chủ xe: {formatCurrency(overview.ownerEarnings)}</Button>
-        <Button variant="secondary" onClick={() => selectDetail("refunds")}>Hoàn vào ví: {formatCurrency(overview.refundsPaid)}</Button>
-        <Button variant="secondary" onClick={() => selectDetail("cancellations")}>Booking đã hủy: {overview.cancellationCount}</Button>
-        <p className="w-full text-xs text-text-muted">Toàn hệ thống hiện đang giữ {formatCurrency(overview.allHeldAmount)} tiền cọc. Nhấn các ô tổng tiền để xem danh sách.</p>
+        <Button variant="secondary" onClick={() => selectDetail("owner-earnings")}>{t("overview.ownerEarnings", { amount: formatCurrency(overview.ownerEarnings) })}</Button>
+        <Button variant="secondary" onClick={() => selectDetail("refunds")}>{t("overview.refunds", { amount: formatCurrency(overview.refundsPaid) })}</Button>
+        <Button variant="secondary" onClick={() => selectDetail("cancellations")}>{t("overview.cancellations", { count: overview.cancellationCount })}</Button>
+        <p className="w-full text-xs text-text-muted">{t("overview.allHeld", { amount: formatCurrency(overview.allHeldAmount) })}</p>
       </div>}
 
       <div ref={detailRef} className="scroll-mt-24">
@@ -295,12 +293,12 @@ export default function AdminFinancePage() {
       </div>
 
       <SectionPanel
-        title="Báo cáo doanh thu"
-        description="Phí nền tảng thu được và tiền rút đã chi theo thời gian."
+        title={t("overview.chartTitle")}
+        description={t("overview.chartDescription")}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-text-muted">Nhóm biểu đồ theo:</span>
-            {(Object.keys(granularityLabels) as Granularity[]).map((g) => (
+            <span className="text-xs font-semibold text-text-muted">{t("overview.groupBy")}</span>
+            {granularities.map((g) => (
               <button
                 key={g}
                 type="button"
@@ -311,7 +309,7 @@ export default function AdminFinancePage() {
                     : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary"
                 }`}
               >
-                {granularityLabels[g]}
+                {t(financePeriodKeys[g])}
               </button>
             ))}
           </div>
@@ -323,19 +321,19 @@ export default function AdminFinancePage() {
             <LoadingSpinner />
           </div>
         ) : !report || report.points.length === 0 ? (
-          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">Chưa có dữ liệu doanh thu trong khoảng này.</p>
+          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">{t("overview.empty")}</p>
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-center gap-4 text-xs font-medium text-text-muted dark:text-text-muted">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-600" /> Phí nền tảng
+                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-600" /> {t("overview.platformFee")}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-500" /> Tiền rút đã chi
+                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-500" /> {t("overview.withdrawalsPaid")}
               </span>
               <span className="ml-auto inline-flex items-center gap-1">
                 <TrendingUp className="h-3.5 w-3.5" />
-                Phí: {formatCurrency(report.totalPlatformFeeRevenue)} · Chi: {formatCurrency(report.totalWithdrawalsPaid)}
+                {t("overview.chartTotals", { fees: formatCurrency(report.totalPlatformFeeRevenue), payouts: formatCurrency(report.totalWithdrawalsPaid) })}
               </span>
             </div>
             <div ref={chartWrapRef} className="ops-table-scroll w-full overflow-x-auto" style={{ height: CHART_HEIGHT + 16 }}>
@@ -344,7 +342,7 @@ export default function AdminFinancePage() {
                 height={CHART_HEIGHT}
                 className="block max-w-none"
                 role="img"
-                aria-label="Biểu đồ doanh thu"
+                aria-label={t("overview.chartAria")}
               >
                 {yTicks.map((tick, i) => (
                   <g key={i}>
@@ -364,7 +362,7 @@ export default function AdminFinancePage() {
                       fontWeight={600}
                       fill="#94a3b8"
                     >
-                      {formatCompact(tick.value)}
+                      {formatCompact(tick.value, t)}
                     </text>
                   </g>
                 ))}
@@ -379,7 +377,7 @@ export default function AdminFinancePage() {
                         rx={Math.min(5, barWidth / 2)}
                         fill="#6d28d9"
                       >
-                        <title>{`${point.label}: phí nền tảng ${formatCurrency(point.platformFeeRevenue)}`}</title>
+                        <title>{t("overview.feePoint", { period: point.label, amount: formatCurrency(point.platformFeeRevenue) })}</title>
                       </rect>
                     )}
                     {point.withdrawalsPaid > 0 && (
@@ -391,7 +389,7 @@ export default function AdminFinancePage() {
                         rx={Math.min(5, barWidth / 2)}
                         fill="#f59e0b"
                       >
-                        <title>{`${point.label}: tiền rút đã chi ${formatCurrency(point.withdrawalsPaid)}`}</title>
+                        <title>{t("overview.payoutPoint", { period: point.label, amount: formatCurrency(point.withdrawalsPaid) })}</title>
                       </rect>
                     )}
                     {granularity === "day" ? (
@@ -423,12 +421,12 @@ export default function AdminFinancePage() {
               </svg>
             </div>
             <div className="mt-4 max-h-64 overflow-y-auto">
-              <div className="ops-table-scroll" role="region" aria-label="Bảng dữ liệu" tabIndex={0}><table className="ops-data-table w-full text-left text-sm dark:text-text-secondary">
+              <div className="ops-table-scroll" role="region" aria-label={t("overview.tableAria")} tabIndex={0}><table className="ops-data-table w-full text-left text-sm dark:text-text-secondary">
                 <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                   <tr>
-                    <th className="px-5 py-3">Kỳ</th>
-                    <th className="px-5 py-3 text-right">Phí nền tảng</th>
-                    <th className="px-5 py-3 text-right">Tiền rút đã chi</th>
+                    <th className="px-5 py-3">{t("overview.period")}</th>
+                    <th className="px-5 py-3 text-right">{t("overview.platformFee")}</th>
+                    <th className="px-5 py-3 text-right">{t("overview.withdrawalsPaid")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">

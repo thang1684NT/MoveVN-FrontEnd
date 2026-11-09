@@ -33,6 +33,8 @@
   "cancel": "Hủy",
   "confirm": "Xác nhận",
   "genericError": "Có lỗi xảy ra.",
+  "mapCenterVehicle": "Về vị trí xe",
+  "mapFullscreen": "Toàn màn hình",
   "selectPlaceholder": "Chọn",
   "selectListAriaLabel": "Lựa chọn",
   "pages": {

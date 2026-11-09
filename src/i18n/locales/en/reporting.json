@@ -1,0 +1,13 @@
+{
+  "explorer": {
+    "loading": "Loading data…",
+    "retry": "Retry",
+    "swipeHint": "Swipe horizontally to see the full table.",
+    "tableAria": "Table {{headers}}",
+    "empty": "No data matches the filters.",
+    "resultCount": "{{count}} results",
+    "pageInfo": "Page {{page}}/{{total}}",
+    "paginationAria": "Report pagination",
+    "pageAria": "Page {{number}}"
+  }
+}

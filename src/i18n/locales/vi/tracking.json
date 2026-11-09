@@ -59,5 +59,11 @@
     "permissionDenied": "Bạn chưa bật chia sẻ vị trí cho trình duyệt. Chủ xe không thể theo dõi chuyến đi.",
     "ownerFollowing": "Chủ xe theo dõi được chuyến đi",
     "updated": "cập nhật {{time}}"
+  },
+  "publisher": {
+    "sendFailed": "Không gửi được vị trí. Sẽ thử lại.",
+    "geolocationUnsupported": "Trình duyệt của bạn không hỗ trợ định vị GPS.",
+    "permissionDenied": "Bạn chưa cấp quyền vị trí cho trình duyệt. Chủ xe không thể theo dõi chuyến đi.",
+    "positionFailed": "Không lấy được vị trí hiện tại. Sẽ thử lại."
   }
 }

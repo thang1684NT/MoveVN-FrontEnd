@@ -1,10 +1,12 @@
 import AdminUserListPage from "./AdminUserListPage";
+import { useTranslation } from "react-i18next";
 
 export default function AdminStaffListPage() {
+  const { t } = useTranslation("admin");
   return (
     <AdminUserListPage
-      title="Quản lý nhân viên"
-      subtitle="Danh sách nhân viên trong hệ thống."
+      title={t("users.staffListTitle")}
+      subtitle={t("users.staffListDescription")}
       roleFilter="Staff"
       showRoleColumn={false}
     />

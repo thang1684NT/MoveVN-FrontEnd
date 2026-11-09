@@ -209,6 +209,42 @@
         },
         "empty": "No booking requests created in the period."
       }
+    },
+    "reportLabels": {
+      "Pending": "Awaiting response",
+      "Approved": "Approved",
+      "DepositPaid": "Deposit paid",
+      "Confirmed": "Confirmed",
+      "InProgress": "In progress",
+      "Completed": "Completed",
+      "Cancelled": "Cancelled",
+      "Rejected": "Rejected",
+      "Car": "Car",
+      "Motorbike": "Motorbike",
+      "Unknown": "Unknown",
+      "Open": "Open",
+      "Resolved": "Resolved",
+      "Closed": "Closed",
+      "Low": "Low",
+      "Normal": "Normal",
+      "High": "High",
+      "Urgent": "Urgent",
+      "Booking": "Booking",
+      "Payment": "Payment",
+      "Vehicle": "Vehicle / Owner",
+      "Account": "Account",
+      "Other": "Other",
+      "AwaitingEvidence": "Awaiting evidence",
+      "UnderReview": "Under review",
+      "Escalated": "Escalated",
+      "AwaitingAcceptance": "Awaiting acceptance",
+      "AwaitingExternalSettlement": "Awaiting external settlement"
+    },
+    "vehicleReportLabels": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Hidden": "Hidden"
     }
   },
   "availabilityAlerts": {

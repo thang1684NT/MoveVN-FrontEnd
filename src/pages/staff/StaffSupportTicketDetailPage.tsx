@@ -2,6 +2,8 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import { ArrowLeft, Save, Send, UserRound } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
@@ -17,6 +19,7 @@ import {
   supportTicketEditableStatusOptions,
   supportTicketPriorityLabels,
   supportTicketStatusLabels,
+  ticketCategory,
 } from "@/features/supportTickets/supportTicketConstants";
 import { addSupportTicketMessage, getSupportTicketById, updateSupportTicketStatus } from "@/features/supportTickets/supportTicketService";
 import type { SupportTicketDetailResponse, TicketMessageResponse } from "@/features/supportTickets/types";
@@ -43,6 +46,7 @@ function getPriorityTone(priority: string) {
 }
 
 export default function StaffSupportTicketDetailPage() {
+  const { t } = useTranslation("staff");
   const { id } = useParams<{ id: string }>();
   const user = useAuthStore((state) => state.user);
   const [ticket, setTicket] = useState<SupportTicketDetailResponse | null>(null);
@@ -69,7 +73,7 @@ export default function StaffSupportTicketDetailPage() {
       setAssistantHistory([]);
     } catch {
       setTicket(null);
-      showToast({ type: "error", title: "Không thể tải ticket", message: "Vui lòng thử lại sau vài giây." });
+      showToast({ type: "error", title: i18n.t("staff:tickets.list.toastLoadTitle"), message: i18n.t("staff:tickets.list.toastLoadMessage") });
     } finally {
       setIsLoading(false);
     }
@@ -86,9 +90,9 @@ export default function StaffSupportTicketDetailPage() {
       const updated = await updateSupportTicketStatus(ticket.id, { status: selectedStatus });
       setTicket(updated);
       setSelectedStatus(updated.status);
-      showToast({ type: "success", title: "Đã cập nhật", message: "Trạng thái ticket đã được lưu." });
+      showToast({ type: "success", title: t("tickets.detail.statusSavedTitle"), message: t("tickets.detail.statusSavedMessage") });
     } catch {
-      showToast({ type: "error", title: "Không thể cập nhật", message: "Vui lòng thử lại sau." });
+      showToast({ type: "error", title: t("tickets.detail.statusErrorTitle"), message: t("tickets.detail.retryLater") });
     } finally {
       setIsSavingStatus(false);
     }
@@ -98,7 +102,7 @@ export default function StaffSupportTicketDetailPage() {
     if (!ticket) return;
     setClaiming(true);
     try { await apiClient.post(`/api/support-tickets/${ticket.id}/claim`); await load(); }
-    catch (err) { showToast({ type: "error", title: "Chưa nhận được yêu cầu", message: getApiErrorMessage(err, "Yêu cầu có thể đã được nhân viên khác tiếp nhận.") }); }
+    catch (err) { showToast({ type: "error", title: t("tickets.detail.claimErrorTitle"), message: getApiErrorMessage(err, t("tickets.detail.claimErrorMessage")) }); }
     finally { setClaiming(false); }
   }
 
@@ -109,7 +113,7 @@ export default function StaffSupportTicketDetailPage() {
       const all = [...first.items];
       for (let page = 2; page <= Math.ceil(first.totalCount / first.pageSize); page++) all.push(...(await getHistory(assistantId, page)).items);
       setAssistantHistory(all);
-    } catch (err) { showToast({ type: "error", title: "Không tải được hội thoại", message: getApiErrorMessage(err, "Vui lòng thử lại.") }); }
+    } catch (err) { showToast({ type: "error", title: t("tickets.detail.historyErrorTitle"), message: getApiErrorMessage(err, t("tickets.detail.retry")) }); }
   }
 
   async function submitReply(event: FormEvent<HTMLFormElement>) {
@@ -126,9 +130,9 @@ export default function StaffSupportTicketDetailPage() {
       setSelectedStatus(updated.status);
       setMessage("");
       setReplyAttachmentUrls([]);
-      showToast({ type: "success", title: "Đã gửi phản hồi", message: "Nội dung đã được gửi đến người yêu cầu hỗ trợ." });
+      showToast({ type: "success", title: t("tickets.detail.replySentTitle"), message: t("tickets.detail.replySentMessage") });
     } catch {
-      showToast({ type: "error", title: "Không thể gửi phản hồi", message: "Vui lòng thử lại sau." });
+      showToast({ type: "error", title: t("tickets.detail.replyErrorTitle"), message: t("tickets.detail.retryLater") });
     } finally {
       setIsSending(false);
     }
@@ -142,7 +146,7 @@ export default function StaffSupportTicketDetailPage() {
     );
   }
 
-  if (!ticket) return <p className="text-sm text-red-600">Không tìm thấy ticket hỗ trợ.</p>;
+  if (!ticket) return <p className="text-sm text-red-600">{t("tickets.detail.notFound")}</p>;
 
   const isClosed = ticket.status === "Closed" || ticket.status === "Resolved";
   const canHandle = !assistantId || (!isClosed && ticket.assignedStaffId === user?.userId);
@@ -155,14 +159,14 @@ export default function StaffSupportTicketDetailPage() {
       <Link to={ticketListPath}>
         <Button variant="ghost" size="sm">
           <ArrowLeft className="h-4 w-4" />
-          Quay lại
+          {t("tickets.detail.back")}
         </Button>
       </Link>
 
       <DashboardHeader
-        eyebrow="Staff support"
+        eyebrow={t("tickets.eyebrow")}
         title={`${ticket.ticketNumber} · ${ticket.subject}`}
-        description="Xem trao đổi với người gửi yêu cầu, cập nhật trạng thái xử lý và gửi phản hồi từ nhân viên."
+        description={t("tickets.detail.description")}
         actions={
           <>
             <StatusBadge tone={getStatusTone(ticket.status)}>{supportTicketStatusLabels[ticket.status] ?? ticket.status}</StatusBadge>
@@ -174,13 +178,13 @@ export default function StaffSupportTicketDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           {assistantId && <section className="border-b border-ui-border pb-5">
-            <div className="flex flex-wrap items-center gap-3"><h2 className="text-sm font-semibold">Bàn giao từ trợ lý AI</h2>
-              {!ticket.assignedStaffId && !isClosed && <Button onClick={() => void claimTicket()} isLoading={claiming}><UserRound size={16} />Nhận xử lý</Button>}
-              <Button variant="ghost" size="sm" onClick={() => void readAssistantHistory()}>Xem hội thoại đã bàn giao</Button>
+            <div className="flex flex-wrap items-center gap-3"><h2 className="text-sm font-semibold">{t("tickets.detail.handoverTitle")}</h2>
+              {!ticket.assignedStaffId && !isClosed && <Button onClick={() => void claimTicket()} isLoading={claiming}><UserRound size={16} />{t("tickets.detail.claim")}</Button>}
+              <Button variant="ghost" size="sm" onClick={() => void readAssistantHistory()}>{t("tickets.detail.viewHistory")}</Button>
             </div>
-            {assistantHistory.length > 0 && <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">{assistantHistory.map((item) => <div key={item.id} className="border-l-2 border-emerald-200 pl-3"><p className="text-xs font-semibold text-text-muted">{item.role === "user" ? "Khách hàng" : item.role === "staff" ? "Nhân viên" : "Trợ lý AI"}</p><p className="whitespace-pre-wrap break-words text-sm leading-6">{item.content}</p></div>)}</div>}
+            {assistantHistory.length > 0 && <div className="mt-4 max-h-96 space-y-3 overflow-y-auto">{assistantHistory.map((item) => <div key={item.id} className="border-l-2 border-emerald-200 pl-3"><p className="text-xs font-semibold text-text-muted">{item.role === "user" ? t("tickets.detail.roleCustomer") : item.role === "staff" ? t("tickets.detail.roleStaff") : t("tickets.detail.roleAssistant")}</p><p className="whitespace-pre-wrap break-words text-sm leading-6">{item.content}</p></div>)}</div>}
           </section>}
-          <SectionPanel title="Trao đổi" description="Tin nhắn của nhân viên nằm bên phải, tin nhắn của người yêu cầu nằm bên trái.">
+          <SectionPanel title={t("tickets.detail.conversationTitle")} description={t("tickets.detail.conversationDescription")}>
             <div className="space-y-4">
               {ticket.messages.map((item) => {
                 const fromStaff = isStaffMessage(item);
@@ -212,21 +216,21 @@ export default function StaffSupportTicketDetailPage() {
           </SectionPanel>
 
           <SectionPanel
-            title="Phản hồi người yêu cầu"
-            description={isClosed ? "Ticket đã kết thúc. Chuyển trạng thái về đang xử lý nếu cần phản hồi thêm." : "Gửi phản hồi rõ ràng, kèm ảnh nếu cần hướng dẫn người dùng."}
+            title={t("tickets.detail.replyTitle")}
+            description={isClosed ? t("tickets.detail.replyClosedDescription") : t("tickets.detail.replyDescription")}
           >
             {isClosed ? (
-              <p className="text-sm text-text-secondary">Ticket này đã kết thúc.</p>
+              <p className="text-sm text-text-secondary">{t("tickets.detail.ticketClosed")}</p>
             ) : (
               <form onSubmit={submitReply} className="space-y-3">
-                <OperationsFilterField label="Nhập phản hồi cho người yêu cầu..."><textarea
+                <OperationsFilterField label={t("tickets.detail.replyPlaceholder")}><textarea
                   disabled={!canHandle}
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}
                   required
                   maxLength={4000}
                   rows={5}
-                  placeholder="Nhập phản hồi cho người yêu cầu..."
+                  placeholder={t("tickets.detail.replyPlaceholder")}
                   className="w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm leading-6 text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 /></OperationsFilterField>
                 <SupportTicketAttachmentInput
@@ -238,7 +242,7 @@ export default function StaffSupportTicketDetailPage() {
                 <div className="flex justify-end">
                   <Button type="submit" isLoading={isSending} disabled={isUploadingAttachment || !canHandle}>
                     <Send className="h-4 w-4" />
-                    Gửi phản hồi
+                    {t("tickets.detail.sendReply")}
                   </Button>
                 </div>
               </form>
@@ -248,10 +252,10 @@ export default function StaffSupportTicketDetailPage() {
 
         <div className="space-y-6">
           <TicketQualityPanel ticketId={ticket.id} revision={`${ticket.status}:${ticket.messages.length}`} />
-          <SectionPanel title="Xử lý ticket" description="Cập nhật trạng thái để người gửi yêu cầu biết tiến độ.">
+          <SectionPanel title={t("tickets.detail.handleTitle")} description={t("tickets.detail.handleDescription")}>
             <div className="space-y-4">
               <label className="block text-sm font-semibold text-text-secondary">
-                Trạng thái
+                {t("tickets.detail.statusLabel")}
                 <select
                   disabled={!canHandle}
                   value={selectedStatus}
@@ -267,30 +271,30 @@ export default function StaffSupportTicketDetailPage() {
               </label>
               <Button type="button" className="w-full" onClick={saveStatus} isLoading={isSavingStatus} disabled={!canHandle}>
                 <Save className="h-4 w-4" />
-                Lưu trạng thái
+                {t("tickets.detail.saveStatus")}
               </Button>
             </div>
           </SectionPanel>
 
-          <SectionPanel title="Thông tin" contentClassName="space-y-4 text-sm">
+          <SectionPanel title={t("tickets.detail.infoTitle")} contentClassName="space-y-4 text-sm">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Người yêu cầu</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("tickets.detail.requester")}</p>
               <p className="mt-1 font-semibold text-text-primary">{ticket.customerName}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Nhóm</p>
-              <p className="mt-1 font-semibold text-text-primary">{ticket.category}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("tickets.detail.categoryLabel")}</p>
+              <p className="mt-1 font-semibold text-text-primary">{ticketCategory(ticket.category)}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Staff phụ trách</p>
-              <p className="mt-1 font-semibold text-text-primary">{ticket.assignedStaffName ?? "Chưa nhận"}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("tickets.detail.assignedStaff")}</p>
+              <p className="mt-1 font-semibold text-text-primary">{ticket.assignedStaffName ?? t("tickets.list.unassigned")}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Tạo lúc</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("tickets.detail.createdAt")}</p>
               <p className="mt-1 font-semibold text-text-primary">{formatSupportTicketDateTime(ticket.createdAt)}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Cập nhật</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("tickets.detail.updatedAt")}</p>
               <p className="mt-1 font-semibold text-text-primary">{formatSupportTicketDateTime(ticket.lastMessageAt ?? ticket.createdAt)}</p>
             </div>
           </SectionPanel>

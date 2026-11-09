@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { BadgeCheck, ShieldCheck, Share2 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import UserAvatar from "@/components/common/UserAvatar";
@@ -14,13 +15,14 @@ type ProfileSidebarProps = {
 };
 
 export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote }: ProfileSidebarProps) {
+  const { t } = useTranslation("profile");
   const [shareState, setShareState] = useState<"idle" | "copied">("idle");
   const year = memberYear(profile.createdAt);
 
   const presence = profile.isOnline
-    ? "Đang hoạt động"
+    ? t("online")
     : profile.lastSeenAt
-      ? `Hoạt động ${relativeTime(profile.lastSeenAt)}`
+      ? t("lastSeen", { time: relativeTime(profile.lastSeenAt) })
       : null;
 
   async function handleShare() {
@@ -47,7 +49,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           <UserAvatar fullName={profile.fullName} avatarUrl={profile.avatarUrl} className="h-24 w-24 text-3xl" />
           {profile.isVerified ? (
             <span
-              title="Tài khoản đã xác minh"
+              title={t("verifiedAccount")}
               className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white dark:ring-surface-card"
             >
               <BadgeCheck className="h-4 w-4" />
@@ -62,7 +64,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           {profile.isVerified ? (
             <Badge variant="success">
               <BadgeCheck className="h-3.5 w-3.5" />
-              Đã xác minh
+              {t("verifiedBadge")}
             </Badge>
           ) : null}
         </div>
@@ -75,7 +77,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
             </span>
           ) : null}
           {presence && year ? <span className="text-slate-300 dark:text-text-disabled">•</span> : null}
-          {year ? <span>Thành viên từ {year}</span> : null}
+          {year ? <span>{t("memberSince", { year })}</span> : null}
         </div>
 
         <button
@@ -84,7 +86,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
           className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-brand-100 bg-brand-50 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:bg-brand-950/30 dark:text-brand-300 dark:hover:bg-brand-900/40"
         >
           <Share2 className="h-4 w-4" aria-hidden />
-          {shareState === "copied" ? "Đã sao chép liên kết" : "Chia sẻ hồ sơ"}
+          {shareState === "copied" ? t("linkCopied") : t("shareProfile")}
         </button>
       </div>
 
@@ -114,7 +116,7 @@ export default function ProfileSidebar({ profile, roleLabel, stats, verifiedNote
         <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-brand-100 bg-brand-50/60 p-3 dark:border-brand-900 dark:bg-brand-950/30">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden />
           <div>
-            <p className="text-xs font-semibold text-brand-900 dark:text-brand-200">Danh tính đã xác minh</p>
+            <p className="text-xs font-semibold text-brand-900 dark:text-brand-200">{t("identityVerified")}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-brand-800/80 dark:text-brand-300/80">{verifiedNote}</p>
           </div>
         </div>

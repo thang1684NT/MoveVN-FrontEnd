@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Stars from "@/features/users/components/Stars";
 
 const STARS = [5, 4, 3, 2, 1];
@@ -11,6 +12,7 @@ export default function ReviewSummary({
   totalReviews: number;
   ratingCounts: Record<string, number>;
 }) {
+  const { t } = useTranslation("profile");
   const countOf = (star: number) => ratingCounts[String(star)] ?? 0;
   const percentOf = (star: number) => {
     return totalReviews === 0 ? 0 : Math.round((countOf(star) / totalReviews) * 100);
@@ -30,14 +32,14 @@ export default function ReviewSummary({
             </div>
           ) : null}
           <div className="whitespace-nowrap text-caption font-medium text-text-muted dark:text-text-muted">
-            {totalReviews.toLocaleString("vi-VN")} đánh giá
+            {t("reviewCount", { count: totalReviews.toLocaleString("vi-VN") })}
           </div>
         </div>
 
         {/* Distribution bars */}
         <div className="flex-1 px-5 py-5">
           {totalReviews === 0 ? (
-            <p className="text-center text-sm text-text-muted dark:text-text-muted">Chưa có đánh giá nào.</p>
+            <p className="text-center text-sm text-text-muted dark:text-text-muted">{t("noReviewsYet")}</p>
           ) : (
             <div className="space-y-2 text-xs">
               {STARS.map((star) => {
@@ -46,7 +48,7 @@ export default function ReviewSummary({
                 return (
                   <div key={star} className="flex items-center gap-2">
                     <span className="w-11 shrink-0 text-right font-semibold text-text-secondary dark:text-text-secondary">
-                      {star} sao
+                      {t("starsLabel", { star })}
                     </span>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-card">
                       <div

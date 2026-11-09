@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { FileBadge, FlaskConical, ImagePlus, X } from "lucide-react";
 import Button from "@/components/common/Button";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -44,15 +46,15 @@ function parseCccdRaw(rawResponse?: string | null): CccdRawExtracted | null {
   }
 }
 
-function vehicleTypeLabel(value?: string | null) {
+function vehicleTypeLabel(t: TFunction, value?: string | null) {
   if (!value) return "-";
   return value
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean)
     .map((part) => {
-      if (part.toLowerCase() === "car") return "Ô tô";
-      if (part.toLowerCase() === "motorbike" || part.toLowerCase() === "motorcycle") return "Xe máy";
+      if (part.toLowerCase() === "car") return t("ocr.vehicleTypeCar");
+      if (part.toLowerCase() === "motorbike" || part.toLowerCase() === "motorcycle") return t("ocr.vehicleTypeMotorbike");
       return part;
     })
     .join(" / ") || "-";
@@ -77,6 +79,7 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default function TestOcrModal({ open, onClose, mode, title, runTest }: TestOcrModalProps) {
+  const { t } = useTranslation("moderation");
   const [file, setFile] = useState<File | null>(null);
   const [fullName, setFullName] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -121,11 +124,11 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
     if (!next) return;
     const ext = `.${next.name.split(".").pop()?.toLowerCase() ?? ""}`;
     if (!ACCEPTED_EXTENSIONS.includes(ext)) {
-      setErrorMessage("Chỉ chấp nhận file JPG, PNG hoặc WebP.");
+      setErrorMessage(t("ocr.invalidFileType"));
       return;
     }
     if (next.size > MAX_SIZE) {
-      setErrorMessage("Kích thước file tối đa là 5MB.");
+      setErrorMessage(t("ocr.fileTooLarge"));
       return;
     }
     setErrorMessage(null);
@@ -141,7 +144,7 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
       const data = await runTest(file, mode === "gplx" ? fullName : undefined);
       setResult(data);
     } catch (error) {
-      setErrorMessage(getApiErrorMessage(error, "Test OCR thất bại. Vui lòng thử lại."));
+      setErrorMessage(getApiErrorMessage(error, t("ocr.testFailedFallback")));
     } finally {
       setIsTesting(false);
     }
@@ -160,7 +163,7 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
             <FlaskConical className="h-5 w-5 text-brand-600" />
             <h2 className="font-semibold text-text-primary">{title}</h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle" aria-label="Đóng">
+          <button type="button" onClick={onClose} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle" aria-label={t("ocr.closeAriaLabel")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -185,12 +188,12 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
               }`}
             >
               {previewUrl ? (
-                <img src={previewUrl} alt="Ảnh test OCR" className="h-full w-full object-contain" />
+                <img src={previewUrl} alt={t("ocr.imageAlt")} className="h-full w-full object-contain" />
               ) : (
                 <>
                   <ImagePlus className="h-10 w-10 text-text-muted" />
-                  <p className="px-4 text-center text-sm text-text-muted">Kéo thả ảnh vào đây hoặc bấm để chọn file</p>
-                  <p className="text-xs text-text-muted">JPG, PNG hoặc WebP · tối đa 5MB</p>
+                  <p className="px-4 text-center text-sm text-text-muted">{t("ocr.dropHint")}</p>
+                  <p className="text-xs text-text-muted">{t("ocr.dropFormats")}</p>
                 </>
               )}
             </button>
@@ -211,23 +214,23 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
             )}
             {mode === "gplx" && (
               <div className="mt-3">
-                <label className="mb-1 block text-xs font-medium text-text-muted">Tên cần so khớp (không bắt buộc)</label>
+                <label className="mb-1 block text-xs font-medium text-text-muted">{t("ocr.nameMatchLabel")}</label>
                 <input
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
-                  placeholder="Nhập họ tên để kiểm tra khớp tên..."
+                  placeholder={t("ocr.nameMatchPlaceholder")}
                   className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 />
               </div>
             )}
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2">
-                <dt className="text-text-muted">OCR confidence</dt>
+                <dt className="text-text-muted">{t("nationalId.fieldConfidence")}</dt>
                 <dd className="font-medium text-text-primary">{confidence != null ? `${Math.round(confidence * 100)}%` : "-"}</dd>
               </div>
             </dl>
             <Button type="button" isLoading={isTesting} disabled={!file} onClick={() => void handleRun()} className="mt-3 w-full">
-              <FlaskConical className="h-4 w-4" />Chạy OCR
+              <FlaskConical className="h-4 w-4" />{t("ocr.runOcr")}
             </Button>
             {errorMessage && (
               <p className="mt-2 text-center text-sm font-medium text-red-600" role="alert">
@@ -240,42 +243,42 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
             {!result ? (
               <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2 rounded-md border border-ui-border bg-surface-base/50 text-text-muted">
                 <FileBadge className="h-8 w-8" />
-                <p className="text-sm">Thả ảnh và bấm Chạy OCR để xem kết quả.</p>
+                <p className="text-sm">{t("ocr.emptyHint")}</p>
               </div>
             ) : mode === "cccd" ? (
               <div className="space-y-3 text-sm">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Info label="Số CCCD" value={cccdExtracted?.nationalIdNumber} />
-                  <Info label="Họ tên" value={cccdExtracted?.fullName} />
-                  <Info label="Ngày sinh" value={cccdExtracted?.dateOfBirth} />
-                  <Info label="Giới tính" value={cccdExtracted?.sex} />
-                  <Info label="Quê quán" value={cccdExtracted?.placeOfOrigin} />
-                  <Info label="Nơi thường trú" value={cccdExtracted?.placeOfResidence} />
-                  <Info label="Quốc tịch" value={cccdExtracted?.nationality} />
+                  <Info label={t("ocr.fieldIdNumber")} value={cccdExtracted?.nationalIdNumber} />
+                  <Info label={t("ocr.fieldFullName")} value={cccdExtracted?.fullName} />
+                  <Info label={t("ocr.fieldDateOfBirth")} value={cccdExtracted?.dateOfBirth} />
+                  <Info label={t("ocr.fieldSex")} value={cccdExtracted?.sex} />
+                  <Info label={t("ocr.fieldPlaceOfOrigin")} value={cccdExtracted?.placeOfOrigin} />
+                  <Info label={t("ocr.fieldPlaceOfResidence")} value={cccdExtracted?.placeOfResidence} />
+                  <Info label={t("ocr.fieldNationality")} value={cccdExtracted?.nationality} />
                 </div>
                 {result.recommendation && (
-                  <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[result.recommendation] ?? result.recommendation}</p>
+                  <p className="text-xs text-text-muted">{t("ocr.aiAssessment")}: {driverLicenseStatusLabel[result.recommendation] ?? result.recommendation}</p>
                 )}
                 {resultFlags.length > 0 && (
-                  <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(resultFlags).join(", ")}</p>
+                  <p className="text-xs text-amber-800">{t("ocr.warning")}: {formatDriverLicenseFlags(resultFlags).join(", ")}</p>
                 )}
               </div>
             ) : (
               <div className="space-y-3 text-sm">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Info label="Tên OCR" value={gplx?.extracted?.fullName} />
-                  <Info label="Số GPLX" value={gplx?.extracted?.driverLicenseNumber} />
-                  <Info label="Hạng bằng" value={gplx?.extracted?.licenseClass} />
-                  <Info label="Xác minh cho" value={vehicleTypeLabel(gplx?.licenseVehicleType)} />
-                  <Info label="Hết hạn" value={gplx?.extracted?.expiryDate} />
-                  <Info label="Khớp tên" value={gplx?.nameMatch?.matched == null ? "-" : gplx.nameMatch.matched ? "Khớp" : "Không khớp"} />
-                  <Info label="Điểm tên" value={gplx?.nameMatch?.score?.toString()} />
+                  <Info label={t("ocr.fieldOcrName")} value={gplx?.extracted?.fullName} />
+                  <Info label={t("ocr.fieldLicenseNumber")} value={gplx?.extracted?.driverLicenseNumber} />
+                  <Info label={t("ocr.fieldLicenseClass")} value={gplx?.extracted?.licenseClass} />
+                  <Info label={t("ocr.fieldVerifyFor")} value={vehicleTypeLabel(t, gplx?.licenseVehicleType)} />
+                  <Info label={t("ocr.fieldExpiry")} value={gplx?.extracted?.expiryDate} />
+                  <Info label={t("ocr.fieldNameMatch")} value={gplx?.nameMatch?.matched == null ? "-" : gplx.nameMatch.matched ? t("ocr.nameMatched") : t("ocr.nameNotMatched")} />
+                  <Info label={t("ocr.fieldNameScore")} value={gplx?.nameMatch?.score?.toString()} />
                 </div>
                 {gplx?.recommendation && (
-                  <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[gplx.recommendation] ?? gplx.recommendation}</p>
+                  <p className="text-xs text-text-muted">{t("ocr.aiAssessment")}: {driverLicenseStatusLabel[gplx.recommendation] ?? gplx.recommendation}</p>
                 )}
                 {(gplx?.flags?.length ?? 0) > 0 && (
-                  <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(gplx?.flags ?? []).join(", ")}</p>
+                  <p className="text-xs text-amber-800">{t("ocr.warning")}: {formatDriverLicenseFlags(gplx?.flags ?? []).join(", ")}</p>
                 )}
               </div>
             )}

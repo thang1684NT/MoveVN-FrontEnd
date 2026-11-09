@@ -1,6 +1,7 @@
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/common/Skeleton";
 import { getAdminOwnersWithVehicles } from "@/features/admin/services/adminPostManagementService";
@@ -8,6 +9,7 @@ import type { AdminOwnerListItem, PagedResult } from "@/features/admin/types";
 import { Search, Car, Bike, ChevronLeft, ChevronRight, ShieldCheck, Eye } from "lucide-react";
 
 export default function AdminOwnerVehiclesPage() {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const location = useLocation();
   const [data, setData] = useState<PagedResult<AdminOwnerListItem> | null>(null);
@@ -35,19 +37,19 @@ export default function AdminOwnerVehiclesPage() {
     <div className="space-y-6">
       <OperationsHero>
 <div>
-        <h1 className="text-2xl font-bold text-text-primary">Xe của chủ xe</h1>
-        <p className="text-sm text-text-muted">Nhấn vào chủ xe để xem chi tiết người dùng. Nhấn &ldquo;Xem xe&rdquo; để xem danh sách xe.</p>
+        <h1 className="text-2xl font-bold text-text-primary">{t("ownerVehicles.title")}</h1>
+        <p className="text-sm text-text-muted">{t("ownerVehicles.description")}</p>
       </div>
       </OperationsHero>
 
       <form onSubmit={handleSearch} className="flex items-center gap-3">
-        <OperationsFilterField label="Từ khóa"><div className="relative flex-1 max-w-md">
+        <OperationsFilterField label={t("users.keyword")}><div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Tìm theo tên hoặc email..."
+            placeholder={t("ownerVehicles.searchPlaceholder")}
             className="h-10 w-full rounded-lg border border-ui-border bg-surface-card pl-9 pr-4 text-sm text-text-primary placeholder-text-muted transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </div></OperationsFilterField>
@@ -63,14 +65,14 @@ export default function AdminOwnerVehiclesPage() {
             <table className="min-w-[880px] ops-data-table w-full text-sm">
               <thead>
                 <tr className="border-b border-ui-border text-left text-xs font-medium text-text-muted">
-                  <th className="px-5 py-3">Chủ xe</th>
+                  <th className="px-5 py-3">{t("users.roles.Owner")}</th>
                   <th className="px-5 py-3">Email</th>
-                  <th className="px-5 py-3">Số điện thoại</th>
-                  <th className="px-5 py-3 text-center">Xác thực</th>
-                  <th className="px-5 py-3 text-center">Tổng xe</th>
-                  <th className="px-5 py-3 text-center">Ô tô</th>
-                  <th className="px-5 py-3 text-center">Xe máy</th>
-                  <th className="px-5 py-3 text-center">Thao tác</th>
+                  <th className="px-5 py-3">{t("createCustomer.phone")}</th>
+                  <th className="px-5 py-3 text-center">{t("createOwner.verification")}</th>
+                  <th className="px-5 py-3 text-center">{t("ownerVehicles.total")}</th>
+                  <th className="px-5 py-3 text-center">{t("createOwner.car")}</th>
+                  <th className="px-5 py-3 text-center">{t("createOwner.motorbike")}</th>
+                  <th className="px-5 py-3 text-center">{t("users.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -79,7 +81,7 @@ export default function AdminOwnerVehiclesPage() {
                     key={owner.userId}
                     className="hover:bg-surface-base/50 transition-colors cursor-pointer"
                     onClick={() => navigate(`/admin/users/${owner.userId}`, { state: { from: location.pathname } })}
-                    title="Xem chi tiết người dùng"
+                    title={t("ownerVehicles.userDetails")}
                   >
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
@@ -119,14 +121,14 @@ export default function AdminOwnerVehiclesPage() {
                         onClick={(e) => { e.stopPropagation(); navigate(`/admin/posts/owners/${owner.userId}`, { state: { from: location.pathname } }); }}
                         className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-brand-600 hover:bg-brand-50 transition-colors"
                       >
-                        <Eye className="h-3.5 w-3.5" /> Xem xe
+                        <Eye className="h-3.5 w-3.5" /> {t("ownerVehicles.view")}
                       </button>
                     </td>
                   </tr>
                 ))}
                 {data?.items.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-5 py-10 text-center text-sm text-text-muted">Không tìm thấy chủ xe nào.</td>
+                    <td colSpan={8} className="px-5 py-10 text-center text-sm text-text-muted">{t("ownerVehicles.emptyOwners")}</td>
                   </tr>
                 )}
               </tbody>
@@ -136,7 +138,7 @@ export default function AdminOwnerVehiclesPage() {
           {data && data.totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-xs text-text-muted">
-                Hiển thị {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, data.totalCount)} / {data.totalCount}
+                {t("ownerVehicles.pagination", { from: (page - 1) * pageSize + 1, to: Math.min(page * pageSize, data.totalCount), total: data.totalCount })}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -145,7 +147,7 @@ export default function AdminOwnerVehiclesPage() {
                   disabled={page <= 1}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 text-xs font-medium text-text-secondary hover:bg-surface-base disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" /> Trước
+                  <ChevronLeft className="h-3.5 w-3.5" /> {t("ownerVehicles.previous")}
                 </button>
                 <span className="text-xs text-text-muted">{page} / {data.totalPages}</span>
                 <button
@@ -154,7 +156,7 @@ export default function AdminOwnerVehiclesPage() {
                   disabled={page >= data.totalPages}
                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 text-xs font-medium text-text-secondary hover:bg-surface-base disabled:opacity-40"
                 >
-                  Sau <ChevronRight className="h-3.5 w-3.5" />
+                  {t("ownerVehicles.next")} <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>

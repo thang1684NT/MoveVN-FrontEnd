@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
 import { showToast } from "@/components/common/toastStore";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { acceptLatePickup } from "../bookingService";
 import type { BookingResponse } from "../types";
 
@@ -13,12 +15,13 @@ function formatDateTime(dateStr: string) {
 }
 
 function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
 }
 
 export default function LatePickupWaitCard({ booking, hasCheckIn, onUpdated }: {
   booking: BookingResponse; hasCheckIn: boolean; onUpdated: (booking: BookingResponse) => void;
 }) {
+  const { t } = useTranslation("booking");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const now = Date.now();
@@ -32,36 +35,45 @@ export default function LatePickupWaitCard({ booking, hasCheckIn, onUpdated }: {
     try {
       onUpdated(await acceptLatePickup(booking.id));
       setOpen(false);
-      showToast({ type: "success", title: "Đã đăng ký chờ", message: "Hệ thống sẽ tự kéo dài giờ thuê bằng đúng số giờ trễ khi xe được bàn giao." });
+      showToast({ type: "success", title: t("latePickup.registeredToastTitle"), message: t("latePickup.registeredToastMessage") });
     } catch (error: any) {
-      showToast({ type: "error", title: "Chưa thể đăng ký chờ", message: error?.response?.data?.errors?.[0] ?? error?.response?.data?.message ?? "Vui lòng thử lại hoặc liên hệ hỗ trợ." });
+      showToast({ type: "error", title: t("latePickup.registerFailedToastTitle"), message: error?.response?.data?.errors?.[0] ?? error?.response?.data?.message ?? t("latePickup.registerFailedFallback") });
     } finally { setBusy(false); }
   }
 
   if (booking.latePickupCompensatedAt) {
     return <div className="rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-      <p className="font-semibold">Đã tự động bù giờ thuê</p>
-      <p className="mt-1">Chuyến trước trả muộn nên hệ thống đã kéo dài giờ thuê của bạn thêm <b>{booking.latePickupCompensationHours} giờ</b> (giá trị {formatCurrency(booking.latePickupCompensationAmount)}). Giờ trả mới: <b>{formatDateTime(booking.endDate)}</b>.</p>
+      <p className="font-semibold">{t("latePickup.compensatedTitle")}</p>
+      <p className="mt-1">
+        <Trans
+          ns="booking"
+          i18nKey="latePickup.compensatedBody"
+          values={{ hours: booking.latePickupCompensationHours, amount: formatCurrency(booking.latePickupCompensationAmount), date: formatDateTime(booking.endDate) }}
+          components={{ b: <b /> }}
+        />
+      </p>
     </div>;
   }
 
   if (booking.latePickupAcceptedAt) {
     return <div className="rounded-md border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800">
-      <p className="font-semibold">Đã đăng ký chờ xe</p>
-      <p className="mt-1">Bạn đã chấp nhận chờ nếu chuyến trước trả muộn. Khi xe được bàn giao, hệ thống sẽ tự kéo dài giờ thuê bằng đúng số giờ trễ (chi phí lấy từ phí trả muộn của chuyến trước). Nếu tới giờ nhận xe mà xe vẫn chưa sẵn sàng, bạn có thể hủy miễn phí với hoàn 100% tiền cọc.</p>
+      <p className="font-semibold">{t("latePickup.acceptedTitle")}</p>
+      <p className="mt-1">{t("latePickup.acceptedBody")}</p>
     </div>;
   }
 
   return <>
     <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50 p-4">
-      <p className="text-sm">Chuyến trước của xe có thể trả muộn, ảnh hưởng tới giờ nhận xe của bạn. Bạn có thể <b>chấp nhận chờ</b> — hệ thống sẽ tự kéo dài giờ thuê đúng bằng số giờ trễ, lấy từ phí trả muộn của chuyến trước. Nếu tới giờ nhận xe mà xe vẫn chưa sẵn sàng, bạn có thể hủy miễn phí với hoàn 100% tiền cọc.</p>
-      <Button variant="primary" onClick={() => setOpen(true)}>Chấp nhận chờ — tự bù giờ thuê</Button>
+      <p className="text-sm">
+        <Trans ns="booking" i18nKey="latePickup.offerBody" components={{ b: <b /> }} />
+      </p>
+      <Button variant="primary" onClick={() => setOpen(true)}>{t("latePickup.acceptWait")}</Button>
     </div>
-    <Modal isOpen={open} onClose={() => { if (!busy) setOpen(false); }} title="Chấp nhận chờ xe">
+    <Modal isOpen={open} onClose={() => { if (!busy) setOpen(false); }} title={t("latePickup.acceptModalTitle")}>
       <div className="space-y-4">
-        <p>Khi bạn chấp nhận chờ: booking của bạn sẽ không bị hệ thống tự hủy trong lúc chờ xe, và ngay khi chuyến trước bàn giao xe, giờ trả xe của bạn sẽ được tự động kéo dài đúng bằng số giờ trễ. Chi phí giờ bù lấy từ phí trả muộn của chuyến trước — bạn không phải trả thêm.</p>
-        <p className="text-sm text-text-muted">Nếu tới giờ nhận xe mà xe vẫn chưa sẵn sàng, bạn có thể hủy miễn phí với hoàn 100% tiền cọc.</p>
-        <Button variant="primary" onClick={accept} isLoading={busy}>Xác nhận chấp nhận chờ</Button>
+        <p>{t("latePickup.acceptModalBody")}</p>
+        <p className="text-sm text-text-muted">{t("latePickup.acceptModalHint")}</p>
+        <Button variant="primary" onClick={accept} isLoading={busy}>{t("latePickup.acceptConfirm")}</Button>
       </div>
     </Modal>
   </>;

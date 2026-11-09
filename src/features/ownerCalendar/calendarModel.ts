@@ -1,11 +1,32 @@
+import i18n from "@/i18n";
+
+const NS = "owner";
+const t = (key: string, defaultValue: string) => i18n.t(key, { ns: NS, defaultValue });
+
 export type CalendarState = "Available" | "Rented" | "Reserved" | "Pending" | "Preparing" | "Blocked" | "Unavailable" | "Overdue";
 export type CalendarEvent = { id: string; kind: "Pending" | "Booking" | "Finished" | "Preparation" | "Blocked" | "Overdue"; startAt: string; endAt: string; bookingId: number | null; bookingCode: string | null; bookingStatus: string | null; label: string; estimatedReturn: boolean };
 export type CalendarVehicle = { vehicleId: number; name: string; licensePlate: string; vehicleType: string; listingStatus: string; nowState: CalendarState; activeBookingId: number | null; activeBookingCode: string | null; events: CalendarEvent[] };
 export type CalendarFilters = { fromDate: string; toDate: string; keyword: string; vehicleType: string; state: string; page: number; pageSize: number };
 export type FleetCalendar = { fromDate: string; toDate: string; generatedAt: string; timeZone: string; turnaroundMinutes: number; summary: { vehicles: number; available: number; rented: number; blocked: number; overdue: number; pickupsNext24Hours: number; returnsNext24Hours: number }; vehicles: { items: CalendarVehicle[]; page: number; pageSize: number; totalCount: number; totalPages: number } };
 
-export const stateLabels: Record<CalendarState, string> = { Available: "Đang trống", Rented: "Đã bàn giao", Reserved: "Đến giờ giao", Pending: "Chờ duyệt", Preparing: "Đang chuẩn bị", Blocked: "Đã chặn", Unavailable: "Chưa mở cho thuê", Overdue: "Quá giờ trả" };
-export const eventLabels: Record<CalendarEvent["kind"], string> = { Pending: "Chờ duyệt", Booking: "Lịch thuê", Finished: "Đã kết thúc chuyến", Preparation: "Chuẩn bị xe", Blocked: "Ngày chặn", Overdue: "Quá giờ trả" };
+export const stateLabels: Record<CalendarState, string> = {
+  Available: t("calendar.states.Available", "Đang trống"),
+  Rented: t("calendar.states.Rented", "Đã bàn giao"),
+  Reserved: t("calendar.states.Reserved", "Đến giờ giao"),
+  Pending: t("calendar.states.Pending", "Chờ duyệt"),
+  Preparing: t("calendar.states.Preparing", "Đang chuẩn bị"),
+  Blocked: t("calendar.states.Blocked", "Đã chặn"),
+  Unavailable: t("calendar.states.Unavailable", "Chưa mở cho thuê"),
+  Overdue: t("calendar.states.Overdue", "Quá giờ trả"),
+};
+export const eventLabels: Record<CalendarEvent["kind"], string> = {
+  Pending: t("calendar.events.Pending", "Chờ duyệt"),
+  Booking: t("calendar.events.Booking", "Lịch thuê"),
+  Finished: t("calendar.events.Finished", "Đã kết thúc chuyến"),
+  Preparation: t("calendar.events.Preparation", "Chuẩn bị xe"),
+  Blocked: t("calendar.events.Blocked", "Ngày chặn"),
+  Overdue: t("calendar.events.Overdue", "Quá giờ trả"),
+};
 export const eventColors: Record<CalendarEvent["kind"], string> = {
   Pending: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200",
   Booking: "border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200",

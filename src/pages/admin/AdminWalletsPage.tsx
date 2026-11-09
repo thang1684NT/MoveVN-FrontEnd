@@ -3,6 +3,7 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
   getAdminWallets,
@@ -21,7 +22,6 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
 import { showToast } from "@/components/common/toastStore";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
-import { formatTransactionType } from "@/features/admin/auditLogLabels";
 import {
   Search,
   Wallet,
@@ -37,22 +37,6 @@ import {
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
-}
-
-function getTransactionLabel(type: string) {  const map: Record<string, string> = {
-    TopUp: "Nạp tiền",
-    BookingEarning: "Thu nhập cho thuê",
-    Refund: "Hoàn tiền",
-    PayoutReversal: "Hủy rút tiền",
-    AdminAdjust: "Điều chỉnh hệ thống",
-    BookingPayment: "Thanh toán cọc",
-    Withdrawal: "Rút tiền",
-    Penalty: "Phí phạt",
-    PlatformFee: "Phí nền tảng",
-    PlatformFeeRevenue: "Doanh thu phí nền tảng",
-    BookingEarningReversal: "Thu hồi khoản giải ngân trùng",
-  };
-  return map[type] ?? formatTransactionType(type);
 }
 
 const INCOME_TX_TYPES = new Set([
@@ -71,6 +55,7 @@ function isIncomeTx(type: string) {
 type TxDirectionFilter = "" | "in" | "out";
 
 export default function AdminWalletsPage() {
+  const { t } = useTranslation("finance");
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedUserId = Number(searchParams.get("userId"));
   const user = useAuthStore((state) => state.user);
@@ -112,7 +97,7 @@ export default function AdminWalletsPage() {
       setTotalCount(res.totalCount);
     } catch (err: any) {
       console.error("Error loading wallets:", err);
-      setError("Không thể tải danh sách ví của hệ thống.");
+      setError(t("wallets.loadError"));
     } finally {
       setLoading(false);
     }
@@ -135,7 +120,7 @@ export default function AdminWalletsPage() {
       setDetail(res);
       setSelectedUserId(userId);
     } catch (err: any) {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể tải chi tiết ví." });
+      showToast({ type: "error", title: t("wallets.error"), message: t("wallets.detailError") });
     } finally {
       setLoadingDetail(false);
     }
@@ -143,7 +128,7 @@ export default function AdminWalletsPage() {
 
   const handleAdjustWalletBalance = async () => {
     if (!selectedUserId || !adjustAmount || !adjustNote.trim()) {
-      showToast({ type: "error", title: "Lỗi", message: "Vui lòng điền đầy đủ số tiền điều chỉnh và lý do." });
+      showToast({ type: "error", title: t("wallets.error"), message: t("wallets.adjustRequired") });
       return;
     }
 
@@ -156,7 +141,7 @@ export default function AdminWalletsPage() {
         note: adjustNote,
         idempotencyKey: requestKey
       });
-      showToast({ type: "success", title: "Thành công", message: "Điều chỉnh số dư ví thành công." });
+      showToast({ type: "success", title: t("wallets.success"), message: t("wallets.adjustSuccess") });
       setIsAdjusting(false);
       setAdjustAmount("");
       setAdjustNote("");
@@ -165,8 +150,8 @@ export default function AdminWalletsPage() {
       await fetchDetail(selectedUserId);
       await fetchWallets();
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || "Điều chỉnh số dư thất bại.";
-      showToast({ type: "error", title: "Lỗi", message: errMsg });
+      const errMsg = err.response?.data?.message || t("wallets.adjustError");
+      showToast({ type: "error", title: t("wallets.error"), message: errMsg });
     } finally {
       setIsSubmittingAdjustment(false);
     }
@@ -188,34 +173,34 @@ export default function AdminWalletsPage() {
     <div className="space-y-6">
       <OperationsHero>
 <div>
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">Quản lý ví tài khoản</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">{t("wallets.title")}</h1>
         <p className="text-text-muted dark:text-text-muted mt-1">
           {isAdmin
-            ? "Theo dõi số dư ví, xem lịch sử giao dịch và thực hiện điều chỉnh số dư của người dùng hệ thống."
-            : "Theo dõi số dư ví và xem lịch sử giao dịch của người dùng hệ thống."}
+            ? t("wallets.descriptionAdmin")
+            : t("wallets.descriptionStaff")}
         </p>
       </div>
       </OperationsHero>
 
-      <OperationsFilterPanel title="Tìm ví tài khoản">
+      <OperationsFilterPanel title={t("wallets.searchTitle")}>
         <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-end gap-3">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
+          <OperationsFilterField label={t("wallets.keyword")}><div className="relative flex-1">
             <Search className="absolute left-3 top-3 h-5 w-5 text-text-muted" />
             <input
               type="text"
-              placeholder="Tìm theo tên hoặc email chủ ví..."
+              placeholder={t("wallets.placeholder")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-2.5 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 text-sm"
             />
           </div></OperationsFilterField>
           <Button type="submit" className="bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl px-5 text-sm">
-            Tìm kiếm
+            {t("wallets.search")}
           </Button>
         </form>
       </OperationsFilterPanel>
 
-      {error && <Alert variant="error" title="Lỗi">{error}</Alert>}
+      {error && <Alert variant="error" title={t("wallets.error")}>{error}</Alert>}
 
       {loading ? (
         <LoadingSpinner />
@@ -225,19 +210,19 @@ export default function AdminWalletsPage() {
             <table className="min-w-[640px] ops-data-table w-full text-center border-collapse">
               <thead>
                 <tr className="border-b border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated/20 text-text-muted dark:text-text-muted text-xs font-bold uppercase tracking-wider">
-                  <th className="p-4">Ví ID</th>
-                  <th className="p-4">Chủ sở hữu</th>
-                  <th className="p-4">Số dư hiện tại</th>
-                  <th className="p-4">Tổng thu nhập</th>
-                  <th className="p-4">Tổng chi tiêu</th>
-                  <th className="p-4">Hành động</th>
+                  <th className="p-4">{t("wallets.walletId")}</th>
+                  <th className="p-4">{t("wallets.owner")}</th>
+                  <th className="p-4">{t("wallets.balance")}</th>
+                  <th className="p-4">{t("wallets.earned")}</th>
+                  <th className="p-4">{t("wallets.spent")}</th>
+                  <th className="p-4">{t("wallets.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-ui-border text-text-secondary dark:text-text-secondary text-sm">
                 {wallets.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="p-12 text-center text-text-muted">
-                      Không tìm thấy ví nào phù hợp.
+                      {t("wallets.empty")}
                     </td>
                   </tr>
                 ) : (
@@ -267,7 +252,7 @@ export default function AdminWalletsPage() {
                           className="whitespace-nowrap rounded-xl border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-800 hover:border-brand-300 hover:bg-brand-100 hover:text-brand-900 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200 dark:hover:bg-brand-900/60 dark:hover:text-brand-100"
                         >
                           <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Chi tiết & Giao dịch
+                          {t("wallets.viewDetail")}
                         </Button>
                       </td>
                     </tr>
@@ -290,13 +275,13 @@ export default function AdminWalletsPage() {
               <div>
                 <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                   <Wallet className="w-5 h-5 text-brand-600" />
-                  Chi tiết ví #{detail.wallet.id}
+                  {t("wallets.detailTitle", { id: detail.wallet.id })}
                 </h3>
                 <p className="text-xs text-text-muted dark:text-text-muted mt-1">
-                  Chủ ví: <span className="font-semibold text-text-primary dark:text-text-secondary">{detail.userFullName}</span> ({detail.userEmail})
+                  {t("wallets.walletOwner")}: <span className="font-semibold text-text-primary dark:text-text-secondary">{detail.userFullName}</span> ({detail.userEmail})
                 </p>
               </div>
-              <button aria-label="Đóng"
+              <button aria-label={t("wallets.close")}
                 onClick={() => {
                   setSelectedUserId(null); setDetail(null); setIsAdjusting(false);
                   if (searchParams.has("userId")) setSearchParams((params) => { params.delete("userId"); return params; }, { replace: true });
@@ -310,19 +295,19 @@ export default function AdminWalletsPage() {
             <div className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="bg-surface-base dark:bg-surface-elevated p-4 rounded-xl">
-                  <p className="text-xs text-text-muted dark:text-text-muted font-semibold">Số dư khả dụng</p>
+                  <p className="text-xs text-text-muted dark:text-text-muted font-semibold">{t("wallets.available")}</p>
                   <p className="text-xl font-bold text-text-primary dark:text-white mt-1">
                     {formatCurrency(detail.wallet.balance)}
                   </p>
                 </div>
                 <div className="bg-surface-base dark:bg-surface-elevated p-4 rounded-xl">
-                  <p className="text-xs text-text-muted dark:text-text-muted font-semibold font-medium">Tổng thu nhập</p>
+                  <p className="text-xs text-text-muted dark:text-text-muted font-semibold font-medium">{t("wallets.earned")}</p>
                   <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                     {formatCurrency(detail.wallet.totalEarned)}
                   </p>
                 </div>
                 <div className="bg-surface-base dark:bg-surface-elevated p-4 rounded-xl">
-                  <p className="text-xs text-text-muted dark:text-text-muted font-semibold">Tổng đã rút / chi tiêu</p>
+                  <p className="text-xs text-text-muted dark:text-text-muted font-semibold">{t("wallets.withdrawnSpent")}</p>
                   <p className="text-xl font-bold text-text-primary dark:text-text-secondary mt-1">
                     {formatCurrency(detail.wallet.totalSpent)}
                   </p>
@@ -334,16 +319,16 @@ export default function AdminWalletsPage() {
                 <div className="p-4 rounded-xl border border-brand-200 dark:border-brand-900/30 bg-brand-50/20 dark:bg-brand-950/10 space-y-4">
                   <h4 className="font-bold text-text-primary dark:text-white flex items-center gap-1.5 text-sm">
                     <Edit3 className="w-4 h-4 text-brand-600" />
-                    Điều chỉnh số dư ví
+                    {t("wallets.adjustTitle")}
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <OperationsField>
                       <label className="text-xs font-semibold text-text-secondary dark:text-text-secondary mb-1 block">
-                        Số tiền thay đổi (Cộng/trừ số dư) *
+                        {t("wallets.amount")}
                       </label>
                       <input
                         type="number"
-                        placeholder="VD: 100000 (cộng) hoặc -50000 (trừ)"
+                        placeholder={t("wallets.amountPlaceholder")}
                         value={adjustAmount}
                         onChange={(e) => { setAdjustAmount(e.target.value ? Number(e.target.value) : ""); setAdjustmentKey(null); }}
                         className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-card dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -351,11 +336,11 @@ export default function AdminWalletsPage() {
                     </OperationsField>
                     <OperationsField>
                       <label className="text-xs font-semibold text-text-secondary dark:text-text-secondary mb-1 block">
-                        Lý do điều chỉnh (Audit Log) *
+                        {t("wallets.reason")}
                       </label>
                       <input
                         type="text"
-                        placeholder="VD: Điều chỉnh do giao dịch hoàn tiền bị lỗi..."
+                        placeholder={t("wallets.reasonPlaceholder")}
                         value={adjustNote}
                         onChange={(e) => { setAdjustNote(e.target.value); setAdjustmentKey(null); }}
                         className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-card dark:bg-surface-elevated px-4 py-2.5 text-sm text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -368,7 +353,7 @@ export default function AdminWalletsPage() {
                       onClick={() => { setIsAdjusting(false); setAdjustmentKey(null); }}
                       className="px-3 py-1.5 text-xs text-text-secondary dark:text-text-muted border border-ui-border dark:border-ui-border"
                     >
-                      Hủy bỏ
+                      {t("wallets.cancel")}
                     </Button>
                     <Button
                       onClick={handleAdjustWalletBalance}
@@ -376,7 +361,7 @@ export default function AdminWalletsPage() {
                       disabled={!adjustAmount || !adjustNote.trim()}
                       className="px-4 py-1.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-lg"
                     >
-                      Lưu thay đổi
+                      {t("wallets.save")}
                     </Button>
                   </div>
                 </div>
@@ -387,7 +372,7 @@ export default function AdminWalletsPage() {
                     className="bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    Điều chỉnh số dư
+                    {t("wallets.adjust")}
                   </Button>
                 </div>
               )
@@ -398,13 +383,13 @@ export default function AdminWalletsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="font-bold text-text-primary dark:text-white text-sm flex items-center gap-1">
                     <ArrowUpDown className="w-4 h-4 text-text-muted" />
-                    Giao dịch ví gần đây
+                    {t("wallets.recent")}
                   </h4>
                   <div className="flex items-center gap-1.5">
                     {([
-                      { value: "", label: "Tất cả" },
-                      { value: "in", label: "Thu" },
-                      { value: "out", label: "Chi" },
+                      { value: "", label: t("wallets.all") },
+                      { value: "in", label: t("wallets.income") },
+                      { value: "out", label: t("wallets.expense") },
                     ] as { value: TxDirectionFilter; label: string }[]).map((option) => (
                       <button
                         key={option.value}
@@ -425,8 +410,8 @@ export default function AdminWalletsPage() {
                   {visibleTransactions.length === 0 ? (
                     <div className="p-8 text-center text-text-muted text-sm">
                       {detail.transactions.length === 0
-                        ? "Chưa có giao dịch nào được ghi nhận."
-                        : "Không có giao dịch thu/chi nào phù hợp bộ lọc."}
+                        ? t("wallets.noTransactions")
+                        : t("wallets.noMatchingTransactions")}
                     </div>
                   ) : (
                     visibleTransactions.map((tx) => {
@@ -437,9 +422,9 @@ export default function AdminWalletsPage() {
                             <div className="space-y-1 min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className={`inline-block rounded-full px-2 py-0.5 text-caption font-bold ${isPositive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
-                                  {isPositive ? 'THU' : 'CHI'}
+                                  {isPositive ? t("wallets.incomeBadge") : t("wallets.expenseBadge")}
                                 </span>
-                                <span className="font-bold text-text-primary dark:text-white">{getTransactionLabel(tx.type)}</span>
+                                <span className="font-bold text-text-primary dark:text-white">{t(`wallets.types.${tx.type}`, { defaultValue: tx.type || "—" })}</span>
                                 <span className="text-caption text-text-muted">•</span>
                                 <span className="text-caption text-text-muted dark:text-text-muted font-mono">#{tx.id}</span>
                               </div>
@@ -447,7 +432,7 @@ export default function AdminWalletsPage() {
                                 <Calendar className="w-3 h-3 shrink-0" />
                                 <span>{new Date(tx.createdAt).toLocaleString('vi-VN')}</span>
                                 <span className="text-slate-300">|</span>
-                                <span className="text-text-muted">SD sau: <strong className="text-text-secondary">{formatCurrency(tx.balanceAfter)}</strong></span>
+                                <span className="text-text-muted">{t("wallets.balanceAfter")}: <strong className="text-text-secondary">{formatCurrency(tx.balanceAfter)}</strong></span>
                                 {tx.referenceId && (
                                   <>
                                     <span className="text-slate-300">|</span>
@@ -457,7 +442,7 @@ export default function AdminWalletsPage() {
                                 {tx.status && tx.status !== "Completed" && (
                                   <>
                                     <span className="text-slate-300">|</span>
-                                    <span className={`font-bold ${tx.status === "Pending" ? "text-amber-600" : "text-rose-600"}`}>{tx.status}</span>
+                                    <span className={`font-bold ${tx.status === "Pending" ? "text-amber-600" : "text-rose-600"}`}>{t(`wallets.statuses.${tx.status}`, { defaultValue: tx.status })}</span>
                                   </>
                                 )}
                                 {tx.note && (

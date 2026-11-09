@@ -8,7 +8,14 @@ export type OwnerTrendPoint = { period: string; label: string; bookingsCreated: 
 export type AnalyticsPeriod = { fromDate: string; toDate: string; granularity: string; days: number };
 export type OwnerAnalytics = { isSystemScope: boolean; bookingHistory: AnalyticsPage<VehicleAnalyticsBooking>; disputes: AnalyticsPage<VehicleAnalyticsDispute>; period: AnalyticsPeriod; comparisonPeriod: AnalyticsPeriod; generatedAt: string; timeZone: string; summary: AnalyticsMetrics; previousSummary: AnalyticsMetrics; completedWithoutDateCount: number; vehicleOptions: { vehicleId: number; name: string; licensePlate: string }[]; trend: OwnerTrendPoint[]; topBookedVehicles: VehicleAnalytics[]; topIncomeVehicles: VehicleAnalytics[]; vehicles: { items: VehicleAnalytics[]; totalCount: number; page: number; pageSize: number; totalPages: number }; definitions: { key: string; label: string; description: string }[] };
 export type AnalyticsPreset = "7" | "30" | "90" | "month" | "previousMonth";
-export const presetLabels: { key: AnalyticsPreset; label: string }[] = [{ key: "7", label: "7 ngày" }, { key: "30", label: "30 ngày" }, { key: "90", label: "90 ngày" }, { key: "month", label: "Tháng này" }, { key: "previousMonth", label: "Tháng trước" }];
+const t = (key: string, defaultValue: string) => i18n.t(key, { ns: "owner", defaultValue });
+export const presetLabels: { key: AnalyticsPreset; label: string }[] = [
+  { key: "7", label: t("analytics.presets.days7", "7 ngày") },
+  { key: "30", label: t("analytics.presets.days30", "30 ngày") },
+  { key: "90", label: t("analytics.presets.days90", "90 ngày") },
+  { key: "month", label: t("analytics.presets.month", "Tháng này") },
+  { key: "previousMonth", label: t("analytics.presets.previousMonth", "Tháng trước") },
+];
 export const money = (value: number) => new Intl.NumberFormat(getFormatLocale(), { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(value);
 export const number = (value: number) => new Intl.NumberFormat(getFormatLocale(), { maximumFractionDigits: 2 }).format(value);
 export const percent = (value: number) => number(value) + "%";

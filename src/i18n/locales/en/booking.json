@@ -29,6 +29,22 @@
     },
     "validation": "Surcharges require a valid quantity and a reason (maximum 1,000 characters)."
   },
+  "latePickup": {
+    "registeredToastTitle": "Wait accepted",
+    "registeredToastMessage": "The system will automatically extend your rental time by exactly the number of hours late once the vehicle is handed over.",
+    "registerFailedToastTitle": "Could not accept the wait",
+    "registerFailedFallback": "Please try again or contact support.",
+    "compensatedTitle": "Rental time auto-compensated",
+    "compensatedBody": "The previous trip returned late, so the system has extended your rental time by <b>{{hours}} hours</b> (value {{amount}}). New return time: <b>{{date}}</b>.",
+    "acceptedTitle": "Late pickup wait accepted",
+    "acceptedBody": "You have agreed to wait if the previous trip returns late. Once the vehicle is handed over, the system will automatically extend your rental time by exactly the number of hours late (funded by the previous trip's late-return fee). If the vehicle is still not ready by your pickup time, you can cancel free of charge with a 100% deposit refund.",
+    "offerBody": "The vehicle's previous trip may return late, affecting your pickup time. You can <b>accept the wait</b> — the system will automatically extend your rental time by exactly the number of hours late, funded by the previous trip's late-return fee. If the vehicle is still not ready by your pickup time, you can cancel free of charge with a 100% deposit refund.",
+    "acceptWait": "Accept the wait — rental time auto-compensated",
+    "acceptModalTitle": "Accept the wait",
+    "acceptModalBody": "When you accept the wait: your booking will not be automatically cancelled by the system while you wait, and as soon as the previous trip hands over the vehicle, your return time will be automatically extended by exactly the number of hours late. The cost of the compensated hours comes from the previous trip's late-return fee — you pay nothing extra.",
+    "acceptModalHint": "If the vehicle is still not ready by your pickup time, you can cancel free of charge with a 100% deposit refund.",
+    "acceptConfirm": "Confirm accepting the wait"
+  },
   "errors": {
     "imageRead": "Could not read image {{name}}. Please choose another image.",
     "imageProcess": "Could not process the image.",
@@ -343,6 +359,7 @@
     "checkOutTitle": "Vehicle return record (Check-out)",
     "checkInReport": "Vehicle check-in record",
     "checkOutReport": "Vehicle check-out record",
+    "watermarkLine": "PHOTO CAPTURED: {{time}} (UTC+07:00)",
     "statusRevisionRequested": "Renter requested a redo",
     "statusConfirmed": "Confirmed by renter",
     "statusAwaiting": "Awaiting renter confirmation",

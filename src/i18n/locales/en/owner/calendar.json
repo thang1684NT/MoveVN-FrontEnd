@@ -12,6 +12,7 @@
     },
     "errors": {
       "load": "Unable to load the fleet calendar. Please try again.",
+      "fetch": "Couldn't load the fleet calendar.",
       "invalidDates": "Choose a valid date range, up to 62 days, between 2000 and 2100.",
       "loading": "Loading fleet calendar"
     },

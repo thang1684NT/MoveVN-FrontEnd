@@ -1,4 +1,5 @@
 import type { AxiosError } from "axios";
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import { AppApiError, toApiError } from "@/features/auth/services/authService";
 import type { ApiResponse } from "@/features/auth/types";
@@ -21,7 +22,7 @@ const PIN_FORGOT_RESET_URL = "/api/v1/user/pin/forgot/reset";
 
 function unwrap<T>(response: ApiResponse<T>): T {
   if (!response.status) {
-    throw new Error(response.message || "Yêu cầu không thành công.");
+    throw new Error(response.message || i18n.t("pin.errors.requestFailed", { ns: "accountSecurity", defaultValue: "Yêu cầu không thành công." }));
   }
   return response.data as T;
 }
@@ -46,7 +47,7 @@ function toPinError(error: unknown): AppApiError {
     if (code || message) {
       return new AppApiError({
         code: code ?? "UNKNOWN",
-        message: message ?? "Yêu cầu không thành công.",
+        message: message ?? i18n.t("pin.errors.requestFailed", { ns: "accountSecurity", defaultValue: "Yêu cầu không thành công." }),
         errors: Array.isArray(data?.errors) ? (data.errors as string[]) : [],
       });
     }

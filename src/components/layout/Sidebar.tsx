@@ -34,6 +34,7 @@ import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRed
 import type { UserRole } from "@/features/auth/types";
 import OperationsNavigation from "./OperationsNavigation";
 import MemberNavigation from "./MemberNavigation";
+import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 
 const roleIcons = {
   Admin: ShieldCheck,
@@ -279,6 +280,11 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
         </div>
 
         <div className="shrink-0 border-t border-ui-border pt-2 dark:border-ui-border">
+          {primaryRole === "Staff" && (
+            <div className="mb-1 flex justify-end pr-0.5">
+              <LanguageSwitcher className="h-8 w-8" />
+            </div>
+          )}
           <button
             type="button"
             onClick={onToggle}

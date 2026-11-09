@@ -1,4 +1,5 @@
 import { apiClient } from "@/services/apiClient";
+import i18n from "@/i18n";
 import type { ApiResponse } from "@/features/auth/types";
 
 export interface FinanceOverview {
@@ -98,7 +99,7 @@ const BASE_URL = "/api/admin/finance";
 
 export async function getFinanceOverview(params?: { from: string; to: string }): Promise<FinanceOverview> {
   const res = await apiClient.get<ApiResponse<FinanceOverview>>(`${BASE_URL}/overview`, { params });
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được tổng quan tài chính.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("errors.overview", { ns: "finance" }));
   return res.data.data!;
 }
 
@@ -108,7 +109,7 @@ export async function getRevenueReport(params: {
   granularity: FinanceGranularity;
 }): Promise<RevenueReport> {
   const res = await apiClient.get<ApiResponse<RevenueReport>>(`${BASE_URL}/revenue`, { params });
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được báo cáo doanh thu.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("errors.revenue", { ns: "finance" }));
   return res.data.data!;
 }
 
@@ -117,18 +118,18 @@ export async function getFinanceDetails(params: {
   keyword?: string; transactionType?: string;
 }): Promise<FinanceDetails> {
   const res = await apiClient.get<ApiResponse<FinanceDetails>>(`${BASE_URL}/details`, { params });
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được danh sách tài chính.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("errors.details", { ns: "finance" }));
   return res.data.data!;
 }
 
 export async function getWithdrawalAuditLog(withdrawalId: number): Promise<WithdrawalAuditLogItem[]> {
   const res = await apiClient.get<ApiResponse<WithdrawalAuditLogItem[]>>(`${BASE_URL}/withdrawals/${withdrawalId}/audit`);
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được lịch sử xử lý.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("errors.audit", { ns: "finance" }));
   return res.data.data ?? [];
 }
 
 export async function getFinanceAlerts(): Promise<FinanceAlerts> {
   const res = await apiClient.get<ApiResponse<FinanceAlerts>>(`${BASE_URL}/alerts`);
-  if (!res.data.status) throw new Error(res.data.message || "Không tải được cảnh báo tài chính.");
+  if (!res.data.status) throw new Error(res.data.message || i18n.t("errors.alerts", { ns: "finance" }));
   return res.data.data!;
 }

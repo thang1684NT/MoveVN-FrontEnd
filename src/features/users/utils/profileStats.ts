@@ -1,4 +1,10 @@
+import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import type { PublicUserProfile } from "@/features/users/services/publicUserProfileService";
+
+const NS = "profile";
+
+const t = (key: string) => i18n.t(key, { ns: NS });
 
 export type ProfileStat = { label: string; value: string; star?: boolean };
 
@@ -9,16 +15,16 @@ export type ProfileStat = { label: string; value: string; star?: boolean };
  */
 export function buildOwnerStats(profile: PublicUserProfile): ProfileStat[] {
   const stats: ProfileStat[] = [
-    { label: "Chuyến hoàn thành", value: profile.completedTripsAsOwner.toLocaleString("vi-VN") },
+    { label: t("completedTrips"), value: profile.completedTripsAsOwner.toLocaleString(getFormatLocale()) },
   ];
 
   if (profile.averageRating != null) {
-    stats.push({ label: "Điểm đánh giá", value: profile.averageRating.toFixed(1), star: true });
+    stats.push({ label: t("rating"), value: profile.averageRating.toFixed(1), star: true });
   }
 
   stats.push(
-    { label: "Xe đang cho thuê", value: profile.totalVehicles.toLocaleString("vi-VN") },
-    { label: "Đánh giá nhận được", value: profile.totalReviewsReceived.toLocaleString("vi-VN") },
+    { label: t("vehiclesForRent"), value: profile.totalVehicles.toLocaleString(getFormatLocale()) },
+    { label: t("reviewsReceived"), value: profile.totalReviewsReceived.toLocaleString(getFormatLocale()) },
   );
 
   return stats;
@@ -26,14 +32,14 @@ export function buildOwnerStats(profile: PublicUserProfile): ProfileStat[] {
 
 export function buildCustomerStats(profile: PublicUserProfile): ProfileStat[] {
   const stats: ProfileStat[] = [
-    { label: "Chuyến hoàn thành", value: profile.completedTripsAsCustomer.toLocaleString("vi-VN") },
+    { label: t("completedTrips"), value: profile.completedTripsAsCustomer.toLocaleString(getFormatLocale()) },
   ];
 
   if (profile.averageRating != null) {
-    stats.push({ label: "Điểm đánh giá", value: profile.averageRating.toFixed(1), star: true });
+    stats.push({ label: t("rating"), value: profile.averageRating.toFixed(1), star: true });
   }
 
-  stats.push({ label: "Đánh giá nhận được", value: profile.totalReviewsReceived.toLocaleString("vi-VN") });
+  stats.push({ label: t("reviewsReceived"), value: profile.totalReviewsReceived.toLocaleString(getFormatLocale()) });
 
   return stats;
 }

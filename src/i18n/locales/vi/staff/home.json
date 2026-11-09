@@ -1,0 +1,55 @@
+{
+  "home": {
+    "eyebrow": "Staff operations",
+    "title": "Khu vực nhân viên",
+    "description": "Một bảng điều phối cho các tác vụ vận hành: kiểm duyệt, hỗ trợ khách hàng, tranh chấp và đối soát. Mỗi luồng được đặt đúng nơi để nhân viên thao tác nhanh hơn.",
+    "stats": {
+      "approval": {
+        "label": "Luồng kiểm duyệt",
+        "value": "3 nhóm",
+        "description": "Xe, giấy phép lái xe, CCCD/CMND"
+      },
+      "support": {
+        "label": "Hỗ trợ khách hàng",
+        "value": "Ticket",
+        "description": "Theo dõi và phản hồi yêu cầu từ người dùng"
+      },
+      "trust": {
+        "label": "Vận hành an toàn",
+        "value": "Trust ops",
+        "description": "Tranh chấp, đối soát và các trường hợp cần can thiệp"
+      }
+    },
+    "workbench": {
+      "title": "Bàn làm việc",
+      "description": "Chọn một luồng nghiệp vụ để bắt đầu xử lý. Các mục được nhóm theo hành động nhân viên thực sự cần làm trong ca trực."
+    },
+    "openTask": "Mở tác vụ",
+    "operations": {
+      "vehicles": {
+        "label": "Duyệt hồ sơ xe",
+        "description": "Kiểm tra hồ sơ xe, giấy tờ và trạng thái công khai."
+      },
+      "driverLicense": {
+        "label": "Duyệt GPLX",
+        "description": "Xác minh GPLX trước khi khách hàng bắt đầu đặt xe."
+      },
+      "nationalId": {
+        "label": "Duyệt CCCD",
+        "description": "Đối chiếu CCCD/CMND và kết quả AI verification."
+      },
+      "supportTickets": {
+        "label": "Support tickets",
+        "description": "Tiếp nhận, phân loại và phản hồi yêu cầu hỗ trợ."
+      },
+      "disputes": {
+        "label": "Tranh chấp",
+        "description": "Theo dõi dispute, bằng chứng và hướng xử lý."
+      },
+      "withdrawals": {
+        "label": "Rút tiền",
+        "description": "Hỗ trợ kiểm tra ví, rút tiền và đối soát giao dịch."
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CalendarPlus, CheckCircle2, Clock, XCircle } from "lucide-react";
 import Button from "@/components/common/Button";
 import { showToast } from "@/components/common/toastStore";
@@ -23,6 +24,7 @@ type ExtensionRequestPanelProps = {
 };
 
 export default function ExtensionRequestPanel({ booking, refreshToken = 0, onRequestsChanged, onBookingChanged }: ExtensionRequestPanelProps) {
+  const { t } = useTranslation("contract");
   const user = useAuthStore((s) => s.user);
   const isOwner = user?.userId === booking.ownerId;
   const isCustomer = user?.userId === booking.customerId;
@@ -54,7 +56,7 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
 
   async function handleRequest(additionalDays: number, note?: string) {
     await createExtensionRequest(booking.id, additionalDays, note);
-    showToast({ type: "success", title: "Đã gửi yêu cầu", message: `Yêu cầu gia hạn ${additionalDays} ngày đã được gửi cho chủ xe.` });
+    showToast({ type: "success", title: t("extensionRequest.sentToastTitle"), message: t("extensionRequest.sentToastMessage", { count: additionalDays }) });
     await loadRequests();
   }
 
@@ -66,14 +68,14 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
       void result;
       showToast({
         type: "success",
-        title: "Đã duyệt gia hạn",
-        message: `Đã tạo hợp đồng phiên bản mới cho ${request.additionalDays} ngày gia hạn. Hai bên cần ký lại bằng OTP.`,
+        title: t("extensionRequest.approvedToastTitle"),
+        message: t("extensionRequest.approvedToastMessage", { count: request.additionalDays }),
       });
       await loadRequests();
       onRequestsChanged?.();
       onBookingChanged?.();
     } catch (err) {
-      showToast({ type: "error", title: "Không thể duyệt", message: getApiErrorMessage(err, "Không thể duyệt yêu cầu gia hạn.") });
+      showToast({ type: "error", title: t("extensionRequest.approveFailedTitle"), message: getApiErrorMessage(err, t("extensionRequest.approveFailedMessage")) });
       await loadRequests();
     } finally {
       setIsApproving(false);
@@ -83,7 +85,7 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
   async function handleReject(reason: string) {
     if (!rejectTarget) return;
     await rejectExtensionRequest(rejectTarget.id, reason);
-    showToast({ type: "success", title: "Đã từ chối", message: "Yêu cầu gia hạn đã bị từ chối." });
+    showToast({ type: "success", title: t("extensionRequest.rejectedToastTitle"), message: t("extensionRequest.rejectedToastMessage") });
     await loadRequests();
   }
 
@@ -95,22 +97,22 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
             <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <div>
               <p className="text-sm font-semibold text-text-primary">
-                Khách thuê yêu cầu gia hạn thêm {pending.additionalDays} ngày
+                {t("extensionRequest.pendingOwner", { count: pending.additionalDays })}
               </p>
-              {pending.note ? <p className="mt-1 text-xs text-text-secondary">Ghi chú: {pending.note}</p> : null}
+              {pending.note ? <p className="mt-1 text-xs text-text-secondary">{t("extensionRequest.note")} {pending.note}</p> : null}
               <p className="mt-1 text-xs text-text-muted">
-                Duyệt sẽ kiểm tra lịch xe và tạo hợp đồng phiên bản mới để hai bên ký lại.
+                {t("extensionRequest.approveHint")}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 gap-2">
             <Button type="button" variant="primary" size="sm" onClick={() => void handleApprove(pending)} isLoading={isApproving}>
               <CheckCircle2 className="h-4 w-4" />
-              Duyệt
+              {t("extensionRequest.approve")}
             </Button>
             <Button type="button" variant="secondary" size="sm" onClick={() => setRejectTarget(pending)} disabled={isApproving}>
               <XCircle className="h-4 w-4" />
-              Từ chối
+              {t("extensionRequest.reject")}
             </Button>
           </div>
         </div>
@@ -121,9 +123,9 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
           <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <div>
             <p className="text-sm font-semibold text-text-primary">
-              Yêu cầu gia hạn thêm {pending.additionalDays} ngày đang chờ chủ xe duyệt
+              {t("extensionRequest.pendingCustomer", { count: pending.additionalDays })}
             </p>
-            {pending.note ? <p className="mt-1 text-xs text-text-secondary">Ghi chú: {pending.note}</p> : null}
+            {pending.note ? <p className="mt-1 text-xs text-text-secondary">{t("extensionRequest.note")} {pending.note}</p> : null}
           </div>
         </div>
       )}
@@ -132,7 +134,7 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
         <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-950/30">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
           <p className="text-sm text-text-primary">
-            Đã duyệt yêu cầu gia hạn {latest.additionalDays} ngày. Hợp đồng phiên bản mới đang chờ hai bên ký lại.
+            {t("extensionRequest.approvedInfo", { count: latest.additionalDays })}
           </p>
         </div>
       )}
@@ -142,9 +144,9 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
           <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
           <div>
             <p className="text-sm text-text-primary">
-              Yêu cầu gia hạn {latest.additionalDays} ngày đã bị chủ xe từ chối
+              {t("extensionRequest.rejectedInfo", { count: latest.additionalDays })}
             </p>
-            {latest.rejectReason ? <p className="mt-1 text-xs text-text-secondary">Lý do: {latest.rejectReason}</p> : null}
+            {latest.rejectReason ? <p className="mt-1 text-xs text-text-secondary">{t("extensionRequest.reason")} {latest.rejectReason}</p> : null}
           </div>
         </div>
       )}
@@ -153,7 +155,7 @@ export default function ExtensionRequestPanel({ booking, refreshToken = 0, onReq
         <div className="mb-4">
           <Button type="button" variant="primary" size="sm" onClick={() => setShowRequestModal(true)}>
             <CalendarPlus className="h-4 w-4" />
-            Yêu cầu gia hạn
+            {t("extensionRequest.requestButton")}
           </Button>
         </div>
       )}

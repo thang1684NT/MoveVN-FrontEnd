@@ -2,6 +2,7 @@
   "cccd": {
     "toastErrorTitle": "ID verification failed",
     "toastErrorMessage": "The image is invalid or unclear, please try again.",
+    "verifyFailedMessage": "ID verification failed. Please try again.",
     "eyebrow": "Identity check",
     "verifiedTitle": "ID card verified",
     "verifiedDescription": "Your citizen identity information has been recorded and is ready for the rental or owner registration process.",

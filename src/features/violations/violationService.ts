@@ -1,6 +1,12 @@
 import axios from "axios";
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
+
+const NS = "violations";
+
+// Nhãn gốc tiếng Việt dùng làm defaultValue khi thiếu key trong namespace "violations".
+const t = (key: string, defaultValue: string) => i18n.t(key, { ns: NS, defaultValue });
 
 export type TargetType = "User" | "Vehicle" | "Booking";
 export type ViolationStatus = "Open" | "InReview" | "Resolved" | "Rejected";
@@ -12,13 +18,13 @@ export type ViolationDetail = ViolationItem & { reporterId: number; reporterName
   version: string; allowedActions: string[]; history: { id: number; action: string; note: string; internal: boolean; actorName: string; createdAt: string }[] };
 export type ViolationPage = { items: ViolationItem[]; totalCount: number; page: number; pageSize: number; totalPages: number };
 const base = "/api/violation-reports";
-export const targetLabels: Record<TargetType, string> = { User: "Tài khoản", Vehicle: "Xe", Booking: "Booking" };
-export const statusLabels: Record<ViolationStatus, string> = { Open: "Chờ tiếp nhận", InReview: "Đang xác minh", Resolved: "Xác nhận vi phạm", Rejected: "Không đủ căn cứ" };
-export const actionLabels: Record<string, string> = { Claim: "Nhận xử lý", Takeover: "Tiếp quản hồ sơ", Release: "Trả về hàng đợi", Reopen: "Mở lại xác minh",
-  Note: "Thêm ghi chú nội bộ", Reject: "Không đủ căn cứ vi phạm", ConfirmViolation: "Xác nhận vi phạm, ghi nhận kết luận", HideVehicle: "Xác nhận vi phạm và ẩn xe",
-  WarnUser: "Xác nhận vi phạm và cảnh báo", SuspendAccount: "Xác nhận vi phạm và khóa tài khoản", Submitted: "Gửi báo cáo", InternalNote: "Ghi chú nội bộ",
-  VehicleHidden: "Đã ẩn tin xe", AccountSuspended: "Đã khóa tài khoản", LiftVehicleRestriction: "Gỡ hạn chế đăng xe sau xác minh" };
-export const violationError = (e: unknown, networkMessage = "Không kết nối được máy chủ. Vui lòng thử lại.", genericMessage = "Không thực hiện được thao tác. Vui lòng thử lại.") => axios.isAxiosError(e)
+export const targetLabels: Record<TargetType, string> = { User: t("target.User", "Tài khoản"), Vehicle: t("target.Vehicle", "Xe"), Booking: t("target.Booking", "Booking") };
+export const statusLabels: Record<ViolationStatus, string> = { Open: t("status.Open", "Chờ tiếp nhận"), InReview: t("status.InReview", "Đang xác minh"), Resolved: t("status.Resolved", "Xác nhận vi phạm"), Rejected: t("status.Rejected", "Không đủ căn cứ") };
+export const actionLabels: Record<string, string> = { Claim: t("action.Claim", "Nhận xử lý"), Takeover: t("action.Takeover", "Tiếp quản hồ sơ"), Release: t("action.Release", "Trả về hàng đợi"), Reopen: t("action.Reopen", "Mở lại xác minh"),
+  Note: t("action.Note", "Thêm ghi chú nội bộ"), Reject: t("action.Reject", "Không đủ căn cứ vi phạm"), ConfirmViolation: t("action.ConfirmViolation", "Xác nhận vi phạm, ghi nhận kết luận"), HideVehicle: t("action.HideVehicle", "Xác nhận vi phạm và ẩn xe"),
+  WarnUser: t("action.WarnUser", "Xác nhận vi phạm và cảnh báo"), SuspendAccount: t("action.SuspendAccount", "Xác nhận vi phạm và khóa tài khoản"), Submitted: t("action.Submitted", "Gửi báo cáo"), InternalNote: t("action.InternalNote", "Ghi chú nội bộ"),
+  VehicleHidden: t("action.VehicleHidden", "Đã ẩn tin xe"), AccountSuspended: t("action.AccountSuspended", "Đã khóa tài khoản"), LiftVehicleRestriction: t("action.LiftVehicleRestriction", "Gỡ hạn chế đăng xe sau xác minh") };
+export const violationError = (e: unknown, networkMessage = t("errors.network", "Không kết nối được máy chủ. Vui lòng thử lại."), genericMessage = t("errors.generic", "Không thực hiện được thao tác. Vui lòng thử lại.")) => axios.isAxiosError(e)
   ? String(e.response?.data?.message || networkMessage) : genericMessage;
 export async function reasons(signal?: AbortSignal) { return (await apiClient.get<ApiResponse<ViolationReason[]>>(`${base}/reasons`, { signal })).data.data!; }
 export async function listViolations(staff: boolean, params: Record<string, string | number | boolean>, signal?: AbortSignal) {

@@ -22,6 +22,9 @@
       "deodorization": "Phí khử mùi",
       "custom": "Phí khác"
     },
+    "feeTypeAlt": {
+      "excessMileage": "Phí vượt km"
+    },
     "feeTypeDescription": {
       "cleaning": "Áp dụng khi xe hoàn trả không đảm bảo vệ sinh.",
       "deodorization": "Áp dụng khi xe có mùi thuốc lá hoặc thực phẩm nặng mùi."

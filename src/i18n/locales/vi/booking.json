@@ -29,6 +29,22 @@
     },
     "validation": "Phụ thu cần số lượng hợp lệ và lý do phát sinh (tối đa 1000 ký tự)."
   },
+  "latePickup": {
+    "registeredToastTitle": "Đã đăng ký chờ",
+    "registeredToastMessage": "Hệ thống sẽ tự kéo dài giờ thuê bằng đúng số giờ trễ khi xe được bàn giao.",
+    "registerFailedToastTitle": "Chưa thể đăng ký chờ",
+    "registerFailedFallback": "Vui lòng thử lại hoặc liên hệ hỗ trợ.",
+    "compensatedTitle": "Đã tự động bù giờ thuê",
+    "compensatedBody": "Chuyến trước trả muộn nên hệ thống đã kéo dài giờ thuê của bạn thêm <b>{{hours}} giờ</b> (giá trị {{amount}}). Giờ trả mới: <b>{{date}}</b>.",
+    "acceptedTitle": "Đã đăng ký chờ xe",
+    "acceptedBody": "Bạn đã chấp nhận chờ nếu chuyến trước trả muộn. Khi xe được bàn giao, hệ thống sẽ tự kéo dài giờ thuê bằng đúng số giờ trễ (chi phí lấy từ phí trả muộn của chuyến trước). Nếu tới giờ nhận xe mà xe vẫn chưa sẵn sàng, bạn có thể hủy miễn phí với hoàn 100% tiền cọc.",
+    "offerBody": "Chuyến trước của xe có thể trả muộn, ảnh hưởng tới giờ nhận xe của bạn. Bạn có thể <b>chấp nhận chờ</b> — hệ thống sẽ tự kéo dài giờ thuê đúng bằng số giờ trễ, lấy từ phí trả muộn của chuyến trước. Nếu tới giờ nhận xe mà xe vẫn chưa sẵn sàng, bạn có thể hủy miễn phí với hoàn 100% tiền cọc.",
+    "acceptWait": "Chấp nhận chờ — tự bù giờ thuê",
+    "acceptModalTitle": "Chấp nhận chờ xe",
+    "acceptModalBody": "Khi bạn chấp nhận chờ: booking của bạn sẽ không bị hệ thống tự hủy trong lúc chờ xe, và ngay khi chuyến trước bàn giao xe, giờ trả xe của bạn sẽ được tự động kéo dài đúng bằng số giờ trễ. Chi phí giờ bù lấy từ phí trả muộn của chuyến trước — bạn không phải trả thêm.",
+    "acceptModalHint": "Nếu tới giờ nhận xe mà xe vẫn chưa sẵn sàng, bạn có thể hủy miễn phí với hoàn 100% tiền cọc.",
+    "acceptConfirm": "Xác nhận chấp nhận chờ"
+  },
   "errors": {
     "imageRead": "Không đọc được ảnh {{name}}. Vui lòng chọn ảnh khác.",
     "imageProcess": "Không xử lý được ảnh.",
@@ -343,6 +359,7 @@
     "checkOutTitle": "Biên bản trả xe (Check-out)",
     "checkInReport": "Biên bản check-in của xe",
     "checkOutReport": "Biên bản check-out của xe",
+    "watermarkLine": "CHỤP ẢNH: {{time}} (UTC+07:00)",
     "statusRevisionRequested": "Khách yêu cầu lập lại",
     "statusConfirmed": "Khách đã xác nhận",
     "statusAwaiting": "Chờ khách xác nhận",
