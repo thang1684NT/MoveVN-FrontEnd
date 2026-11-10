@@ -19,9 +19,10 @@ import StatCard from "@/components/dashboard/StatCard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { getMyBookings } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
 }
 
 function getBookingTone(status: string) {

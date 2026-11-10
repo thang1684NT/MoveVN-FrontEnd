@@ -1,12 +1,14 @@
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
+import i18n from "@/i18n";
 import type { BookingExplorerReport, ExplorerQuery, ReportFilters, StatisticalReport, UserExplorerReport, VehicleExplorerReport, VerificationExplorerReport } from "./types";
 
 const reportPath = "/api/reports/statistics";
+const serviceLoadError = () => i18n.t("reportUtils.serviceLoadError", { ns: "reporting" });
 
 async function getExplorer<T>(path: string, params: ExplorerQuery, signal?: AbortSignal): Promise<T> {
   const response = await apiClient.get<ApiResponse<T>>(`${reportPath}/${path}`, { params, signal });
-  if (!response.data.status || !response.data.data) throw new Error(response.data.message || "Không thể tải báo cáo.");
+  if (!response.data.status || !response.data.data) throw new Error(response.data.message || serviceLoadError());
   return response.data.data;
 }
 export const getBookingExplorer = (query: ExplorerQuery, signal?: AbortSignal) => getExplorer<BookingExplorerReport>("bookings", query, signal);
@@ -16,7 +18,7 @@ export const getVerificationExplorer = (query: ExplorerQuery, signal?: AbortSign
 
 export async function getStatisticalReport(filters: ReportFilters, signal?: AbortSignal) {
   const response = await apiClient.get<ApiResponse<StatisticalReport>>(reportPath, { params: filters, signal });
-  if (!response.data.status || !response.data.data) throw new Error(response.data.message || "Không thể tải báo cáo.");
+  if (!response.data.status || !response.data.data) throw new Error(response.data.message || serviceLoadError());
   return response.data.data;
 }
 

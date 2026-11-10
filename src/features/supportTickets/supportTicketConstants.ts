@@ -1,16 +1,16 @@
-import i18n from "@/i18n";
+import { localizedOption, translatedLabels } from "@/i18n/liveLabels";
 
 const NS = "support";
 
-// Nhãn gốc tiếng Việt dùng làm defaultValue khi thiếu key trong namespace "support".
-const t = (key: string, defaultValue: string) => i18n.t(key, { ns: NS, defaultValue });
+// Nhãn được resolve tại thời điểm đọc để theo kịp khi đổi ngôn ngữ trong app.
+const STATUS_KEYS = {
+  Open: "status.open",
+  InProgress: "status.inProgress",
+  Resolved: "status.resolved",
+  Closed: "status.closed",
+} as const;
 
-export const supportTicketStatusLabels: Record<string, string> = {
-  Open: t("status.open", "Đang mở"),
-  InProgress: t("status.inProgress", "Đang xử lý"),
-  Resolved: t("status.resolved", "Đã xử lý"),
-  Closed: t("status.closed", "Đã đóng"),
-};
+export const supportTicketStatusLabels: Record<string, string> = translatedLabels(NS, STATUS_KEYS);
 
 export const supportTicketStatusColors: Record<string, string> = {
   Open: "bg-blue-100 text-blue-700",
@@ -19,12 +19,14 @@ export const supportTicketStatusColors: Record<string, string> = {
   Closed: "bg-surface-subtle text-text-secondary",
 };
 
-export const supportTicketPriorityLabels: Record<string, string> = {
-  Low: t("priority.low", "Thấp"),
-  Normal: t("priority.normal", "Bình thường"),
-  High: t("priority.high", "Cao"),
-  Urgent: t("priority.urgent", "Khẩn cấp"),
-};
+const PRIORITY_KEYS = {
+  Low: "priority.low",
+  Normal: "priority.normal",
+  High: "priority.high",
+  Urgent: "priority.urgent",
+} as const;
+
+export const supportTicketPriorityLabels: Record<string, string> = translatedLabels(NS, PRIORITY_KEYS);
 
 export const supportTicketPriorityColors: Record<string, string> = {
   Low: "bg-surface-subtle text-text-secondary",
@@ -34,34 +36,27 @@ export const supportTicketPriorityColors: Record<string, string> = {
 };
 
 export const supportTicketStatusOptions = [
-  { value: "", label: t("status.all", "Tất cả") },
-  { value: "Open", label: supportTicketStatusLabels.Open },
-  { value: "InProgress", label: supportTicketStatusLabels.InProgress },
-  { value: "Resolved", label: supportTicketStatusLabels.Resolved },
-  { value: "Closed", label: supportTicketStatusLabels.Closed },
+  localizedOption("", NS, "status.all", "Tất cả"),
+  ...Object.entries(STATUS_KEYS).map(([value, key]) => localizedOption(value, NS, key)),
 ];
 
 export const supportTicketEditableStatusOptions = supportTicketStatusOptions.filter((option) => option.value);
 
-export const supportTicketPriorityOptions = [
-  { value: "Low", label: supportTicketPriorityLabels.Low },
-  { value: "Normal", label: supportTicketPriorityLabels.Normal },
-  { value: "High", label: supportTicketPriorityLabels.High },
-  { value: "Urgent", label: supportTicketPriorityLabels.Urgent },
-];
+export const supportTicketPriorityOptions = Object.entries(PRIORITY_KEYS).map(([value, key]) => localizedOption(value, NS, key));
 
-export const supportTicketCategoryOptions = [
-  { value: "Booking", label: t("category.booking", "Đặt xe") },
-  { value: "Payment", label: t("category.payment", "Thanh toán") },
-  { value: "Vehicle", label: t("category.vehicle", "Xe/Chủ xe") },
-  { value: "Account", label: t("category.account", "Tài khoản") },
-  { value: "Other", label: t("category.other", "Khác") },
-];
+const CATEGORY_KEYS = {
+  Booking: "category.booking",
+  Payment: "category.payment",
+  Vehicle: "category.vehicle",
+  Account: "category.account",
+  Other: "category.other",
+} as const;
+
+export const supportTicketCategoryOptions = Object.entries(CATEGORY_KEYS).map(([value, key]) => localizedOption(value, NS, key));
 
 export function ticketCategory(value: string) {
-  const option = supportTicketCategoryOptions.find(option => option.value === value);
-  // Gọi i18n.t tại thời điểm render để nhãn cập nhật khi đổi ngôn ngữ.
-  return option ? t(`category.${option.value.toLowerCase()}`, option.label) : value;
+  const option = supportTicketCategoryOptions.find((item) => item.value === value);
+  return option ? option.label : value;
 }
 
 export function formatSupportTicketDateTime(value?: string | null) {

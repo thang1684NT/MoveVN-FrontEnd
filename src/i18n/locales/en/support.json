@@ -3,6 +3,11 @@
   "retry": "Try again",
   "loadingAria": "Loading requests",
   "you": "You",
+  "errors": {
+    "createFailed": "Unable to create the support request.",
+    "loadFailed": "Unable to load the support request.",
+    "replyFailed": "Unable to send the reply."
+  },
   "status": {
     "all": "All",
     "open": "Open",

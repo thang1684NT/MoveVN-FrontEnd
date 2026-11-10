@@ -5,6 +5,7 @@ import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { collectFeeReceivable, getFeeReceivable, getSponsorStatement, waiveFeeReceivable } from "../services/promotionService";
 import type { BookingSponsorStatement, FeeReceivable, SponsorObligationLine } from "../types";
 
@@ -16,7 +17,7 @@ function newIdempotencyKey(prefix: string) {
 }
 
 function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
 }
 
 function sponsorTypeLabel(type: string) {
