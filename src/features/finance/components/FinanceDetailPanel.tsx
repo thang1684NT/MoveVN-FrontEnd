@@ -10,6 +10,7 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import { getApiErrorMessage } from "@/services/apiClient";
 import TableTimestamp from "@/components/common/TableTimestamp";
 import TableNote from "@/components/common/TableNote";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { getFinanceDetails, type FinanceDetails, type FinanceDetailKind } from "../services/financeService";
 
 const financeDetailKinds: FinanceDetailKind[] = ["fees", "held", "payouts", "transactions", "cancellations", "owner-earnings", "refunds"];
@@ -17,7 +18,7 @@ const financeTransactionTypes = [
   "TopUp", "BookingEarning", "BookingPayment", "Refund", "Withdrawal", "AutoPayout", "Penalty",
   "DisputeCompensation", "PlatformFeeRevenue", "PlatformFee", "PayoutReversal", "AdminAdjust", "BookingEarningReversal",
 ];
-const money = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)}đ`;
+const money = (value: number) => `${new Intl.NumberFormat(getFormatLocale()).format(value)}đ`;
 const linkClass = "rounded-sm font-medium text-text-primary transition-colors hover:text-brand-700 hover:underline hover:underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-text-secondary dark:hover:text-brand-300";
 const statusTones: Record<string, string> = {
   Completed: "bg-emerald-50 text-emerald-700 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300",

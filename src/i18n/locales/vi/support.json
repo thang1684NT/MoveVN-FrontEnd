@@ -3,6 +3,11 @@
   "retry": "Thử lại",
   "loadingAria": "Đang tải yêu cầu",
   "you": "Bạn",
+  "errors": {
+    "createFailed": "Không tạo được yêu cầu hỗ trợ.",
+    "loadFailed": "Không tải được yêu cầu hỗ trợ.",
+    "replyFailed": "Không gửi được phản hồi."
+  },
   "status": {
     "all": "Tất cả",
     "open": "Đang mở",

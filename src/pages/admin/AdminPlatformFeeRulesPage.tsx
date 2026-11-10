@@ -16,6 +16,7 @@ import { getAdminUsers } from "@/features/admin/services/adminUserService";
 import type { AdminUserListItem } from "@/features/admin/types";
 import { createPlatformFeeRule, deletePlatformFeeRule, getPlatformFeeRules, updatePlatformFeeRule } from "@/features/platformFeeRules/services/platformFeeRuleService";
 import type { PlatformFeeRuleResponse } from "@/features/platformFeeRules/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 const OWNER_PAGE_SIZE = 100;
@@ -25,7 +26,7 @@ const FEE_TYPES = ["Percentage", "Fixed"];
 
 function formatFee(t: TFunction<"finance">, rule?: PlatformFeeRuleResponse) {
   if (!rule) return t("rules.notSet");
-  return rule.feeType === "Percentage" ? `${rule.feeValue}%` : `${rule.feeValue.toLocaleString("vi-VN")} VNĐ`;
+  return rule.feeType === "Percentage" ? `${rule.feeValue}%` : `${rule.feeValue.toLocaleString(getFormatLocale())} VNĐ`;
 }
 
 function getActiveOwnerRule(ownerId: number, rules: PlatformFeeRuleResponse[]) {

@@ -6,6 +6,7 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { escalateDispute, requestMoreDisputeEvidence, getDisputeById, updateTrafficFine, uploadDisputeEvidenceImages, type TrafficFineAction } from "./disputeService";
 import type { DisputeDetailResponse, EvidenceRequestedFrom } from "./types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 export function getTrafficFineStatusLabels(t: TFunction): Record<string, string> {
   return {
@@ -19,7 +20,7 @@ export function getTrafficFineStatusLabels(t: TFunction): Record<string, string>
   };
 }
 const date = (s?: string | null) => s ? new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
-const money = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
+const money = (n: number) => `${n.toLocaleString(getFormatLocale())}đ`;
 const input = "mt-1 w-full rounded-md border border-ui-border-strong p-2";
 
 export function validProofFiles(files: File[]) {
