@@ -347,6 +347,7 @@
         "year": "Year",
         "odometer": "Odometer",
         "description": "Description",
+        "descriptionEn": "English description",
         "features": "Features ({{total}})"
       },
       "address": {

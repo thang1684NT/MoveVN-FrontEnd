@@ -347,6 +347,7 @@
         "year": "Năm sản xuất",
         "odometer": "Số km đã đi",
         "description": "Mô tả",
+        "descriptionEn": "Mô tả tiếng Anh",
         "features": "Tính năng ({{total}})"
       },
       "address": {

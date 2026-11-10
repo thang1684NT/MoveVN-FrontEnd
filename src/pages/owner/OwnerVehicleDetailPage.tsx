@@ -390,7 +390,13 @@ export default function OwnerVehicleDetailPage() {
               {vehicle.description && (
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-text-muted">{t("vehicles.detail.info.description")}</label>
-                  <p className="mt-1 text-sm leading-relaxed text-text-secondary">{vehicle.description}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-text-secondary">{vehicle.description}</p>
+                </div>
+              )}
+              {vehicle.descriptionEn && (
+                <div className="col-span-2">
+                  <label className="block text-xs font-medium text-text-muted">{t("vehicles.detail.info.descriptionEn")}</label>
+                  <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-text-secondary">{vehicle.descriptionEn}</p>
                 </div>
               )}
             </div>
