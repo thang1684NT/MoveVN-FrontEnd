@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import { AxiosError } from "axios";
 import type { ApiResponse } from "@/features/auth/types";
@@ -5,7 +6,7 @@ import type { ReportCatalog, ReportForm, ReportJob, ReportJobs, ReportJobStatus,
 
 const path = "/api/reports/center";
 function unwrap<T>(response: ApiResponse<T>) {
-  if (!response.status || response.data === null || response.data === undefined) throw new Error(response.message || "Không thể tải dữ liệu báo cáo.");
+  if (!response.status || response.data === null || response.data === undefined) throw new Error(response.message || i18n.t("reportUtils.serviceLoadError", { ns: "reporting" }));
   return response.data;
 }
 export const getReportCatalog = async (signal?: AbortSignal) => unwrap((await apiClient.get<ApiResponse<ReportCatalog>>(`${path}/catalog`, { signal })).data);

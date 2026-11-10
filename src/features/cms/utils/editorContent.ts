@@ -4,6 +4,8 @@
 // - legacy schema A: [{ id, title, content: string[] }]
 // - legacy HTML: raw HTML string
 
+import i18n from "@/i18n";
+
 export type Section = { id: string; title: string; content: string[] };
 
 export type V2AccordionItem = { key: string; id: string; title: string; content: string };
@@ -162,17 +164,21 @@ export function legacySectionsToV2(sections: Section[]): V2Section[] {
 }
 
 export function validateV2Sections(sections: V2Section[]): string | null {
-  if (!sections.length) return "Vui l\u00F2ng th\u00EAm \u00EDt nh\u1EA5t m\u1ED9t m\u1EE5c.";
+  const t = (key: string, options?: Record<string, unknown>) =>
+    i18n.t(key, { ns: "admin", ...options });
+  if (!sections.length) return t("cmsEditor.validation.noSections");
   for (let i = 0; i < sections.length; i++) {
     const s = sections[i];
-    if (!s.title.trim()) return `M\u1EE5c ${i + 1} thi\u1EBFu ti\u00EAu \u0111\u1EC1.`;
+    if (!s.title.trim()) return t("cmsEditor.validation.sectionMissingTitle", { index: i + 1 });
     if (s.type === "accordion") {
-      if (!s.items.length) return `M\u1EE5c "${s.title}" c\u1EA7n \u00EDt nh\u1EA5t m\u1ED9t m\u1EE5c con.`;
+      if (!s.items.length) return t("cmsEditor.validation.sectionNoItems", { title: s.title });
       for (let j = 0; j < s.items.length; j++) {
-        if (!s.items[j].title.trim()) return `M\u1EE5c con ${j + 1} trong "${s.title}" thi\u1EBFu ti\u00EAu \u0111\u1EC1.`;
+        if (!s.items[j].title.trim()) {
+          return t("cmsEditor.validation.itemMissingTitle", { index: j + 1, title: s.title });
+        }
       }
     } else if (!s.content.trim()) {
-      return `M\u1EE5c "${s.title}" ch\u01B0a c\u00F3 n\u1ED9i dung.`;
+      return t("cmsEditor.validation.sectionNoContent", { title: s.title });
     }
   }
   return null;

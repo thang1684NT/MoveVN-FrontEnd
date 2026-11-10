@@ -55,5 +55,29 @@
   "customers": "Customers",
   "owners": "Owners",
   "staffs": "Staff",
-  "reportSections": { "overview": "Business overview", "bookings": "Bookings", "vehicles": "Vehicles & utilization", "vehicleDetails": "Per-vehicle statistics", "users": "Users", "operations": "Support & operations", "exports": "Export & save reports" }
+  "reportSections": { "overview": "Business overview", "bookings": "Bookings", "vehicles": "Vehicles & utilization", "vehicleDetails": "Per-vehicle statistics", "users": "Users", "operations": "Support & operations", "exports": "Export & save reports" },
+  "scopes": {
+    "trustSafety": { "label": "Trust & safety", "topics": { "account": "Accounts", "listings": "Vehicle listings", "bookings": "Bookings" } },
+    "support": { "label": "Support & care", "topics": { "requests": "Support requests", "assignment": "Assignment", "conversations": "Conversations" } },
+    "disputes": { "label": "Verification & resolution", "topics": { "records": "Dispute records", "evidence": "Evidence", "outcome": "Outcome" } },
+    "reports": { "label": "Reports & analytics", "topics": { "period": "Reporting period", "scope": "Data scope", "export": "Export" } },
+    "bookings": { "label": "Rental coordination", "topics": { "status": "Booking status", "payments": "Payments", "handover": "Handover records" } },
+    "finance": { "label": "Financial control", "topics": { "transactions": "Transactions", "reconciliation": "Reconciliation", "history": "Processing history" } },
+    "authActivities": { "label": "Account security", "topics": { "signIns": "Sign-ins", "sessions": "Sessions", "history": "Activity history" } },
+    "auditLogs": { "label": "System audit", "topics": { "actor": "Actor", "changes": "Changes", "timestamps": "Timestamps" } },
+    "users": { "label": "Account management", "topics": { "details": "Account details", "roles": "Roles", "history": "Activity history" } },
+    "identityVerification": { "label": "Identity verification", "topics": { "profile": "Profile details", "documents": "Documents", "outcome": "Outcome" } },
+    "vehicleModeration": { "label": "Vehicle moderation", "topics": { "records": "Vehicle records", "listings": "Listings", "history": "Verification history" } },
+    "pricing": { "label": "Pricing & coverage", "topics": { "eligibility": "Eligibility", "rules": "Rules", "effective": "Effective dates" } },
+    "promotions": { "label": "Promotions", "topics": { "conditions": "Usage conditions", "budget": "Budget", "schedule": "Schedule" } },
+    "banners": { "label": "Promotional content", "topics": { "images": "Images", "placement": "Placement", "schedule": "Schedule" } },
+    "notifications": { "label": "Notifications & comms", "topics": { "content": "Content", "recipients": "Recipients", "history": "Delivery history" } },
+    "cms": { "label": "Content management", "topics": { "content": "Page content", "visibility": "Visibility", "publishing": "Publishing" } },
+    "aiSystem": { "label": "Assistant operations", "topics": { "configuration": "Configuration", "data": "Data", "activity": "System activity" } },
+    "systemConfig": { "label": "System configuration", "topics": { "parameters": "Parameters", "values": "Values", "save": "Save changes" } },
+    "vehicles": { "label": "Vehicle management", "topics": { "details": "Vehicle details", "catalog": "Catalog", "listingStatus": "Listing status" } },
+    "account": { "label": "Staff profile", "topics": { "personal": "Personal details", "security": "Security", "sessions": "Sessions" } },
+    "chat": { "label": "Chat & support", "topics": { "conversations": "Conversations", "content": "Content", "context": "Support context" } },
+    "default": { "label": "Operations center", "topics": { "overview": "System overview", "pending": "Pending work", "recent": "Recent activity" } }
+  }
 }

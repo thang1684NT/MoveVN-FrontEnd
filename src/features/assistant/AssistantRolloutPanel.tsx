@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { apiClient } from "@/services/apiClient";
 
 type Rollout = { enabled: boolean; rolloutPercent: number; killSwitch: boolean };
@@ -9,6 +10,7 @@ function rollout(value: unknown): value is Rollout {
   return !!row && typeof row.enabled === "boolean" && typeof row.killSwitch === "boolean" && Number.isInteger(row.rolloutPercent) && row.rolloutPercent >= 0 && row.rolloutPercent <= 100;
 }
 export default function AssistantRolloutPanel() {
+  const { t } = useTranslation("admin");
   const [config, setConfig] = useState<Rollout | null>(null);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
@@ -23,12 +25,12 @@ export default function AssistantRolloutPanel() {
     if (signal?.aborted) return;
     const configuration = results[0];
     if (configuration.status === "fulfilled" && rollout(configuration.value.data.data)) setConfig(configuration.value.data.data);
-    else setMessage("Chưa tải được cấu hình triển khai chatbot. Bạn có thể tải lại.");
+    else setMessage(t("aiSystem.rollout.loadFailed"));
     const statistics = results[1];
     if (statistics.status === "fulfilled" && typeof statistics.value.data.data?.accepted === "number") setMetrics(statistics.value.data.data);
     const gate = results[2];
     if (gate.status === "fulfilled" && typeof gate.value.data.data?.offlineValidated === "boolean") setReadiness(gate.value.data.data);
-  }, []);
+  }, [t]);
   useEffect(() => { const abort = new AbortController(); void load(abort.signal); return () => abort.abort(); }, [load]);
   async function save() {
     if (!config || !rollout(config) || busy) return;
@@ -36,32 +38,32 @@ export default function AssistantRolloutPanel() {
     try {
       const result = await apiClient.put<{ data: Rollout }>("/api/assistant/admin/rollout", config);
       if (!rollout(result.data.data)) throw new Error("Invalid rollout response");
-      setConfig(result.data.data); setMessage("Đã lưu triển khai chatbot."); void load();
-    } catch { setMessage("Chưa lưu được triển khai chatbot. Cấu hình trên máy chủ chưa được xác nhận; hãy tải lại."); }
+      setConfig(result.data.data); setMessage(t("aiSystem.rollout.saved")); void load();
+    } catch { setMessage(t("aiSystem.rollout.saveFailed")); }
     finally { setBusy(false); }
   }
-  const latency = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? `${(value / 1000).toFixed(1)}s` : "Chưa đủ dữ liệu";
-  const gateReason: Record<string, string> = {
-    offline_gate: "Chưa xác nhận bộ kiểm thử chất lượng trước triển khai. V3 vẫn chưa được mở cho người dùng.",
-    stage_too_young: "Mỗi giai đoạn cần ít nhất 24 giờ trước khi tăng tỷ lệ.",
-    insufficient_samples: "Chưa đủ số hội thoại và mẫu của từng loại yêu cầu để tăng tỷ lệ.",
-    latency_target: "Thời gian phản hồi chưa đạt mục tiêu để tăng tỷ lệ.",
-    failure_rate: "Tỷ lệ lỗi chưa đạt yêu cầu để tăng tỷ lệ.",
-    token_samples_missing: "Chưa đủ mẫu đo chi phí token của từng loại yêu cầu để tăng tỷ lệ.",
-    token_budget: "Chi phí token đang vượt giới hạn so với phiên bản đối chứng.",
-    admission_rejections: "Tỷ lệ tin chưa được nhận còn cao; cần kiểm tra năng lực xử lý trước khi tăng tỷ lệ.",
-    ready: "Đủ điều kiện vận hành để tăng sang giai đoạn tiếp theo.",
+  const latency = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? `${(value / 1000).toFixed(1)}s` : t("aiSystem.rollout.noLatencyData");
+  const gateReasonKeys: Record<string, string> = {
+    offline_gate: "aiSystem.rollout.gate.offlineGate",
+    stage_too_young: "aiSystem.rollout.gate.stageTooYoung",
+    insufficient_samples: "aiSystem.rollout.gate.insufficientSamples",
+    latency_target: "aiSystem.rollout.gate.latencyTarget",
+    failure_rate: "aiSystem.rollout.gate.failureRate",
+    token_samples_missing: "aiSystem.rollout.gate.tokenSamplesMissing",
+    token_budget: "aiSystem.rollout.gate.tokenBudget",
+    admission_rejections: "aiSystem.rollout.gate.admissionRejections",
+    ready: "aiSystem.rollout.gate.ready",
   };
-  return <section aria-label="Triển khai chatbot V3" className="rounded-md border border-ui-border bg-surface-card p-4 space-y-4">
-    <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Chatbot V3</h2><p className="text-xs text-text-muted">Triển khai theo hội thoại và theo dõi kết quả thực tế.</p></div><button type="button" disabled={busy} onClick={() => { setMessage(""); void load(); }} className="text-sm font-semibold text-emerald-700">Tải lại chatbot</button></div>
+  return <section aria-label={t("aiSystem.rollout.sectionAria")} className="rounded-md border border-ui-border bg-surface-card p-4 space-y-4">
+    <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">{t("aiSystem.rollout.title")}</h2><p className="text-xs text-text-muted">{t("aiSystem.rollout.description")}</p></div><button type="button" disabled={busy} onClick={() => { setMessage(""); void load(); }} className="text-sm font-semibold text-emerald-700">{t("aiSystem.rollout.reload")}</button></div>
     {config && <div className="flex flex-wrap items-center gap-4 text-sm">
-      <label className="flex items-center gap-2"><input type="checkbox" checked={config.enabled} disabled={busy} onChange={event => setConfig({ ...config, enabled: event.target.checked })} />Bật V3</label>
-      <label className="flex items-center gap-2">Tỷ lệ hội thoại V3 (%)<input aria-label="Tỷ lệ hội thoại V3 (%)" type="number" min={0} max={100} step={1} value={config.rolloutPercent} disabled={busy} onChange={event => setConfig({ ...config, rolloutPercent: event.target.valueAsNumber })} className="w-20 rounded border border-ui-border bg-surface-base p-2" /></label>
-      <label className="flex items-center gap-2"><input type="checkbox" checked={config.killSwitch} disabled={busy} onChange={event => setConfig({ ...config, killSwitch: event.target.checked })} />Dừng V3 khẩn cấp</label>
-      <button type="button" onClick={() => void save()} disabled={busy || !rollout(config)} className="rounded bg-emerald-700 px-3 py-2 text-white disabled:opacity-40">{busy ? "Đang lưu…" : "Lưu triển khai chatbot"}</button>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={config.enabled} disabled={busy} onChange={event => setConfig({ ...config, enabled: event.target.checked })} />{t("aiSystem.rollout.enable")}</label>
+      <label className="flex items-center gap-2">{t("aiSystem.rollout.percent")}<input aria-label={t("aiSystem.rollout.percent")} type="number" min={0} max={100} step={1} value={config.rolloutPercent} disabled={busy} onChange={event => setConfig({ ...config, rolloutPercent: event.target.valueAsNumber })} className="w-20 rounded border border-ui-border bg-surface-base p-2" /></label>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={config.killSwitch} disabled={busy} onChange={event => setConfig({ ...config, killSwitch: event.target.checked })} />{t("aiSystem.rollout.killSwitch")}</label>
+      <button type="button" onClick={() => void save()} disabled={busy || !rollout(config)} className="rounded bg-emerald-700 px-3 py-2 text-white disabled:opacity-40">{busy ? t("aiSystem.rollout.saving") : t("aiSystem.rollout.save")}</button>
     </div>}
-    {readiness && <p className="text-xs text-text-muted">{gateReason[readiness.reason] ?? "Đang kiểm tra điều kiện triển khai."} Mẫu thông thường: {readiness.normalSamples}/{readiness.requiredPerClass} · phức tạp: {readiness.complexSamples}/{readiness.requiredPerClass} · hội thoại: {readiness.conversations}/20.</p>}
-    {metrics ? <><p className="text-xs text-text-muted">Trong {metrics.windowMinutes} phút · {metrics.accepted} tin được nhận · {metrics.completed} hoàn tất · {metrics.failed} lỗi · {metrics.queued} chờ · {metrics.projecting} đang đồng bộ · {metrics.admissionRejected} tin chưa nhận</p><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>Chỉ số p95</th><th>Thực tế</th><th>Mục tiêu</th></tr></thead><tbody><tr><td>Hội thoại thông thường</td><td>{latency(metrics.p95NormalMs)}</td><td>≤15s</td></tr><tr><td>Yêu cầu phức tạp</td><td>{latency(metrics.p95ComplexMs)}</td><td>≤30s</td></tr><tr><td>Chào hỏi</td><td>{latency(metrics.p95SmallTalkMs)}</td><td>≤15s</td></tr></tbody></table></div><p className="text-xs text-text-muted">Mẫu nhỏ chưa đủ để kết luận chất lượng hoặc tăng tỷ lệ triển khai.</p></> : <p className="text-xs text-text-muted">Chưa có số liệu chatbot.</p>}
+    {readiness && <p className="text-xs text-text-muted">{t(gateReasonKeys[readiness.reason] ?? "aiSystem.rollout.gateChecking")} {t("aiSystem.rollout.samples", { normal: readiness.normalSamples, required: readiness.requiredPerClass, complex: readiness.complexSamples, conversations: readiness.conversations })}</p>}
+    {metrics ? <><p className="text-xs text-text-muted">{t("aiSystem.rollout.window", { minutes: metrics.windowMinutes, accepted: metrics.accepted, completed: metrics.completed, failed: metrics.failed, queued: metrics.queued, projecting: metrics.projecting, rejected: metrics.admissionRejected })}</p><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th>{t("aiSystem.rollout.metricsHeader")}</th><th>{t("aiSystem.rollout.actual")}</th><th>{t("aiSystem.rollout.target")}</th></tr></thead><tbody><tr><td>{t("aiSystem.rollout.normal")}</td><td>{latency(metrics.p95NormalMs)}</td><td>≤15s</td></tr><tr><td>{t("aiSystem.rollout.complex")}</td><td>{latency(metrics.p95ComplexMs)}</td><td>≤30s</td></tr><tr><td>{t("aiSystem.rollout.smallTalk")}</td><td>{latency(metrics.p95SmallTalkMs)}</td><td>≤15s</td></tr></tbody></table></div><p className="text-xs text-text-muted">{t("aiSystem.rollout.smallSamples")}</p></> : <p className="text-xs text-text-muted">{t("aiSystem.rollout.noMetrics")}</p>}
     {message && <p role="status" className="text-sm text-text-secondary">{message}</p>}
   </section>;
 }

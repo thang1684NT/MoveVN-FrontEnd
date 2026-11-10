@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -51,17 +52,17 @@ type SectionKey = "providers" | "keys" | "models" | "tasks" | "prompts" | "confi
 type SectionMeta = {
   key: SectionKey;
   label: string;
-  description: string;
+  descriptionKey: string;
   icon: LucideIcon;
 };
 
 const sections: SectionMeta[] = [
-  { key: "providers", label: "Providers", description: "Nhà cung cấp LLM / embedding.", icon: Server },
-  { key: "keys", label: "API keys", description: "Key gọi provider, ưu tiên theo priority.", icon: KeyRound },
-  { key: "models", label: "Models", description: "Model thuộc từng provider.", icon: Boxes },
-  { key: "tasks", label: "Tasks", description: "Tác vụ AI: parser, embedding, reranker...", icon: ListTodo },
-  { key: "prompts", label: "Prompts", description: "System prompt theo từng task.", icon: FileText },
-  { key: "configs", label: "Task configs", description: "Ghép task + provider + model + key + tham số.", icon: SlidersHorizontal },
+  { key: "providers", label: "Providers", descriptionKey: "aiSystem.sectionDescriptions.providers", icon: Server },
+  { key: "keys", label: "API keys", descriptionKey: "aiSystem.sectionDescriptions.keys", icon: KeyRound },
+  { key: "models", label: "Models", descriptionKey: "aiSystem.sectionDescriptions.models", icon: Boxes },
+  { key: "tasks", label: "Tasks", descriptionKey: "aiSystem.sectionDescriptions.tasks", icon: ListTodo },
+  { key: "prompts", label: "Prompts", descriptionKey: "aiSystem.sectionDescriptions.prompts", icon: FileText },
+  { key: "configs", label: "Task configs", descriptionKey: "aiSystem.sectionDescriptions.configs", icon: SlidersHorizontal },
 ];
 
 const defaultProviderForm: Partial<AiProvider> = { isEnabled: true };
@@ -88,7 +89,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function StatusBadge({ on, onText = "Bật", offText = "Tắt" }: { on: boolean; onText?: string; offText?: string }) {
+function StatusBadge({ on, onText, offText }: { on: boolean; onText?: string; offText?: string }) {
+  const { t } = useTranslation("admin");
+  const resolvedOn = onText ?? t("aiSystem.statusOn");
+  const resolvedOff = offText ?? t("aiSystem.statusOff");
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -98,19 +102,20 @@ function StatusBadge({ on, onText = "Bật", offText = "Tắt" }: { on: boolean;
       }`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${on ? "bg-emerald-500" : "bg-slate-400"}`} />
-      {on ? onText : offText}
+      {on ? resolvedOn : resolvedOff}
     </span>
   );
 }
 
 function KeyBadge({ hasKey }: { hasKey: boolean }) {
+  const { t } = useTranslation("admin");
   return hasKey ? (
     <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-400/20">
-      <CheckCircle2 className="h-3 w-3" /> Có key
+      <CheckCircle2 className="h-3 w-3" /> {t("aiSystem.keyPresent")}
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-400/20">
-      <XCircle className="h-3 w-3" /> Chưa có
+      <XCircle className="h-3 w-3" /> {t("aiSystem.keyMissing")}
     </span>
   );
 }
@@ -123,6 +128,7 @@ const checkRowClass =
   "flex items-center gap-2.5 rounded-md border border-ui-border bg-surface-base/60 px-3 py-2.5 text-sm font-medium text-text-secondary dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary";
 
 export default function AdminAiSystemPage() {
+  const { t } = useTranslation("admin");
   const [data, setData] = useState<AiSystemConfig>(emptyConfig);
   const [active, setActive] = useState<SectionKey>("configs");
   const [loading, setLoading] = useState(false);
@@ -183,7 +189,7 @@ export default function AdminAiSystemPage() {
     try {
       setData((await getAiSystemConfig()) ?? emptyConfig);
     } catch {
-      showMessage("Không tải được cấu hình AI.", "error");
+      showMessage(t("aiSystem.loadFailed"), "error");
     } finally {
       setLoading(false);
     }
@@ -221,24 +227,24 @@ export default function AdminAiSystemPage() {
         await saveAiTaskConfig(configForm);
       }
       resetForm(kind);
-      showMessage("Đã lưu cấu hình AI.", "success");
+      showMessage(t("aiSystem.saveSuccess"), "success");
       await load(false);
     } catch (error) {
       const detail = isAxiosError(error) ? error.response?.data : null;
-      showMessage(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? "Không lưu được cấu hình AI.", "error");
+      showMessage(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? t("aiSystem.saveFailed"), "error");
     } finally {
       setSaving(false);
     }
   }
 
   async function testConfig(id: number, fallback = false) {
-    setTestResult("Đang test...");
+    setTestResult(t("aiSystem.testing"));
     try {
       const result = await testAiTaskConfig(id, testPrompt, fallback);
       setTestResult(`${result?.ok ? "OK" : "FAIL"} · ${result?.provider}/${result?.model} · ${result?.latencyMs}ms · ${result?.message}`);
     } catch (error) {
       const detail = isAxiosError(error) ? error.response?.data : null;
-      setTestResult(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? "Test thất bại.");
+      setTestResult(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? t("aiSystem.testFailed"));
     }
   }
 
@@ -248,13 +254,13 @@ export default function AdminAiSystemPage() {
     <div className="mx-auto w-full max-w-7xl min-w-0 space-y-6 pb-10">
       <DashboardHeader
         compact
-        eyebrow="Quản trị AI"
-        title="Hệ thống AI"
-        description="Cấu hình provider, model, task, prompt và tham số chạy AI."
+        eyebrow={t("aiSystem.eyebrow")}
+        title={t("aiSystem.title")}
+        description={t("aiSystem.description")}
         actions={
           <Button type="button" variant="secondary" size="sm" disabled={loading} onClick={() => void load()}>
             <RefreshCw className={loading ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} />
-            {loading ? "Đang tải..." : "Tải lại"}
+            {loading ? t("aiSystem.loading") : t("aiSystem.reload")}
           </Button>
         }
       />
@@ -335,7 +341,7 @@ export default function AdminAiSystemPage() {
 
         {loading ? (
           <div className="flex items-center justify-center gap-2 p-12 text-sm font-medium text-text-muted dark:text-text-muted">
-            <LoadingSpinner className="h-5 w-5" /> Đang tải cấu hình...
+            <LoadingSpinner className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
           </div>
         ) : (
           <div className="grid min-w-0 items-start gap-6 p-5 xl:grid-cols-[360px_minmax(0,1fr)]">
@@ -348,9 +354,9 @@ export default function AdminAiSystemPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-text-primary dark:text-white">
-                        {editingId ? `Sửa ${activeMeta.label}` : `Thêm ${activeMeta.label}`}
+                        {editingId ? t("aiSystem.editTitle", { name: activeMeta.label }) : t("aiSystem.addTitle", { name: activeMeta.label })}
                       </p>
-                      <p className="truncate text-xs text-text-muted dark:text-text-muted">{activeMeta.description}</p>
+                      <p className="truncate text-xs text-text-muted dark:text-text-muted">{t(activeMeta.descriptionKey)}</p>
                     </div>
                   </div>
                   {editingId ? (
@@ -359,7 +365,7 @@ export default function AdminAiSystemPage() {
                       onClick={() => resetForm(active)}
                       className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-text-muted hover:bg-surface-subtle hover:text-text-primary dark:text-text-muted dark:hover:bg-surface-elevated dark:hover:text-white"
                     >
-                      <X className="h-3.5 w-3.5" /> Mới
+                      <X className="h-3.5 w-3.5" /> {t("aiSystem.resetNew")}
                     </button>
                   ) : null}
                 </div>
@@ -368,66 +374,66 @@ export default function AdminAiSystemPage() {
               <div className="min-w-0 p-4">
               {active === "providers" ? (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Code"><input className={inputClass} value={providerForm.code ?? ""} onChange={(e) => setProviderForm({ ...providerForm, code: e.target.value })} placeholder="vd: openrouter" /></Field>
-                  <Field label="Tên"><input className={inputClass} value={providerForm.name ?? ""} onChange={(e) => setProviderForm({ ...providerForm, name: e.target.value })} placeholder="vd: OpenRouter" /></Field>
+                  <Field label="Code"><input className={inputClass} value={providerForm.code ?? ""} onChange={(e) => setProviderForm({ ...providerForm, code: e.target.value })} placeholder={t("aiSystem.placeholders.providerCode")} /></Field>
+                  <Field label={t("aiSystem.fields.name")}><input className={inputClass} value={providerForm.name ?? ""} onChange={(e) => setProviderForm({ ...providerForm, name: e.target.value })} placeholder={t("aiSystem.placeholders.providerName")} /></Field>
                   <Field label="Base URL"><input className={inputClass} value={providerForm.baseUrl ?? ""} onChange={(e) => setProviderForm({ ...providerForm, baseUrl: e.target.value })} placeholder="https://..." /></Field>
                   <label className={checkRowClass}>
-                    <input type="checkbox" checked={providerForm.isEnabled ?? true} onChange={(e) => setProviderForm({ ...providerForm, isEnabled: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật provider
+                    <input type="checkbox" checked={providerForm.isEnabled ?? true} onChange={(e) => setProviderForm({ ...providerForm, isEnabled: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> {t("aiSystem.fields.enableProvider")}
                   </label>
                 </div>
               ) : active === "keys" ? (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Provider"><select className={inputClass} value={keyForm.providerId ?? ""} onChange={(e) => setKeyForm({ ...keyForm, providerId: Number(e.target.value) })}><option value="">Chọn provider</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-                  <Field label="Tên key"><input className={inputClass} value={keyForm.name ?? ""} onChange={(e) => setKeyForm({ ...keyForm, name: e.target.value })} placeholder="vd: openrouter-chinh" /></Field>
-                  <Field label="API key"><input className={inputClass} type="password" value={keyForm.apiKey ?? ""} onChange={(e) => setKeyForm({ ...keyForm, apiKey: e.target.value })} placeholder="Để trống nếu không đổi key" /></Field>
-                  <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={keyForm.priority ?? 100} onChange={(e) => setKeyForm({ ...keyForm, priority: Number(e.target.value) })} /></Field>
-                  <label className={checkRowClass}><input type="checkbox" checked={keyForm.isActive ?? true} onChange={(e) => setKeyForm({ ...keyForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật API key</label>
+                  <Field label="Provider"><select className={inputClass} value={keyForm.providerId ?? ""} onChange={(e) => setKeyForm({ ...keyForm, providerId: Number(e.target.value) })}><option value="">{t("aiSystem.fields.chooseProvider")}</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+                  <Field label={t("aiSystem.fields.keyName")}><input className={inputClass} value={keyForm.name ?? ""} onChange={(e) => setKeyForm({ ...keyForm, name: e.target.value })} placeholder={t("aiSystem.placeholders.keyName")} /></Field>
+                  <Field label="API key"><input className={inputClass} type="password" value={keyForm.apiKey ?? ""} onChange={(e) => setKeyForm({ ...keyForm, apiKey: e.target.value })} placeholder={t("aiSystem.fields.apiKeyPlaceholder")} /></Field>
+                  <Field label={t("aiSystem.fields.priority")}><input className={inputClass} type="number" value={keyForm.priority ?? 100} onChange={(e) => setKeyForm({ ...keyForm, priority: Number(e.target.value) })} /></Field>
+                  <label className={checkRowClass}><input type="checkbox" checked={keyForm.isActive ?? true} onChange={(e) => setKeyForm({ ...keyForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> {t("aiSystem.fields.enableApiKey")}</label>
                 </div>
               ) : active === "models" ? (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Provider"><select className={inputClass} value={modelForm.providerId ?? ""} onChange={(e) => setModelForm({ ...modelForm, providerId: Number(e.target.value) })}><option value="">Chọn provider</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-                  <Field label="Model code"><input className={inputClass} value={modelForm.modelCode ?? ""} onChange={(e) => setModelForm({ ...modelForm, modelCode: e.target.value })} placeholder="vd: openai/gpt-4o-mini" /></Field>
-                  <Field label="Tên hiển thị"><input className={inputClass} value={modelForm.displayName ?? ""} onChange={(e) => setModelForm({ ...modelForm, displayName: e.target.value })} /></Field>
+                  <Field label="Provider"><select className={inputClass} value={modelForm.providerId ?? ""} onChange={(e) => setModelForm({ ...modelForm, providerId: Number(e.target.value) })}><option value="">{t("aiSystem.fields.chooseProvider")}</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+                  <Field label="Model code"><input className={inputClass} value={modelForm.modelCode ?? ""} onChange={(e) => setModelForm({ ...modelForm, modelCode: e.target.value })} placeholder={t("aiSystem.placeholders.modelCode")} /></Field>
+                  <Field label={t("aiSystem.fields.displayName")}><input className={inputClass} value={modelForm.displayName ?? ""} onChange={(e) => setModelForm({ ...modelForm, displayName: e.target.value })} /></Field>
                   <Field label="Type"><input className={inputClass} value={modelForm.modelType ?? "chat"} onChange={(e) => setModelForm({ ...modelForm, modelType: e.target.value })} placeholder="chat / embedding" /></Field>
                   <Field label="Max output tokens"><input className={inputClass} type="number" value={modelForm.maxOutputTokens ?? ""} onChange={(e) => setModelForm({ ...modelForm, maxOutputTokens: e.target.value ? Number(e.target.value) : null })} /></Field>
                   <label className={checkRowClass}>
-                    <input type="checkbox" checked={modelForm.supportsJson ?? false} onChange={(e) => setModelForm({ ...modelForm, supportsJson: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Hỗ trợ JSON mode
+                    <input type="checkbox" checked={modelForm.supportsJson ?? false} onChange={(e) => setModelForm({ ...modelForm, supportsJson: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> {t("aiSystem.fields.supportsJson")}
                   </label>
-                  <label className={checkRowClass}><input type="checkbox" checked={modelForm.supportsTools ?? false} onChange={e => setModelForm({ ...modelForm, supportsTools: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Hỗ trợ tool calling (bắt buộc cho agent)</label>
-                  <label className={checkRowClass}><input type="checkbox" checked={modelForm.isEnabled ?? true} onChange={(e) => setModelForm({ ...modelForm, isEnabled: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật model</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={modelForm.supportsTools ?? false} onChange={e => setModelForm({ ...modelForm, supportsTools: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> {t("aiSystem.fields.supportsTools")}</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={modelForm.isEnabled ?? true} onChange={(e) => setModelForm({ ...modelForm, isEnabled: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> {t("aiSystem.fields.enableModel")}</label>
                 </div>
               ) : active === "tasks" ? (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Code"><input className={inputClass} value={taskForm.code ?? ""} onChange={(e) => setTaskForm({ ...taskForm, code: e.target.value })} placeholder="vd: query_parser" /></Field>
-                  <Field label="Tên"><input className={inputClass} value={taskForm.name ?? ""} onChange={(e) => setTaskForm({ ...taskForm, name: e.target.value })} /></Field>
+                  <Field label="Code"><input className={inputClass} value={taskForm.code ?? ""} onChange={(e) => setTaskForm({ ...taskForm, code: e.target.value })} placeholder={t("aiSystem.placeholders.taskCode")} /></Field>
+                  <Field label={t("aiSystem.fields.name")}><input className={inputClass} value={taskForm.name ?? ""} onChange={(e) => setTaskForm({ ...taskForm, name: e.target.value })} /></Field>
                   <Field label="Task type"><input className={inputClass} value={taskForm.taskType ?? "chat"} onChange={(e) => setTaskForm({ ...taskForm, taskType: e.target.value })} placeholder="chat / embedding / parser..." /></Field>
-                  <Field label="Mô tả"><textarea className={textareaClass} value={taskForm.description ?? ""} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} /></Field>
+                  <Field label={t("aiSystem.fields.description")}><textarea className={textareaClass} value={taskForm.description ?? ""} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} /></Field>
                 </div>
               ) : active === "prompts" ? (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Task"><select className={inputClass} value={promptForm.taskId ?? ""} onChange={(e) => setPromptForm({ ...promptForm, taskId: Number(e.target.value) })}><option value="">Chọn task</option>{data.tasks.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select></Field>
-                  <Field label="Tên"><input className={inputClass} value={promptForm.name ?? ""} onChange={(e) => setPromptForm({ ...promptForm, name: e.target.value })} /></Field>
+                  <Field label="Task"><select className={inputClass} value={promptForm.taskId ?? ""} onChange={(e) => setPromptForm({ ...promptForm, taskId: Number(e.target.value) })}><option value="">{t("aiSystem.fields.chooseTask")}</option>{data.tasks.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select></Field>
+                  <Field label={t("aiSystem.fields.name")}><input className={inputClass} value={promptForm.name ?? ""} onChange={(e) => setPromptForm({ ...promptForm, name: e.target.value })} /></Field>
                   <Field label="Version"><input className={inputClass} type="number" value={promptForm.version ?? 1} onChange={(e) => setPromptForm({ ...promptForm, version: Number(e.target.value) })} /></Field>
                   <Field label="System prompt"><textarea className={textareaClass} value={promptForm.systemPrompt ?? ""} onChange={(e) => setPromptForm({ ...promptForm, systemPrompt: e.target.value })} /></Field>
                   <Field label="Output schema"><textarea className={textareaClass} value={promptForm.outputSchema ?? ""} onChange={(e) => setPromptForm({ ...promptForm, outputSchema: e.target.value })} /></Field>
                 </div>
               ) : (
                 <div className="grid min-w-0 gap-3">
-                  <Field label="Task"><select className={inputClass} value={configForm.taskId ?? ""} onChange={(e) => setConfigForm({ ...configForm, taskId: Number(e.target.value), modelId: undefined, promptTemplateId: null })}><option value="">Chọn task</option>{data.tasks.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select></Field>
-                  <Field label="Provider"><select className={inputClass} value={configForm.providerId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerId: Number(e.target.value), modelId: undefined, providerKeyId: null })}><option value="">Chọn provider</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-                  <Field label="Model hoàn tất"><select className={inputClass} value={configForm.modelId ?? ""} onChange={(e) => setConfigForm({ ...configForm, modelId: Number(e.target.value) })}><option value="">Chọn model</option>{data.models.filter((m) => (!configForm.providerId || m.providerId === configForm.providerId) && (taskById.get(configForm.taskId ?? 0)?.code !== "vehicle_chatbot" || (m.isEnabled && m.modelType === "chat" && m.supportsJson))).map((m) => <option key={m.id} value={m.id}>{m.modelCode}{m.supportsTools ? " · Tools" : ""}</option>)}</select></Field>
-                  {taskById.get(configForm.taskId ?? 0)?.code === "vehicle_chatbot" && <Field label="Model lập bước (agent)"><select className={inputClass} value={configForm.stepModel ?? ""} onChange={e => setConfigForm({ ...configForm, stepModel: e.target.value || null })}><option value="">Dùng cùng model hoàn tất</option>{data.models.filter(m => m.providerId === configForm.providerId && m.isEnabled && m.modelType === "chat" && m.supportsTools).map(m => <option key={m.id} value={m.modelCode}>{m.modelCode}</option>)}</select></Field>}
-                  <Field label="API key"><select className={inputClass} value={configForm.providerKeyId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerKeyId: e.target.value ? Number(e.target.value) : null })}><option value="">Auto theo priority</option>{data.providerKeys.filter((k) => (!configForm.providerId || k.providerId === configForm.providerId) && k.isActive && k.hasKey).map((k) => <option key={k.id} value={k.id}>{k.name} · p{k.priority}</option>)}</select></Field>
-                  <Field label="Prompt"><select className={inputClass} value={configForm.promptTemplateId ?? ""} onChange={(e) => setConfigForm({ ...configForm, promptTemplateId: e.target.value ? Number(e.target.value) : null })}><option value="">Không dùng</option>{data.promptTemplates.filter((p) => p.isActive && (!configForm.taskId || p.taskId === configForm.taskId)).map((p) => <option key={p.id} value={p.id}>{p.name} v{p.version}</option>)}</select></Field>
+                  <Field label="Task"><select className={inputClass} value={configForm.taskId ?? ""} onChange={(e) => setConfigForm({ ...configForm, taskId: Number(e.target.value), modelId: undefined, promptTemplateId: null })}><option value="">{t("aiSystem.fields.chooseTask")}</option>{data.tasks.map((t) => <option key={t.id} value={t.id}>{t.code}</option>)}</select></Field>
+                  <Field label="Provider"><select className={inputClass} value={configForm.providerId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerId: Number(e.target.value), modelId: undefined, providerKeyId: null })}><option value="">{t("aiSystem.fields.chooseProvider")}</option>{data.providers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+                  <Field label={t("aiSystem.fields.modelCompletion")}><select className={inputClass} value={configForm.modelId ?? ""} onChange={(e) => setConfigForm({ ...configForm, modelId: Number(e.target.value) })}><option value="">{t("aiSystem.fields.chooseModel")}</option>{data.models.filter((m) => (!configForm.providerId || m.providerId === configForm.providerId) && (taskById.get(configForm.taskId ?? 0)?.code !== "vehicle_chatbot" || (m.isEnabled && m.modelType === "chat" && m.supportsJson))).map((m) => <option key={m.id} value={m.id}>{m.modelCode}{m.supportsTools ? " · Tools" : ""}</option>)}</select></Field>
+                  {taskById.get(configForm.taskId ?? 0)?.code === "vehicle_chatbot" && <Field label={t("aiSystem.fields.stepModel")}><select className={inputClass} value={configForm.stepModel ?? ""} onChange={e => setConfigForm({ ...configForm, stepModel: e.target.value || null })}><option value="">{t("aiSystem.fields.stepModelFallback")}</option>{data.models.filter(m => m.providerId === configForm.providerId && m.isEnabled && m.modelType === "chat" && m.supportsTools).map(m => <option key={m.id} value={m.modelCode}>{m.modelCode}</option>)}</select></Field>}
+                  <Field label="API key"><select className={inputClass} value={configForm.providerKeyId ?? ""} onChange={(e) => setConfigForm({ ...configForm, providerKeyId: e.target.value ? Number(e.target.value) : null })}><option value="">{t("aiSystem.fields.autoPriorityMode")}</option>{data.providerKeys.filter((k) => (!configForm.providerId || k.providerId === configForm.providerId) && k.isActive && k.hasKey).map((k) => <option key={k.id} value={k.id}>{k.name} · p{k.priority}</option>)}</select></Field>
+                  <Field label="Prompt"><select className={inputClass} value={configForm.promptTemplateId ?? ""} onChange={(e) => setConfigForm({ ...configForm, promptTemplateId: e.target.value ? Number(e.target.value) : null })}><option value="">{t("aiSystem.fields.noPrompt")}</option>{data.promptTemplates.filter((p) => p.isActive && (!configForm.taskId || p.taskId === configForm.taskId)).map((p) => <option key={p.id} value={p.id}>{p.name} v{p.version}</option>)}</select></Field>
                   <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2">
                     <Field label="Temperature"><input className={inputClass} type="number" step="0.1" value={configForm.temperature ?? 0} onChange={(e) => setConfigForm({ ...configForm, temperature: Number(e.target.value) })} /></Field>
                     <Field label="Top P"><input className={inputClass} type="number" step="0.1" value={configForm.topP ?? 1} onChange={(e) => setConfigForm({ ...configForm, topP: Number(e.target.value) })} /></Field>
                     <Field label="Max tokens"><input className={inputClass} type="number" value={configForm.maxTokens ?? ""} onChange={(e) => setConfigForm({ ...configForm, maxTokens: e.target.value ? Number(e.target.value) : null })} /></Field>
                     <Field label="Timeout (s)"><input className={inputClass} type="number" value={configForm.timeoutSeconds ?? 30} onChange={(e) => setConfigForm({ ...configForm, timeoutSeconds: Number(e.target.value) })} /></Field>
-                    <Field label="Priority (thấp = ưu tiên)"><input className={inputClass} type="number" value={configForm.priority ?? 100} onChange={(e) => setConfigForm({ ...configForm, priority: Number(e.target.value) })} /></Field>
-                    <p className="text-xs leading-5 text-text-muted dark:text-text-muted min-[480px]:col-span-2">Priority nhỏ hơn chạy trước. Nếu trùng: FallbackOrder, rồi ID. Auto thử key đang bật theo priority; chọn key cụ thể sẽ thử key đó trước.</p>
+                    <Field label={t("aiSystem.fields.priority")}><input className={inputClass} type="number" value={configForm.priority ?? 100} onChange={(e) => setConfigForm({ ...configForm, priority: Number(e.target.value) })} /></Field>
+                    <p className="text-xs leading-5 text-text-muted dark:text-text-muted min-[480px]:col-span-2">{t("aiSystem.fields.priorityHelp")}</p>
                   </div>
-                  <label className={checkRowClass}><input type="checkbox" checked={configForm.isActive ?? true} onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> Bật cấu hình</label>
+                  <label className={checkRowClass}><input type="checkbox" checked={configForm.isActive ?? true} onChange={(e) => setConfigForm({ ...configForm, isActive: e.target.checked })} className="h-4 w-4 shrink-0 accent-brand-600" /> {t("aiSystem.fields.enableConfig")}</label>
                 </div>
               )}
 
@@ -439,7 +445,7 @@ export default function AdminAiSystemPage() {
                 className="mt-4 w-full"
               >
                 {editingId ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {editingId ? "Cập nhật" : "Thêm mới"}
+                {editingId ? t("aiSystem.update") : t("aiSystem.createNew")}
               </Button>
             </div>
           </div>
@@ -448,14 +454,14 @@ export default function AdminAiSystemPage() {
             <div className="flex min-w-0 items-center justify-between gap-2 border-b border-ui-border px-4 py-3.5 dark:border-ui-border">
               <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-text-primary dark:text-white">
                 <Bot className="h-4 w-4 shrink-0 text-text-muted dark:text-text-muted" />
-                <span className="truncate">Danh sách {activeMeta.label}</span>
+                <span className="truncate">{t("aiSystem.listTitle", { name: activeMeta.label })}</span>
                 <span className="shrink-0 rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">{counts[active]}</span>
               </div>
             </div>
             <div className="min-w-0">
               {active === "providers" && (
                 <DataTable
-                  headers={["Code", "Tên", "Base URL", "Trạng thái", ""]}
+                  headers={["Code", t("aiSystem.fields.name"), "Base URL", t("ui.status"), ""]}
                   rows={data.providers.map((x) => [
                     x.code,
                     x.name,
@@ -467,7 +473,7 @@ export default function AdminAiSystemPage() {
               )}
               {active === "keys" && (
                 <DataTable
-                  headers={["Provider", "Tên key", "Key", "Trạng thái", ""]}
+                  headers={["Provider", t("aiSystem.fields.keyName"), "Key", t("ui.status"), ""]}
                   rows={data.providerKeys.map((x) => [
                     providerById.get(x.providerId)?.code ?? String(x.providerId),
                     x.name,
@@ -491,7 +497,7 @@ export default function AdminAiSystemPage() {
               )}
               {active === "tasks" && (
                 <DataTable
-                  headers={["Code", "Tên", "Type", "Trạng thái", ""]}
+                  headers={["Code", t("aiSystem.fields.name"), "Type", t("ui.status"), ""]}
                   rows={data.tasks.map((x) => [
                     x.code,
                     x.name,
@@ -503,7 +509,7 @@ export default function AdminAiSystemPage() {
               )}
               {active === "prompts" && (
                 <DataTable
-                  headers={["Task", "Tên", "Version", "Trạng thái", ""]}
+                  headers={["Task", t("aiSystem.fields.name"), "Version", t("ui.status"), ""]}
                   rows={data.promptTemplates.map((x) => [
                     taskById.get(x.taskId)?.code ?? String(x.taskId),
                     x.name,
@@ -517,13 +523,13 @@ export default function AdminAiSystemPage() {
                 <div className="min-w-0">
                   <div className="grid min-w-0 gap-2.5 border-b border-ui-border bg-surface-base/60 p-4 dark:border-ui-border dark:bg-surface-card/[0.02]">
                     <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted dark:text-text-muted">
-                      <FlaskConical className="h-3.5 w-3.5" /> Test nhanh config
+                      <FlaskConical className="h-3.5 w-3.5" /> {t("aiSystem.quickTest")}
                     </div>
-                    <OperationsFilterField label="Nhập prompt để test..."><input
+                    <OperationsFilterField label={t("aiSystem.testPromptPlaceholder")}><input
                       className={inputClass}
                       value={testPrompt}
                       onChange={(e) => setTestPrompt(e.target.value)}
-                      placeholder="Nhập prompt để test..."
+                      placeholder={t("aiSystem.testPromptPlaceholder")}
                     /></OperationsFilterField>
                     {testResult ? (
                       <div
@@ -548,7 +554,7 @@ export default function AdminAiSystemPage() {
                         <span className="font-medium">{modelById.get(x.modelId)?.modelCode ?? x.modelId}</span>
                       </span>,
                       x.providerKeyId ? (providerKeyById.get(x.providerKeyId)?.name ?? String(x.providerKeyId)) : (
-                        <span key="a" className="whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">Auto priority</span>
+                        <span key="a" className="whitespace-nowrap rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">{t("aiSystem.fields.autoPriorityMode")}</span>
                       ),
                       <StatusBadge key="status" on={x.isActive} />,
                       `${x.temperature} / ${x.maxTokens ?? "-"}`,
@@ -567,7 +573,7 @@ export default function AdminAiSystemPage() {
                           data.taskConfigs.some(c => c.taskId === x.taskId && c.isActive && c.id !== x.id) && (
                           <button type="button" onClick={() => testConfig(x.id, true)}
                             className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ui-border px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-surface-base dark:border-ui-border dark:text-text-secondary dark:hover:bg-surface-elevated">
-                            <FlaskConical className="h-3.5 w-3.5" /> Test fallback
+                            <FlaskConical className="h-3.5 w-3.5" /> {t("aiSystem.testFallbackButton")}
                           </button>
                         )}
                       </div>,
@@ -585,23 +591,25 @@ export default function AdminAiSystemPage() {
 }
 
 function EditButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation("admin");
   return (
     <button
       type="button"
       onClick={onClick}
       className="inline-flex shrink-0 items-center gap-1 rounded-md border border-ui-border px-2 py-1 text-xs font-medium text-text-secondary transition hover:bg-surface-base dark:border-ui-border dark:text-text-secondary dark:hover:bg-surface-elevated"
     >
-      <Pencil className="h-3.5 w-3.5" /> Sửa
+      <Pencil className="h-3.5 w-3.5" /> {t("ui.edit")}
     </button>
   );
 }
 
 function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
+  const { t } = useTranslation("admin");
   if (rows.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 p-10 text-text-muted dark:text-text-muted">
         <Inbox className="h-8 w-8" strokeWidth={1.5} />
-        <p className="text-sm font-medium">Chưa có dữ liệu.</p>
+        <p className="text-sm font-medium">{t("ui.noData")}</p>
       </div>
     );
   }
@@ -613,7 +621,7 @@ function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }
           {headers.map((h, i) => (
             <th
               key={h || i}
-              aria-label={!h ? "Thao tác" : undefined}
+              aria-label={!h ? t("ui.actions") : undefined}
               className={`whitespace-nowrap px-4 py-2.5 align-middle text-caption font-semibold uppercase tracking-wide text-text-muted dark:text-text-muted ${
                 i === headers.length - 1 ? "text-center" : "text-left"
               }`}

@@ -1,6 +1,11 @@
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
 import type { PagedResult } from "@/features/admin/types";
+
+function adminMessage(key: string) {
+  return i18n.t(key, { ns: "admin" });
+}
 
 export interface EmailNotificationLog {
   id: number;
@@ -66,7 +71,7 @@ export async function getEmailNotificationLogs(
     { params },
   );
   if (!res.data.status || !res.data.data) {
-    throw new Error(res.data.message || "Không tải được nhật ký email.");
+    throw new Error(res.data.message || adminMessage("notificationLog.errors.emailLogs"));
   }
   return res.data.data;
 }
@@ -76,7 +81,7 @@ export async function getEmailNotificationLogDetail(id: number): Promise<EmailNo
     `/api/admin/notification-logs/emails/${id}`,
   );
   if (!res.data.status || !res.data.data) {
-    throw new Error(res.data.message || "Không tải được chi tiết email.");
+    throw new Error(res.data.message || adminMessage("notificationLog.errors.emailDetail"));
   }
   return res.data.data;
 }
@@ -90,7 +95,7 @@ export async function revealEmailNotificationContent(
     { pinCode },
   );
   if (!res.data.status || !res.data.data) {
-    throw new Error(res.data.message || "Không xác thực được mã PIN.");
+    throw new Error(res.data.message || adminMessage("notificationLog.errors.pinVerify"));
   }
   return res.data.data;
 }
@@ -103,7 +108,7 @@ export async function getInAppNotificationLogs(
     { params },
   );
   if (!res.data.status || !res.data.data) {
-    throw new Error(res.data.message || "Không tải được nhật ký thông báo in-app.");
+    throw new Error(res.data.message || adminMessage("notificationLog.errors.inAppLogs"));
   }
   return res.data.data;
 }

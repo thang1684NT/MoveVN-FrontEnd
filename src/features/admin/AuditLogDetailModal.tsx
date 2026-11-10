@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUpRight, CalendarDays, Check, Copy, FileText, Scale, UserRound, Wallet } from "lucide-react";
 import Modal from "@/components/common/Modal";
 import Button from "@/components/common/Button";
@@ -14,13 +15,7 @@ import {
 } from "./auditLogLabels";
 import { getAuditTargetUrl } from "./auditLogNavigation";
 
-const sources: Record<string, string> = {
-  Business: "Nghiệp vụ hệ thống",
-  UserManagement: "Quản lý người dùng",
-  ContractHistory: "Lịch sử hợp đồng",
-  WithdrawalHistory: "Lịch sử rút tiền",
-  LegacySQL: "Lịch sử đã đồng bộ",
-};
+const SOURCE_CODES = ["Business", "UserManagement", "ContractHistory", "WithdrawalHistory", "LegacySQL"];
 
 const roleTones: Record<string, string> = {
   Admin: "bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
@@ -61,8 +56,9 @@ function ChangeEntries({
   changed: Set<string>;
   tone: "before" | "after";
 }) {
+  const { t } = useTranslation("admin");
   if (entries.length === 0) {
-    return <p className="px-3 py-2.5 text-caption text-text-muted dark:text-text-muted">Chưa có dữ liệu được ghi nhận</p>;
+    return <p className="px-3 py-2.5 text-caption text-text-muted dark:text-text-muted">{t("auditLog.modal.noEntries")}</p>;
   }
   return (
     <dl className="divide-y divide-ui-border dark:divide-ui-border">
@@ -90,6 +86,7 @@ function ChangeEntries({
 }
 
 export default function AuditLogDetailModal({ log, onClose }: Props) {
+  const { t } = useTranslation("admin");
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -104,6 +101,13 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
 
   if (!log) return null;
 
+  function translateSource(code: string) {
+    if (!SOURCE_CODES.includes(code)) return code;
+    const key = `auditLog.sources.${code}`;
+    const value = t(key);
+    return value === key ? code : value;
+  }
+
   const beforeEntries = parseAuditDetailEntries(log.oldValue, log.entityType);
   const afterEntries = parseAuditDetailEntries(log.newValue, log.entityType);
   const changedLabels = getChangedLabels(beforeEntries, afterEntries);
@@ -113,7 +117,11 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
   const hasActor = log.actorId != null && log.actorId > 0;
   const actorName =
     log.actorName?.trim() ||
-    (hasActor ? `Người dùng #${log.actorId}` : log.actorRole && log.actorRole !== "System" ? "Không rõ người thực hiện" : "Hệ thống");
+    (hasActor
+      ? t("auditLog.actorFallback", { id: log.actorId })
+      : log.actorRole && log.actorRole !== "System"
+        ? t("auditLog.unknownActor")
+        : t("auditLog.systemActor"));
 
   async function copyCorrelationId() {
     if (!log?.correlationId) return;
@@ -127,7 +135,7 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
   }
 
   return (
-    <Modal isOpen backdropBlur={false} title={`Chi tiết nhật ký #${log.id}`} onClose={onClose} className="max-w-2xl shadow-lg">
+    <Modal isOpen backdropBlur={false} title={t("auditLog.modal.title", { id: log.id })} onClose={onClose} className="max-w-2xl shadow-lg">
       <div className="space-y-5 text-sm">
         {/* 1. Tóm tắt */}
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted dark:text-text-muted">
@@ -135,12 +143,12 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
           <span aria-hidden="true">·</span>
           {log.outcome === "Succeeded" && (
             <span className="rounded-full bg-emerald-100 px-2.5 py-1 font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-              Ghi nhận thành công
+              {t("auditLog.modal.outcomeSucceeded")}
             </span>
           )}
           {log.outcome === "Failed" && (
             <span className="rounded-full bg-rose-100 px-2.5 py-1 font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-              Thất bại
+              {t("auditLog.modal.outcomeFailed")}
             </span>
           )}
           <span className="rounded-full bg-surface-subtle px-2.5 py-1 font-medium tabular-nums dark:bg-surface-elevated">#{log.id}</span>
@@ -148,7 +156,7 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
 
         <dl className="grid gap-4 rounded-lg border border-ui-border bg-surface-base/60 p-4 sm:grid-cols-2 dark:border-ui-border dark:bg-surface-card/[0.02]">
           <div className="space-y-1">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">Người thực hiện</dt>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">{t("auditLog.modal.actor")}</dt>
             <dd className="font-semibold text-text-primary dark:text-text-primary">
               {hasActor ? (
                 <Link
@@ -171,9 +179,9 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
             </dd>
           </div>
           <div className="space-y-1">
-            <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">Hành động</dt>
+            <dt className="text-xs font-semibold uppercase tracking-wide text-text-muted">{t("auditLog.modal.action")}</dt>
             <dd className="font-semibold leading-6 text-text-primary dark:text-text-primary">{formatAuditAction(log.action)}</dd>
-            <dt className="pt-2 text-xs font-semibold uppercase tracking-wide text-text-muted">Đối tượng</dt>
+            <dt className="pt-2 text-xs font-semibold uppercase tracking-wide text-text-muted">{t("auditLog.modal.entity")}</dt>
             <dd>
               {targetUrl ? (
                 <Link
@@ -192,14 +200,14 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
         </dl>
 
         {/* 2. Thay đổi dữ liệu */}
-        <section aria-label="Thay đổi dữ liệu">
+        <section aria-label={t("auditLog.modal.changesTitle")}>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted dark:text-text-muted">
-            Thay đổi dữ liệu
+            {t("auditLog.modal.changesTitle")}
           </h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="ops-card rounded-lg border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-card/[0.02]">
               <p className="border-b border-ui-border px-3 py-2 text-xs font-bold text-text-muted dark:border-ui-border dark:text-text-muted">
-                Trước
+                {t("auditLog.modal.before")}
               </p>
               <div className="max-h-[220px] overflow-auto py-1">
                 <ChangeEntries entries={beforeEntries} changed={changedLabels} tone="before" />
@@ -207,7 +215,7 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
             </div>
             <div className="rounded-lg border border-brand-200 bg-brand-50/50 dark:border-brand-900/40 dark:bg-brand-950/20">
               <p className="border-b border-brand-100 px-3 py-2 text-xs font-bold text-brand-700 dark:border-brand-900/40 dark:text-brand-300">
-                Sau
+                {t("auditLog.modal.after")}
               </p>
               <div className="max-h-[220px] overflow-auto py-1">
                 <ChangeEntries entries={afterEntries} changed={changedLabels} tone="after" />
@@ -215,31 +223,31 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
             </div>
           </div>
           {changedLabels.size > 0 && (
-            <p className="mt-1.5 text-xs text-text-muted dark:text-text-muted">Hàng nền sáng là field đã thay đổi.</p>
+            <p className="mt-1.5 text-xs text-text-muted dark:text-text-muted">{t("auditLog.modal.changedHint")}</p>
           )}
         </section>
 
         {/* 3. Thông tin kỹ thuật */}
-        <section aria-label="Thông tin kỹ thuật" className="rounded-lg bg-surface-base p-4 dark:bg-surface-card/[0.03]">
+        <section aria-label={t("auditLog.modal.technicalTitle")} className="rounded-lg bg-surface-base p-4 dark:bg-surface-card/[0.03]">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-muted dark:text-text-muted">
-            Thông tin kỹ thuật
+            {t("auditLog.modal.technicalTitle")}
           </h3>
           <dl className="grid gap-3 text-caption sm:grid-cols-2">
             <div>
-              <dt className="text-text-muted">Nguồn nhật ký</dt>
+              <dt className="text-text-muted">{t("auditLog.modal.source")}</dt>
               <dd className="mt-0.5 font-medium text-text-secondary dark:text-text-secondary">
-                {sources[log.source ?? ""] || log.source || "Chưa có thông tin nguồn"}
+                {log.source ? translateSource(log.source) : t("auditLog.modal.noSource")}
               </dd>
             </div>
             {log.ipAddress && (
               <div>
-                <dt className="text-text-muted">Địa chỉ IP</dt>
+                <dt className="text-text-muted">{t("auditLog.modal.ipAddress")}</dt>
                 <dd className="mt-0.5 font-medium tabular-nums text-text-secondary dark:text-text-secondary">{log.ipAddress}</dd>
               </div>
             )}
             {log.correlationId && (
               <div className="sm:col-span-2">
-                <dt className="text-text-muted">Mã truy vết yêu cầu</dt>
+                <dt className="text-text-muted">{t("auditLog.modal.correlationId")}</dt>
                 <dd className="mt-1 flex items-center gap-2">
                   <code className="min-w-0 flex-1 break-all rounded bg-surface-card px-2 py-1.5 font-mono text-xs text-text-secondary dark:bg-black/20 dark:text-text-secondary">
                     {log.correlationId}
@@ -248,8 +256,8 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
                     type="button"
                     onClick={() => void copyCorrelationId()}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted hover:bg-surface-subtle hover:text-text-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary"
-                    title="Sao chép mã truy vết"
-                    aria-label="Sao chép mã truy vết"
+                    title={t("auditLog.modal.copyCorrelation")}
+                    aria-label={t("auditLog.modal.copyCorrelation")}
                   >
                     {copied ? <Check aria-hidden="true" className="h-4 w-4 text-emerald-600" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
                   </button>
@@ -258,7 +266,7 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
             )}
             {log.userAgent && (
               <div className="sm:col-span-2">
-                <dt className="text-text-muted">Trình duyệt</dt>
+                <dt className="text-text-muted">{t("auditLog.modal.userAgent")}</dt>
                 <dd className="mt-0.5 break-words text-text-secondary dark:text-text-secondary">{log.userAgent}</dd>
               </div>
             )}
@@ -272,12 +280,12 @@ export default function AuditLogDetailModal({ log, onClose }: Props) {
               to={targetUrl}
               className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
-              Mở đối tượng liên quan
+              {t("auditLog.modal.openTarget")}
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Đóng
+            {t("ui.close")}
           </Button>
         </div>
       </div>

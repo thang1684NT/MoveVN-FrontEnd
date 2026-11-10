@@ -3,6 +3,7 @@ import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, ArrowDown, ArrowUp, Eye, FileText, ImagePlus, Link2, Trash2, Upload, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -66,6 +67,7 @@ function toSlug(value: string): string {
 }
 
 export default function AdminCmsEditPage() {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const location = useLocation();
   const { id } = useParams<{ id: string }>();
@@ -151,12 +153,12 @@ export default function AdminCmsEditPage() {
   const addPendingImages = useCallback((files: File[]): AddedPendingImage[] => {
     const room = MAX_PENDING_IMAGES - pendingRef.current.length;
     if (room <= 0) {
-      setFormError(`Chỉ nhận tối đa ${MAX_PENDING_IMAGES} ảnh chờ cho một lần lưu.`);
+      setFormError(t("cmsEdit.maxPendingImages", { count: MAX_PENDING_IMAGES }));
       return [];
     }
     const take = files.slice(0, room);
     if (take.length < files.length) {
-      setFormError(`Chỉ nhận tối đa ${MAX_PENDING_IMAGES} ảnh chờ cho một lần lưu.`);
+      setFormError(t("cmsEdit.maxPendingImages", { count: MAX_PENDING_IMAGES }));
     }
     const created: PendingImage[] = take.map((file) => {
       pendingCounter.current += 1;
@@ -165,7 +167,7 @@ export default function AdminCmsEditPage() {
     });
     syncPending([...pendingRef.current, ...created]);
     return created.map(({ clientId, previewUrl }) => ({ clientId, previewUrl }));
-  }, [syncPending]);
+  }, [syncPending, t]);
 
   // Pending banner: local File + blob preview only. Never uploaded before Save.
   const [pendingBanner, setPendingBanner] = useState<{ file: File; previewUrl: string } | null>(null);
@@ -214,7 +216,7 @@ export default function AdminCmsEditPage() {
           setIsLegacyContent(true);
         }
       })
-      .catch(() => showToast({ type: "error", title: "Lỗi", message: "Không thể tải thông tin trang CMS." }))
+      .catch(() => showToast({ type: "error", title: t("ui.error"), message: t("cmsEdit.loadError") }))
       .finally(() => setLoading(false));
   }, [editId, isEdit]);
 
@@ -236,26 +238,26 @@ export default function AdminCmsEditPage() {
       return { value: v2ToEnvelopeJson(v2Sections) };
     }
     if (editorMode === "single") {
-      if (!singleContent.trim()) return { error: "Vui lòng nhập nội dung." };
+      if (!singleContent.trim()) return { error: t("cmsEdit.contentRequired") };
       return { value: singleContent.trim() };
     }
     const validSections = sections.filter((s) => s.title.trim());
-    if (!validSections.length) return { error: "Vui lòng thêm ít nhất một section có tiêu đề." };
+    if (!validSections.length) return { error: t("cmsEdit.sectionsRequired") };
     return { value: sectionsToJson(validSections) };
-  }, [editorMode, sections, singleContent, v2Sections]);
+  }, [editorMode, sections, singleContent, v2Sections, t]);
 
   /** Nguồn cho tab EN: chặn copy nếu bản VI còn ảnh blob chưa tải lên Cloudinary. */
   const getViTranslationSource = useCallback((): GetTranslationSourceResult => {
     const built = buildViContent();
     if (built.error || !built.value) {
-      return { ok: false, error: built.error ?? "Nội dung bản VI chưa hợp lệ." };
+      return { ok: false, error: built.error ?? t("cmsEdit.viContentInvalid") };
     }
     if (pendingRef.current.some((p) => built.value!.includes(p.previewUrl))) {
       return {
         ok: false,
         error: isEdit
-          ? "Bản VI đang có ảnh chưa tải lên. Vui lòng bấm Lưu bản VI trước khi sao chép sang bản EN."
-          : "Trang mới đang có ảnh chờ tải lên nên chưa sao chép được sang EN. Hãy lưu trang VI trước, rồi thêm bản EN trong trang sửa.",
+          ? t("cmsEdit.pendingImagesViEdit")
+          : t("cmsEdit.pendingImagesViCreate"),
       };
     }
     return {
@@ -266,7 +268,7 @@ export default function AdminCmsEditPage() {
         content: built.value,
       },
     };
-  }, [buildViContent, formTitle, formDescription, isEdit]);
+  }, [buildViContent, formTitle, formDescription, isEdit, t]);
 
   // Drop pending files whose preview no longer appears in any editor (removed before Save).
   // They were never uploaded, so nothing needs cleanup besides revoking blob URLs.
@@ -427,11 +429,11 @@ export default function AdminCmsEditPage() {
     const allowed = [".jpg", ".jpeg", ".png", ".webp"];
     const ext = `.${file.name.split(".").pop()?.toLowerCase() ?? ""}`;
     if (!allowed.includes(ext)) {
-      setFormError("Ch\u1EC9 ch\u1EA5p nh\u1EADn \u1EA3nh JPG/PNG/WebP.");
+      setFormError(t("cmsEdit.bannerInvalidType"));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setFormError("\u1EA2nh banner ph\u1EA3i d\u01B0\u1EDBi 5MB.");
+      setFormError(t("cmsEdit.bannerTooLarge"));
       return;
     }
     setFormError("");
@@ -463,7 +465,7 @@ export default function AdminCmsEditPage() {
           const arrayBuffer = await file.arrayBuffer();
           const result = await mammoth.convertToHtml({ arrayBuffer });
           html = result.value;
-          if (!html.trim()) { setFormError("File Word không có nội dung."); return; }
+          if (!html.trim()) { setFormError(t("cmsEdit.importEmptyWord")); return; }
         } else if (ext.endsWith(".pdf")) {
           const arrayBuffer = await file.arrayBuffer();
           const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -473,14 +475,14 @@ export default function AdminCmsEditPage() {
             const content = await page.getTextContent();
             texts.push(content.items.map((item: any) => item.str).join(" "));
           }
-          html = texts.filter(Boolean).map(t => `<p>${t}</p>`).join("");
-          if (!html.trim()) { setFormError("File PDF không có nội dung."); return; }
+          html = texts.filter(Boolean).map((line) => `<p>${line}</p>`).join("");
+          if (!html.trim()) { setFormError(t("cmsEdit.importEmptyPdf")); return; }
         } else if (ext.endsWith(".xlsx") || ext.endsWith(".xls")) {
           const arrayBuffer = await file.arrayBuffer();
           const workbook = XLSX.read(arrayBuffer);
           const sheet = workbook.Sheets[workbook.SheetNames[0]];
           html = XLSX.utils.sheet_to_html(sheet);
-          if (!html.trim()) { setFormError("File Excel không có nội dung."); return; }
+          if (!html.trim()) { setFormError(t("cmsEdit.importEmptyExcel")); return; }
         } else if (ext.endsWith(".html") || ext.endsWith(".htm")) {
           html = await file.text();
         } else {
@@ -488,40 +490,40 @@ export default function AdminCmsEditPage() {
           html = text.split("\n").filter(Boolean).map(p => `<p>${p.trim()}</p>`).join("");
         }
         const text = html.replace(/<[^>]+>/g, "").trim();
-        if (!text.length) { setFormError("File không có nội dung."); return; }
-          const sectionTitle = file.name.replace(/\.[^.]+$/, "").trim() || "Nội dung import";
+        if (!text.length) { setFormError(t("cmsEdit.importEmptyFile")); return; }
+          const sectionTitle = file.name.replace(/\.[^.]+$/, "").trim() || t("cmsEdit.importContentTitle");
           const newSection: Section = { id: generateId(sectionTitle), title: sectionTitle, content: [html] };
           setV2Sections((prevV2) => [...prevV2, ...legacySectionsToV2([newSection])]);
           setEditorMode("v2");
           setIsLegacyContent(false);
-        showToast({ type: "success", title: "Đã import", message: `File "${file.name}" đã được thêm làm mục "${sectionTitle}".` });
+        showToast({ type: "success", title: t("cmsEdit.imported"), message: t("cmsEdit.importedMessage", { name: file.name, section: sectionTitle }) });
       } catch (err: any) {
-        setFormError(err.message || "Lỗi đọc file.");
+        setFormError(err.message || t("cmsEdit.importReadError"));
       }
     };
     input.click();
   }
 
   async function handleSave() {
-    if (!formTitle.trim()) { setFormError("Vui lòng nhập tiêu đề."); titleRef.current?.focus(); return; }
+    if (!formTitle.trim()) { setFormError(t("cmsEdit.titleRequired")); titleRef.current?.focus(); return; }
 
     if (!isEdit && enDraft && (!enDraft.title.trim() || !enDraft.content.trim())) {
       setActiveTab("en");
-      setFormError("Bản EN đang nhập dở. Vui lòng nhập đủ tiêu đề và nội dung tiếng Anh, hoặc xoá nội dung EN trước khi lưu.");
+      setFormError(t("cmsEdit.enDraftIncomplete"));
       return;
     }
 
     const built = buildViContent();
-    if (built.error || !built.value) { setFormError(built.error ?? "Nội dung chưa hợp lệ."); return; }
+    if (built.error || !built.value) { setFormError(built.error ?? t("cmsEdit.contentInvalid")); return; }
     const contentValue = built.value;
 
     const displayOrder = formDisplayOrder.trim() === "" ? 0 : Number(formDisplayOrder);
     if (!Number.isInteger(displayOrder) || displayOrder < 0) {
-      setFormError("DisplayOrder phải là số nguyên lớn hơn hoặc bằng 0.");
+      setFormError(t("cmsEdit.displayOrderInvalid"));
       return;
     }
 
-    if (!isEdit && !formSlug.trim()) { setFormError("Vui lòng nhập slug."); return; }
+    if (!isEdit && !formSlug.trim()) { setFormError(t("cmsEdit.slugRequired")); return; }
 
     // Swap local blob previews for save-time markers. Only referenced files are sent;
     // anything removed from the editor beforehand never leaves the browser.
@@ -597,12 +599,12 @@ export default function AdminCmsEditPage() {
       }
 
       for (const warning of result.warnings) {
-        showToast({ type: "info", title: "Lưu ý", message: warning });
+        showToast({ type: "info", title: t("cmsEdit.noteTitle"), message: warning });
       }
 
       if (result.failedFiles.length > 0) {
         const names = result.failedFiles.map((f) => f.fileName).join(", ");
-        setFormError(`Đã lưu trang nhưng ${result.failedFiles.length} ảnh tải lên thất bại (${names}). Ảnh lỗi vẫn còn trong nội dung, bấm Lưu lại để thử lại.`);
+        setFormError(t("cmsEdit.uploadFailed", { count: result.failedFiles.length, names }));
         return;
       }
 
@@ -617,8 +619,8 @@ export default function AdminCmsEditPage() {
         } catch (err) {
           showToast({
             type: "error",
-            title: "Đã tạo trang nhưng chưa lưu được bản EN",
-            message: getApiErrorMessage(err, "Bản dịch tiếng Anh chưa được lưu. Vui lòng lưu lại trong trang sửa."),
+            title: t("cmsEdit.enSaveFailedTitle"),
+            message: getApiErrorMessage(err, t("cmsEdit.enSaveFailedMessage")),
           });
           navigate(`/admin/cms-pages/${result.page.id}/edit`, { replace: true, state: { enDraft } });
           return;
@@ -627,16 +629,16 @@ export default function AdminCmsEditPage() {
 
       showToast({
         type: "success",
-        title: isEdit ? "Đã cập nhật" : "Đã tạo",
-        message: !isEdit && enDraft ? "Trang CMS và bản dịch tiếng Anh đã được lưu." : "Trang CMS đã được lưu.",
+        title: isEdit ? t("cmsEdit.updated") : t("cmsEdit.created"),
+        message: !isEdit && enDraft ? t("cmsEdit.savedWithEn") : t("cmsEdit.saved"),
       });
       navigate("/admin/cms-pages");
     } catch (err) {
       if (getApiErrorCode(err) === "CMS_11003") {
         setVersionConflict(true);
-        setFormError("Nội dung đã được cập nhật bởi người khác. Vui lòng tải lại dữ liệu trước khi tiếp tục.");
+        setFormError(t("cmsEdit.versionConflict"));
       } else {
-        setFormError(getApiErrorMessage(err, "Có lỗi xảy ra, vui lòng thử lại."));
+        setFormError(getApiErrorMessage(err, t("cmsEdit.saveError")));
       }
     }
     finally { setSaving(false); setUploadProgress(null); }
@@ -654,14 +656,14 @@ export default function AdminCmsEditPage() {
     <div className="space-y-6">
       <OperationsHero>
 <div className="flex items-start gap-3">
-        <button aria-label="Quay lại" type="button" onClick={() => navigate("/admin/cms-pages")} className="mt-1 rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-secondary">
+        <button aria-label={t("cmsEdit.back")} type="button" onClick={() => navigate("/admin/cms-pages")} className="mt-1 rounded-lg p-1.5 text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-secondary">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-            {isEdit ? "Sửa trang nội dung" : "Tạo trang nội dung"}
+            {isEdit ? t("cmsEdit.headingEdit") : t("cmsEdit.headingCreate")}
           </h1>
-          <p className="mt-1 text-sm text-text-muted">Quản lý nội dung hiển thị trên website</p>
+          <p className="mt-1 text-sm text-text-muted">{t("cmsEdit.description")}</p>
         </div>
       </div>
       </OperationsHero>
@@ -673,14 +675,14 @@ export default function AdminCmsEditPage() {
             onClick={() => setActiveTab("vi")}
             className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${activeTab === "vi" ? "border-brand-600 text-brand-700" : "border-transparent text-text-muted hover:text-text-secondary"}`}
           >
-            Tiếng Việt
+            {t("cmsEdit.tabVi")}
           </button>
           <button
             type="button"
             onClick={() => { setActiveTab("en"); setEnMounted(true); }}
             className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${activeTab === "en" ? "border-brand-600 text-brand-700" : "border-transparent text-text-muted hover:text-text-secondary"}`}
           >
-            English (EN)
+            {t("cmsEdit.tabEn")}
           </button>
         </div>
 
@@ -694,7 +696,7 @@ export default function AdminCmsEditPage() {
                   onClick={() => window.location.reload()}
                   className="rounded-lg border border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-secondary hover:border-brand-400 hover:text-brand-600"
                 >
-                  Tải lại trang
+                  {t("cmsEdit.reloadPage")}
                 </button>
               )}
             </div>
@@ -702,7 +704,7 @@ export default function AdminCmsEditPage() {
 
           <OperationsField className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-              <FileText className="h-4 w-4 text-text-muted" /> Tiêu đề
+              <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEdit.fieldTitle")}
             </label>
             <input
               ref={titleRef}
@@ -714,13 +716,13 @@ export default function AdminCmsEditPage() {
                 if (!slugManuallyEdited && !isEdit) setFormSlug(toSlug(val));
               }}
               className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
-              placeholder="VD: Chính sách bảo mật"
+              placeholder={t("cmsEdit.titlePlaceholder")}
             />
           </OperationsField>
 
           <OperationsField className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-              <Link2 className="h-4 w-4 text-text-muted" /> Đường dẫn
+              <Link2 className="h-4 w-4 text-text-muted" /> {t("cmsEdit.fieldSlug")}
             </label>
             <input
               type="text"
@@ -729,53 +731,53 @@ export default function AdminCmsEditPage() {
               onChange={(e) => { setSlugManuallyEdited(true); setFormSlug(e.target.value); }}
               onBlur={() => setFormSlug(toSlug(formSlug))}
               className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20 disabled:cursor-not-allowed disabled:bg-surface-base disabled:text-text-muted"
-              placeholder="VD: chinh-sach-bao-mat"
+              placeholder={t("cmsEdit.slugPlaceholder")}
             />
-            <p className="text-xs text-text-muted">Chữ thường, không dấu, nối bằng gạch ngang. Ví dụ: huong-dan-thanh-toan.{isEdit ? " Slug không đổi sau khi tạo." : ""}</p>
+            <p className="text-xs text-text-muted">{t("cmsEdit.slugHint")}{isEdit ? ` ${t("cmsEdit.slugLocked")}` : ""}</p>
           </OperationsField>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <OperationsField className="space-y-1.5">
-              <label className="text-sm font-semibold text-text-secondary">Loại nội dung</label>
+              <label className="text-sm font-semibold text-text-secondary">{t("cmsEdit.contentType")}</label>
               <select
                 value={formContentType}
                 onChange={(e) => handleContentTypeChange(e.target.value)}
                 className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
               >
                 {CONTENT_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                  <option key={o.value} value={o.value}>{t(o.label)}</option>
                 ))}
               </select>
-              <p className="text-xs text-text-muted">Quyết định bài hiện ở đâu: chọn Hướng dẫn để bài vào cột Tìm Hiểu Thêm, Chính sách để vào cột Chính Sách.</p>
+              <p className="text-xs text-text-muted">{t("cmsEdit.contentTypeHint")}</p>
             </OperationsField>
             <OperationsField className="space-y-1.5">
-              <label className="text-sm font-semibold text-text-secondary">Nhóm chủ đề</label>
+              <label className="text-sm font-semibold text-text-secondary">{t("cmsEdit.category")}</label>
               <select
                 value={formCategory}
                 onChange={(e) => setFormCategory(e.target.value)}
                 className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
               >
                 {CATEGORY_OPTIONS.filter((o) => allowedCategories(formContentType).includes(o.value)).map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                  <option key={o.value} value={o.value}>{t(o.label)}</option>
                 ))}
               </select>
-              <p className="text-xs text-text-muted">Nhóm phân loại theo loại nội dung đã chọn. Chỉ các nhóm hợp lệ mới hiện ở đây.</p>
+              <p className="text-xs text-text-muted">{t("cmsEdit.categoryHint")}</p>
             </OperationsField>
             <OperationsField className="space-y-1.5">
-              <label className="text-sm font-semibold text-text-secondary">Trạng thái</label>
+              <label className="text-sm font-semibold text-text-secondary">{t("cmsEdit.status")}</label>
               <select
                 value={formStatus}
                 onChange={(e) => setFormStatus(e.target.value)}
                 className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
               >
                 {STATUS_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
+                  <option key={o.value} value={o.value}>{t(o.label)}</option>
                 ))}
               </select>
-              <p className="text-xs text-text-muted">Nháp: chỉ admin thấy. Đã xuất bản: hiện ngoài web. Lưu trữ: ẩn khỏi web.</p>
+              <p className="text-xs text-text-muted">{t("cmsEdit.statusHint")}</p>
             </OperationsField>
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-text-secondary">Thứ tự hiển thị</label>
+              <label className="text-sm font-semibold text-text-secondary">{t("cmsCommon.displayOrder")}</label>
               {!isEdit ? (
                 <>
                   <select
@@ -783,9 +785,9 @@ export default function AdminCmsEditPage() {
                     onChange={(e) => setOrderMode(e.target.value as "first" | "last" | "custom")}
                     className="h-11 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
                   >
-                    <option value="first">Xuất hiện ở ĐẦU danh sách</option>
-                    <option value="last">Xuất hiện ở CUỐI danh sách (Mặc định)</option>
-                    <option value="custom">Tùy chỉnh vị trí cụ thể...</option>
+                    <option value="first">{t("cmsEdit.orderFirst")}</option>
+                    <option value="last">{t("cmsEdit.orderLast")}</option>
+                    <option value="custom">{t("cmsEdit.orderCustom")}</option>
                   </select>
                   {orderMode === "custom" && (
                     <OperationsFilterField label="0"><input
@@ -799,7 +801,7 @@ export default function AdminCmsEditPage() {
                     /></OperationsFilterField>
                   )}
                   <p className="text-xs text-text-muted">
-                    Chọn vị trí của bài viết trong nhóm: đầu danh sách sẽ hiện trước tiên, cuối danh sách sẽ hiện sau cùng. Số càng nhỏ hiện càng lên trước.
+                    {t("cmsEdit.orderHintCreate")}
                   </p>
                 </>
               ) : (
@@ -813,27 +815,27 @@ export default function AdminCmsEditPage() {
                     className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-400"
                     placeholder="0"
                   /></OperationsFilterField>
-                  <p className="text-xs text-text-muted">Số càng nhỏ hiện càng lên trước trong menu.</p>
+                  <p className="text-xs text-text-muted">{t("cmsEdit.orderHintEdit")}</p>
                 </>
               )}
             </div>
           </div>
 
           <OperationsField className="space-y-1.5">
-            <label className="text-sm font-semibold text-text-secondary">Mô tả ngắn</label>
+            <label className="text-sm font-semibold text-text-secondary">{t("cmsEdit.descriptionLabel")}</label>
             <textarea
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
               rows={2}
               maxLength={500}
               className="w-full rounded-lg border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-400"
-              placeholder="Mô tả ngắn hiển thị dưới tiêu đề"
+              placeholder={t("cmsEdit.descriptionPlaceholder")}
             />
           </OperationsField>
 
           <div className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-              <ImagePlus className="h-4 w-4 text-text-muted" /> Banner
+              <ImagePlus className="h-4 w-4 text-text-muted" /> {t("cmsEdit.banner")}
             </label>
             {(pendingBanner?.previewUrl ?? (!bannerRemoved ? formBannerUrl : "")) ? (
               <div className="flex items-start gap-3">
@@ -841,11 +843,11 @@ export default function AdminCmsEditPage() {
                 <div className="flex flex-col gap-2">
                   {pendingBanner && (
                     <span className="rounded-md bg-amber-50 px-2 py-1 text-caption font-medium text-amber-700">
-                      Ảnh mới, sẽ tải lên khi bấm Lưu
+                      {t("cmsEdit.bannerPendingNote")}
                     </span>
                   )}
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-secondary hover:border-brand-400 hover:text-brand-600">
-                    Thay ảnh
+                    {t("cmsEdit.bannerChange")}
                     <input
                       type="file"
                       accept=".jpg,.jpeg,.png,.webp"
@@ -863,14 +865,14 @@ export default function AdminCmsEditPage() {
                     onClick={handleBannerRemove}
                     className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50"
                   >
-                    <X className="h-3.5 w-3.5" /> Gỡ ảnh
+                    <X className="h-3.5 w-3.5" /> {t("cmsEdit.bannerRemove")}
                   </button>
                 </div>
               </div>
             ) : (
               <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-ui-border-strong px-4 py-2.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
                 <Upload className="h-3.5 w-3.5" />
-                Tải ảnh banner (JPG/PNG/WebP, tối đa 5MB) — chỉ tải lên khi bấm Lưu
+                {t("cmsEdit.bannerUpload")}
                 <input
                   type="file"
                   accept=".jpg,.jpeg,.png,.webp"
@@ -887,20 +889,20 @@ export default function AdminCmsEditPage() {
           </div>
 
           <p className="border-b border-ui-border pb-4 text-xs text-text-muted">
-            Soạn thảo V2: gồm mục văn bản (tiêu đề + nội dung) và hộp đóng/mở (nhiều mục con, ngoài web khách bấm từng dòng để xem).
+            {t("cmsEdit.editorNote")}
           </p>
 
           {isLegacyContent && editorMode !== "v2" && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
               <p className="text-xs text-amber-800">
-                Nội dung cũ đang ở định dạng legacy. Lưu sẽ giữ nguyên định dạng này.
+                {t("cmsEdit.legacyNote")}
               </p>
               <button
                 type="button"
                 onClick={handleConvertToV2}
                 className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
               >
-                Chuyển sang định dạng V2
+                {t("cmsEdit.convertToV2")}
               </button>
             </div>
           )}
@@ -909,20 +911,20 @@ export default function AdminCmsEditPage() {
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-                  <FileText className="h-4 w-4 text-text-muted" /> Nội dung (V2)
+                  <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEditor.contentV2")}
                 </label>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => addV2Section("richtext")} className="rounded-lg border border-dashed border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
-                    Thêm mục văn bản
+                    {t("cmsEditor.addRichtext")}
                   </button>
                   <button type="button" onClick={() => addV2Section("accordion")} className="rounded-lg border border-dashed border-ui-border-strong px-3 py-1.5 text-xs font-semibold text-text-muted hover:border-brand-400 hover:text-brand-600">
-                    Thêm hộp đóng/mở
+                    {t("cmsEditor.addAccordion")}
                   </button>
                 </div>
               </div>
               {v2Sections.length === 0 && (
                 <p className="rounded-lg border border-dashed border-ui-border-strong px-4 py-6 text-center text-xs text-text-muted">
-                  Chưa có mục nào. Hãy thêm mục văn bản hoặc accordion.
+                  {t("cmsEditor.emptySections")}
                 </p>
               )}
               <div className="space-y-5">
@@ -930,35 +932,35 @@ export default function AdminCmsEditPage() {
                   <div key={section.key} className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
                     <div className="mb-4 flex items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                        Mục {si + 1} · {section.type === "accordion" ? "Hộp đóng/mở" : "Văn bản"}
+                        {t("cmsEditor.sectionIndex", { index: si + 1 })} · {section.type === "accordion" ? t("cmsEditor.sectionType.accordion") : t("cmsEditor.sectionType.richtext")}
                       </span>
                       <div className="flex items-center gap-1">
-                        <button type="button" onClick={() => moveV2Section(section.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                        <button type="button" onClick={() => moveV2Section(section.key, -1)} aria-label={t("cmsEditor.moveUp")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
-                        <button type="button" onClick={() => moveV2Section(section.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                        <button type="button" onClick={() => moveV2Section(section.key, 1)} aria-label={t("cmsEditor.moveDown")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
                         <button type="button" onClick={() => removeV2Section(section.key)} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">
-                          <Trash2 className="h-3.5 w-3.5" /> Xoá mục
+                          <Trash2 className="h-3.5 w-3.5" /> {t("cmsEditor.removeSection")}
                         </button>
                       </div>
                     </div>
                     <OperationsField className="mb-4 space-y-1.5">
-                      <label className="text-xs font-semibold text-text-muted">Tiêu đề</label>
+                      <label className="text-xs font-semibold text-text-muted">{t("cmsEditor.title")}</label>
                       <input
                         type="text"
                         value={section.title}
                         onChange={(e) => updateV2Section(section.key, { title: e.target.value })}
                         className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
-                        placeholder="Nhập tiêu đề mục"
+                        placeholder={t("cmsEditor.titlePlaceholder")}
                       />
                     </OperationsField>
                     {section.type === "richtext" ? (
                       <RichTextEditor
                         content={section.content}
                         onChange={(html) => updateV2Section(section.key, { content: html })}
-                        placeholder="Nhập nội dung..."
+                        placeholder={t("cmsEditor.contentPlaceholder")}
                         onAddPendingImages={addPendingImages}
                       />
                     ) : (
@@ -966,38 +968,38 @@ export default function AdminCmsEditPage() {
                         {section.items.map((item, ii) => (
                           <div key={item.key} className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
                             <div className="mb-3 flex items-center justify-between gap-2">
-                              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">Mục con {ii + 1}</span>
+                              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("cmsEditor.subItemIndex", { index: ii + 1 })}</span>
                               <div className="flex items-center gap-1">
-                                <button type="button" onClick={() => moveV2Item(section.key, item.key, -1)} aria-label="Di chuyển lên" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                                <button type="button" onClick={() => moveV2Item(section.key, item.key, -1)} aria-label={t("cmsEditor.moveUp")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                                   <ArrowUp className="h-3.5 w-3.5" />
                                 </button>
-                                <button type="button" onClick={() => moveV2Item(section.key, item.key, 1)} aria-label="Di chuyển xuống" className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
+                                <button type="button" onClick={() => moveV2Item(section.key, item.key, 1)} aria-label={t("cmsEditor.moveDown")} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-subtle hover:text-text-secondary">
                                   <ArrowDown className="h-3.5 w-3.5" />
                                 </button>
-                                <button aria-label="Đóng" type="button" onClick={() => removeV2Item(section.key, item.key)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50">
+                                <button aria-label={t("ui.close")} type="button" onClick={() => removeV2Item(section.key, item.key)} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-red-500 hover:bg-red-50">
                                   <X className="h-3.5 w-3.5" />
                                 </button>
                               </div>
                             </div>
-                            <OperationsFilterField label="Tiêu đề mục con"><input
+                            <OperationsFilterField label={t("cmsEditor.subItemTitle")}><input
                               type="text"
                               value={item.title}
                               onChange={(e) => updateV2Item(section.key, item.key, { title: e.target.value })}
                               className="mb-3 h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-400"
-                              placeholder="Tiêu đề mục con"
+                              placeholder={t("cmsEditor.subItemTitlePlaceholder")}
                             /></OperationsFilterField>
                             <div className="bg-surface-card">
                               <RichTextEditor
                                 content={item.content}
                                 onChange={(html) => updateV2Item(section.key, item.key, { content: html })}
-                                placeholder="Nội dung mục con..."
+                                placeholder={t("cmsEditor.subItemContentPlaceholder")}
                                 onAddPendingImages={addPendingImages}
                               />
                             </div>
                           </div>
                         ))}
                         <button type="button" onClick={() => addV2Item(section.key)} className="flex items-center gap-1 rounded-lg border border-dashed border-ui-border-strong px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
-                          Thêm mục con
+                          {t("cmsEditor.addSubItem")}
                         </button>
                       </div>
                     )}
@@ -1008,32 +1010,32 @@ export default function AdminCmsEditPage() {
           ) : editorMode === "sections" ? (
             <div>
               <label className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-                <FileText className="h-4 w-4 text-text-muted" /> Nội dung
+                <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEditor.content")}
               </label>
               <div className="space-y-5">
                 {sections.map((section, si) => (
                   <Fragment key={section.id}>
                   <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
                     <div className="mb-5 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">MỤC {si + 1}</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("cmsEditor.sectionHeading", { index: si + 1 })}</span>
                       <button type="button" onClick={() => removeSection(si)} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-500 transition-colors hover:bg-red-50">
                         <Trash2 className="h-3.5 w-3.5" />
-                        Xoá mục
+                        {t("cmsEditor.removeSection")}
                       </button>
                     </div>
                     <OperationsField className="mb-5 space-y-1.5">
-                      <label className="text-xs font-semibold text-text-muted">Tiêu đề</label>
+                      <label className="text-xs font-semibold text-text-muted">{t("cmsEditor.title")}</label>
                       <input
                         type="text"
                         value={section.title}
                         onChange={(e) => updateSectionTitle(si, e.target.value)}
                         className="h-11 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-shadow focus:border-brand-400 focus:ring-2 focus:ring-brand-400/20"
-                        placeholder="Nhập tiêu đề mục"
+                        placeholder={t("cmsEditor.titlePlaceholder")}
                       />
                     </OperationsField>
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <label className="text-xs font-semibold text-text-muted">Nội dung</label>
+                        <label className="text-xs font-semibold text-text-muted">{t("cmsEditor.content")}</label>
                       </div>
                       <div className="space-y-4">
                         {section.content.map((text, ci) => (
@@ -1041,7 +1043,7 @@ export default function AdminCmsEditPage() {
                             <RichTextEditor
                               content={text}
                               onChange={(html) => updateContentItem(si, ci, html)}
-                              placeholder="Nhập nội dung..."
+                              placeholder={t("cmsEditor.contentPlaceholder")}
                               onAddPendingImages={addPendingImages}
                             />
                             {section.content.length > 1 && (
@@ -1060,7 +1062,7 @@ export default function AdminCmsEditPage() {
                     <div className="mt-4">
                       <button type="button" onClick={() => addContentItem(si)} className="flex items-center gap-1 rounded-lg border border-dashed border-ui-border-strong px-4 py-2 text-xs font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
                         <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                        Thêm đoạn
+                        {t("cmsEditor.addParagraph")}
                       </button>
                     </div>
                   </div>
@@ -1070,19 +1072,19 @@ export default function AdminCmsEditPage() {
               <div className="mt-5">
                 <button type="button" onClick={addSection} className="flex items-center gap-1.5 rounded-lg border border-dashed border-ui-border-strong px-5 py-2.5 text-sm font-semibold text-text-muted transition-colors hover:border-brand-400 hover:text-brand-600">
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>
-                  Thêm mục
+                  {t("cmsEditor.addSection")}
                 </button>
               </div>
             </div>
           ) : (
             <div className="space-y-1.5">
               <label className="flex items-center gap-1.5 text-sm font-semibold text-text-secondary">
-                <FileText className="h-4 w-4 text-text-muted" /> Nội dung
+                <FileText className="h-4 w-4 text-text-muted" /> {t("cmsEditor.content")}
               </label>
               <RichTextEditor
                 content={singleContent}
                 onChange={setSingleContent}
-                placeholder="Soạn nội dung trang..."
+                placeholder={t("cmsEditor.singlePlaceholder")}
                 onAddPendingImages={addPendingImages}
                 showHeadings
               />
@@ -1091,7 +1093,7 @@ export default function AdminCmsEditPage() {
 
           <hr className="border-ui-border" />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <Button variant="ghost" onClick={handleImportFile}><Upload className="mr-1.5 h-4 w-4" /> Import file</Button>
+            <Button variant="ghost" onClick={handleImportFile}><Upload className="mr-1.5 h-4 w-4" /> {t("cmsEdit.importFile")}</Button>
             <div className="flex items-center gap-3">
               {isEdit && loadedSlug && (
                 <a
@@ -1100,15 +1102,15 @@ export default function AdminCmsEditPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-text-muted hover:text-brand-600"
                 >
-                  <Eye className="h-4 w-4" /> Xem trước
+                  <Eye className="h-4 w-4" /> {t("cmsEdit.preview")}
                 </a>
               )}
-              <Button variant="ghost" onClick={() => navigate("/admin/cms-pages")}>Huỷ</Button>
+              <Button variant="ghost" onClick={() => navigate("/admin/cms-pages")}>{t("ui.cancel")}</Button>
               <div className="flex flex-col items-end gap-1">
                 {saving && uploadProgress && uploadProgress.total > 0 && (
                   <span className="text-xs font-medium text-text-muted">
-                    Đang tải ảnh… {Math.round((uploadProgress.loaded / uploadProgress.total) * 100)}%
-                    {uploadProgress.count > 0 ? ` (${uploadProgress.count} ảnh)` : ""}
+                    {t("cmsEdit.uploading", { percent: Math.round((uploadProgress.loaded / uploadProgress.total) * 100) })}
+                    {uploadProgress.count > 0 ? t("cmsEdit.uploadingCount", { count: uploadProgress.count }) : ""}
                   </span>
                 )}
                 <button
@@ -1116,7 +1118,7 @@ export default function AdminCmsEditPage() {
                   disabled={saving}
                   className="rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-brand-700 disabled:opacity-50"
                 >
-                  {saving ? "Đang lưu..." : "Lưu"}
+                  {saving ? t("cmsEdit.saving") : t("ui.save")}
                 </button>
               </div>
             </div>

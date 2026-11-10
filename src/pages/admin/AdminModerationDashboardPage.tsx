@@ -1,5 +1,6 @@
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useState, type ComponentType } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/common/Button";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -7,13 +8,14 @@ import { Skeleton } from "@/components/common/Skeleton";
 import { getDriverLicenseVerifications } from "@/features/driverLicenses/services/driverLicenseService";
 import { getAdminVehicleModerationOverview } from "@/features/vehicles/services/vehicleService";
 import type { VehicleModerationChartPoint, VehicleModerationOverviewResponse } from "@/features/vehicles/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import {
   AlertCircle, BarChart3, CheckCircle, Clock, FileBadge, FileText, ShieldAlert,
   ClipboardList, ArrowRight, Car, TrendingUp, XCircle, Activity,
 } from "lucide-react";
 
 function compactNumber(value: number) {
-  return value.toLocaleString("vi-VN");
+  return value.toLocaleString(getFormatLocale());
 }
 
 function MetricCard({ label, value, tone, icon: Icon, subtitle, accent }: { label: string; value: number; tone: string; icon: ComponentType<{ className?: string }>; subtitle?: string; accent?: string }) {
@@ -38,13 +40,19 @@ function MetricCard({ label, value, tone, icon: Icon, subtitle, accent }: { labe
 }
 
 function MiniBarChart({ title, data }: { title: string; data: VehicleModerationChartPoint[] }) {
+  const { t } = useTranslation("admin");
   const total = data.reduce((sum, item) => sum + item.value, 0);
 
   function statusLabel(label: string) {
     const map: Record<string, string> = {
-      Pending: "Chờ duyệt", Approved: "Đã duyệt", Rejected: "Từ chối",
-      Hidden: "Đã ẩn", Verified: "Đã xác thực", NeedMoreInfo: "Cần bổ sung",
-      ManualReview: "Cần xem", Failed: "Lỗi",
+      Pending: t("moderationDashboard.statuses.Pending"),
+      Approved: t("moderationDashboard.statuses.Approved"),
+      Rejected: t("moderationDashboard.statuses.Rejected"),
+      Hidden: t("moderationDashboard.statuses.Hidden"),
+      Verified: t("moderationDashboard.statuses.Verified"),
+      NeedMoreInfo: t("moderationDashboard.statuses.NeedMoreInfo"),
+      ManualReview: t("moderationDashboard.statuses.ManualReview"),
+      Failed: t("moderationDashboard.statuses.Failed"),
     };
     return map[label] ?? label;
   }
@@ -65,7 +73,7 @@ function MiniBarChart({ title, data }: { title: string; data: VehicleModerationC
         </div>
         <div>
           <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
-          <p className="text-xs text-text-muted">{compactNumber(total)} bản ghi</p>
+          <p className="text-xs text-text-muted">{t("moderationDashboard.records", { value: compactNumber(total) })}</p>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -89,7 +97,7 @@ function MiniBarChart({ title, data }: { title: string; data: VehicleModerationC
             </div>
           );
         })}
-        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">Chưa có dữ liệu.</p>}
+        {data.length === 0 && <p className="py-6 text-center text-sm text-text-muted">{t("ui.noData")}</p>}
       </div>
     </div>
   );
@@ -112,6 +120,7 @@ function SectionHeader({ icon: Icon, iconBg, iconColor, title, description }: { 
 const DL_STATUS_LIST = ["Pending", "Verified", "NeedMoreInfo", "Rejected", "Failed"];
 
 export default function AdminModerationDashboardPage() {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const [overview, setOverview] = useState<VehicleModerationOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -126,10 +135,10 @@ export default function AdminModerationDashboardPage() {
     setLoadError("");
     getAdminVehicleModerationOverview()
       .then((data) => { if (!cancelled) setOverview(data ?? null); })
-      .catch((error) => { if (!cancelled) setLoadError(getApiErrorMessage(error, "Không tải được tổng quan kiểm duyệt. Vui lòng thử lại.")); })
+      .catch((error) => { if (!cancelled) setLoadError(getApiErrorMessage(error, t("moderationDashboard.loadError"))); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [retryKey]);
+  }, [retryKey, t]);
 
   useEffect(() => {
     async function load() {
@@ -174,7 +183,7 @@ export default function AdminModerationDashboardPage() {
     );
   }
 
-  if (loadError || !overview) return <section role="alert" className="ui-card space-y-4"><h1 className="ui-page-heading">Tổng quan kiểm duyệt</h1><p className="text-sm text-text-secondary">{loadError || "Chưa có dữ liệu tổng quan."}</p><Button onClick={() => setRetryKey((key) => key + 1)}>Thử lại</Button></section>;
+  if (loadError || !overview) return <section role="alert" className="ui-card space-y-4"><h1 className="ui-page-heading">{t("moderationDashboard.heading")}</h1><p className="text-sm text-text-secondary">{loadError || t("moderationDashboard.noOverview")}</p><Button onClick={() => setRetryKey((key) => key + 1)}>{t("ui.retry")}</Button></section>;
 
   const docPending = overview.pendingDocuments;
   const docManualReview = overview.manualReviewDocuments;
@@ -186,10 +195,10 @@ export default function AdminModerationDashboardPage() {
   const listingWorkload = overview.pendingListings;
 
   const stats = [
-    { label: "Giấy tờ cần xử lý", value: docWorkload, tone: "bg-amber-50 text-amber-600", icon: FileText, accent: "bg-amber-400", subtitle: `${docPending} chờ, ${docManualReview} cần xem` },
-    { label: "Tin đăng chờ duyệt", value: listingWorkload, tone: "bg-blue-50 text-blue-600", icon: Clock, accent: "bg-blue-400", subtitle: overview.approvedListings > 0 ? `${overview.approvedListings} đã duyệt` : undefined },
-    { label: "Cần can thiệp", value: overview.overrideCandidates, tone: "bg-red-50 text-red-600", icon: ShieldAlert, accent: "bg-red-400", subtitle: `${overview.rejectedListings} từ chối` },
-    { label: "Đã xử lý", value: docVerified + overview.approvedListings, tone: "bg-emerald-50 text-emerald-600", icon: CheckCircle, accent: "bg-emerald-400", subtitle: `${docVerified} hồ sơ + ${overview.approvedListings} tin` },
+    { label: t("moderationDashboard.stats.documentsPending"), value: docWorkload, tone: "bg-amber-50 text-amber-600", icon: FileText, accent: "bg-amber-400", subtitle: t("moderationDashboard.stats.documentsSubtitle", { pending: docPending, manualReview: docManualReview }) },
+    { label: t("moderationDashboard.stats.listingsPending"), value: listingWorkload, tone: "bg-blue-50 text-blue-600", icon: Clock, accent: "bg-blue-400", subtitle: overview.approvedListings > 0 ? t("moderationDashboard.stats.approvedSubtitle", { value: overview.approvedListings }) : undefined },
+    { label: t("moderationDashboard.stats.needsAttention"), value: overview.overrideCandidates, tone: "bg-red-50 text-red-600", icon: ShieldAlert, accent: "bg-red-400", subtitle: t("moderationDashboard.stats.rejectedSubtitle", { value: overview.rejectedListings }) },
+    { label: t("moderationDashboard.stats.resolved"), value: docVerified + overview.approvedListings, tone: "bg-emerald-50 text-emerald-600", icon: CheckCircle, accent: "bg-emerald-400", subtitle: t("moderationDashboard.stats.resolvedSubtitle", { documents: docVerified, listings: overview.approvedListings }) },
   ];
 
   const dlChartData: VehicleModerationChartPoint[] = dlOverview ? [
@@ -201,15 +210,15 @@ export default function AdminModerationDashboardPage() {
   ] : [];
 
   const summaryItems = [
-    { label: "Tổng số xe", value: overview.totalVehicles, color: "text-text-primary", icon: Car },
-    { label: "Giấy tờ chờ xử lý", value: docPending, color: "text-amber-700" },
-    { label: "Cần xem lại", value: docManualReview, color: "text-orange-700" },
-    { label: "Cần bổ sung", value: docNeedInfo, color: "text-amber-700" },
-    { label: "Lỗi / Từ chối hồ sơ", value: docFailed + docRejected, color: "text-red-700" },
-    { label: "Đã xác thực", value: docVerified, color: "text-emerald-700" },
-    { label: "Tin chờ duyệt", value: listingWorkload, color: "text-blue-700" },
-    { label: "Đã duyệt tin", value: overview.approvedListings, color: "text-emerald-700" },
-    { label: "Từ chối tin", value: overview.rejectedListings, color: "text-red-700" },
+    { label: t("moderationDashboard.summary.totalVehicles"), value: overview.totalVehicles, color: "text-text-primary", icon: Car },
+    { label: t("moderationDashboard.summary.documentsPending"), value: docPending, color: "text-amber-700" },
+    { label: t("moderationDashboard.summary.needsReview"), value: docManualReview, color: "text-orange-700" },
+    { label: t("moderationDashboard.summary.needMoreInfo"), value: docNeedInfo, color: "text-amber-700" },
+    { label: t("moderationDashboard.summary.failedOrRejected"), value: docFailed + docRejected, color: "text-red-700" },
+    { label: t("moderationDashboard.summary.verified"), value: docVerified, color: "text-emerald-700" },
+    { label: t("moderationDashboard.summary.listingsPending"), value: listingWorkload, color: "text-blue-700" },
+    { label: t("moderationDashboard.summary.listingsApproved"), value: overview.approvedListings, color: "text-emerald-700" },
+    { label: t("moderationDashboard.summary.listingsRejected"), value: overview.rejectedListings, color: "text-red-700" },
   ];
 
   return (
@@ -222,8 +231,8 @@ export default function AdminModerationDashboardPage() {
             <Activity className="h-6 w-6 text-brand-600" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-text-primary">Giám sát kiểm duyệt</h1>
-            <p className="mt-0.5 text-sm text-text-muted">Theo dõi hồ sơ xe, tin đăng và các trường hợp cần can thiệp.</p>
+            <h1 className="text-xl font-bold text-text-primary">{t("moderationDashboard.title")}</h1>
+            <p className="mt-0.5 text-sm text-text-muted">{t("moderationDashboard.description")}</p>
           </div>
         </div>
       </div>
@@ -238,7 +247,7 @@ export default function AdminModerationDashboardPage() {
 
       {/* GPLX Section */}
       <div className="space-y-4">
-        <SectionHeader icon={FileBadge} iconBg="bg-amber-50" iconColor="text-amber-600" title="Giấy phép lái xe" description="Thống kê hồ sơ GPLX." />
+        <SectionHeader icon={FileBadge} iconBg="bg-amber-50" iconColor="text-amber-600" title={t("moderationDashboard.licenseSection.title")} description={t("moderationDashboard.licenseSection.description")} />
 
         {dlLoading ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -247,28 +256,28 @@ export default function AdminModerationDashboardPage() {
         ) : dlOverview && (
           <>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <MetricCard label="Hồ sơ cần xử lý" value={dlOverview.pending + dlOverview.needMoreInfo + dlOverview.failed} tone="bg-amber-50 text-amber-600" icon={FileText} accent="bg-amber-400" subtitle={`${dlOverview.pending} chờ duyệt`} />
-              <MetricCard label="Đã xác thực" value={dlOverview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} accent="bg-emerald-400" />
-              <MetricCard label="Cần bổ sung" value={dlOverview.needMoreInfo} tone="bg-blue-50 text-blue-600" icon={AlertCircle} accent="bg-blue-400" />
-              <MetricCard label="Từ chối / Lỗi" value={dlOverview.rejected + dlOverview.failed} tone="bg-red-50 text-red-600" icon={XCircle} accent="bg-red-400" />
+              <MetricCard label={t("moderationDashboard.license.workload")} value={dlOverview.pending + dlOverview.needMoreInfo + dlOverview.failed} tone="bg-amber-50 text-amber-600" icon={FileText} accent="bg-amber-400" subtitle={t("moderationDashboard.license.pendingSubtitle", { value: dlOverview.pending })} />
+              <MetricCard label={t("moderationDashboard.license.verified")} value={dlOverview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} accent="bg-emerald-400" />
+              <MetricCard label={t("moderationDashboard.license.needMoreInfo")} value={dlOverview.needMoreInfo} tone="bg-blue-50 text-blue-600" icon={AlertCircle} accent="bg-blue-400" />
+              <MetricCard label={t("moderationDashboard.license.rejectedOrFailed")} value={dlOverview.rejected + dlOverview.failed} tone="bg-red-50 text-red-600" icon={XCircle} accent="bg-red-400" />
             </div>
 
             <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-              <MiniBarChart title="Trạng thái GPLX" data={dlChartData} />
+              <MiniBarChart title={t("moderationDashboard.charts.licenseStatus")} data={dlChartData} />
               <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm transition-all hover:shadow-md">
                 <div className="mb-4 flex items-center gap-2.5">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-50 to-amber-100">
                     <ArrowRight className="h-4.5 w-4.5 text-amber-600" />
                   </div>
                   <div>
-                    <h2 className="text-sm font-semibold text-text-primary">Đi nhanh</h2>
-                    <p className="text-xs text-text-muted">Chuyển đến trang xử lý</p>
+                    <h2 className="text-sm font-semibold text-text-primary">{t("moderationDashboard.quickNav.title")}</h2>
+                    <p className="text-xs text-text-muted">{t("moderationDashboard.quickNav.description")}</p>
                   </div>
                 </div>
                 <div className="space-y-2.5">
-                  <NavButton icon={FileText} iconBg="bg-blue-50" iconColor="text-blue-600" label="Giấy tờ xe" onClick={() => navigate("/admin/vehicle-documents")} />
-                  <NavButton icon={ClipboardList} iconBg="bg-orange-50" iconColor="text-orange-600" label="Tin đăng xe" onClick={() => navigate("/admin/vehicle-listings")} />
-                  <NavButton icon={FileBadge} iconBg="bg-amber-50" iconColor="text-amber-600" label="GPLX" onClick={() => navigate("/admin/driver-license-verifications")} />
+                  <NavButton icon={FileText} iconBg="bg-blue-50" iconColor="text-blue-600" label={t("moderationDashboard.quickNav.documents")} onClick={() => navigate("/admin/vehicle-documents")} />
+                  <NavButton icon={ClipboardList} iconBg="bg-orange-50" iconColor="text-orange-600" label={t("moderationDashboard.quickNav.listings")} onClick={() => navigate("/admin/vehicle-listings")} />
+                  <NavButton icon={FileBadge} iconBg="bg-amber-50" iconColor="text-amber-600" label={t("moderationDashboard.quickNav.license")} onClick={() => navigate("/admin/driver-license-verifications")} />
                 </div>
               </div>
             </div>
@@ -279,8 +288,8 @@ export default function AdminModerationDashboardPage() {
       {/* Vehicle Charts + Details */}
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <div className="space-y-4">
-          <MiniBarChart title="Trạng thái giấy tờ" data={overview.documentStatusChart} />
-          <MiniBarChart title="Trạng thái tin đăng" data={overview.listingStatusChart} />
+          <MiniBarChart title={t("moderationDashboard.charts.documentStatus")} data={overview.documentStatusChart} />
+          <MiniBarChart title={t("moderationDashboard.charts.listingStatus")} data={overview.listingStatusChart} />
         </div>
 
         <div className="space-y-4">
@@ -290,8 +299,8 @@ export default function AdminModerationDashboardPage() {
                 <TrendingUp className="h-4.5 w-4.5 text-text-muted" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-text-primary">Chi tiết</h2>
-                <p className="text-xs text-text-muted">Tổng quan các chỉ số</p>
+                <h2 className="text-sm font-semibold text-text-primary">{t("moderationDashboard.details.title")}</h2>
+                <p className="text-xs text-text-muted">{t("moderationDashboard.details.description")}</p>
               </div>
             </div>
             <div className="space-y-1">

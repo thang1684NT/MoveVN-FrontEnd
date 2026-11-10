@@ -4,6 +4,8 @@ import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertCircle, CheckCircle, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal, Trash2, X, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import ActiveToggle from "@/components/common/ActiveToggle";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -26,24 +28,25 @@ import {
 } from "@/features/promotions/promotionPayload";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 
 const DISCOUNT_TYPE_OPTIONS = [
-  { value: "Fixed", label: "Cố định" },
-  { value: "Percentage", label: "Phần trăm" },
+  { value: "Fixed", label: "promotions.discountTypes.Fixed" },
+  { value: "Percentage", label: "promotions.discountTypes.Percentage" },
 ];
 
 const VEHICLE_TYPE_OPTIONS = [
-  { value: "All", label: "Tất cả" },
-  { value: "Motorbike", label: "Xe máy" },
-  { value: "Car", label: "Ô tô" },
+  { value: "All", label: "ui.all" },
+  { value: "Motorbike", label: "ui.vehicleTypeMotorbike" },
+  { value: "Car", label: "ui.vehicleTypeCar" },
 ];
 
 const WHO_BEAR_OPTIONS = [
-  { value: "System", label: "Hệ thống" },
-  { value: "Owner", label: "Chủ xe" },
-  { value: "Shared", label: "Chia sẻ" },
+  { value: "System", label: "promotions.whoBears.System" },
+  { value: "Owner", label: "promotions.whoBears.Owner" },
+  { value: "Shared", label: "promotions.whoBears.Shared" },
 ];
 
 // Scope and WhoBears are different axes:
@@ -54,9 +57,9 @@ const WHO_BEAR_OPTIONS = [
 type PromotionScopeMode = "System" | "GlobalCampaign" | "OwnerSpecific";
 
 const SCOPE_OPTIONS = [
-  { value: "System", label: "Toàn hệ thống (nền tảng chịu)" },
-  { value: "GlobalCampaign", label: "Chiến dịch chung (chủ xe tự đăng ký)" },
-  { value: "OwnerSpecific", label: "Một chủ xe cụ thể" },
+  { value: "System", label: "promotions.scopeOptions.system" },
+  { value: "GlobalCampaign", label: "promotions.scopeOptions.globalCampaign" },
+  { value: "OwnerSpecific", label: "promotions.scopeOptions.ownerSpecific" },
 ];
 
 function deriveScopeMode(item: Promotion): PromotionScopeMode {
@@ -67,46 +70,51 @@ function deriveScopeMode(item: Promotion): PromotionScopeMode {
   return item.whoBears === "System" && item.ownerId == null ? "System" : "GlobalCampaign";
 }
 
-function formatScope(item: Promotion) {
+function formatScope(item: Promotion, t: TFunction<"admin">) {
   if (item.scope === "OwnerSpecific" || item.ownerId != null) {
-    return item.ownerName ? `Chủ xe: ${item.ownerName}` : `Chủ xe #${item.ownerId}`;
+    return item.ownerName
+      ? t("promotions.scope.owner", { name: item.ownerName })
+      : t("promotions.scope.ownerFallback", { id: item.ownerId });
   }
-  if (item.scope === "GlobalOwnerCampaign") return "Chiến dịch chung (chủ xe chịu)";
-  if (item.scope === "GlobalSharedCampaign") return "Chiến dịch chung (chia sẻ)";
-  return "Toàn hệ thống";
+  if (item.scope === "GlobalOwnerCampaign") return t("promotions.scope.globalOwner");
+  if (item.scope === "GlobalSharedCampaign") return t("promotions.scope.globalShared");
+  return t("promotions.scope.system");
 }
 
-function participationSummary(item: Promotion) {
+function participationSummary(item: Promotion, t: TFunction<"admin">) {
   const isGlobalCampaign =
     item.scope === "GlobalOwnerCampaign" || item.scope === "GlobalSharedCampaign";
   if (!isGlobalCampaign) return null;
-  return `Tham gia ${item.acceptedOwnerCount ?? 0} · Từ chối ${item.rejectedOwnerCount ?? 0} · Rút ${item.withdrawnOwnerCount ?? 0} · Chờ ${item.pendingOwnerCount ?? 0}`;
+  return t("promotions.participation", {
+    accepted: item.acceptedOwnerCount ?? 0,
+    rejected: item.rejectedOwnerCount ?? 0,
+    withdrawn: item.withdrawnOwnerCount ?? 0,
+    pending: item.pendingOwnerCount ?? 0,
+  });
 }
 
 function formatDiscount(item: Promotion) {
   const value =
     item.discountType === "Fixed"
-      ? `${item.discountValue.toLocaleString("vi-VN")}đ`
+      ? `${item.discountValue.toLocaleString(getFormatLocale())}đ`
       : `${item.discountValue}%`;
   return value;
 }
 
-function formatWhoBears(item: Promotion) {
-  if (item.whoBears === "System") return "Hệ thống";
-  if (item.whoBears === "Owner") return "Chủ xe";
-  if (item.whoBears === "Shared" && item.ownerBearsPercent != null) {
-    return "Chia sẻ";
-  }
-  return "Chia sẻ";
+function formatWhoBears(item: Promotion, t: TFunction<"admin">) {
+  if (item.whoBears === "System") return t("promotions.whoBears.System");
+  if (item.whoBears === "Owner") return t("promotions.whoBears.Owner");
+  return t("promotions.whoBears.Shared");
 }
 
-function formatVehicleType(v: string) {
-  if (v === "Motorbike") return "Xe máy";
-  if (v === "Car") return "Ô tô";
-  return "Tất cả";
+function formatVehicleType(v: string, t: TFunction<"admin">) {
+  if (v === "Motorbike") return t("ui.vehicleTypeMotorbike");
+  if (v === "Car") return t("ui.vehicleTypeCar");
+  return t("ui.all");
 }
 
 export default function AdminPromotionsPage() {
+  const { t } = useTranslation("admin");
   // Two-step approval: a platform-funded voucher created by this admin must be
   // approved by a DIFFERENT admin. We hide the action from the creator so the UI
   // matches the server rule instead of letting them hit a confusing 403.
@@ -164,7 +172,7 @@ export default function AdminPromotionsPage() {
         setPage(result.page);
         setTotalPages(Math.max(1, Math.ceil(result.total / PAGE_SIZE)));
       } catch {
-        setError("Không thể tải danh sách khuyến mãi.");
+        setError("promotions.loadError");
       } finally {
         setIsLoading(false);
       }
@@ -183,7 +191,7 @@ export default function AdminPromotionsPage() {
         const options = await getPromotionOwnerOptions();
         if (!cancelled) setOwnerOptions(options);
       } catch {
-        if (!cancelled) setOwnerOptionsError("Không thể tải danh sách chủ xe.");
+        if (!cancelled) setOwnerOptionsError("promotions.ownersLoadError");
       }
     })();
     return () => {
@@ -267,39 +275,39 @@ export default function AdminPromotionsPage() {
     const muc = Number(maxUsageCount);
 
     if (!code.trim() || !name.trim()) {
-      setFormError("Vui lòng nhập mã và tên khuyến mãi.");
+      setFormError(t("promotions.validation.codeNameRequired"));
       return;
     }
     if (code.trim().length > MAX_PROMOTION_CODE_LENGTH) {
-      setFormError(`Mã khuyến mãi không được vượt quá ${MAX_PROMOTION_CODE_LENGTH} ký tự.`);
+      setFormError(t("promotions.validation.codeTooLong", { max: MAX_PROMOTION_CODE_LENGTH }));
       return;
     }
     if (name.trim().length > MAX_PROMOTION_NAME_LENGTH) {
-      setFormError(`Tên khuyến mãi không được vượt quá ${MAX_PROMOTION_NAME_LENGTH} ký tự.`);
+      setFormError(t("promotions.validation.nameTooLong", { max: MAX_PROMOTION_NAME_LENGTH }));
       return;
     }
     if (description.trim().length > MAX_PROMOTION_DESCRIPTION_LENGTH) {
-      setFormError(`Mô tả không được vượt quá ${MAX_PROMOTION_DESCRIPTION_LENGTH} ký tự.`);
+      setFormError(t("promotions.validation.descriptionTooLong", { max: MAX_PROMOTION_DESCRIPTION_LENGTH }));
       return;
     }
     if (isNaN(dv) || dv <= 0) {
-      setFormError("Giá trị giảm giá phải lớn hơn 0.");
+      setFormError(t("promotions.validation.discountPositive"));
       return;
     }
     if (discountType === "Percentage" && dv > 100) {
-      setFormError("Phần trăm giảm giá không được vượt quá 100%.");
+      setFormError(t("promotions.validation.discountMaxPercent"));
       return;
     }
     if (discountType === "Fixed" && dv > MAX_PROMOTION_AMOUNT) {
-      setFormError(`Giá trị giảm không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`);
+      setFormError(t("promotions.validation.discountTooLarge", { max: MAX_PROMOTION_AMOUNT.toLocaleString(getFormatLocale()) }));
       return;
     }
     if (isNaN(muc) || muc < 1) {
-      setFormError("Số lần sử dụng tối thiểu phải là 1.");
+      setFormError(t("promotions.validation.usageMin"));
       return;
     }
     if (!startAt) {
-      setFormError("Vui lòng chọn ngày bắt đầu.");
+      setFormError(t("promotions.validation.startRequired"));
       return;
     }
     // Scope decides the owner boundary. Global campaigns never carry an owner
@@ -308,16 +316,16 @@ export default function AdminPromotionsPage() {
     if (effectiveWhoBears === "Shared") {
       const obp = Number(ownerBearsPercent);
       if (isNaN(obp) || obp < 10 || obp >= 100) {
-        setFormError("Phần trăm chủ xe chịu phải từ 10% đến dưới 100%.");
+        setFormError(t("promotions.validation.ownerPercentRange"));
         return;
       }
     }
     if (scopeMode === "OwnerSpecific" && !ownerId.trim()) {
-      setFormError("Vui lòng chọn chủ xe được áp dụng.");
+      setFormError(t("promotions.validation.ownerRequired"));
       return;
     }
     if (scopeMode === "GlobalCampaign" && effectiveWhoBears === "System") {
-      setFormError("Chiến dịch chung phải do chủ xe hoặc chia sẻ chi phí, không phải nền tảng.");
+      setFormError(t("promotions.validation.globalWhoBears"));
       return;
     }
     const parsedMaxDiscount = parseOptionalAmount(maxDiscountAmount);
@@ -325,22 +333,22 @@ export default function AdminPromotionsPage() {
       const unchangedLegacyZero =
         editItem?.maxDiscountAmount === 0 && parsedMaxDiscount === 0;
       if (parsedMaxDiscount <= 0 && !unchangedLegacyZero) {
-        setFormError("Giảm tối đa phải lớn hơn 0.");
+        setFormError(t("promotions.validation.maxDiscountPositive"));
         return;
       }
       if (parsedMaxDiscount > MAX_PROMOTION_AMOUNT) {
-        setFormError(`Giảm tối đa không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`);
+        setFormError(t("promotions.validation.maxDiscountTooLarge", { max: MAX_PROMOTION_AMOUNT.toLocaleString(getFormatLocale()) }));
         return;
       }
     }
     const parsedMinOrder = parseOptionalAmount(minOrderAmount);
     if (parsedMinOrder !== null) {
       if (parsedMinOrder < 0) {
-        setFormError("Đơn hàng tối thiểu không được là số âm.");
+        setFormError(t("promotions.validation.minOrderNegative"));
         return;
       }
       if (parsedMinOrder > MAX_PROMOTION_AMOUNT) {
-        setFormError(`Đơn hàng tối thiểu không được vượt quá ${MAX_PROMOTION_AMOUNT.toLocaleString("vi-VN")}d.`);
+        setFormError(t("promotions.validation.minOrderTooLarge", { max: MAX_PROMOTION_AMOUNT.toLocaleString(getFormatLocale()) }));
         return;
       }
     }
@@ -374,7 +382,7 @@ export default function AdminPromotionsPage() {
       setModalOpen(false);
       void load(page);
     } catch (err) {
-      setFormError(getApiErrorMessage(err, editItem ? "Cập nhật khuyến mãi thất bại." : "Tạo khuyến mãi thất bại."));
+      setFormError(getApiErrorMessage(err, editItem ? t("promotions.updateFailed") : t("promotions.createFailed")));
     } finally {
       setSaving(false);
     }
@@ -385,7 +393,7 @@ export default function AdminPromotionsPage() {
       await togglePromotion(item.id);
       void load(page);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Cập nhật trạng thái khuyến mãi thất bại."));
+      setError(getApiErrorMessage(err, t("promotions.toggleFailed")));
     }
   }
 
@@ -394,7 +402,7 @@ export default function AdminPromotionsPage() {
       await adminApprovePromotion(item.id);
       void load(page);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Duyệt thất bại."));
+      setError(getApiErrorMessage(err, t("promotions.approveFailed")));
     }
   }
 
@@ -403,7 +411,7 @@ export default function AdminPromotionsPage() {
       await adminRejectPromotion(item.id);
       void load(page);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Từ chối thất bại."));
+      setError(getApiErrorMessage(err, t("promotions.rejectFailed")));
     }
   }
 
@@ -421,7 +429,7 @@ export default function AdminPromotionsPage() {
       setDeleteTarget(null);
       void load(page);
     } catch (err) {
-      setDeleteError(getApiErrorMessage(err, "Xóa khuyến mãi thất bại."));
+      setDeleteError(getApiErrorMessage(err, t("promotions.deleteFailed")));
     } finally {
       setDeleting(false);
     }
@@ -436,6 +444,10 @@ export default function AdminPromotionsPage() {
     scopeMode === "GlobalCampaign"
       ? WHO_BEAR_OPTIONS.filter((option) => option.value !== "System")
       : WHO_BEAR_OPTIONS;
+  const discountTypeOptions = DISCOUNT_TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }));
+  const vehicleTypeOptions = VEHICLE_TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }));
+  const scopeOptions = SCOPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }));
+  const localizedWhoBearOptions = whoBearOptions.map((option) => ({ ...option, label: t(option.label) }));
   // OwnerId is part of the promotion identity and cannot be changed after
   // creation (bookings snapshot the scope). Create a new code instead.
   const scopeLocked = !!editItem;
@@ -445,23 +457,23 @@ export default function AdminPromotionsPage() {
       <OperationsHero>
 <div className="flex flex-wrap items-center gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-text-primary">Khuyến mãi</h1>
-          <p className="mt-1 text-sm text-text-muted">Quản lý mã giảm giá và chương trình khuyến mãi.</p>
+          <h1 className="text-2xl font-semibold text-text-primary">{t("promotions.title")}</h1>
+          <p className="mt-1 text-sm text-text-muted">{t("promotions.description")}</p>
         </div>
         <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" /> Thêm khuyến mãi
+          <Plus className="h-4 w-4" /> {t("promotions.add")}
         </Button>
       </div>
       </OperationsHero>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <SponsorBudgetCard />
 
       <>
-      <OperationsFilterPanel title="Bộ lọc danh sách">
+      <OperationsFilterPanel title={t("promotions.filtersTitle")}>
 <div className="flex flex-wrap items-end gap-3  p-4">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1">
+          <OperationsFilterField label={t("ui.keyword")}><div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keyword}
@@ -469,35 +481,35 @@ export default function AdminPromotionsPage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void load(1);
               }}
-              placeholder="Tìm mã, tên khuyến mãi..."
+              placeholder={t("promotions.searchPlaceholder")}
               className="h-9 w-full rounded-md border border-ui-border-strong pl-9 pr-3 text-sm outline-none focus:border-brand-500"
             />
           </div></OperationsFilterField>
           <Button onClick={() => setShowFilters((p) => !p)} variant="secondary">
-            <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
+            <SlidersHorizontal className="h-4 w-4" /> {t("ui.filter")}
           </Button>
           <Button onClick={() => void load(1)}>
-            <Search className="h-4 w-4" /> Tìm
+            <Search className="h-4 w-4" /> {t("ui.search")}
           </Button>
         </div>
 
         {showFilters && (
           <div className="relative z-20 flex flex-wrap items-end gap-4  bg-surface-base ">
             <OperationsField className="w-44">
-              <label className="mb-1 block text-xs font-medium text-text-secondary">Trạng thái</label>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">{t("ui.status")}</label>
               <FormDropdown
                 value={filterActive}
                 onChange={setFilterActive}
-                placeholder="Tất cả"
+                placeholder={t("ui.all")}
                 options={[
-                  { value: "", label: "Tất cả" },
-                  { value: "true", label: "Hoạt động" },
-                  { value: "false", label: "Đã tắt" },
+                  { value: "", label: t("ui.all") },
+                  { value: "true", label: t("promotions.statusActive") },
+                  { value: "false", label: t("promotions.statusInactive") },
                 ]}
               />
             </OperationsField>
             <Button variant="secondary" onClick={resetFilters}>
-              Đặt lại
+              {t("promotions.reset")}
             </Button>
           </div>
         )}
@@ -507,20 +519,20 @@ export default function AdminPromotionsPage() {
 
         <div className="ops-table-scroll overflow-x-auto">
           <table className="min-w-[1320px] ops-data-table w-full table-fixed divide-y divide-ui-border text-center text-sm">
-            <caption className="sr-only">Danh sách khuyến mãi, phạm vi áp dụng, mức giảm và trạng thái phê duyệt</caption>
+            <caption className="sr-only">{t("promotions.tableCaption")}</caption>
             <colgroup><col className="w-[10%]" /><col className="w-[17%]" /><col className="w-[9%]" /><col className="w-[16%]" /><col className="w-[11%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[8%]" /><col className="w-[8%]" /></colgroup>
             <thead className="bg-surface-base text-xs font-semibold text-text-muted">
               <tr>
-                <th scope="col" className="px-3 py-3 text-left">Mã</th>
-                <th scope="col" className="px-3 py-3 text-left">Tên khuyến mãi</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Giảm giá</th>
-                <th scope="col" className="px-3 py-3 text-left">Phạm vi</th>
-                <th scope="col" className="px-3 py-3">Bên chịu phí</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Loại xe</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Sử dụng</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Trạng thái</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Phê duyệt</th>
-                <th scope="col" className="px-3 py-3 whitespace-nowrap">Thao tác</th>
+                <th scope="col" className="px-3 py-3 text-left">{t("promotions.columns.code")}</th>
+                <th scope="col" className="px-3 py-3 text-left">{t("promotions.columns.name")}</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">{t("promotions.columns.discount")}</th>
+                <th scope="col" className="px-3 py-3 text-left">{t("promotions.columns.scope")}</th>
+                <th scope="col" className="px-3 py-3">{t("promotions.columns.whoBears")}</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">{t("promotions.columns.vehicleType")}</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">{t("promotions.columns.usage")}</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">{t("promotions.columns.status")}</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">{t("promotions.columns.approval")}</th>
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">{t("promotions.columns.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ui-border">
@@ -528,18 +540,18 @@ export default function AdminPromotionsPage() {
                 <tr key={item.id} className="hover:bg-surface-base">
                   <td className="px-3 py-3 text-left font-mono text-xs font-semibold text-brand-700 dark:text-brand-300"><span className="block truncate" title={item.code}>{item.code}</span></td>
                   <td className="px-3 py-3 text-left font-semibold text-text-primary"><span className="line-clamp-2 leading-6" title={item.name}>{item.name}</span></td>
-                  <td className="px-3 py-3"><p className="whitespace-nowrap font-semibold tabular-nums text-brand-700 dark:text-brand-300">{formatDiscount(item)}</p><p className="mt-1 text-xs text-text-secondary">{DISCOUNT_TYPE_OPTIONS.find(option => option.value === item.discountType)?.label ?? "Khác"}</p></td>
+                  <td className="px-3 py-3"><p className="whitespace-nowrap font-semibold tabular-nums text-brand-700 dark:text-brand-300">{formatDiscount(item)}</p><p className="mt-1 text-xs text-text-secondary">{discountTypeOptions.find((option) => option.value === item.discountType)?.label ?? t("promotions.otherDiscountType")}</p></td>
                   <td className="px-3 py-3 text-left">
-                    <p className="font-medium leading-5" title={formatScope(item)}>{formatScope(item)}</p>
+                    <p className="font-medium leading-5" title={formatScope(item, t)}>{formatScope(item, t)}</p>
                     {item.ownerId != null && item.ownerName && (
                       <p className="mt-1 text-xs text-text-secondary">#{item.ownerId}</p>
                     )}
-                    {participationSummary(item) && (
-                      <p className="mt-1 text-xs leading-5 text-text-secondary">{participationSummary(item)}</p>
+                    {participationSummary(item, t) && (
+                      <p className="mt-1 text-xs leading-5 text-text-secondary">{participationSummary(item, t)}</p>
                     )}
                   </td>
-                  <td className="px-3 py-3"><p className="font-medium">{formatWhoBears(item)}</p>{item.whoBears === "Shared" && item.ownerBearsPercent != null && <p className="mt-1 text-xs leading-5 text-text-secondary">Chủ xe {item.ownerBearsPercent}%<br />MoveVN {100 - item.ownerBearsPercent}%</p>}</td>
-                  <td className="px-3 py-3 whitespace-nowrap">{formatVehicleType(item.vehicleType)}</td>
+                  <td className="px-3 py-3"><p className="font-medium">{formatWhoBears(item, t)}</p>{item.whoBears === "Shared" && item.ownerBearsPercent != null && <p className="mt-1 text-xs leading-5 text-text-secondary">{t("promotions.ownerShare", { percent: item.ownerBearsPercent })}<br />{t("promotions.platformShare", { percent: 100 - item.ownerBearsPercent })}</p>}</td>
+                  <td className="px-3 py-3 whitespace-nowrap">{formatVehicleType(item.vehicleType, t)}</td>
                   <td className="px-3 py-3 whitespace-nowrap tabular-nums">
                     {item.usageCount}/{item.maxUsageCount}
                   </td>
@@ -547,42 +559,42 @@ export default function AdminPromotionsPage() {
                     <div className="flex justify-center"><ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggle(item)} /></div>
                   </td>
                   <td className="px-3 py-3">
-                    {item.approvalStatus === "Approved" && <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"><CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Đã duyệt</span>}
+                    {item.approvalStatus === "Approved" && <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"><CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{t("promotions.approvals.approved")}</span>}
                     {item.approvalStatus === "PendingAdmin" && (
                       currentUserId != null && currentUserId === item.createdByUserId ? (
-                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300" title="Bạn đã tạo voucher này — cần một admin khác duyệt.">
-                          Chờ admin khác duyệt
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300" title={t("promotions.approvals.createdByYouHint")}>
+                          {t("promotions.approvals.pendingOtherAdmin")}
                         </span>
                       ) : (
                         <div className="flex flex-wrap items-center justify-center gap-1.5">
-                          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">Chờ duyệt (bước 2)</span>
-                          <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
-                          <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">{t("promotions.approvals.pendingStep2")}</span>
+                          <button type="button" onClick={() => handleAdminApprove(item)} title={t("promotions.approvals.approve")} className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => handleAdminReject(item)} title={t("promotions.approvals.reject")} className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
                         </div>
                       )
                     )}
                     {item.approvalStatus === "Pending" && item.createdByRole === "Owner" && (
                       <div className="flex flex-wrap items-center justify-center gap-1.5">
-                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ duyệt</span>
-                        <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
-                        <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">{t("promotions.approvals.pending")}</span>
+                        <button type="button" onClick={() => handleAdminApprove(item)} title={t("promotions.approvals.approve")} className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => handleAdminReject(item)} title={t("promotions.approvals.reject")} className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
                       </div>
                     )}
                     {item.approvalStatus === "Pending" && item.createdByRole !== "Owner" && (
-                      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ chủ xe duyệt</span>
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">{t("promotions.approvals.pendingOwner")}</span>
                     )}
-                    {item.approvalStatus === "Rejected" && <span className="inline-flex items-center whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300">Từ chối</span>}
+                    {item.approvalStatus === "Rejected" && <span className="inline-flex items-center whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300">{t("promotions.approvals.rejected")}</span>}
                   </td>
                   <td className="px-3 py-3 text-center">
                     <div className="flex items-center gap-1 justify-center">
-                      <button aria-label="Chỉnh sửa"
+                      <button aria-label={t("ui.edit")}
                         type="button"
                         onClick={() => openEdit(item)}
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/30 dark:text-brand-300"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button aria-label="Xóa"
+                      <button aria-label={t("ui.delete")}
                         type="button"
                         onClick={() => openDeleteConfirm(item)}
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300"
@@ -596,7 +608,7 @@ export default function AdminPromotionsPage() {
               {!isLoading && items.length === 0 && (
                 <tr>
                   <td colSpan={10} className="px-4 py-8 text-center text-text-muted">
-                    Không có dữ liệu.
+                    {t("promotions.empty")}
                   </td>
                 </tr>
               )}
@@ -613,10 +625,10 @@ export default function AdminPromotionsPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
             <div className="text-sm text-text-muted">
-              Trang {page} / {totalPages}
+              {t("promotions.page", { page, total: totalPages })}
             </div>
             <div className="flex items-center gap-1">
-              <button aria-label="Trang trước"
+              <button aria-label={t("ui.previous")}
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
@@ -640,7 +652,7 @@ export default function AdminPromotionsPage() {
                   </button>
                 ),
               )}
-              <button aria-label="Trang sau"
+              <button aria-label={t("ui.next")}
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
@@ -657,12 +669,12 @@ export default function AdminPromotionsPage() {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editItem ? "Sửa khuyến mãi" : "Thêm khuyến mãi"}
+        title={editItem ? t("promotions.editTitle") : t("promotions.createTitle")}
       >
         <div className="hide-scrollbar max-h-[70vh] space-y-4 overflow-y-auto">
           <OperationsField>
             <label className="block text-sm font-medium text-text-secondary">
-              Mã khuyến mãi <span className="text-red-500">*</span>
+              {t("promotions.fieldCode")} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -670,33 +682,33 @@ export default function AdminPromotionsPage() {
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               disabled={!!editItem}
               maxLength={MAX_PROMOTION_CODE_LENGTH}
-              placeholder="VD: SUMMER2024"
+              placeholder={t("promotions.codePlaceholder")}
               className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm uppercase outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:bg-surface-base disabled:text-text-muted"
             />
           </OperationsField>
 
           <OperationsField>
             <label className="block text-sm font-medium text-text-secondary">
-              Tên khuyến mãi <span className="text-red-500">*</span>
+              {t("promotions.fieldName")} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={MAX_PROMOTION_NAME_LENGTH}
-              placeholder="VD: Giảm giá mùa hè"
+              placeholder={t("promotions.namePlaceholder")}
               className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </OperationsField>
 
           <OperationsField>
-            <label className="block text-sm font-medium text-text-secondary">Mô tả</label>
+            <label className="block text-sm font-medium text-text-secondary">{t("promotions.fieldDescription")}</label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={MAX_PROMOTION_DESCRIPTION_LENGTH}
               rows={3}
-              placeholder="Mô tả chi tiết về chương trình khuyến mãi..."
+              placeholder={t("promotions.descriptionPlaceholder")}
               className="mt-1 w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </OperationsField>
@@ -704,13 +716,13 @@ export default function AdminPromotionsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Loại giảm giá <span className="text-red-500">*</span>
+                {t("promotions.fieldDiscountType")} <span className="text-red-500">*</span>
               </label>
-              <FormDropdown value={discountType} onChange={setDiscountType} options={DISCOUNT_TYPE_OPTIONS} />
+              <FormDropdown value={discountType} onChange={setDiscountType} options={discountTypeOptions} />
             </OperationsField>
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Giá trị giảm {discountType === "Percentage" ? "(%)" : "(VNĐ)"}{" "}
+                {t("promotions.fieldDiscountValue")} {discountType === "Percentage" ? t("promotions.discountPercent") : t("promotions.discountAmount")}{" "}
                 <span className="text-red-500">*</span>
               </label>
               <input
@@ -720,7 +732,7 @@ export default function AdminPromotionsPage() {
                 max={discountType === "Percentage" ? 100 : MAX_PROMOTION_AMOUNT}
                 value={discountValue}
                 onChange={(e) => setDiscountValue(e.target.value)}
-                placeholder={discountType === "Percentage" ? "VD: 10" : "VD: 50000"}
+                placeholder={discountType === "Percentage" ? t("promotions.discountValuePlaceholderPercent") : t("promotions.discountValuePlaceholderAmount")}
                 className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
             </OperationsField>
@@ -728,28 +740,28 @@ export default function AdminPromotionsPage() {
 
           {showMaxDiscount && (
             <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">Giảm tối đa (VNĐ)</label>
+              <label className="block text-sm font-medium text-text-secondary">{t("promotions.maxDiscount")}</label>
               <input
                 type="number"
                 min={0}
                 max={MAX_PROMOTION_AMOUNT}
                 value={maxDiscountAmount}
                 onChange={(e) => setMaxDiscountAmount(e.target.value)}
-                placeholder="Không bắt buộc"
+                placeholder={t("promotions.optionalPlaceholder")}
                 className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
             </OperationsField>
           )}
 
           <OperationsField>
-            <label className="block text-sm font-medium text-text-secondary">Đơn tối thiểu (VNĐ)</label>
+            <label className="block text-sm font-medium text-text-secondary">{t("promotions.minOrder")}</label>
             <input
               type="number"
               min={0}
               max={MAX_PROMOTION_AMOUNT}
               value={minOrderAmount}
               onChange={(e) => setMinOrderAmount(e.target.value)}
-              placeholder="Không bắt buộc"
+              placeholder={t("promotions.optionalPlaceholder")}
               className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </OperationsField>
@@ -757,13 +769,13 @@ export default function AdminPromotionsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Loại xe <span className="text-red-500">*</span>
+                {t("promotions.fieldVehicleType")} <span className="text-red-500">*</span>
               </label>
-              <FormDropdown value={vehicleType} onChange={setVehicleType} options={VEHICLE_TYPE_OPTIONS} />
+              <FormDropdown value={vehicleType} onChange={setVehicleType} options={vehicleTypeOptions} />
             </OperationsField>
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Phạm vi áp dụng <span className="text-red-500">*</span>
+                {t("promotions.fieldScope")} <span className="text-red-500">*</span>
               </label>
               <FormDropdown
                 value={scopeMode}
@@ -780,11 +792,11 @@ export default function AdminPromotionsPage() {
                     if (whoBears === "System") setWhoBears("Owner");
                   }
                 }}
-                options={SCOPE_OPTIONS}
+                options={scopeOptions}
               />
               {scopeLocked && (
                 <span className="mt-1 block text-xs text-text-muted">
-                  Không thể đổi phạm vi sau khi tạo mã. Hãy tạo mã mới nếu cần phạm vi khác.
+                  {t("promotions.scopeLockedHint")}
                 </span>
               )}
             </OperationsField>
@@ -793,7 +805,7 @@ export default function AdminPromotionsPage() {
           {scopeMode !== "System" && (
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Ai chịu chi phí <span className="text-red-500">*</span>
+                {t("promotions.fieldWhoBears")} <span className="text-red-500">*</span>
               </label>
               <FormDropdown
                 value={effectiveWhoBears}
@@ -801,27 +813,27 @@ export default function AdminPromotionsPage() {
                   setWhoBears(v);
                   setOwnerBearsPercent("");
                 }}
-                options={whoBearOptions}
+                options={localizedWhoBearOptions}
               />
             </OperationsField>
           )}
 
           {scopeMode === "System" && (
             <div className="rounded-md border border-ui-border bg-surface-base px-3 py-2 text-xs text-text-muted">
-              Nền tảng chịu toàn bộ chi phí; mã áp dụng cho mọi chủ xe, không cần đăng ký tham gia.
+              {t("promotions.systemScopeHint")}
             </div>
           )}
 
           {scopeMode === "GlobalCampaign" && (
             <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-              Chiến dịch chung: chỉ xe của chủ xe đã đăng ký tham gia mới dùng được mã. Chủ xe chưa đăng ký sẽ thấy trạng thái "Chờ đăng ký".
+              {t("promotions.globalScopeHint")}
             </div>
           )}
 
           {showOwnerPercent && (
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Chủ xe chịu (%) <span className="text-red-500">*</span>
+                {t("promotions.ownerPercent")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="number"
@@ -829,15 +841,15 @@ export default function AdminPromotionsPage() {
                 max={99}
                 value={ownerBearsPercent}
                 onChange={(e) => setOwnerBearsPercent(e.target.value)}
-                placeholder="VD: 60"
+                placeholder={t("promotions.ownerPercentPlaceholder")}
                 className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
               <span className="mt-1 block text-xs text-text-muted">
-                Hệ thống sẽ chịu phần còn lại ({ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—"}%). Chủ xe phải chịu tối thiểu 10%.
+                {t("promotions.ownerPercentHint", { rest: ownerBearsPercent ? 100 - Number(ownerBearsPercent) : "—" })}
               </span>
               {ownerBearsPercent !== "" && Number(ownerBearsPercent) < 50 && (
                 <span className="mt-1 block rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-                  Cảnh báo: MoveVN đang chịu hơn 50% giá trị giảm giá. Hãy chắc chắn ngân sách quảng cáo đã được duyệt.
+                  {t("promotions.ownerPercentWarning")}
                 </span>
               )}
             </OperationsField>
@@ -846,23 +858,23 @@ export default function AdminPromotionsPage() {
           {scopeMode === "OwnerSpecific" && (
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Chủ xe áp dụng <span className="text-red-500">*</span>
+                {t("promotions.fieldOwner")} <span className="text-red-500">*</span>
               </label>
               <FormDropdown
                 value={ownerId}
                 disabled={scopeLocked}
                 onChange={setOwnerId}
-                placeholder="Chọn chủ xe"
+                placeholder={t("promotions.ownerPlaceholder")}
                 options={ownerOptions.map((owner) => ({
                   value: String(owner.id),
                   label: `${owner.fullName}${owner.phone ? ` · ${owner.phone}` : ""}`,
                 }))}
               />
               <span className="mt-1 block text-xs text-text-muted">
-                Chỉ xe thuộc chủ xe này mới dùng được mã, bất kể ai chịu chi phí.
+                {t("promotions.ownerHint")}
               </span>
               {ownerOptionsError && (
-                <span className="mt-1 block text-xs text-red-600">{ownerOptionsError}</span>
+                <span className="mt-1 block text-xs text-red-600">{t(ownerOptionsError)}</span>
               )}
             </OperationsField>
           )}
@@ -870,7 +882,7 @@ export default function AdminPromotionsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <OperationsField>
               <label className="block text-sm font-medium text-text-secondary">
-                Ngày bắt đầu <span className="text-red-500">*</span>
+                {t("promotions.startAt")} <span className="text-red-500">*</span>
               </label>
               <input
                 type="datetime-local"
@@ -880,20 +892,20 @@ export default function AdminPromotionsPage() {
               />
             </OperationsField>
             <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">Ngày kết thúc</label>
+              <label className="block text-sm font-medium text-text-secondary">{t("promotions.endAt")}</label>
               <input
                 type="datetime-local"
                 value={endAt}
                 onChange={(e) => setEndAt(e.target.value)}
                 className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
-              <span className="mt-1 block text-xs text-text-muted">Để trống nếu không giới hạn.</span>
+              <span className="mt-1 block text-xs text-text-muted">{t("promotions.endAtHint")}</span>
             </OperationsField>
           </div>
 
           <OperationsField>
             <label className="block text-sm font-medium text-text-secondary">
-              Số lần sử dụng tối đa <span className="text-red-500">*</span>
+              {t("promotions.maxUsage")} <span className="text-red-500">*</span>
             </label>
             <input
               type="number"
@@ -908,30 +920,30 @@ export default function AdminPromotionsPage() {
           {formError && <p className="text-sm text-red-600">{formError}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
-              Hủy
+              {t("ui.cancel")}
             </Button>
             <Button onClick={handleSave} isLoading={saving}>
-              {editItem ? "Cập nhật" : "Tạo khuyến mãi"}
+              {editItem ? t("promotions.save") : t("promotions.create")}
             </Button>
           </div>
         </div>
       </Modal>
 
-      <Modal isOpen={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} title="Xóa khuyến mãi">
+      <Modal isOpen={!!deleteTarget} onClose={() => !deleting && setDeleteTarget(null)} title={t("promotions.deleteTitle")}>
         <div className="flex items-start gap-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100">
             <Trash2 className="h-5 w-5 text-red-600" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-text-primary">Xóa khuyến mãi</p>
+            <p className="text-sm font-medium text-text-primary">{t("promotions.deleteTitle")}</p>
             <p className="mt-1 text-sm text-text-muted">
-              Bạn có chắc muốn xóa mã <strong>"{deleteTarget?.code}"</strong>? Hành động này không thể hoàn tác.
+              {t("promotions.deleteMessage", { code: deleteTarget?.code })}
             </p>
             {deleteError && (
               <div className="mt-2 flex items-start gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span className="flex-1">{deleteError}</span>
-                <button aria-label="Đóng" type="button" onClick={() => setDeleteError(null)} className="shrink-0 text-red-400 hover:text-red-600">
+                <button aria-label={t("ui.close")} type="button" onClick={() => setDeleteError(null)} className="shrink-0 text-red-400 hover:text-red-600">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -940,11 +952,11 @@ export default function AdminPromotionsPage() {
         </div>
         <div className="mt-5 flex justify-end gap-2 border-t border-ui-border pt-4">
           <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
-            Hủy
+            {t("ui.cancel")}
           </Button>
             <Button variant="danger" onClick={() => void handleConfirmDelete()} isLoading={deleting}>
             <CheckCircle className="h-4 w-4" />
-            Xác nhận xóa
+            {t("promotions.confirmDelete")}
           </Button>
         </div>
       </Modal>
