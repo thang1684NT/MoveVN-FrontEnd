@@ -262,6 +262,7 @@ export type CreateAdminVehicleRequest = {
   engineNumber?: string | null;
   chassisNumber?: string | null;
   description?: string | null;
+  descriptionEn?: string | null;
   address: string;
   areaId?: number | null;
   latitude?: number | null;
@@ -310,6 +311,7 @@ export type UpdateAdminVehicleRequest = {
   engineNumber?: string | null;
   chassisNumber?: string | null;
   description?: string | null;
+  descriptionEn?: string | null;
   address: string;
   areaId?: number | null;
   latitude?: number | null;

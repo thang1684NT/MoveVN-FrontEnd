@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { 
   ArrowDownLeft, 
   ArrowUpRight, 
@@ -34,7 +35,9 @@ import type {
 } from "@/features/wallets/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { formatTransactionType } from "@/features/admin/auditLogLabels";
+import { formatWalletNote } from "@/features/wallets/walletNoteDisplay";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -45,7 +48,7 @@ import { VIETNAM_BANKS } from "@/features/owner/data/banks";
 import { getWithdrawalLimits } from "@/features/systemConfig/configService";
 
 function formatCurrency(amount: number) {
-  return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
+  return new Intl.NumberFormat(getFormatLocale(), { style: "currency", currency: "VND" }).format(amount);
 }
 
 function isCreditTransaction(type: string) {
@@ -59,22 +62,23 @@ function getTransactionIcon(type: string) {
   return <ArrowUpRight className="h-5 w-5 text-rose-500" />;
 }
 
-function getTransactionLabel(type: string) {
+function getTransactionLabel(type: string, t: Translate) {
   const map: Record<string, string> = {
-    TopUp: "Nạp tiền",
-    BookingEarning: "Thu nhập cho thuê",
-    Refund: "Hoàn tiền",
-    PayoutReversal: "Hủy rút tiền",
-    DisputeCompensation: "Bồi thường tranh chấp",
-    PlatformFeeRevenue: "Doanh thu phí nền tảng",
-    AdminAdjust: "Điều chỉnh hệ thống",
-    BookingPayment: "Thanh toán cọc",
-    Withdrawal: "Rút tiền",
-    Penalty: "Phí phạt",
-    PlatformFee: "Phí nền tảng",
-    BookingEarningReversal: "Thu hồi khoản giải ngân trùng",
+    TopUp: "types.TopUp",
+    BookingEarning: "types.BookingEarning",
+    Refund: "types.Refund",
+    PayoutReversal: "types.PayoutReversal",
+    DisputeCompensation: "types.DisputeCompensation",
+    PlatformFeeRevenue: "types.PlatformFeeRevenue",
+    AdminAdjust: "types.AdminAdjust",
+    BookingPayment: "types.BookingPayment",
+    Withdrawal: "types.Withdrawal",
+    Penalty: "types.Penalty",
+    PlatformFee: "types.PlatformFee",
+    BookingEarningReversal: "types.BookingEarningReversal",
   };
-  return map[type] ?? formatTransactionType(type);
+  const key = map[type];
+  return key ? t(key) : formatTransactionType(type);
 }
 
 function getStatusBadgeClass(status: string) {
@@ -93,18 +97,21 @@ function getStatusBadgeClass(status: string) {
   }
 }
 
-function getStatusText(status: string) {
+function getStatusText(status: string, t: Translate) {
   switch (status) {
-    case "Pending": return "Chờ xử lý";
-    case "NeedsManualReview": return "Đang đối soát chuyển tiền";
-    case "Approved": return "Đã duyệt";
-    case "Completed": return "Thành công";
-    case "Rejected": return "Đã từ chối";
+    case "Pending": return t("status.Pending");
+    case "NeedsManualReview": return t("status.NeedsManualReview");
+    case "Approved": return t("status.Approved");
+    case "Completed": return t("status.Completed");
+    case "Rejected": return t("status.Rejected");
     default: return status;
   }
 }
 
+type Translate = ReturnType<typeof useTranslation>["t"];
+
 export default function WalletPage() {
+  const { t } = useTranslation("accountWallet");
   const [searchParams, setSearchParams] = useSearchParams();
   const activeRole = useAuthStore((state) => state.activeRole);
   const isOwner = activeRole === "Owner";
@@ -178,7 +185,7 @@ export default function WalletPage() {
       }
     } catch (err: any) {
       console.error("Wallet error:", err);
-      setError("Không thể tải thông tin ví. Vui lòng thử lại sau.");
+      setError(t("error"));
     } finally {
       setLoading(false);
     }
@@ -198,7 +205,7 @@ export default function WalletPage() {
       setTxTotalCount(txData.totalCount);
       setTxPage(nextPage);
     } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể tải thêm lịch sử giao dịch." });
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("loadMoreError") });
     } finally {
       setTxIsLoading(false);
     }
@@ -206,13 +213,13 @@ export default function WalletPage() {
 
   usePaymentStatusPolling({
     refresh: loadData,
-    successMessage: "Nạp tiền vào ví thành công!",
-    checkingMessage: "Đang kiểm tra kết quả nạp tiền từ PayOS...",
+    successMessage: t("topUpSuccess"),
+    checkingMessage: t("topUpChecking"),
   });
 
   const handleTopUp = async () => {
     if (!topUpAmount || Number(topUpAmount) < 10000) {
-      showToast({ type: "error", title: "Lỗi", message: "Số tiền nạp tối thiểu là 10.000đ" });
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("topUpMinAmount") });
       return;
     }
     try {
@@ -223,7 +230,7 @@ export default function WalletPage() {
         window.location.href = res.checkoutUrl;
       }
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi thanh toán", message: "Không thể tạo liên kết thanh toán lúc này." });
+      showToast({ type: "error", title: t("paymentErrorTitle"), message: t("paymentErrorMessage") });
     } finally {
       setIsSubmittingTopUp(false);
     }
@@ -231,56 +238,56 @@ export default function WalletPage() {
 
   const handleWithdraw = async () => {
     if (!withdrawAmount || Number(withdrawAmount) < withdrawLimits.min) {
-      showToast({ type: "error", title: "Lỗi rút tiền", message: `Số tiền rút tối thiểu là ${formatCurrency(withdrawLimits.min)}.` });
+      showToast({ type: "error", title: t("toasts.withdrawErrorTitle"), message: t("toasts.wrongMin", { min: formatCurrency(withdrawLimits.min) }) });
       return;
     }
     if (Number(withdrawAmount) > withdrawLimits.max) {
-      showToast({ type: "error", title: "Lỗi rút tiền", message: `Số tiền rút tối đa là ${formatCurrency(withdrawLimits.max)}.` });
+      showToast({ type: "error", title: t("toasts.withdrawErrorTitle"), message: t("toasts.wrongMax", { max: formatCurrency(withdrawLimits.max) }) });
       return;
     }
     if (wallet && wallet.balance < Number(withdrawAmount)) {
-      showToast({ type: "error", title: "Lỗi rút tiền", message: "Số dư khả dụng không đủ." });
+      showToast({ type: "error", title: t("toasts.withdrawErrorTitle"), message: t("toasts.insufficient") });
       return;
     }
     try {
       setIsSubmittingWithdraw(true);
       await createWithdrawal(Number(withdrawAmount));
-      showToast({ type: "success", title: "Thành công", message: "Yêu cầu rút tiền đã được gửi. Vui lòng chờ nhân viên duyệt." });
+      showToast({ type: "success", title: t("toasts.successTitle"), message: t("toasts.withdrawSuccessMessage") });
       setIsWithdrawOpen(false);
       setWithdrawAmount("");
       await loadData();
     } catch (err: any) {
-      const errMsg = err.response?.data?.errors?.[0] || err.response?.data?.message || "Tạo yêu cầu rút tiền thất bại.";
-      showToast({ type: "error", title: "Lỗi", message: errMsg });
+      const errMsg = err.response?.data?.errors?.[0] || err.response?.data?.message || t("toasts.withdrawError");
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: errMsg });
     } finally {
       setIsSubmittingWithdraw(false);
     }
   };
 
   const handleCancelWithdrawal = async (id: number) => {
-    if (!window.confirm("Bạn có chắc muốn hủy yêu cầu rút tiền này?")) return;
+    if (!window.confirm(t("toasts.cancelConfirm"))) return;
     try {
       await cancelWithdrawal(id);
-      showToast({ type: "success", title: "Thành công", message: "Đã hủy yêu cầu rút tiền." });
+      showToast({ type: "success", title: t("toasts.successTitle"), message: t("toasts.cancelSuccess") });
       await loadData();
     } catch (err: any) {
-      const errMsg = err.response?.data?.errors?.[0] || err.response?.data?.message || "Hủy yêu cầu thất bại.";
-      showToast({ type: "error", title: "Lỗi", message: errMsg });
+      const errMsg = err.response?.data?.errors?.[0] || err.response?.data?.message || t("toasts.cancelError");
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: errMsg });
     }
   };
 
   const handleSendOtp = async () => {
     if (!bankName || !bankAccountNumber || !bankAccountHolderName) {
-      showToast({ type: "error", title: "Lỗi", message: "Vui lòng nhập đầy đủ thông tin tài khoản ngân hàng." });
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("toasts.bankMissing") });
       return;
     }
     try {
       setIsSendingOtp(true);
       await requestBankAccountOtp();
       setOtpSent(true);
-      showToast({ type: "success", title: "Đã gửi OTP", message: "Mã OTP đã được gửi về email của bạn." });
+      showToast({ type: "success", title: t("toasts.otpSentTitle"), message: t("toasts.otpSentMessage") });
     } catch (err: any) {
-      showToast({ type: "error", title: "Lỗi gửi OTP", message: "Không thể gửi OTP. Vui lòng thử lại." });
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("toasts.otpSendError") });
     } finally {
       setIsSendingOtp(false);
     }
@@ -288,7 +295,7 @@ export default function WalletPage() {
 
   const handleSaveBank = async () => {
     if (!otp) {
-      showToast({ type: "error", title: "Lỗi", message: "Vui lòng nhập mã OTP." });
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("toasts.otpMissing") });
       return;
     }
     try {
@@ -300,14 +307,14 @@ export default function WalletPage() {
         bankAccountHolderName,
         bankBin: bankBin || undefined
       });
-      showToast({ type: "success", title: "Thành công", message: "Đã cập nhật thông tin tài khoản nhận tiền." });
+      showToast({ type: "success", title: t("toasts.successTitle"), message: t("toasts.bankSaved") });
       setIsBankModalOpen(false);
       setOtp("");
       setOtpSent(false);
       await loadData();
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || "Xác thực OTP thất bại.";
-      showToast({ type: "error", title: "Lỗi", message: errMsg });
+      const errMsg = err.response?.data?.message || t("toasts.otpVerifyError");
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: errMsg });
     } finally {
       setIsSavingBank(false);
     }
@@ -330,7 +337,7 @@ export default function WalletPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-lg pt-10">
-        <Alert variant="error" title="Lỗi">{error}</Alert>
+        <Alert variant="error" title={t("toasts.errorTitle")}>{error}</Alert>
       </div>
     );
   }
@@ -338,8 +345,8 @@ export default function WalletPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       <div className="member-page-banner member-page-banner--stacked">
-        <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">Ví của tôi</h1>
-        <p className="text-text-muted dark:text-text-muted mt-1">Quản lý số dư, thực hiện nạp rút và quản lý tài khoản ngân hàng liên kết.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">{t("title")}</h1>
+        <p className="text-text-muted dark:text-text-muted mt-1">{t("subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -349,7 +356,7 @@ export default function WalletPage() {
           </div>
           <div className="relative z-10 p-8 flex flex-col h-full justify-between">
             <div>
-              <p className="text-brand-100 font-medium text-sm mb-1">Số dư khả dụng</p>
+              <p className="text-brand-100 font-medium text-sm mb-1">{t("availableBalance")}</p>
               <h2 className="text-4xl font-bold text-white tracking-tight">
                 {formatCurrency(wallet?.balance || 0)}
               </h2>
@@ -361,7 +368,7 @@ export default function WalletPage() {
                 className="!bg-white !text-brand-700 hover:!bg-brand-50 border-none font-bold px-6 py-2.5 rounded-xl shadow-sm transition-all hover:scale-105"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Nạp tiền
+                {t("topUp")}
               </Button>
               {isOwner && (
                 <div className="relative group">
@@ -371,11 +378,11 @@ export default function WalletPage() {
                     className="bg-transparent text-white border border-white/30 hover:bg-white/10 font-bold px-6 py-2.5 rounded-xl transition-all disabled:opacity-50"
                   >
                     <CreditCard className="w-4 h-4 mr-2" />
-                    Rút tiền
+                    {t("withdraw")}
                   </Button>
                   {!bankDetails?.bankAccountNumber && (
                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-slate-900 text-white text-xs rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-50 shadow-lg">
-                      Bạn cần liên kết tài khoản ngân hàng trước khi rút tiền
+                      {t("withdrawNeedBank")}
                       <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
                     </div>
                   )}
@@ -387,12 +394,12 @@ export default function WalletPage() {
 
         <Card className="flex flex-col justify-center gap-6 p-8 bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border">
           <div>
-            <p className="text-sm font-medium text-text-muted dark:text-text-muted">Tổng đã rút / đã tiêu</p>
+            <p className="text-sm font-medium text-text-muted dark:text-text-muted">{t("totalSpent")}</p>
             <p className="text-2xl font-bold text-text-primary dark:text-white mt-1">{formatCurrency(wallet?.totalSpent || 0)}</p>
           </div>
           <div className="h-px bg-surface-subtle dark:bg-surface-elevated" />
           <div>
-            <p className="text-sm font-medium text-text-muted dark:text-text-muted">Tổng doanh thu nhận được</p>
+            <p className="text-sm font-medium text-text-muted dark:text-text-muted">{t("totalEarned")}</p>
             <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{formatCurrency(wallet?.totalEarned || 0)}</p>
           </div>
         </Card>
@@ -406,23 +413,23 @@ export default function WalletPage() {
                 <Building2 className="w-6 h-6 text-brand-600" />
               </div>
               <div>
-                <h4 className="font-bold text-text-primary dark:text-white text-lg">Tài khoản ngân hàng liên kết</h4>
+                <h4 className="font-bold text-text-primary dark:text-white text-lg">{t("bankCard.title")}</h4>
                 {bankDetails?.bankAccountNumber ? (
                   <div className="mt-1 text-text-secondary dark:text-text-secondary space-y-0.5">
                     <p className="font-medium text-text-primary dark:text-text-secondary">
-                      Ngân hàng: <span className="font-bold uppercase">{bankDetails.bankName}</span>
+                      {t("bankCard.bank")} <span className="font-bold uppercase">{bankDetails.bankName}</span>
                     </p>
                     <p className="text-sm text-text-muted dark:text-text-muted">
-                      Số tài khoản: <span className="font-mono text-text-primary dark:text-white font-bold">{bankDetails.bankAccountNumber}</span>
+                      {t("bankCard.accountNumber")} <span className="font-mono text-text-primary dark:text-white font-bold">{bankDetails.bankAccountNumber}</span>
                     </p>
                     <p className="text-sm text-text-muted dark:text-text-muted">
-                      Chủ tài khoản: <span className="uppercase font-semibold text-text-primary dark:text-text-secondary">{bankDetails.bankAccountHolderName}</span>
+                      {t("bankCard.holder")} <span className="uppercase font-semibold text-text-primary dark:text-text-secondary">{bankDetails.bankAccountHolderName}</span>
                     </p>
                   </div>
                 ) : (
                   <p className="text-sm text-rose-500 mt-1 flex items-center gap-1">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                    Chưa thiết lập tài khoản nhận tiền. Bạn cần cập nhật để rút tiền về.
+                    {t("bankCard.notSet")}
                   </p>
                 )}
               </div>
@@ -432,7 +439,7 @@ export default function WalletPage() {
               variant="secondary"
               className="shrink-0 !bg-slate-100 hover:!bg-slate-200 !text-slate-700 dark:!bg-slate-800 dark:hover:!bg-slate-700 dark:!text-slate-200 font-semibold px-4 py-2 rounded-xl border-none"
             >
-              {bankDetails?.bankAccountNumber ? "Cập nhật ngân hàng" : "Thiết lập ngay"}
+              {bankDetails?.bankAccountNumber ? t("bankCard.update") : t("bankCard.setup")}
             </Button>
           </div>
         </Card>
@@ -446,13 +453,13 @@ export default function WalletPage() {
               onClick={() => setSearchParams({ tab: "transactions" })}
               className={`pb-3 px-4 font-bold text-sm transition-all border-b-2 -mb-[2px] ${activeTab === "transactions" ? "border-brand-600 text-brand-600" : "border-transparent text-text-muted hover:text-text-primary dark:hover:text-text-secondary"}`}
             >
-              Lịch sử giao dịch
+              {t("tabs.transactions")}
             </button>
             <button 
               onClick={() => setSearchParams({ tab: "withdrawals" })}
               className={`pb-3 px-4 font-bold text-sm transition-all border-b-2 -mb-[2px] ${activeTab === "withdrawals" ? "border-brand-600 text-brand-600" : "border-transparent text-text-muted hover:text-text-primary dark:hover:text-text-secondary"}`}
             >
-              Yêu cầu rút tiền
+              {t("tabs.withdrawals")}
             </button>
           </div>
         )}
@@ -462,16 +469,16 @@ export default function WalletPage() {
             <div className="p-6 border-b border-ui-border dark:border-ui-border flex justify-between items-center bg-surface-base/50 dark:bg-surface-elevated/20">
               <h3 className="font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <History className="w-5 h-5 text-brand-600" />
-                Lịch sử giao dịch ví
+                {t("tx.title")}
               </h3>
-              <span className="text-xs font-semibold text-text-muted dark:text-text-muted">{txTotalCount} giao dịch</span>
+              <span className="text-xs font-semibold text-text-muted dark:text-text-muted">{t("tx.count", { count: txTotalCount })}</span>
             </div>
 
             <div className="divide-y divide-ui-border dark:divide-ui-border">
               {transactions.length === 0 ? (
                 <div className="p-12 text-center text-text-muted dark:text-text-muted">
                   <History className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                  <p>Chưa có giao dịch nào.</p>
+                  <p>{t("tx.empty")}</p>
                 </div>
               ) : (
                 transactions.map((tx) => {
@@ -484,16 +491,16 @@ export default function WalletPage() {
                         </div>
                         <div>
                           <p className="font-semibold text-text-primary dark:text-white text-[15px]">
-                            {getTransactionLabel(tx.type)}
+                            {getTransactionLabel(tx.type, t)}
                           </p>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-xs text-text-muted dark:text-text-muted">
-                              {new Date(tx.createdAt).toLocaleString('vi-VN')}
+                              {new Date(tx.createdAt).toLocaleString(getFormatLocale())}
                             </span>
                             {tx.note && (
                               <>
                                 <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-surface-subtle" />
-                                <span className="text-xs text-text-muted dark:text-text-muted line-clamp-1">{tx.note}</span>
+                                <span className="text-xs text-text-muted dark:text-text-muted line-clamp-1">{formatWalletNote(tx.note, t)}</span>
                               </>
                             )}
                           </div>
@@ -512,7 +519,7 @@ export default function WalletPage() {
             {transactions.length < txTotalCount && (
               <div className="p-4 border-t border-ui-border dark:border-ui-border text-center">
                 <Button variant="ghost" size="sm" onClick={loadMoreTransactions} isLoading={txIsLoading}>
-                  Xem thêm
+                  {t("tx.loadMore")}
                 </Button>
               </div>
             )}
@@ -522,7 +529,7 @@ export default function WalletPage() {
             <div className="p-6 border-b border-ui-border dark:border-ui-border flex justify-between items-center bg-surface-base/50 dark:bg-surface-elevated/20">
               <h3 className="font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Clock className="w-5 h-5 text-brand-600" />
-                Lịch sử yêu cầu rút tiền
+                {t("withdrawals.title")}
               </h3>
             </div>
 
@@ -530,7 +537,7 @@ export default function WalletPage() {
               {withdrawals.length === 0 ? (
                 <div className="p-12 text-center text-text-muted dark:text-text-muted">
                   <CreditCard className="w-12 h-12 mx-auto mb-3 opacity-20" />
-                  <p>Chưa có yêu cầu rút tiền nào.</p>
+                  <p>{t("withdrawals.empty")}</p>
                 </div>
               ) : (
                 withdrawals.map((w) => (
@@ -540,19 +547,19 @@ export default function WalletPage() {
                         <span className="font-bold text-text-primary dark:text-white">#{w.id}</span>
                         <span className="text-xs text-text-muted">•</span>
                         <span className="text-xs text-text-muted dark:text-text-muted">
-                          Yêu cầu lúc: {new Date(w.createdAt).toLocaleString('vi-VN')}
+                          {t("withdrawals.requestedAt", { date: new Date(w.createdAt).toLocaleString(getFormatLocale()) })}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${getStatusBadgeClass(w.status)}`}>
-                          {getStatusText(w.status)}
+                          {getStatusText(w.status, t)}
                         </span>
                         {w.status === "Pending" && !w.externalTransactionRef && (
                           <button
                             onClick={() => handleCancelWithdrawal(w.id)}
                             className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
                           >
-                            Hủy
+                            {t("withdrawals.cancel")}
                           </button>
                         )}
                       </div>
@@ -561,16 +568,16 @@ export default function WalletPage() {
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                       <div>
                         <p className="text-text-secondary dark:text-text-secondary text-sm">
-                          Đến tài khoản: <span className="font-bold">{w.bankAccountNumber}</span> ({w.bankName})
+                          {t("withdrawals.toAccount")} <span className="font-bold">{w.bankAccountNumber}</span> ({w.bankName})
                         </p>
                         {w.processNote && (
                           <p className="text-xs text-text-muted dark:text-text-muted mt-1 italic">
-                            Ghi chú: {w.processNote}
+                            {t("withdrawals.note", { note: w.processNote })}
                           </p>
                         )}
                         {w.externalTransactionRef && (
                           <p className="text-xs text-text-secondary dark:text-text-secondary mt-0.5">
-                            Mã giao dịch ngân hàng: <span className="font-mono font-semibold">{w.externalTransactionRef}</span>
+                            {t("withdrawals.bankRef")} <span className="font-mono font-semibold">{w.externalTransactionRef}</span>
                           </p>
                         )}
                       </div>
@@ -595,7 +602,7 @@ export default function WalletPage() {
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Plus className="w-5 h-5 text-brand-600" />
-                Nạp tiền vào ví
+                {t("topUpModal.title")}
               </h3>
               <button onClick={() => setIsTopUpOpen(false)} className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary">
                 <XCircle className="w-6 h-6" />
@@ -604,10 +611,10 @@ export default function WalletPage() {
             
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Số tiền cần nạp (VNĐ)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("topUpModal.amountLabel")}</label>
                 <input 
                   type="number" 
-                  placeholder="VD: 500000" 
+                  placeholder={t("topUpModal.placeholder")} 
                   value={topUpAmount}
                   onChange={(e) => setTopUpAmount(e.target.value ? Number(e.target.value) : "")}
                   className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -627,7 +634,7 @@ export default function WalletPage() {
               
               <div className="bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-300 text-sm p-3 rounded-lg flex gap-2">
                 <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
-                <span>Thanh toán an toàn qua cổng PayOS bằng tính năng quét mã QR của mọi ứng dụng ngân hàng.</span>
+                <span>{t("topUpModal.secureNote")}</span>
               </div>
               
               <Button 
@@ -636,7 +643,7 @@ export default function WalletPage() {
                 disabled={!topUpAmount || Number(topUpAmount) < 10000}
                 className="w-full h-12 rounded-xl text-[15px] font-bold mt-4 shadow-md"
               >
-                Tiếp tục thanh toán
+                {t("topUpModal.submit")}
               </Button>
             </div>
           </Card>
@@ -651,7 +658,7 @@ export default function WalletPage() {
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-brand-600" />
-                Yêu cầu rút tiền
+                {t("withdrawModal.title")}
               </h3>
               <button onClick={() => setIsWithdrawOpen(false)} className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary">
                 <XCircle className="w-6 h-6" />
@@ -661,18 +668,18 @@ export default function WalletPage() {
             <div className="space-y-4">
               {bankDetails?.bankAccountNumber && (
                 <div className="bg-surface-base dark:bg-surface-elevated p-4 rounded-xl space-y-2 border border-ui-border dark:border-ui-border text-sm">
-                  <p className="font-semibold text-text-primary dark:text-text-secondary mb-1">Rút về tài khoản nhận tiền:</p>
-                  <p>Ngân hàng: <span className="font-bold uppercase text-text-primary dark:text-white">{bankDetails.bankName}</span></p>
-                  <p>Số tài khoản: <span className="font-mono font-bold text-text-primary dark:text-white">{bankDetails.bankAccountNumber}</span></p>
-                  <p>Chủ tài khoản: <span className="uppercase text-text-primary dark:text-white">{bankDetails.bankAccountHolderName}</span></p>
+                  <p className="font-semibold text-text-primary dark:text-text-secondary mb-1">{t("withdrawModal.toAccount")}</p>
+                  <p>{t("withdrawModal.bank")} <span className="font-bold uppercase text-text-primary dark:text-white">{bankDetails.bankName}</span></p>
+                  <p>{t("withdrawModal.accountNumber")} <span className="font-mono font-bold text-text-primary dark:text-white">{bankDetails.bankAccountNumber}</span></p>
+                  <p>{t("withdrawModal.holder")} <span className="uppercase text-text-primary dark:text-white">{bankDetails.bankAccountHolderName}</span></p>
                 </div>
               )}
 
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Số tiền rút (VNĐ)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("withdrawModal.amountLabel")}</label>
                 <input
                   type="number"
-                  placeholder={`Số tiền cần rút, tối thiểu ${formatCurrency(withdrawLimits.min)}`}
+                  placeholder={t("withdrawModal.placeholder", { min: formatCurrency(withdrawLimits.min) })}
                   value={withdrawAmount}
                   onChange={(e) => setWithdrawAmount(e.target.value ? Number(e.target.value) : "")}
                   className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -680,7 +687,7 @@ export default function WalletPage() {
               </div>
 
               <div className="flex items-center justify-between text-sm">
-                <span className="text-text-muted dark:text-text-muted">Số dư khả dụng:</span>
+                <span className="text-text-muted dark:text-text-muted">{t("withdrawModal.available")}</span>
                 <span className="font-bold text-text-primary dark:text-white">{formatCurrency(wallet?.balance || 0)}</span>
               </div>
 
@@ -704,19 +711,19 @@ export default function WalletPage() {
               {!withdrawAmount && (
                 <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  Vui lòng nhập số tiền cần rút (tối thiểu {formatCurrency(withdrawLimits.min)}, tối đa {formatCurrency(withdrawLimits.max)})
+                  {t("withdrawModal.hintEnter", { min: formatCurrency(withdrawLimits.min), max: formatCurrency(withdrawLimits.max) })}
                 </p>
               )}
               {withdrawAmount && Number(withdrawAmount) < withdrawLimits.min && (
                 <p className="text-xs text-rose-500 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  Số tiền rút tối thiểu là {formatCurrency(withdrawLimits.min)}
+                  {t("withdrawModal.hintMin", { min: formatCurrency(withdrawLimits.min) })}
                 </p>
               )}
               {withdrawAmount && Number(withdrawAmount) >= withdrawLimits.min && (wallet?.balance || 0) < Number(withdrawAmount) && (
                 <p className="text-xs text-rose-500 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  Số dư không đủ. Còn thiếu {formatCurrency(Number(withdrawAmount) - (wallet?.balance || 0))}
+                  {t("withdrawModal.hintInsufficient", { missing: formatCurrency(Number(withdrawAmount) - (wallet?.balance || 0)) })}
                 </p>
               )}
 
@@ -726,7 +733,7 @@ export default function WalletPage() {
                 disabled={!withdrawAmount || Number(withdrawAmount) < withdrawLimits.min || (wallet?.balance || 0) < Number(withdrawAmount)}
                 className="w-full h-12 rounded-xl text-[15px] font-bold shadow-md"
               >
-                Gửi yêu cầu rút tiền
+                {t("withdrawModal.submit")}
               </Button>
             </div>
           </Card>
@@ -741,7 +748,7 @@ export default function WalletPage() {
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-brand-600" />
-                Cập nhật tài khoản nhận tiền
+                {t("bankModal.title")}
               </h3>
               <button onClick={() => setIsBankModalOpen(false)} className="text-text-muted hover:text-text-secondary dark:hover:text-text-secondary">
                 <XCircle className="w-6 h-6" />
@@ -750,7 +757,7 @@ export default function WalletPage() {
             
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Tên ngân hàng</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.bankName")}</label>
                 <select 
                   value={bankName}
                   onChange={(e) => {
@@ -761,7 +768,7 @@ export default function WalletPage() {
                   disabled={otpSent}
                   className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
                 >
-                  <option value="">Chọn ngân hàng</option>
+                  <option value="">{t("bankModal.selectBank")}</option>
                   {VIETNAM_BANKS.map(bank => (
                     <option key={bank.code} value={bank.name}>{bank.name}</option>
                   ))}
@@ -769,10 +776,10 @@ export default function WalletPage() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Số tài khoản</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.accountNumber")}</label>
                 <input 
                   type="text" 
-                  placeholder="Nhập số tài khoản ngân hàng" 
+                  placeholder={t("bankModal.accountPlaceholder")} 
                   value={bankAccountNumber}
                   onChange={(e) => setBankAccountNumber(e.target.value)}
                   disabled={otpSent}
@@ -781,10 +788,10 @@ export default function WalletPage() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Tên chủ tài khoản (Không dấu)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.holder")}</label>
                 <input 
                   type="text" 
-                  placeholder="VD: NGUYEN VAN A" 
+                  placeholder={t("bankModal.holderPlaceholder")} 
                   value={bankAccountHolderName}
                   onChange={(e) => setBankAccountHolderName(e.target.value)}
                   disabled={otpSent}
@@ -793,10 +800,10 @@ export default function WalletPage() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Mã BIN ngân hàng (Tùy chọn)</label>
+                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.bin")}</label>
                 <input 
                   type="text" 
-                  placeholder="VD: 970422" 
+                  placeholder={t("bankModal.binPlaceholder")} 
                   value={bankBin}
                   onChange={(e) => setBankBin(e.target.value)}
                   disabled={otpSent}
@@ -812,21 +819,21 @@ export default function WalletPage() {
                   className="w-full h-12 rounded-xl text-[15px] font-bold mt-4 shadow-md flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />
-                  Gửi mã OTP xác thực
+                  {t("bankModal.sendOtp")}
                 </Button>
               ) : (
                 <div className="space-y-4 pt-2 border-t border-ui-border dark:border-ui-border">
                   <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm p-3 rounded-lg flex gap-2">
                     <UserCheck className="w-4 h-4 mt-0.5 shrink-0" />
-                    <span>Hệ thống đã gửi một mã OTP gồm 6 chữ số vào email của bạn. Vui lòng kiểm tra và nhập bên dưới để hoàn tất cập nhật.</span>
+                    <span>{t("bankModal.otpNote")}</span>
                   </div>
 
                   <div>
-                    <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">Mã xác thực OTP</label>
+                    <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.otpLabel")}</label>
                     <input 
                       type="text" 
                       maxLength={6}
-                      placeholder="Nhập mã OTP 6 số" 
+                      placeholder={t("bankModal.otpPlaceholder")} 
                       value={otp}
                       onChange={(e) => setOtp(e.target.value)}
                       className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-center tracking-[0.5em] font-mono text-xl text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
@@ -839,7 +846,7 @@ export default function WalletPage() {
                       onClick={() => setOtpSent(false)}
                       className="flex-1 h-12 rounded-xl text-text-secondary dark:text-text-secondary border border-ui-border dark:border-ui-border"
                     >
-                      Quay lại
+                      {t("bankModal.back")}
                     </Button>
                     <Button 
                       onClick={handleSaveBank}
@@ -847,7 +854,7 @@ export default function WalletPage() {
                       disabled={!otp || otp.length < 4}
                       className="flex-1 h-12 rounded-xl text-[15px] font-bold"
                     >
-                      Xác nhận lưu
+                      {t("bankModal.confirm")}
                     </Button>
                   </div>
                 </div>

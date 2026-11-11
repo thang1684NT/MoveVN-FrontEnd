@@ -1,0 +1,733 @@
+{
+  "explorer": {
+    "loading": "Loading data…",
+    "retry": "Retry",
+    "swipeHint": "Swipe horizontally to see the full table.",
+    "tableAria": "Table {{headers}}",
+    "empty": "No data matches the filters.",
+    "resultCount": "{{count}} results",
+    "pageInfo": "Page {{page}}/{{total}}",
+    "paginationAria": "Report pagination",
+    "pageAria": "Page {{number}}",
+    "loadError": "Unable to load report data."
+  },
+  "navigation": {
+    "sectionsAria": "Report sections",
+    "overview": {
+      "label": "Business overview",
+      "description": "Track business results, compare with the previous period and export figures for a date range."
+    },
+    "bookings": {
+      "label": "Bookings",
+      "description": "Status statistics, booking history lookup, contracts and check-in/check-out."
+    },
+    "vehicles": {
+      "label": "Vehicles & utilization",
+      "description": "Track vehicles with bookings by day, bookings per vehicle and vehicles not booked in the period."
+    },
+    "vehicleDetails": {
+      "label": "Per-vehicle statistics",
+      "description": "Rental orders, income and disputes per vehicle."
+    },
+    "users": {
+      "label": "Users",
+      "description": "New accounts and user activity counts by date range."
+    },
+    "operations": {
+      "label": "Support & operations",
+      "description": "Track support requests, disputes and staff handling results in the period."
+    },
+    "exports": {
+      "label": "Export & save reports",
+      "description": "Save filter templates, export detailed Excel files and schedule reports."
+    }
+  },
+  "reportUtils": {
+    "validation": {
+      "fromToRequired": "Select both a start and end date.",
+      "startBeforeEnd": "The start date must be on or before the end date.",
+      "startFrom2000": "The start date must be from 2000 onward.",
+      "endNotFuture": "The end date can't be in the future.",
+      "invalidDate": "Invalid date.",
+      "maxDays": "A report can cover at most 366 days.",
+      "nameLength": "The report name must be 1–100 characters.",
+      "kindRequired": "Select a report type.",
+      "columnRequired": "Select at least one export column."
+    },
+    "reportLabels": {
+      "Pending": "Awaiting response",
+      "Approved": "Approved",
+      "DepositPaid": "Deposit paid",
+      "Confirmed": "Confirmed",
+      "InProgress": "In progress",
+      "Completed": "Completed",
+      "Cancelled": "Cancelled",
+      "Rejected": "Rejected",
+      "Car": "Car",
+      "Motorbike": "Motorbike",
+      "Unknown": "Unknown",
+      "Open": "Open",
+      "Resolved": "Resolved",
+      "Closed": "Closed",
+      "Low": "Low",
+      "Normal": "Normal",
+      "High": "High",
+      "Urgent": "Urgent",
+      "Booking": "Booking",
+      "Payment": "Payment",
+      "Vehicle": "Vehicle / Owner",
+      "Account": "Account",
+      "Other": "Other",
+      "AwaitingEvidence": "Awaiting evidence",
+      "UnderReview": "Under review",
+      "Escalated": "Escalated",
+      "AwaitingAcceptance": "Awaiting acceptance",
+      "AwaitingExternalSettlement": "Awaiting external settlement"
+    },
+    "bookingReportLabels": {
+      "Pending": "Pending review",
+      "InProgress": "In progress"
+    },
+    "vehicleReportLabels": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Hidden": "Hidden"
+    },
+    "rangeLabels": {
+      "custom": "Custom date range",
+      "last7days": "Last 7 days",
+      "last30days": "Last 30 days",
+      "previousWeek": "Previous week",
+      "previousMonth": "Previous month"
+    },
+    "statusLabels": {
+      "Pending": "Pending",
+      "Processing": "Creating file",
+      "Completed": "Completed",
+      "Failed": "Failed",
+      "Cancelled": "Cancelled"
+    },
+    "defaultReportName": "Booking report",
+    "schedule": {
+      "monthlyDay": "Day {{day}} of each month",
+      "weekday": "{{weekday}} weekly",
+      "text": "{{day}} · {{time}} (Vietnam time)",
+      "weekdays": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      }
+    },
+    "serviceLoadError": "Unable to load report data."
+  },
+  "center": {
+    "eyebrow": "STATISTICAL REPORTS",
+    "title": "Export & save reports",
+    "description": "Create Excel files, reuse filters and track scheduled reports. Templates, schedules and files are saved per account.",
+    "refresh": "Refresh",
+    "mobileNavSummary": "Choose a report section · {{section}}",
+    "defaultReportName": "{{kind}} report",
+    "defaultKind": "booking",
+    "defaultScheduleName": "Recurring report",
+    "features": {
+      "detailTitle": "Detailed Excel export",
+      "detailDescription": "All matching results for the filters, including pages you haven't opened.",
+      "scheduleTitle": "Schedules in Vietnam time",
+      "scheduleDescription": "Weekly or monthly; files are saved in history.",
+      "retentionTitle": "Files kept for {{days}} days",
+      "retentionDescription": "Up to {{rows}} rows per file. History is kept after files expire."
+    },
+    "tabs": {
+      "create": "Create report",
+      "templates": "Saved templates",
+      "schedules": "Schedules",
+      "history": "Export history"
+    },
+    "tabsAria": "Report export features",
+    "errors": {
+      "metadata": "Unable to load report templates and schedules.",
+      "jobs": "Unable to load export history.",
+      "operation": "The action didn't complete. Please try again.",
+      "scheduleRequired": "Select a template and enter a schedule name."
+    },
+    "notice": {
+      "exportQueued": "Request received. The file will appear in history once processing finishes.",
+      "templateSaved": "Report template saved.",
+      "scheduleSaved": "Schedule saved in Vietnam time.",
+      "jobCancelled": "Export request cancelled.",
+      "deleted": "Deleted.",
+      "retryQueued": "The report was queued for retry.",
+      "schedulePaused": "Schedule paused.",
+      "scheduleEnabled": "Schedule enabled."
+    },
+    "templates": {
+      "title": "My report templates",
+      "description": "Save filters to reuse. Editing a template doesn't change files already created.",
+      "empty": "You haven't saved any report templates.",
+      "createFirst": "Create your first template",
+      "updatedAt": "Updated {{time}}",
+      "use": "Use template",
+      "edit": "Edit",
+      "createSchedule": "Create schedule",
+      "relativeRequired": "Schedules require a relative range",
+      "createScheduleHint": "Create a schedule from this template",
+      "delete": "Delete"
+    },
+    "schedules": {
+      "title": "Report schedules",
+      "description": "Templates must use a relative range. When a schedule runs, the system creates a file and adds it to export history.",
+      "add": "Add schedule",
+      "emptyHint": "Save a template with “Previous week”, “Previous month” or “Last 7 days” to create a schedule.",
+      "templatePrefix": "Template: {{name}}",
+      "enabled": "Enabled",
+      "paused": "Paused",
+      "lastRun": "Last run: {{time}}",
+      "edit": "Edit",
+      "pause": "Pause",
+      "enable": "Enable schedule",
+      "delete": "Delete",
+      "headers": {
+        "name": "Report schedule",
+        "status": "Status",
+        "nextRun": "Next run",
+        "actions": "Actions"
+      }
+    },
+    "history": {
+      "title": "Report export history",
+      "description": "Status refreshes every 5 seconds while you're on this page. Completed files keep the data as of creation.",
+      "status": "Status",
+      "statusAria": "Filter report export status",
+      "allStatuses": "All",
+      "scheduled": "Scheduled",
+      "manual": "Manual",
+      "viewFilters": "View filters",
+      "kind": "Type: {{value}}",
+      "keyword": "Keyword: {{value}}",
+      "noKeyword": "No filter",
+      "bookingStatus": "Booking status: {{value}}",
+      "all": "All",
+      "onlyWithoutBookings": "Only vehicles without bookings: {{value}}",
+      "yes": "Yes",
+      "no": "No",
+      "columns": "Columns: {{value}}",
+      "defaultColumns": "Default",
+      "rowCount": "{{value}} rows",
+      "expiresAt": "Expires {{time}}",
+      "expired": "File storage expired",
+      "preparing": "Preparing file…",
+      "noFile": "No file yet",
+      "download": "Download Excel",
+      "retry": "Retry",
+      "cancel": "Cancel",
+      "reuseFilters": "Reuse filters",
+      "headers": {
+        "reportPeriod": "Report / data period",
+        "status": "Status",
+        "result": "Result",
+        "actions": "Actions"
+      }
+    },
+    "scheduleDialog": {
+      "editTitle": "Edit report schedule",
+      "createTitle": "Create report schedule",
+      "name": "Schedule name",
+      "template": "Report template",
+      "templatePlaceholder": "Choose a template with a relative range",
+      "frequency": "Frequency",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "dayOfWeek": "Day",
+      "dayOfMonth": "Day of month",
+      "dayOfMonthValue": "Day {{day}}",
+      "hour": "File creation time (Vietnam time)",
+      "enabled": "Enable after saving",
+      "hint": "{{description}}. The template is read when the schedule runs; the output file appears in Export history.",
+      "close": "Close",
+      "save": "Save schedule",
+      "weekdays": {
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday",
+        "7": "Sunday"
+      }
+    },
+    "confirm": {
+      "cancelTitle": "Cancel report export",
+      "deleteTitle": "Confirm delete",
+      "cancelAction": "Cancel request",
+      "deleteAction": "Delete",
+      "scheduleNote": "Reports already created are kept in history.",
+      "back": "Go back"
+    }
+  },
+  "statistical": {
+    "eyebrow": "STATISTICAL REPORTS",
+    "refresh": "Refresh",
+    "overviewCsv": "Overview CSV",
+    "exportCsv": "Export CSV",
+    "apply": "Apply filters",
+    "retry": "Retry",
+    "loading": "Compiling report…",
+    "mobileNavSummary": "Choose a report section · {{section}}",
+    "csvScope": "The overview CSV includes business and support & operations figures for the selected period. Lists in the current section are queried directly on the page.",
+    "noActivity": "No activity in the selected period. You can choose another date range; the system-wide snapshot below is still shown.",
+    "updatedAt": "Updated {{time}}",
+    "viewing": "Viewing",
+    "compare": "Comparing",
+    "comparison": {
+      "none": "No activity in either period",
+      "noPrevious": "No activity in the previous period",
+      "change": "{{change}}% vs the previous period"
+    },
+    "period": {
+      "title": "Report period",
+      "description": "Vietnam dates (UTC+7), inclusive of start and end. Up to 366 days.",
+      "fromDate": "From date",
+      "toDate": "To date",
+      "granularity": "Data grouping",
+      "day": "Daily",
+      "week": "Weekly (Monday)",
+      "month": "Monthly"
+    },
+    "presets": {
+      "days7": "7 days",
+      "days30": "30 days",
+      "month": "This month",
+      "previousMonth": "Previous month"
+    },
+    "errors": {
+      "load": "Unable to load the report. Please try again.",
+      "export": "Unable to export the report. Please try again."
+    },
+    "metrics": {
+      "recordedRevenue": "Recorded revenue",
+      "bookingsCreated": "New bookings",
+      "newUsers": "New users",
+      "newVehicles": "New vehicles",
+      "completionRate": "Completion rate",
+      "completionRateDescription": "{{completed}}/{{created}} bookings created in the period are now completed",
+      "cancellationRate": "Cancellation rate",
+      "cancellationRateDescription": "{{cancelled}} cancelled · {{rejected}} rejected",
+      "bookingValue": "New booking value",
+      "bookingValueDescription": "Total booking value, including incomplete bookings",
+      "completionEvents": "Completed in period",
+      "completionEventsDescription": "First time reaching Completed in status history"
+    },
+    "charts": {
+      "businessTrend": "Business trend",
+      "supportTrend": "Support trend"
+    },
+    "breakdowns": {
+      "bookingStatusesTitle": "Booking status",
+      "bookingStatusesDescription": "Current status of bookings created in the period.",
+      "vehicleTypesTitle": "Bookings by vehicle type",
+      "vehicleTypesDescription": "Vehicle type distribution of bookings created in the period."
+    },
+    "topVehicles": {
+      "title": "Top 10 vehicles by booking results",
+      "description": "Bookings created in the period. Ranked by currently completed bookings, then their value.",
+      "empty": "No bookings in the period."
+    },
+    "headers": {
+      "vehicleId": "Vehicle ID",
+      "vehicle": "Vehicle",
+      "vehicleType": "Vehicle type",
+      "newBookings": "New bookings",
+      "completedBookings": "Completed bookings",
+      "completedValue": "Completed booking value",
+      "period": "Period",
+      "firstCompletion": "First completions",
+      "revenue": "Revenue",
+      "newUsers": "New users",
+      "newVehicles": "New vehicles",
+      "newTickets": "New tickets"
+    },
+    "operations": {
+      "ticketsCreated": "New tickets",
+      "ticketsResolved": "Tickets resolved in period",
+      "ticketsResolvedDescription": "By ResolvedAt, including tickets created earlier",
+      "averageResolution": "Average resolution time",
+      "averageResolutionDescription": "From ticket creation to resolution",
+      "hours": "{{value}} hours",
+      "disputesCreated": "New disputes",
+      "disputesCreatedDescription": "{{count}} disputes resolved in the period",
+      "ticketStatusesTitle": "Ticket status",
+      "ticketStatusesDescription": "Tickets created in the period.",
+      "categoriesTitle": "Support categories",
+      "categoriesDescription": "Tickets created in the period.",
+      "prioritiesTitle": "Priority",
+      "prioritiesDescription": "Tickets created in the period.",
+      "disputesTitle": "Dispute status",
+      "disputesDescription": "Disputes created in the period.",
+      "staffTitle": "Ticket results by staff",
+      "staffDescription": "Based on the current assignee, not assignment history. Resolved tickets may have been created earlier.",
+      "sortAria": "Sort staff",
+      "sortResolved": "Most resolved",
+      "sortOpen": "Most open",
+      "empty": "No assigned tickets match.",
+      "headers": {
+        "staff": "Staff",
+        "assigned": "Newly assigned tickets",
+        "open": "Currently open",
+        "resolved": "Resolved in period",
+        "average": "Avg. time"
+      }
+    },
+    "snapshot": {
+      "title": "System-wide snapshot",
+      "description": "Figures at report load time, not affected by the date filter.",
+      "activeUsers": "Active users",
+      "approvedVehicles": "Approved / total vehicles",
+      "pendingVehicles": "Vehicles awaiting approval",
+      "pendingBookings": "Bookings awaiting owner response",
+      "activeBookings": "Active bookings",
+      "openTickets": "Open / unassigned tickets",
+      "urgentTickets": "Open urgent tickets",
+      "openDisputes": "Open disputes"
+    },
+    "detail": {
+      "title": "Detailed figures by period"
+    },
+    "methodology": {
+      "title": "Calculation method & data scope",
+      "methodology1": "Revenue is the total of <strong>PlatformFeeRevenue</strong> transactions marked <strong>Completed</strong>, by transaction date. It includes cancellation/penalty fees if recorded; wallet top-ups and deposits aren't included.",
+      "methodology2": "Status, completion/cancellation rates and top vehicles use bookings <strong>created in the period</strong>, based on current status. New booking value isn't collected revenue.",
+      "methodology3": "“Completed in period” uses the first transition to Completed in booking history. Bookings without history aren't inferred from record update dates.",
+      "methodology4": "Resolved tickets are tickets currently Resolved/Closed with ResolvedAt in the period. Resolution time runs from creation to resolution; negative timestamps are excluded from the average. Disputes use ResolvedAt, or ClosedAt when ResolvedAt is missing.",
+      "methodology5": "The previous period has the same number of days and ends right before the selected period. When the previous period is 0, no growth percentage is calculated. Current statuses may change after the report is created.",
+      "methodology6": "Weeks start on Monday; partial weeks/months only include data inside the selected range. CSV covers both report groups and is re-aggregated with the active filters."
+    }
+  },
+  "bookingReport": {
+    "title": "Booking statistics",
+    "description": "By booking creation date in the period and current status. Rates are based on total creations and don't change with list searches.",
+    "totalCreated": "Total bookings created",
+    "percentOfCreated": "{{percent}}% of bookings created",
+    "approvedDepositConfirmed": "Approved / Deposit / Confirmed",
+    "approvedDepositConfirmedDescription": "Bookings being prepared before pickup",
+    "historyTitle": "Booking history",
+    "historyDescription": "Select a row to view the booking, contract and check-in/out. The date filter uses the booking creation date.",
+    "searchAria": "Search bookings",
+    "searchPlaceholder": "Booking code, vehicle name, customer or owner…",
+    "statusAria": "Booking status",
+    "allStatuses": "All statuses",
+    "search": "Search",
+    "clear": "Clear filters",
+    "ownerPrefix": "Owner: {{name}}",
+    "headers": {
+      "booking": "Booking",
+      "vehicle": "Vehicle",
+      "parties": "Customer / Owner",
+      "period": "Rental period",
+      "status": "Status",
+      "value": "Value"
+    }
+  },
+  "bookingDetail": {
+    "aria": "Booking detail",
+    "back": "Back to booking history",
+    "errors": {
+      "booking": "Unable to load the booking.",
+      "contract": "Unable to load contracts. Please try again.",
+      "inspection": "Unable to load inspection reports. Please try again.",
+      "contractRead": "Unable to read the contract."
+    },
+    "contractStatus": {
+      "Draft": "Draft",
+      "PendingSigning": "Pending signature",
+      "Overdue": "Overdue",
+      "Active": "Active",
+      "Completed": "Completed",
+      "Cancelled": "Cancelled",
+      "Terminated": "Terminated",
+      "Superseded": "Superseded"
+    },
+    "fuel": {
+      "Full": "Full",
+      "Half": "Half",
+      "Quarter": "1/4 tank",
+      "ThreeQuarters": "3/4 tank",
+      "Empty": "Empty"
+    },
+    "inspection": {
+      "count": "{{count}} reports",
+      "emptyTitlePickup": "No pickup report yet",
+      "emptyTitleReturn": "No return report yet",
+      "emptyDescription": "Handover details will appear here once a report exists.",
+      "record": "Report #{{id}} · {{time}}",
+      "customerConfirmed": "Customer confirmed",
+      "customerUnconfirmed": "Customer not confirmed",
+      "odometer": "Odometer",
+      "fuelLabel": "Fuel",
+      "damageYes": "Damage recorded",
+      "damageNo": "No damage recorded",
+      "photos": "Handover photos · {{count}} photos",
+      "photoAlt": "Handover photo #{{id}}",
+      "noPhotos": "No handover photos yet.",
+      "openPdf": "Open report PDF"
+    },
+    "titleBadge": "Booking detail",
+    "createdAt": "Created · {{time}}",
+    "vehicleFallback": "Vehicle #{{id}}",
+    "vehicleCode": "Vehicle ID #{{id}}",
+    "daysRented": " · {{value}} rental days",
+    "tripTitle": "Rental details",
+    "pickup": "Pickup",
+    "return": "Return",
+    "pickupAddress": "Pickup location",
+    "returnAddress": "Return location",
+    "noAddress": "No information",
+    "customerNote": "Customer note",
+    "costTitle": "Booking costs",
+    "bookingValue": "Booking value",
+    "deposit": "Deposit",
+    "platformFee": "Platform fee",
+    "partiesTitle": "Customer & owner",
+    "customer": "Customer",
+    "owner": "Owner",
+    "cancelReason": "Cancellation reason",
+    "contractsTitle": "Contracts",
+    "contractsDescription": "Content, version and signing status of each contract.",
+    "noContractsTitle": "No contracts yet",
+    "noContractsDescription": "Contracts will appear once created for this booking.",
+    "version": "Version {{version}} · {{time}}",
+    "signed": "Signed",
+    "unsigned": "Not signed",
+    "viewContract": "View contract",
+    "pdf": "PDF",
+    "checkTitle": "Check-in / Check-out",
+    "checkDescription": "Compare pickup and return reports, vehicle condition and handover photos.",
+    "checkIn": "Check-in · Pickup",
+    "checkOut": "Check-out · Return",
+    "historyTitle": "Booking status history",
+    "noHistoryTitle": "No status history yet",
+    "noHistoryDescription": "Status changes will appear in the booking's history."
+  },
+  "verification": {
+    "aria": "ID and OTP verification report",
+    "purposes": {
+      "Register": "Account registration",
+      "VerifyEmail": "Email verification",
+      "ForgotPassword": "Password reset",
+      "BankAccountUpdate": "Bank account update",
+      "SetupPin": "PIN setup",
+      "ForgotPin": "PIN reset",
+      "ContractView": "Contract view",
+      "ContractSign": "Contract signing"
+    },
+    "statuses": {
+      "Processing": "Processing",
+      "Pending": "Pending review",
+      "NeedMoreInfo": "More info needed",
+      "Verified": "Verified",
+      "Rejected": "Rejected",
+      "Failed": "Processing error"
+    },
+    "otpTitle": "OTP · Sending and confirmation",
+    "otpDescription": "Covers registration, email, password, bank account, PIN and contracts. Each code counts once when sent or resent.",
+    "otpCreated": "OTP codes created in period",
+    "otpCreatedDescription": "By code creation time",
+    "otpSuccessful": "OTP confirmations in period",
+    "otpSuccessfulDescription": "By successful use time, including codes created earlier",
+    "otpFailed": "Stored failed OTP attempts",
+    "otpFailedDescription": "Total wrong/expired attempts stored across codes created in the period",
+    "headers": {
+      "purpose": "Purpose",
+      "created": "Codes created in period",
+      "used": "Used¹",
+      "unused": "Unused¹",
+      "failed": "Stored failures¹",
+      "successful": "Confirmed in period"
+    },
+    "total": "Total",
+    "note1": "¹ Current status of codes created in the period. “Unused” includes expired codes. A code can have several failed attempts before being used successfully.",
+    "note2": "Failed attempts are stored per code with no individual timestamp for each try. This figure excludes attempts blocked by rate limits, code reuse or unknown codes.",
+    "note3": "“Confirmed in period” filters by successful use time, so it can exceed the number of codes created in the period. These columns don't add up to a total test count.",
+    "usedWithoutTimestamp": "{{value}} codes created in the period were used but have no confirmation time. They are counted only in “Used”, not in “Confirmed in period”.",
+    "nidTitle": "ID · Verification requests and results",
+    "nidDescription": "Covers profiles verified automatically by the system and profiles reviewed by admin/staff. Each successfully stored request counts once, even when the same account resubmits.",
+    "nidSubmitted": "ID requests created in period",
+    "nidSubmittedDescription": "By request creation time",
+    "nidVerified": "IDs verified in period",
+    "nidVerifiedDescription": "By the latest stored processing date, including profiles created earlier",
+    "nidApplicants": "Accounts submitting IDs",
+    "nidApplicantsDescription": "Each account submitting a request in the period counts once",
+    "nidStatusesTitle": "Current status of requests created in the period",
+    "nidStatusNote": "Status rates are based on requests created in the period. Verifications in the period use the staff review date or system processing date; this is the latest stored result per profile, not the full review history.",
+    "nidVerifiedWithoutTimestamp": "{{value}} profiles created in the period were verified but have no processing date. They remain in “Verified” status but aren't counted in “IDs verified in period”.",
+    "footer": "Verification figures updated {{time}}. Independent of the account activity log."
+  },
+  "userReport": {
+    "events": {
+      "LoginSucceeded": "Signed in",
+      "LoginFailed": "Sign-in failed",
+      "GoogleLogin": "Google sign-in",
+      "RefreshTokenIssued": "Session refreshed",
+      "Logout": "Signed out",
+      "RegisterRequested": "Registration requested",
+      "OtpVerified": "OTP verified",
+      "OtpFailed": "OTP failed",
+      "PasswordChanged": "Password changed",
+      "PasswordResetRequested": "Password reset requested",
+      "PasswordResetCompleted": "Password reset",
+      "StaffCreated": "Staff created",
+      "PasswordForceReset": "Forced password reset",
+      "OwnerApplicationCreated": "Owner profile created",
+      "OwnerApplicationBankUpdated": "Bank profile updated",
+      "OwnerApplicationSubmitted": "Owner profile submitted",
+      "OwnerRoleAssigned": "Owner role granted",
+      "NationalIdSubmitted": "ID submitted",
+      "NationalIdVerified": "ID verified",
+      "NationalIdNeedMoreInfo": "ID more info requested",
+      "NationalIdRejected": "ID rejected",
+      "OwnerApplicationApproved": "Owner approved",
+      "OwnerApplicationRejected": "Owner rejected",
+      "OwnerApplicationMoreInfoRequested": "More profile info requested"
+    },
+    "statuses": {
+      "Active": "Active",
+      "Pending": "Pending verification",
+      "Inactive": "Inactive",
+      "Banned": "Banned",
+      "Suspended": "Suspended"
+    },
+    "roles": {
+      "Admin": "Admin",
+      "Staff": "Staff",
+      "Owner": "Owner",
+      "Customer": "Customer"
+    },
+    "newAccounts": "New accounts",
+    "activityEvents": "Account log entries",
+    "activityEventsDescription": "Events with an account ID logged in the period",
+    "activeAccounts": "Accounts with logs",
+    "activeAccountsDescription": "Unique accounts counted in the log source",
+    "notice": "The account log only reflects recorded events and doesn't cover all usage. Old logs are kept for 90 days; an account with many events is counted multiple times. Fuller ID and OTP statistics are shown separately below.",
+    "activityUnavailable": "The activity log source is unavailable. New account statistics are still shown; activity counts have no data to draw conclusions from.",
+    "newAccountsTrend": "New accounts by period",
+    "newAccountsLabel": "New accounts",
+    "activityTrend": "Account log by period",
+    "activityEventsLabel": "Log entries",
+    "activityAccountsLabel": "Accounts with logs",
+    "viewEventTypes": "View account log event types",
+    "eventSectionTitle": "Logged events",
+    "eventSectionDescription": "ID/OTP entries in this table are recorded logs only and don't cover every verification flow. Use the separate ID/OTP report for aggregate figures.",
+    "eventHeaders": {
+      "event": "Log event",
+      "count": "Count"
+    },
+    "accountsTitle": "New accounts in period",
+    "accountsDescription": "By account creation date. Roles and statuses are current values.",
+    "searchAria": "Search new accounts",
+    "searchPlaceholder": "Search by full name…",
+    "search": "Search",
+    "clear": "Clear filters",
+    "headers": {
+      "id": "Account ID",
+      "account": "Account",
+      "role": "Role",
+      "status": "Status",
+      "createdAt": "Created at"
+    }
+  },
+  "vehicleReport": {
+    "summary": "Utilization is based on <strong>rental time overlapping the selected period</strong>, including bookings Approved/Deposit paid/Confirmed/In progress/Completed. Pending, cancelled and rejected bookings are excluded. Each vehicle is counted once per day even with multiple bookings.",
+    "total": "Total vehicles in scope",
+    "totalDescription": "Vehicles created before the period end, in any status",
+    "withBookings": "Vehicles with bookings",
+    "withoutBookings": "Vehicles without bookings",
+    "withoutBookingsDescription": "No eligible booking overlaps this period",
+    "chartTitle": "Vehicles with bookings by day",
+    "chartFirstLabel": "Vehicles with bookings",
+    "chartSecondLabel": "Bookings",
+    "tableTitle": "Bookings per vehicle",
+    "tableDescription": "Eligible bookings overlapping the period. Utilization days are booking days capped to the period.",
+    "searchAria": "Search report vehicles",
+    "searchPlaceholder": "Vehicle name or license plate…",
+    "search": "Search",
+    "clear": "Clear filters",
+    "onlyWithoutBookings": "Only vehicles without bookings",
+    "headers": {
+      "vehicleId": "Vehicle ID",
+      "vehicle": "Vehicle",
+      "licensePlate": "License plate",
+      "typeStatus": "Type / Status",
+      "bookings": "Bookings",
+      "bookedDays": "Utilization days"
+    }
+  },
+  "trendChart": {
+    "metricNames": {
+      "bookingsCreated": "New bookings",
+      "recordedRevenue": "Recorded revenue",
+      "ticketsCreated": "New tickets",
+      "newUsers": "New users"
+    },
+    "description": "Hover or touch the chart to view figures. Use Tab and arrow keys to select a period.",
+    "metricAria": "{{title}} metric",
+    "total": "Period total",
+    "chartAria": "{{title}}: {{metric}}",
+    "viewTable": "View data table",
+    "caption": "{{metric}} by period",
+    "period": "Period",
+    "noData": "No {{metric}} in the selected period.",
+    "seriesDescription": "Hover or touch the chart to view each period's figures. Use Tab and arrow keys to select points; the detail table is below.",
+    "seriesNoData": "No figures for the period.",
+    "pointAria": "{{date}}: {{first}} {{firstValue}}{{second}}"
+  },
+  "breakdown": {
+    "empty": "No data in the period.",
+    "aria": "{{title}} distribution",
+    "itemAria": "{{label}}: {{value}} ({{percent}}%)",
+    "tooltipCount": "Count",
+    "tooltipPercent": "Share",
+    "total": "Total {{total}}"
+  },
+  "reportCenterDialog": {
+    "close": "Close dialog"
+  },
+  "exportLink": {
+    "label": "Export Excel"
+  },
+  "reportDefinition": {
+    "editTitle": "Edit report template",
+    "createTitle": "Create Excel report",
+    "description": "Choose the data to export. The file includes filter details, summary figures and sheets matching the report type.",
+    "name": "Report name",
+    "namePlaceholder": "e.g. Completed bookings last month",
+    "kind": "Report type",
+    "range": "Report period",
+    "granularity": "Data grouping",
+    "day": "Daily",
+    "week": "Weekly",
+    "month": "Monthly",
+    "fromDate": "From date",
+    "toDate": "To date",
+    "keyword": "Keyword",
+    "keywordBooking": "Booking code, vehicle name, customer or owner",
+    "keywordVehicle": "Vehicle name or license plate",
+    "keywordUser": "User full name",
+    "bookingStatus": "Booking status",
+    "allStatuses": "All statuses",
+    "onlyWithoutBookings": "Only export vehicles without bookings in the period",
+    "currentRange": "Current range: {{from}} – {{to}}",
+    "notChosen": "Not selected",
+    "customHint": "Fixed date range, suitable for one-off exports.",
+    "relativeHint": "Relative periods are recalculated when the report is created. This template can be used for schedules.",
+    "columns": "Data columns · {{selected}}/{{total}}",
+    "selectAll": "Select all",
+    "create": "Create Excel file",
+    "updateTemplate": "Update template",
+    "saveTemplate": "Save as template",
+    "newTemplate": "Create new template"
+  }
+}

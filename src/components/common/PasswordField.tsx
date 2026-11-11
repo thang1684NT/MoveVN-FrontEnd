@@ -1,5 +1,6 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 type PasswordFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   error?: string;
@@ -19,6 +20,7 @@ export default function PasswordField({
   leftIcon,
   ...props
 }: PasswordFieldProps) {
+  const { t } = useTranslation("common");
   const [visible, setVisible] = useState(false);
   const generatedId = useId();
   const inputId = id ?? props.name ?? generatedId;
@@ -49,7 +51,7 @@ export default function PasswordField({
         />
         <button
           type="button"
-          aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+          aria-label={visible ? t("password.hide") : t("password.show")}
           className="absolute right-0 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-text-muted transition hover:bg-surface-subtle hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           onClick={() => setVisible((current) => !current)}
         >

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import UserAvatar from "@/components/common/UserAvatar";
 import type { PublicProfileReview } from "@/features/users/services/publicUserProfileService";
@@ -10,6 +11,7 @@ import { CarFront } from "lucide-react";
 const LONG_COMMENT_LENGTH = 160;
 
 export default function ProfileReviewCard({ review, canReply = false, onReply }: { review: PublicProfileReview; canReply?: boolean; onReply?: (comment: string, version?: number) => Promise<void> }) {
+  const { t } = useTranslation("profile");
   const [expanded, setExpanded] = useState(false);
   const when = relativeTime(review.createdAt);
   const isLong = Boolean(review.comment && review.comment.length > LONG_COMMENT_LENGTH);
@@ -60,12 +62,12 @@ export default function ProfileReviewCard({ review, canReply = false, onReply }:
               aria-expanded={expanded}
               className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 transition-colors hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
             >
-              <span>{expanded ? "Thu gọn ↑" : "Xem thêm ↓"}</span>
+              <span>{expanded ? t("collapse") : t("expand")}</span>
             </button>
           ) : null}
         </div>
       ) : (
-        <p className="mt-2 text-xs italic text-text-muted dark:text-text-disabled">Không có bình luận.</p>
+        <p className="mt-2 text-xs italic text-text-muted dark:text-text-disabled">{t("noComment")}</p>
       )}
       <ReviewReplyBox reply={review.reply} canReply={canReply} onSubmit={onReply} />
 
@@ -75,7 +77,7 @@ export default function ProfileReviewCard({ review, canReply = false, onReply }:
           className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-300 hover:bg-brand-50 dark:border-ui-border dark:text-brand-300 dark:hover:border-brand-700 dark:hover:bg-brand-950/30"
         >
           <CarFront className="h-4 w-4" aria-hidden />
-          <span className="max-w-[18rem] truncate">{review.vehicleName ?? "Xem bài đăng xe"}</span>
+          <span className="max-w-[18rem] truncate">{review.vehicleName ?? t("viewVehiclePost")}</span>
         </Link>
       ) : null}
     </article>

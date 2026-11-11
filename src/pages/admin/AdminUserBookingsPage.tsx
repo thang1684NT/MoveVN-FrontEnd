@@ -1,48 +1,27 @@
-import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, ChevronLeft, ChevronRight, Eye, FilterX, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { getAdminUserBookings } from "@/features/admin/services/adminUserService";
 import type { AdminUserBookings } from "@/features/admin/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const PAGE_SIZE = 10;
 
 type BookingRoleTab = "all" | "customer" | "owner";
 
 const roleTabs: { key: BookingRoleTab; label: string }[] = [
-  { key: "all", label: "Tất cả" },
-  { key: "customer", label: "Khách hàng" },
-  { key: "owner", label: "Chủ xe" },
+  { key: "all", label: "users.all" },
+  { key: "customer", label: "users.roles.Customer" },
+  { key: "owner", label: "users.roles.Owner" },
 ];
 
-const statusLabels: Record<string, string> = {
-  Approved: "Đã duyệt",
-  Cancelled: "Đã hủy",
-  Completed: "Hoàn thành",
-  Confirmed: "Đã xác nhận",
-  DepositPaid: "Đã đặt cọc",
-  InProgress: "Đang nhận xe",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe, chờ nhận",
-  Pending: "Chờ duyệt",
-  Rejected: "Đã từ chối",
-};
-
 const statusOptions = [
-  { value: "", label: "Tất cả trạng thái" },
-  { value: "Pending", label: "Chờ duyệt" },
-  { value: "Approved", label: "Đã duyệt" },
-  { value: "Confirmed", label: "Đã xác nhận" },
-  { value: "DepositPaid", label: "Đã đặt cọc" },
-  { value: "InProgress", label: "Đang nhận xe" },
-  { value: "Returning", label: "Đang trả xe" },
-  { value: "Returned", label: "Đã trả xe, chờ nhận" },
-  { value: "Completed", label: "Hoàn thành" },
-  { value: "Rejected", label: "Đã từ chối" },
-  { value: "Cancelled", label: "Đã hủy" },
+  "", "Pending", "Approved", "Confirmed", "DepositPaid", "InProgress",
+  "Returning", "Returned", "Completed", "Rejected", "Cancelled",
 ];
 
 type BookingFilters = {
@@ -60,7 +39,7 @@ function formatDate(dateStr: string) {
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
 }
 
 function getStatusDot(status: string) {
@@ -79,6 +58,7 @@ function getRiskDot(score?: number | null) {
 }
 
 export default function AdminUserBookingsPage() {
+  const { t } = useTranslation("admin");
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -108,7 +88,7 @@ export default function AdminUserBookingsPage() {
         pageSize: PAGE_SIZE,
       });
       if (!result) {
-        setError("Không tìm thấy dữ liệu booking của người dùng này.");
+        setError("bookings.notFound");
         setData(null);
       } else {
         setData(result);
@@ -116,7 +96,7 @@ export default function AdminUserBookingsPage() {
         setTotalPages(result.totalPages);
       }
     } catch {
-      setError("Không thể tải lịch sử booking.");
+      setError("bookings.loadError");
     } finally {
       setIsLoading(false);
     }
@@ -163,7 +143,7 @@ export default function AdminUserBookingsPage() {
           <button
             type="button"
             onClick={() => navigate(backTo)}
-            title="Quay lại"
+            title={t("createOwner.back")}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary dark:border-ui-border dark:bg-surface-card dark:text-text-muted dark:hover:bg-surface-hover"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -171,45 +151,45 @@ export default function AdminUserBookingsPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-1 text-caption text-text-muted dark:text-text-muted">
               <Link to={backTo} className="truncate hover:text-text-primary dark:hover:text-white">
-                Chi tiết người dùng
+                {t("detail.title")}
               </Link>
               <ChevronRight className="h-3 w-3 shrink-0 text-slate-300 dark:text-text-muted" />
-              <span className="shrink-0 font-medium text-brand-700 dark:text-brand-300">Lịch sử booking</span>
+              <span className="shrink-0 font-medium text-brand-700 dark:text-brand-300">{t("bookings.label")}</span>
             </div>
             <h1 className="mt-0.5 truncate text-[15px] font-semibold tracking-tight text-text-primary dark:text-white">
-              Lịch sử booking của {data?.userFullName ?? "người dùng"}
+              {t("bookings.title", { name: data?.userFullName ?? t("users.user") })}
             </h1>
           </div>
         </div>
         <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-caption font-medium text-brand-700 dark:border-brand-900/50 dark:bg-brand-950/30 dark:text-brand-300">
-          {data ? `${data.totalCount} booking` : "Đang tải"}
+          {data ? t("bookings.count", { count: data.totalCount }) : t("authActivity.loading")}
         </span>
       </div>
       </OperationsHero>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ui-border bg-surface-subtle dark:border-ui-border dark:bg-ui-border sm:grid-cols-4">
         <StatCell
           accent
-          label="Tổng booking"
+          label={t("bookings.total")}
           value={summary?.total ?? 0}
-          helper={`${summary?.completed ?? 0} hoàn thành · ${summary?.cancelled ?? 0} hủy`}
+          helper={t("bookings.summary", { completed: summary?.completed ?? 0, cancelled: summary?.cancelled ?? 0 })}
         />
         <StatCell
-          label="Khách hàng"
+          label={t("users.roles.Customer")}
           value={summary?.asCustomer ?? 0}
-          helper="Người dùng đi thuê xe"
+          helper={t("bookings.customerHelp")}
         />
         <StatCell
-          label="Chủ xe"
+          label={t("users.roles.Owner")}
           value={summary?.asOwner ?? 0}
-          helper="Người dùng cho thuê xe"
+          helper={t("bookings.ownerHelp")}
         />
         <StatCell
-          label="Tổng giá trị"
+          label={t("bookings.totalValue")}
           value={formatCurrency(summary?.totalAmount ?? 0)}
-          helper="Toàn bộ booking liên quan"
+          helper={t("bookings.valueHelp")}
         />
       </div>
 
@@ -220,70 +200,73 @@ export default function AdminUserBookingsPage() {
               event.preventDefault();
               applyFilters();
             }}
-            className="grid gap-2 lg:grid-cols-[minmax(180px,1fr)_150px_150px_150px_auto]"
+            className="grid gap-2 lg:grid-cols-[minmax(180px,1fr)_150px_150px_150px_auto] lg:items-center"
           >
             <label className="relative">
-              <span className="sr-only">Tìm kiếm booking</span>
+              <span className="sr-only">{t("bookings.search")}</span>
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted dark:text-text-muted" />
               <input
                 value={draftFilters.keyword}
                 onChange={(event) => setDraftFilters({ ...draftFilters, keyword: event.target.value })}
-                placeholder="Mã booking, địa chỉ..."
-                className="h-8 w-full rounded-md border border-ui-border bg-surface-card pl-8 pr-2.5 text-caption text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:placeholder:text-text-muted dark:focus:border-brand-500 dark:focus:ring-brand-950"
+                placeholder={t("bookings.searchPlaceholder")}
+                className="h-9 !min-h-9 w-full rounded-md border border-ui-border bg-surface-card pl-8 pr-2.5 text-caption text-text-primary outline-none transition-colors placeholder:text-text-muted focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:placeholder:text-text-muted dark:focus:border-brand-500 dark:focus:ring-brand-950"
               />
             </label>
 
-            <OperationsFilterField label="Lọc trạng thái"><select
-              value={draftFilters.status}
-              onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}
-              aria-label="Lọc trạng thái"
-              className="h-8 rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
-            >
-              {statusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select></OperationsFilterField>
+            <label>
+              <span className="sr-only">{t("bookings.filterStatus")}</span>
+              <select
+                value={draftFilters.status}
+                onChange={(event) => setDraftFilters({ ...draftFilters, status: event.target.value })}
+                aria-label={t("bookings.filterStatus")}
+                className="h-9 !min-h-9 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+              >
+                {statusOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {option ? t(`bookings.statuses.${option}`) : t("bookings.allStatuses")}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <label>
-              <span className="sr-only">Từ ngày</span>
+              <span className="sr-only">{t("home.fromDate")}</span>
               <input
                 type="date"
                 value={draftFilters.fromDate}
                 max={draftFilters.toDate || undefined}
                 onChange={(event) => setDraftFilters({ ...draftFilters, fromDate: event.target.value })}
-                title="Từ ngày"
-                className="h-8 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+                title={t("home.fromDate")}
+                className="h-9 !min-h-9 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
               />
             </label>
 
             <label>
-              <span className="sr-only">Đến ngày</span>
+              <span className="sr-only">{t("home.toDate")}</span>
               <input
                 type="date"
                 value={draftFilters.toDate}
                 min={draftFilters.fromDate || undefined}
                 onChange={(event) => setDraftFilters({ ...draftFilters, toDate: event.target.value })}
-                title="Đến ngày"
-                className="h-8 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+                title={t("home.toDate")}
+                className="h-9 !min-h-9 w-full rounded-md border border-ui-border bg-surface-card px-2 text-caption text-text-secondary outline-none transition-colors focus:border-brand-400 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
               />
             </label>
 
-            <div className="flex gap-1.5">
+            <div className="flex items-center gap-1.5">
               <button
                 type="submit"
-                className="inline-flex h-8 flex-1 items-center justify-center rounded-md bg-brand-600 px-3 text-caption font-medium text-white shadow-sm transition-colors hover:bg-brand-700 lg:flex-none dark:bg-brand-500 dark:hover:bg-brand-400"
+                className="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-brand-600 px-3 text-caption font-medium text-white shadow-sm transition-colors hover:bg-brand-700 lg:flex-none dark:bg-brand-500 dark:hover:bg-brand-400"
               >
-                Lọc
+                {t("authActivity.filter")}
               </button>
               {hasFilter && (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary dark:border-ui-border-strong dark:text-text-muted dark:hover:bg-surface-hover"
-                  title="Xóa bộ lọc"
-                  aria-label="Xóa bộ lọc"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary dark:border-ui-border-strong dark:text-text-muted dark:hover:bg-surface-hover"
+                  title={t("users.clearFilters")}
+                  aria-label={t("users.clearFilters")}
                 >
                   <FilterX className="h-3.5 w-3.5" />
                 </button>
@@ -311,14 +294,14 @@ export default function AdminUserBookingsPage() {
                         : "text-text-muted hover:text-brand-700 dark:text-text-muted dark:hover:text-brand-300"
                     }`}
                   >
-                    {tab.label}
+                    {t(tab.label)}
                     <span className="ml-1 tabular-nums opacity-60">{count}</span>
                   </button>
                 );
               })}
             </div>
             <span className="text-caption text-text-muted dark:text-text-muted">
-              <span className="font-medium tabular-nums text-text-secondary dark:text-text-secondary">{data?.totalCount ?? 0}</span> kết quả
+              <span className="font-medium tabular-nums text-text-secondary dark:text-text-secondary">{data?.totalCount ?? 0}</span> {t("bookings.results")}
             </span>
           </div>
         </div>
@@ -329,9 +312,9 @@ export default function AdminUserBookingsPage() {
           </div>
         ) : (data?.items.length ?? 0) === 0 ? (
           <div className="px-4 py-14 text-center">
-            <p className="text-caption font-medium text-text-secondary dark:text-text-secondary">Chưa có booking nào</p>
+            <p className="text-caption font-medium text-text-secondary dark:text-text-secondary">{t("bookings.empty")}</p>
             <p className="mx-auto mt-1 max-w-md text-caption leading-5 text-text-muted dark:text-text-muted">
-              Chưa có booking khớp bộ lọc hiện tại. Thử đổi vai trò hoặc xóa bộ lọc để xem thêm.
+              {t("bookings.emptyHint")}
             </p>
           </div>
         ) : (
@@ -339,15 +322,15 @@ export default function AdminUserBookingsPage() {
             <table className="ops-data-table w-full min-w-[820px] text-left">
               <thead className="border-b border-ui-border bg-surface-base text-caption font-medium uppercase tracking-[0.08em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-muted">
                 <tr>
-                  <th className="px-3 py-2">Mã booking</th>
-                  <th className="px-3 py-2">Đối tác</th>
-                  <th className="px-3 py-2">Xe</th>
-                  <th className="px-3 py-2">Thời gian</th>
-                  <th className="px-3 py-2 text-right">Tổng tiền</th>
-                  <th className="px-3 py-2">Rủi ro</th>
-                  <th className="px-3 py-2">Trạng thái</th>
+                  <th className="px-3 py-2">{t("bookings.code")}</th>
+                  <th className="px-3 py-2">{t("bookings.counterpart")}</th>
+                  <th className="px-3 py-2">{t("bookings.vehicle")}</th>
+                  <th className="px-3 py-2">{t("authActivity.time")}</th>
+                  <th className="px-3 py-2 text-right">{t("bookings.amount")}</th>
+                  <th className="px-3 py-2">{t("bookings.risk")}</th>
+                  <th className="px-3 py-2">{t("users.status")}</th>
                   <th className="w-9 px-3 py-2 text-center">
-                    <span className="sr-only">Thao tác</span>
+                    <span className="sr-only">{t("users.actions")}</span>
                   </th>
                 </tr>
               </thead>
@@ -356,8 +339,8 @@ export default function AdminUserBookingsPage() {
                   const isCustomerSide = item.customerId === data.userId;
                   const counterpartId = isCustomerSide ? item.ownerId : item.customerId;
                   const counterpartName = isCustomerSide
-                    ? item.ownerName?.trim() || `Chủ xe #${item.ownerId}`
-                    : item.customerName?.trim() || `Khách hàng #${item.customerId}`;
+                    ? item.ownerName?.trim() || t("bookings.ownerFallback", { id: item.ownerId })
+                    : item.customerName?.trim() || t("bookings.customerFallback", { id: item.customerId });
 
                   return (
                     <tr key={item.id} className="transition-colors hover:bg-surface-base dark:hover:bg-surface-hover">
@@ -369,7 +352,7 @@ export default function AdminUserBookingsPage() {
                           {item.bookingCode}
                         </Link>
                         <span className="mt-0.5 block text-caption text-text-muted dark:text-text-muted">
-                          {isCustomerSide ? "Khách hàng" : "Chủ xe"}
+                          {isCustomerSide ? t("users.roles.Customer") : t("users.roles.Owner")}
                         </span>
                       </td>
                       <td className="max-w-[180px] px-3 py-2.5">
@@ -382,7 +365,7 @@ export default function AdminUserBookingsPage() {
                       </td>
                       <td className="max-w-[160px] px-3 py-2.5">
                         <span className="line-clamp-1 text-caption text-text-secondary dark:text-text-secondary">
-                          {item.vehicleName ?? `Xe #${item.vehicleId}`}
+                          {item.vehicleName ?? t("bookings.vehicleFallback", { id: item.vehicleId })}
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">
@@ -404,13 +387,13 @@ export default function AdminUserBookingsPage() {
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <span className="inline-flex items-center gap-1.5 text-caption text-text-secondary dark:text-text-secondary">
                           <span className={`h-1.5 w-1.5 rounded-full ${getStatusDot(item.status)}`} />
-                          {statusLabels[item.status] ?? item.status}
+                          {t(`bookings.statuses.${item.status}`, { defaultValue: item.status })}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         <Link
                           to={`/admin/bookings/${item.id}`}
-                          aria-label={`Xem chi tiết ${item.bookingCode}`}
+                          aria-label={t("bookings.view", { code: item.bookingCode })}
                           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-muted dark:hover:bg-brand-950/40 dark:hover:text-brand-300"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -427,14 +410,14 @@ export default function AdminUserBookingsPage() {
         {totalPages > 1 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border px-3 py-2.5 dark:border-ui-border">
             <p className="text-caption text-text-muted dark:text-text-muted">
-              Trang <span className="font-medium tabular-nums text-text-secondary dark:text-text-secondary">{page}</span> / {totalPages}
+              {t("bookings.page")} <span className="font-medium tabular-nums text-text-secondary dark:text-text-secondary">{page}</span> / {totalPages}
             </p>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => goToPage(page - 1)}
                 disabled={page <= 1}
-                aria-label="Trang trước"
+                aria-label={t("users.previous")}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-hover"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
@@ -462,7 +445,7 @@ export default function AdminUserBookingsPage() {
                 type="button"
                 onClick={() => goToPage(page + 1)}
                 disabled={page >= totalPages}
-                aria-label="Trang sau"
+                aria-label={t("users.next")}
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ui-border text-text-muted transition-colors hover:bg-surface-base disabled:cursor-not-allowed disabled:opacity-40 dark:border-ui-border dark:text-text-muted dark:hover:bg-surface-hover"
               >
                 <ChevronRight className="h-3.5 w-3.5" />

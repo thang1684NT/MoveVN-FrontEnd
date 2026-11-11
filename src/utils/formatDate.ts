@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 export function formatDate(value: string | number | Date, locale = "vi-VN") {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
@@ -6,9 +8,9 @@ export function formatDate(value: string | number | Date, locale = "vi-VN") {
 }
 
 export function formatVietnameseDateTime(value?: string | null) {
-  if (!value?.trim()) return "Chưa có thời gian";
+  if (!value?.trim()) return i18n.t("common:noTime");
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Chưa có thời gian";
+  if (Number.isNaN(date.getTime())) return i18n.t("common:noTime");
   return date.toLocaleString("vi-VN", {
     timeZone: "Asia/Ho_Chi_Minh",
     day: "2-digit", month: "2-digit", year: "numeric",

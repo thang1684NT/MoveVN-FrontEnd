@@ -6,17 +6,17 @@ export const MemberContext = createContext<MemberScope | null>(null);
 export const useMemberScope = () => useContext(MemberContext);
 
 export function memberDomain(path: string): Omit<MemberScope, "role"> {
-  if (/violations/.test(path)) return { icon: ShieldCheck, label: "An toàn & tin cậy", topics: ["Tài khoản", "Tin đăng xe", "Đơn thuê"] };
-  if (/support-ticket/.test(path)) return { icon: Headphones, label: "Trung tâm hỗ trợ", topics: ["Yêu cầu hỗ trợ", "Trao đổi", "Tiến trình xử lý"] };
-  if (/dispute/.test(path)) return { icon: Scale, label: "Hỗ trợ chuyến thuê", topics: ["Hồ sơ tranh chấp", "Bằng chứng", "Kết quả xử lý"] };
-  if (/wallet|bank/.test(path)) return { icon: Wallet, label: "Ví & thanh toán", topics: ["Tài khoản", "Giao dịch", "Thông tin thanh toán"] };
-  if (/verification|cccd|license/.test(path)) return { icon: IdCard, label: "Xác minh tài khoản", topics: ["Thông tin cá nhân", "Giấy tờ", "Trạng thái xác minh"] };
-  if (/favorites/.test(path)) return { icon: Heart, label: "Lựa chọn của bạn", topics: ["Xe đã lưu", "Thông tin xe", "Lên kế hoạch chuyến đi"] };
-  if (/promotion|voucher/.test(path)) return { icon: TicketPercent, label: "Ưu đãi MoveVN", topics: ["Mã ưu đãi", "Điều kiện áp dụng", "Thời gian sử dụng"] };
-  if (/statistics/.test(path) || path === "/owner") return { icon: BarChart3, label: "Góc nhìn chủ xe", topics: ["Đội xe", "Đơn thuê", "Hiệu quả khai thác"] };
-  if (/calendar/.test(path)) return { icon: CalendarCheck, label: "Lịch đội xe", topics: ["Lịch thuê", "Giao xe", "Nhận lại xe"] };
-  if (/vehicle/.test(path)) return { icon: Car, label: "Quản lý xe", topics: ["Thông tin xe", "Hồ sơ", "Trạng thái đăng tải"] };
-  if (/booking/.test(path)) return { icon: CalendarCheck, label: "Chuyến thuê MoveVN", topics: ["Lịch trình", "Thông tin xe", "Trạng thái chuyến thuê"] };
-  if (/account|password/.test(path)) return { icon: UserRound, label: "Tài khoản của bạn", topics: ["Hồ sơ", "Xác minh", "Bảo mật"] };
-  return { icon: Car, label: "Hành trình của bạn", topics: ["Chuyến thuê", "Xe yêu thích", "Ưu đãi"] };
+  if (/violations/.test(path)) return { icon: ShieldCheck, label: "dashboard.memberContext.violations.label", topics: ["dashboard.memberContext.violations.topics.account", "dashboard.memberContext.violations.topics.listings", "dashboard.memberContext.violations.topics.bookings"] };
+  if (/support-ticket/.test(path)) return { icon: Headphones, label: "dashboard.memberContext.support.label", topics: ["dashboard.memberContext.support.topics.requests", "dashboard.memberContext.support.topics.conversations", "dashboard.memberContext.support.topics.progress"] };
+  if (/dispute/.test(path)) return { icon: Scale, label: "dashboard.memberContext.disputes.label", topics: ["dashboard.memberContext.disputes.topics.records", "dashboard.memberContext.disputes.topics.evidence", "dashboard.memberContext.disputes.topics.resolution"] };
+  if (/wallet|bank/.test(path)) return { icon: Wallet, label: "dashboard.memberContext.wallet.label", topics: ["dashboard.memberContext.wallet.topics.account", "dashboard.memberContext.wallet.topics.transactions", "dashboard.memberContext.wallet.topics.paymentDetails"] };
+  if (/verification|cccd|license/.test(path)) return { icon: IdCard, label: "dashboard.memberContext.verification.label", topics: ["dashboard.memberContext.verification.topics.personalInfo", "dashboard.memberContext.verification.topics.documents", "dashboard.memberContext.verification.topics.status"] };
+  if (/favorites/.test(path)) return { icon: Heart, label: "dashboard.memberContext.favorites.label", topics: ["dashboard.memberContext.favorites.topics.saved", "dashboard.memberContext.favorites.topics.vehicleInfo", "dashboard.memberContext.favorites.topics.planning"] };
+  if (/promotion|voucher/.test(path)) return { icon: TicketPercent, label: "dashboard.memberContext.promotions.label", topics: ["dashboard.memberContext.promotions.topics.codes", "dashboard.memberContext.promotions.topics.conditions", "dashboard.memberContext.promotions.topics.validity"] };
+  if (/statistics/.test(path) || path === "/owner") return { icon: BarChart3, label: "dashboard.memberContext.ownerOverview.label", topics: ["dashboard.memberContext.ownerOverview.topics.fleet", "dashboard.memberContext.ownerOverview.topics.bookings", "dashboard.memberContext.ownerOverview.topics.performance"] };
+  if (/calendar/.test(path)) return { icon: CalendarCheck, label: "dashboard.memberContext.fleetCalendar.label", topics: ["dashboard.memberContext.fleetCalendar.topics.schedule", "dashboard.memberContext.fleetCalendar.topics.handover", "dashboard.memberContext.fleetCalendar.topics.return"] };
+  if (/vehicle/.test(path)) return { icon: Car, label: "dashboard.memberContext.vehicles.label", topics: ["dashboard.memberContext.vehicles.topics.vehicleInfo", "dashboard.memberContext.vehicles.topics.records", "dashboard.memberContext.vehicles.topics.listingStatus"] };
+  if (/booking/.test(path)) return { icon: CalendarCheck, label: "dashboard.memberContext.bookings.label", topics: ["dashboard.memberContext.bookings.topics.itinerary", "dashboard.memberContext.bookings.topics.vehicleInfo", "dashboard.memberContext.bookings.topics.tripStatus"] };
+  if (/account|password/.test(path)) return { icon: UserRound, label: "dashboard.memberContext.account.label", topics: ["dashboard.memberContext.account.topics.profile", "dashboard.memberContext.account.topics.verification", "dashboard.memberContext.account.topics.security"] };
+  return { icon: Car, label: "dashboard.memberContext.default.label", topics: ["dashboard.memberContext.default.topics.trips", "dashboard.memberContext.default.topics.favorites", "dashboard.memberContext.default.topics.offers"] };
 }

@@ -16,11 +16,13 @@ import {
   Truck,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { getSystemConfigs, updateSystemConfigs, type SystemConfigItem } from "@/features/admin/services/systemConfigService";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { getApiErrorMessage } from "@/services/apiClient";
 
 const SPONSOR_FLAG_KEY = "sponsor_system_shared_enabled";
@@ -33,24 +35,24 @@ function parseAmount(value: string | undefined) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-const categoryMeta: Record<string, { label: string; icon: typeof Timer }> = {
-  "Background jobs": { label: "Công việc nền", icon: Timer },
-  Booking: { label: "Đặt xe", icon: Calendar },
-  Notification: { label: "Thông báo", icon: Mail },
-  Reminder: { label: "Nhắc nhở", icon: BellRing },
-  Risk: { label: "Rủi ro", icon: ShieldAlert },
-  Finance: { label: "Tài chính", icon: BadgeDollarSign },
-  Delivery: { label: "Giao xe", icon: Truck },
-  Voucher: { label: "Voucher", icon: TicketPercent },
+const categoryMeta: Record<string, { labelKey: string; icon: typeof Timer }> = {
+  "Background jobs": { labelKey: "systemConfig.categories.backgroundJobs", icon: Timer },
+  Booking: { labelKey: "systemConfig.categories.booking", icon: Calendar },
+  Notification: { labelKey: "systemConfig.categories.notification", icon: Mail },
+  Reminder: { labelKey: "systemConfig.categories.reminder", icon: BellRing },
+  Risk: { labelKey: "systemConfig.categories.risk", icon: ShieldAlert },
+  Finance: { labelKey: "systemConfig.categories.finance", icon: BadgeDollarSign },
+  Delivery: { labelKey: "systemConfig.categories.delivery", icon: Truck },
+  Voucher: { labelKey: "systemConfig.categories.voucher", icon: TicketPercent },
 };
 
 function getCategoryMeta(category: string) {
-  return categoryMeta[category] ?? { label: category, icon: SlidersHorizontal };
+  return categoryMeta[category] ?? { labelKey: "", icon: SlidersHorizontal };
 }
 
 function formatDate(value: string) {
   if (!value) return "-";
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 }
 
 function getUnit(displayName: string) {
@@ -76,10 +78,12 @@ function ConfigRow({
   error?: string;
   onChange: (next: string) => void;
 }) {
+  const { t } = useTranslation("admin");
   const isChanged = value !== item.configValue;
   const unit = getUnit(item.displayName);
   const meta = getCategoryMeta(item.category);
   const CategoryIcon = meta.icon;
+  const categoryLabel = meta.labelKey ? t(meta.labelKey) : item.category;
 
   return (
     <div
@@ -95,13 +99,13 @@ function ConfigRow({
           <h3 className="text-sm font-semibold text-text-primary dark:text-white">{item.displayName}</h3>
           {isChanged ? (
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-caption font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-              Đã chỉnh
+              {t("systemConfig.edited")}
             </span>
           ) : null}
           {showCategory ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
               <CategoryIcon className="h-3 w-3" />
-              {meta.label}
+              {categoryLabel}
             </span>
           ) : null}
         </div>
@@ -110,7 +114,7 @@ function ConfigRow({
           {item.description}
         </p>
         <p className="mt-2 font-mono text-caption text-text-muted dark:text-text-muted">
-          {item.configKey} · Cập nhật {formatDate(item.updatedAt)}
+          {t("systemConfig.updatedAt", { key: item.configKey, date: formatDate(item.updatedAt) })}
         </p>
       </div>
 
@@ -118,6 +122,7 @@ function ConfigRow({
         <div className="md:justify-self-end">
           <button
             type="button"
+            aria-label={item.displayName}
             aria-checked={value === "true"}
             onClick={() => onChange(value === "true" ? "false" : "true")}
             className={`group inline-flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-caption font-semibold transition ${
@@ -137,7 +142,7 @@ function ConfigRow({
                 }`}
               />
             </span>
-            {value === "true" ? "Đang bật" : "Đang tắt"}
+            {value === "true" ? t("systemConfig.toggleOn") : t("systemConfig.toggleOff")}
           </button>
         </div>
       ) : (
@@ -145,6 +150,7 @@ function ConfigRow({
           <div className="relative">
             <input
               type={getInputType(item)}
+              aria-label={item.displayName}
               min={0}
               step={item.dataType === "decimal" ? "0.01" : "1"}
               value={value}
@@ -171,6 +177,7 @@ function ConfigRow({
 }
 
 export default function AdminSystemConfigPage() {
+  const { t } = useTranslation("admin");
   const { hash } = useLocation();
   const [configs, setConfigs] = useState<SystemConfigItem[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -191,8 +198,8 @@ export default function AdminSystemConfigPage() {
     } catch (error) {
       showToast({
         type: "error",
-        title: "Không thể tải cấu hình",
-        message: getApiErrorMessage(error, "Vui lòng kiểm tra backend hoặc quyền Admin."),
+        title: t("systemConfig.toast.loadErrorTitle"),
+        message: getApiErrorMessage(error, t("systemConfig.toast.loadErrorMessage")),
       });
     } finally {
       setLoading(false);
@@ -220,15 +227,13 @@ export default function AdminSystemConfigPage() {
 
     const errors: Record<string, string> = {};
     if (parseAmount(effectiveValue(SPONSOR_BUDGET_KEY)) <= 0) {
-      errors[SPONSOR_BUDGET_KEY] =
-        "Khi bật tài trợ, ngân sách mỗi kỳ phải lớn hơn 0. Giá trị 0 không phải là không giới hạn.";
+      errors[SPONSOR_BUDGET_KEY] = t("systemConfig.sponsor.budgetRequired");
     }
     if (parseAmount(effectiveValue(SPONSOR_MAX_PER_VOUCHER_KEY)) <= 0) {
-      errors[SPONSOR_MAX_PER_VOUCHER_KEY] =
-        "Khi bật tài trợ, trần mỗi voucher phải lớn hơn 0. Giá trị 0 không phải là không giới hạn.";
+      errors[SPONSOR_MAX_PER_VOUCHER_KEY] = t("systemConfig.sponsor.maxPerVoucherRequired");
     }
     return errors;
-  }, [configs, draft]);
+  }, [configs, draft, t]);
 
   const visibleItems = useMemo(() => {
     const base = activeTab === "all" ? configs : configs.filter((item) => item.category === activeTab);
@@ -253,7 +258,7 @@ export default function AdminSystemConfigPage() {
 
   async function handleSave() {
     if (changedItems.length === 0) {
-      showToast({ type: "info", title: "Chưa có thay đổi", message: "Không có cấu hình nào cần lưu." });
+      showToast({ type: "info", title: t("systemConfig.toast.noChangesTitle"), message: t("systemConfig.toast.noChangesMessage") });
       return;
     }
 
@@ -263,7 +268,7 @@ export default function AdminSystemConfigPage() {
     if (changedItems.some((item) => sponsorKeys.has(item.configKey))) {
       const sponsorError = Object.values(sponsorErrors)[0];
       if (sponsorError) {
-        showToast({ type: "error", title: "Cấu hình tài trợ chưa hợp lệ", message: sponsorError });
+        showToast({ type: "error", title: t("systemConfig.toast.sponsorInvalidTitle"), message: sponsorError });
         return;
       }
     }
@@ -278,12 +283,16 @@ export default function AdminSystemConfigPage() {
       });
       setConfigs(updated);
       setDraft(Object.fromEntries(updated.map((item) => [item.configKey, item.configValue])));
-      showToast({ type: "success", title: "Đã lưu cấu hình", message: `${changedItems.length} mục đã được cập nhật.` });
+      showToast({
+        type: "success",
+        title: t("systemConfig.toast.saveSuccessTitle"),
+        message: t("systemConfig.toast.saveSuccessMessage", { value: changedItems.length }),
+      });
     } catch (error) {
       showToast({
         type: "error",
-        title: "Không thể lưu cấu hình",
-        message: getApiErrorMessage(error, "Kiểm tra lại kiểu dữ liệu hoặc thử lại sau."),
+        title: t("systemConfig.toast.saveErrorTitle"),
+        message: getApiErrorMessage(error, t("systemConfig.toast.saveErrorMessage")),
       });
     } finally {
       setSaving(false);
@@ -304,14 +313,15 @@ export default function AdminSystemConfigPage() {
 
   const activeMeta = activeTab === "all" ? null : getCategoryMeta(activeTab);
   const ActiveIcon = activeMeta?.icon ?? SlidersHorizontal;
+  const activeMetaLabel = activeMeta ? (activeMeta.labelKey ? t(activeMeta.labelKey) : activeTab) : t("systemConfig.allConfigs");
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-24">
       <DashboardHeader
         compact
-        eyebrow="System workflow"
-        title="Cấu hình hệ thống"
-        description="Điều chỉnh job tự động, reminder check-in/out, email notification và ngưỡng rủi ro mà không cần sửa file môi trường."
+        eyebrow={t("systemConfig.eyebrow")}
+        title={t("systemConfig.title")}
+        description={t("systemConfig.description")}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -322,7 +332,7 @@ export default function AdminSystemConfigPage() {
               className="inline-flex items-center gap-2"
             >
               <RefreshCw className={refreshing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-              Làm mới
+              {t("systemConfig.refresh")}
             </Button>
             <Button
               type="button"
@@ -332,7 +342,7 @@ export default function AdminSystemConfigPage() {
               className="inline-flex items-center gap-2"
             >
               <Save className="h-4 w-4" />
-              Lưu thay đổi
+              {t("systemConfig.saveChanges")}
             </Button>
           </div>
         }
@@ -341,7 +351,7 @@ export default function AdminSystemConfigPage() {
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1.5 text-caption font-semibold text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          {configs.length} cấu hình
+          {t("systemConfig.configCount", { value: configs.length })}
         </span>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-caption font-semibold ${
@@ -351,15 +361,15 @@ export default function AdminSystemConfigPage() {
           }`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${changedItems.length > 0 ? "bg-amber-500" : "bg-emerald-500"}`} />
-          {changedItems.length > 0 ? `${changedItems.length} thay đổi chưa lưu` : "Mọi thứ đã được lưu"}
+          {changedItems.length > 0 ? t("systemConfig.unsavedChanges", { value: changedItems.length }) : t("systemConfig.allSaved")}
         </span>
-        <OperationsFilterField label="Từ khóa"><div className="relative ml-auto w-full sm:w-72">
+        <OperationsFilterField label={t("ui.keyword")}><div className="relative ml-auto w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <input
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Tìm cấu hình..."
+            placeholder={t("systemConfig.searchPlaceholder")}
             className="h-9 w-full rounded-md border border-ui-border bg-surface-card pl-9 pr-9 text-caption text-text-primary outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:border-ui-border dark:bg-surface-card dark:text-text-primary dark:focus:ring-brand-900/40"
           />
           {query ? (
@@ -367,7 +377,7 @@ export default function AdminSystemConfigPage() {
               type="button"
               onClick={() => setQuery("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-text-muted hover:text-text-secondary dark:hover:text-text-secondary"
-              aria-label="Xóa tìm kiếm"
+              aria-label={t("systemConfig.clearSearch")}
             >
               <X className="h-4 w-4" />
             </button>
@@ -385,7 +395,7 @@ export default function AdminSystemConfigPage() {
               : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
           }`}
         >
-          Tất cả
+          {t("ui.all")}
           <span className={`rounded-full px-1.5 text-caption font-semibold tabular-nums ${activeTab === "all" ? "bg-white/20" : "bg-surface-subtle dark:bg-surface-elevated"}`}>
             {configs.length}
           </span>
@@ -393,6 +403,7 @@ export default function AdminSystemConfigPage() {
         {categories.map((category) => {
           const meta = getCategoryMeta(category);
           const Icon = meta.icon;
+          const categoryLabel = meta.labelKey ? t(meta.labelKey) : category;
           const count = configs.filter((item) => item.category === category).length;
           const isActive = activeTab === category;
           const hasChanges = changedItems.some((item) => item.category === category);
@@ -408,7 +419,7 @@ export default function AdminSystemConfigPage() {
               }`}
             >
               <Icon className="h-4 w-4" />
-              {meta.label}
+              {categoryLabel}
               <span
                 className={`rounded-full px-1.5 text-caption font-semibold tabular-nums ${
                   isActive ? "bg-white/20" : "bg-surface-subtle dark:bg-surface-elevated"
@@ -430,20 +441,20 @@ export default function AdminSystemConfigPage() {
             </span>
             <div>
               <h2 className="text-sm font-semibold tracking-tight text-text-primary dark:text-white">
-                {activeMeta?.label ?? "Tất cả cấu hình"}
+                {activeMetaLabel}
               </h2>
-              <p className="text-caption text-text-muted dark:text-text-muted">{visibleItems.length} cấu hình</p>
+              <p className="text-caption text-text-muted dark:text-text-muted">{t("systemConfig.configCount", { value: visibleItems.length })}</p>
             </div>
           </div>
           {changedItems.length > 0 ? (
             <span className="rounded-full bg-amber-100 px-3 py-1 text-caption font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-              {changedItems.length} thay đổi chưa lưu
+              {t("systemConfig.unsavedChanges", { value: changedItems.length })}
             </span>
           ) : null}
         </div>
         <div className="space-y-1 p-3">
           {visibleItems.length === 0 ? (
-            <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">Không có cấu hình phù hợp.</p>
+            <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">{t("systemConfig.empty")}</p>
           ) : (
             visibleItems.map((item) => (
               <ConfigRow
@@ -467,15 +478,15 @@ export default function AdminSystemConfigPage() {
       {changedItems.length > 0 ? (
         <div className="ops-card sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-surface-card/95 p-4 shadow-lg shadow-slate-950/10 backdrop-blur dark:border-amber-900/40 dark:bg-surface-card/95">
           <p className="text-caption font-semibold text-text-primary dark:text-text-primary">
-            Có <span className="font-bold text-amber-600 dark:text-amber-400">{changedItems.length}</span> thay đổi chưa lưu
+            {t("systemConfig.unsavedPrefix")} <span className="font-bold text-amber-600 dark:text-amber-400">{changedItems.length}</span> {t("systemConfig.unsavedSuffix")}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" onClick={handleReset}>
-              Hoàn tác
+              {t("systemConfig.revert")}
             </Button>
             <Button type="button" isLoading={saving} onClick={() => void handleSave()} className="inline-flex items-center gap-2">
               <Save className="h-4 w-4" />
-              Lưu ngay
+              {t("systemConfig.saveNow")}
             </Button>
           </div>
         </div>

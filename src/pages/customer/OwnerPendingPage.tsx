@@ -1,10 +1,12 @@
-import { Clock, ArrowLeft, AlertTriangle } from "lucide-react";
+import { Clock, AlertTriangle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import Button from "@/components/common/Button";
 import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
 
 export default function OwnerPendingPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation("users");
   const { application, isLoading, error } = useOwnerApplication(null);
 
   return (
@@ -18,10 +20,10 @@ export default function OwnerPendingPage() {
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
             <AlertTriangle className="h-8 w-8 text-red-600" />
           </div>
-          <h2 className="text-xl font-bold text-text-primary">Có lỗi xảy ra</h2>
+          <h2 className="text-xl font-bold text-text-primary">{t("becomeOwner.pending.errorTitle")}</h2>
           <p className="text-text-muted">{error}</p>
           <Button variant="secondary" onClick={() => navigate("/account")}>
-            Về trang tài khoản
+            {t("becomeOwner.goToAccount")}
           </Button>
         </div>
       ) : (
@@ -29,19 +31,18 @@ export default function OwnerPendingPage() {
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-amber-100">
             <Clock className="h-10 w-10 text-amber-600" />
           </div>
-          <h1 className="text-2xl font-bold text-text-primary">Hồ sơ đang chờ xét duyệt</h1>
+          <h1 className="text-2xl font-bold text-text-primary">{t("becomeOwner.pending.title")}</h1>
           <p className="max-w-sm text-text-muted">
-            Thông tin của bạn đang được đội ngũ MoveVN xem xét. Quá trình này thường mất 1-2 ngày làm việc.
-            Chúng tôi sẽ thông báo kết quả qua email khi có kết quả.
+            {t("becomeOwner.pending.description")}
           </p>
           {application?.rejectReason && (
             <div className="w-full rounded-xl border border-amber-200 bg-amber-50 p-4 text-left">
-              <p className="text-sm font-semibold text-amber-800">Yêu cầu bổ sung thông tin</p>
+              <p className="text-sm font-semibold text-amber-800">{t("becomeOwner.pending.moreInfoTitle")}</p>
               <p className="mt-1 text-sm text-amber-700">{application.rejectReason}</p>
             </div>
           )}
           <Button onClick={() => navigate("/account")} className="mt-4">
-            Về trang tài khoản
+            {t("becomeOwner.goToAccount")}
           </Button>
         </div>
       )}

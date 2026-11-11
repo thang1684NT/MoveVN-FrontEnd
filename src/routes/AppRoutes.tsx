@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate, useSearchParams, type Location } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AuthModalContext } from "@/features/auth/components/AuthModalContext";
 import MainLayout from "@/components/layout/MainLayout";
 import { reportSections } from "@/features/reporting/reportNavigation";
@@ -140,6 +141,7 @@ function BookingNewRedirect() {
 }
 
 export default function AppRoutes() {
+  const { t } = useTranslation("common");
   const location = useLocation();
   const navigate = useNavigate();
   const authOpen = /^\/(login|register|register-owner|verify-email|forgot-password|reset-password)\/?$/.test(location.pathname);
@@ -148,7 +150,7 @@ export default function AppRoutes() {
   useEffect(() => { if (!authOpen && publicPage) setBackground(location); }, [authOpen, publicPage, location]);
   const returnTo = background ? background.pathname + background.search + background.hash : null;
   return (
-    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">Đang tải trang...</div>}>
+    <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">{t("loading")}</div>}>
     <div {...(authOpen ? { inert: "" } : {})}>
     <Routes location={authOpen ? background ?? "/" : location}>
       <Route element={<PublicLayout />}>
@@ -354,7 +356,7 @@ export default function AppRoutes() {
     </Routes>
     </div>
     {authOpen && <AuthModalContext.Provider value={{ onClose: () => navigate(returnTo ?? "/", { replace: true }), returnTo }}>
-      <Suspense fallback={<div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/45 backdrop-blur-sm" role="status"><span className="rounded-xl bg-surface-card px-6 py-4 text-sm text-text-primary">Đang mở...</span></div>}>
+      <Suspense fallback={<div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/45 backdrop-blur-sm" role="status"><span className="rounded-xl bg-surface-card px-6 py-4 text-sm text-text-primary">{t("opening")}</span></div>}>
         <Routes location={location}>
           <Route element={<GuestRoute />}>
             <Route path="/login" element={<LoginPage />} />

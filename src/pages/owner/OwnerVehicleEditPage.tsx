@@ -1,16 +1,18 @@
 import { AlertCircle, ArrowLeft, Bike, Car, Check, ChevronLeft, ChevronRight, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import FormDropdown from "@/components/common/FormDropdown";
 import { Skeleton } from "@/components/common/Skeleton";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
+import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDescriptionEnField";
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { getCatalogAreas, getCatalogFeatures, getVehicleById, getVehiclePricing, updateVehicle, updateVehiclePricing } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 
-const steps = ["Loại xe", "Hãng & dòng xe", "Thông tin", "Giá & địa chỉ", "Tính năng"];
+const steps = ["vehicles.steps.type", "vehicles.steps.brandModel", "vehicles.steps.info", "vehicles.steps.pricingAddress", "vehicles.steps.features"];
 
 function OwnerVehicleEditSkeleton() {
   return (
@@ -65,6 +67,7 @@ function OwnerVehicleEditSkeleton() {
 }
 
 export default function OwnerVehicleEditPage() {
+  const { t } = useTranslation("owner");
   const { id } = useParams();
   const navigate = useNavigate();
   const detailPath = id ? `/owner/vehicles/${id}` : "/owner/vehicles";
@@ -81,6 +84,7 @@ export default function OwnerVehicleEditPage() {
   const [licensePlate, setLicensePlate] = useState("");
   const [odometerKm, setOdometerKm] = useState("");
   const [description, setDescription] = useState("");
+  const [descriptionEn, setDescriptionEn] = useState("");
   const [address, setAddress] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -138,6 +142,7 @@ export default function OwnerVehicleEditPage() {
       setLicensePlate(vehicleData.licensePlate);
       setOdometerKm(vehicleData.odometerKm?.toString() ?? "");
       setDescription(vehicleData.description ?? "");
+      setDescriptionEn(vehicleData.descriptionEn ?? "");
       setAddress(vehicleData.address);
       setLatitude(vehicleData.latitude ?? null);
       setLongitude(vehicleData.longitude ?? null);
@@ -156,11 +161,11 @@ export default function OwnerVehicleEditPage() {
       setSecurityDepositAmount(vehicleData.securityDepositAmount ? String(vehicleData.securityDepositAmount) : "");
       setSurchargePolicies(vehicleData.surchargePolicies ?? []);
     } catch {
-      setError("Không thể tải thông tin xe.");
+      setError(t("vehicles.edit.loadError"));
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => { void loadData(); }, [loadData]);
 
@@ -230,6 +235,7 @@ export default function OwnerVehicleEditPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -247,7 +253,7 @@ export default function OwnerVehicleEditPage() {
       if (updated) setVehicle(updated);
       navigate(detailPath);
     } catch {
-      setError("Cập nhật thông tin xe thất bại.");
+      setError(t("vehicles.edit.errors.info"));
     } finally {
       setSaving(null);
     }
@@ -263,6 +269,7 @@ export default function OwnerVehicleEditPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -283,7 +290,7 @@ export default function OwnerVehicleEditPage() {
       }
       navigate(detailPath);
     } catch {
-      setError("Cập nhật tính năng thất bại.");
+      setError(t("vehicles.edit.errors.features"));
     } finally {
       setSaving(null);
     }
@@ -299,6 +306,7 @@ export default function OwnerVehicleEditPage() {
         licensePlate: licensePlate.trim(),
         odometerKm: odometerKm ? Number(odometerKm) : null,
         description: description.trim() || null,
+        descriptionEn: descriptionEn.trim() || null,
         address: address.trim(),
         areaId,
         latitude,
@@ -323,7 +331,7 @@ export default function OwnerVehicleEditPage() {
       if (updatedVehicle) setVehicle(updatedVehicle);
       navigate(detailPath);
     } catch {
-      setError("Cập nhật giá xe thất bại.");
+      setError(t("vehicles.edit.errors.pricing"));
     } finally {
       setSaving(null);
     }
@@ -337,7 +345,7 @@ export default function OwnerVehicleEditPage() {
         <div className="text-center">
           <AlertCircle className="mx-auto h-12 w-12 text-red-400" />
           <p className="mt-3 text-sm text-red-600">{error}</p>
-          <button type="button" onClick={() => navigate("/owner/vehicles")} className="mt-3 rounded-lg bg-brand-700 px-4 py-2 text-sm text-white">Quay lại</button>
+          <button type="button" onClick={() => navigate("/owner/vehicles")} className="mt-3 rounded-lg bg-brand-700 px-4 py-2 text-sm text-white">{t("vehicles.common.back")}</button>
         </div>
       </div>
     );
@@ -349,7 +357,7 @@ export default function OwnerVehicleEditPage() {
         <button type="button" onClick={() => navigate(detailPath)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ui-border text-text-muted transition-colors hover:bg-surface-subtle">
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <h1 className="text-xl font-bold text-text-primary">Sửa thông tin xe</h1>
+        <h1 className="text-xl font-bold text-text-primary">{t("vehicles.edit.title")}</h1>
         {vehicle && (
           <span className="text-sm text-text-muted">- {vehicle.brandName} {vehicle.modelName}</span>
         )}
@@ -365,7 +373,7 @@ export default function OwnerVehicleEditPage() {
                 <div className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold shadow-sm transition-all ${isCurrent ? "bg-brand-700 text-white ring-2 ring-brand-200 ring-offset-2" : "bg-surface-card text-text-muted ring-1 ring-slate-300 cursor-pointer group-hover:ring-brand-300 group-hover:text-brand-600"}`}>
                   {index + 1}
                 </div>
-                <span className={`mt-1.5 whitespace-nowrap text-xs font-medium ${isCurrent ? "text-brand-700" : "text-text-muted group-hover:text-brand-600"}`}>{label}</span>
+                <span className={`mt-1.5 whitespace-nowrap text-xs font-medium ${isCurrent ? "text-brand-700" : "text-text-muted group-hover:text-brand-600"}`}>{t(label)}</span>
               </button>
             );
           })}
@@ -382,16 +390,16 @@ export default function OwnerVehicleEditPage() {
 
           {step === 0 && (
             <div>
-              <h2 className="mb-1 text-lg font-semibold text-text-primary">Loại xe</h2>
-              <p className="mb-5 text-sm text-text-muted">Loại xe không thể thay đổi sau khi đã tạo.</p>
+              <h2 className="mb-1 text-lg font-semibold text-text-primary">{t("vehicles.steps.type")}</h2>
+              <p className="mb-5 text-sm text-text-muted">{t("vehicles.edit.typeStep.subtitle")}</p>
               <div className="grid grid-cols-2 gap-5">
                 <div className={`flex flex-col items-center gap-4 rounded-xl border-2 p-10 ${vehicle?.vehicleType === "Car" ? "border-brand-500 bg-brand-50" : "border-ui-border opacity-60"}`}>
                   <Car className={`h-16 w-16 ${vehicle?.vehicleType === "Car" ? "text-brand-600" : "text-text-muted"}`} />
-                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Car" ? "text-brand-700" : "text-text-secondary"}`}>Ô tô</span>
+                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Car" ? "text-brand-700" : "text-text-secondary"}`}>{t("vehicles.common.car")}</span>
                 </div>
                 <div className={`flex flex-col items-center gap-4 rounded-xl border-2 p-10 ${vehicle?.vehicleType === "Motorbike" ? "border-brand-500 bg-brand-50" : "border-ui-border opacity-60"}`}>
                   <Bike className={`h-16 w-16 ${vehicle?.vehicleType === "Motorbike" ? "text-brand-600" : "text-text-muted"}`} />
-                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Motorbike" ? "text-brand-700" : "text-text-secondary"}`}>Xe máy</span>
+                  <span className={`text-lg font-semibold ${vehicle?.vehicleType === "Motorbike" ? "text-brand-700" : "text-text-secondary"}`}>{t("vehicles.common.motorbike")}</span>
                 </div>
               </div>
             </div>
@@ -400,20 +408,20 @@ export default function OwnerVehicleEditPage() {
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-text-primary">Hãng & dòng xe</h2>
-                <p className="mb-5 text-sm text-text-muted">Thông tin hãng và dòng xe không thể thay đổi.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">{t("vehicles.steps.brandModel")}</h2>
+                <p className="mb-5 text-sm text-text-muted">{t("vehicles.edit.brandStep.subtitle")}</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-text-muted">Hãng xe</label>
+                  <label className="block text-sm font-medium text-text-muted">{t("vehicles.edit.brandStep.brand")}</label>
                   <p className="text-sm font-semibold text-text-primary">{vehicle?.brandName}</p>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-text-muted">Dòng xe</label>
+                  <label className="block text-sm font-medium text-text-muted">{t("vehicles.edit.brandStep.model")}</label>
                   <p className="text-sm font-semibold text-text-primary">{vehicle?.modelName}</p>
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-text-muted">Phiên bản</label>
+                  <label className="block text-sm font-medium text-text-muted">{t("vehicles.edit.brandStep.variant")}</label>
                   <p className="text-sm font-semibold text-text-primary">{vehicle?.variantName ?? "-"}</p>
                 </div>
               </div>
@@ -423,28 +431,33 @@ export default function OwnerVehicleEditPage() {
           {step === 2 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-text-primary">Thông tin xe</h2>
-                <p className="mb-5 text-sm text-text-muted">Cập nhật các thông số cơ bản của xe.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">{t("vehicles.edit.infoStep.heading")}</h2>
+                <p className="mb-5 text-sm text-text-muted">{t("vehicles.edit.infoStep.subtitle")}</p>
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-text-secondary">Năm sản xuất</label>
+                  <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.year")}</label>
                   <input type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} min={1990} max={2030} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-text-secondary">Biển số xe</label>
-                  <input value={licensePlate} readOnly aria-readonly="true" placeholder="VD: 51A-12345" className="h-10 w-full cursor-not-allowed rounded-lg border border-ui-border-strong bg-surface-subtle px-3 text-sm text-text-muted outline-none" />
+                  <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.licensePlate")}</label>
+                  <input value={licensePlate} readOnly aria-readonly="true" placeholder={t("vehicles.fields.licensePlatePlaceholder")} className="h-10 w-full cursor-not-allowed rounded-lg border border-ui-border-strong bg-surface-subtle px-3 text-sm text-text-muted outline-none" />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-sm font-medium text-text-secondary">Số km đã đi</label>
-                  <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0} placeholder="VD: 15000" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.odometer")}</label>
+                  <input type="number" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} min={0} placeholder={t("vehicles.fields.odometerPlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                 </div>
               </div>
               <VehicleDescriptionField
                 value={description}
                 onChange={setDescription}
                 request={descriptionSuggestionRequest}
-                placeholder="Mô tả thêm về xe..."
+                placeholder={t("vehicles.description.editPlaceholder")}
+              />
+              <VehicleDescriptionEnField
+                value={descriptionEn}
+                onChange={setDescriptionEn}
+                viText={description}
               />
             </div>
           )}
@@ -452,16 +465,16 @@ export default function OwnerVehicleEditPage() {
           {step === 3 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-text-primary">Giá & địa chỉ</h2>
-                <p className="mb-5 text-sm text-text-muted">Cập nhật giá cho thuê và thông tin vị trí xe.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">{t("vehicles.edit.pricingStep.heading")}</h2>
+                <p className="mb-5 text-sm text-text-muted">{t("vehicles.edit.pricingStep.subtitle")}</p>
               </div>
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-text-secondary">Tỉnh/Thành phố</label>
-                <FormDropdown value={selectedProvince} onChange={handleProvinceChange} placeholder="Chọn tỉnh/thành phố" options={provinces.map((province) => ({ value: province, label: province }))} />
+                <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.province")}</label>
+                <FormDropdown value={selectedProvince} onChange={handleProvinceChange} placeholder={t("vehicles.fields.provincePlaceholder")} options={provinces.map((province) => ({ value: province, label: province }))} />
               </div>
               <div className="space-y-1">
-                <label className="block text-sm font-medium text-text-secondary">Phường/Xã</label>
-                <FormDropdown value={areaId != null ? String(areaId) : ""} onChange={(v) => setAreaId(Number(v))} placeholder="Chọn phường/xã" disabled={!selectedProvince} options={provinceAreas.map((area) => ({ value: String(area.id), label: `${area.district} (${area.pricingRegionCode})` }))} />
+                <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.ward")}</label>
+                <FormDropdown value={areaId != null ? String(areaId) : ""} onChange={(v) => setAreaId(Number(v))} placeholder={t("vehicles.fields.wardPlaceholder")} disabled={!selectedProvince} options={provinceAreas.map((area) => ({ value: String(area.id), label: `${area.district} (${area.pricingRegionCode})` }))} />
               </div>
               <AddressAutocomplete
                 value={address}
@@ -471,7 +484,7 @@ export default function OwnerVehicleEditPage() {
                   setLatitude(null);
                   setLongitude(null);
                 }}
-                placeholder="VD: Số 123, Đường ABC, Phường XYZ"
+                placeholder={t("vehicles.fields.addressPlaceholder")}
               />
               {areaId && (
                 <div className="space-y-1">
@@ -482,68 +495,68 @@ export default function OwnerVehicleEditPage() {
                         <div>
                           {pricing.suggestion.hasSuggestion ? (
                             <>
-                              Giá gợi ý: <span className="font-semibold">{pricing.suggestion.suggestedMinPrice?.toLocaleString("vi-VN")}đ</span> – <span className="font-semibold">{pricing.suggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}đ</span>/ngày
+                              {t("vehicles.pricing.suggestedShortLabel")} <span className="font-semibold">{pricing.suggestion.suggestedMinPrice?.toLocaleString("vi-VN")}{t("common:currencySymbol")}</span> – <span className="font-semibold">{pricing.suggestion.suggestedMaxPrice?.toLocaleString("vi-VN")}{t("common:currencySymbol")}</span>{t("vehicles.pricing.perDaySuffix")}
                               {pricing.suggestion.dynamicSuggestedPrice != null && (
                                 <span className="mt-2 inline-flex items-center rounded-md bg-surface-card px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200">
-                                  Giá đề xuất: {pricing.suggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}đ
+                                  {t("vehicles.common.suggestedPrice", { price: `${pricing.suggestion.dynamicSuggestedPrice.toLocaleString("vi-VN")}${t("common:currencySymbol")}` })}
                                 </span>
                               )}
                             </>
-                          ) : "Chưa có khung giá gợi ý."}
+                          ) : t("vehicles.pricing.noSuggestionShort")}
                         </div>
                       </div>
                     </div>
                   )}
                   <div>
                     <div className="mb-2 flex items-center gap-1.5">
-                      <label className="block text-sm font-medium text-text-secondary">Hình thức định giá</label>
+                      <label className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.modeLabel")}</label>
                       <PricingModeHelp />
                     </div>
                     <div className="flex gap-3">
                       <button type="button" onClick={() => setPricingMode("Fixed")} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Fixed" ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ui-border text-text-secondary hover:border-ui-border-strong"}`}>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-ui-border-strong"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
-                        Tự nhập giá
+                        {t("vehicles.pricing.fixedMode")}
                       </button>
                       <button type="button" onClick={() => setPricingMode("Auto")} disabled={!pricing?.suggestion?.hasSuggestion} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : pricing?.suggestion?.hasSuggestion ? "border-ui-border text-text-secondary hover:border-ui-border-strong" : "border-ui-border text-text-muted cursor-not-allowed"}`}>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Auto" ? "border-brand-600 bg-brand-600 text-white" : "border-ui-border-strong"}`}>{pricingMode === "Auto" && <Check className="h-3 w-3" />}</span>
-                        Giá tự động
+                        {t("vehicles.pricing.autoMode")}
                       </button>
                     </div>
                   </div>
                   {pricingMode === "Fixed" ? (
                     <div className="space-y-1">
-                      <label className="block text-sm font-medium text-text-secondary">Giá cho thuê</label>
+                      <label className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.priceLabel")}</label>
                       <div className="relative">
-                        <input type="number" value={fixedPricePerDay} onChange={(e) => setFixedPricePerDay(e.target.value)} placeholder="VD: 500000" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 pr-16 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">VNĐ/ngày</span>
+                        <input type="number" value={fixedPricePerDay} onChange={(e) => setFixedPricePerDay(e.target.value)} placeholder={t("vehicles.pricing.pricePlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 pr-16 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-text-muted">{t("vehicles.pricing.currencyPerDay")}</span>
                       </div>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="block text-sm font-medium text-text-secondary">Giá tối thiểu</label>
+                        <label className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.minPrice")}</label>
                         <input type="number" value={autoMinPrice} onChange={(e) => setAutoMinPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
                       </div>
                       <div className="space-y-1">
-                        <label className="block text-sm font-medium text-text-secondary">Giá tối đa</label>
+                        <label className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.maxPrice")}</label>
                         <input type="number" value={autoMaxPrice} onChange={(e) => setAutoMaxPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
                       </div>
                     </div>
                   )}
-                  {!isPricingValid() && <p className="text-sm text-red-600">Giá phải hợp lệ và nằm trong khung min/max nếu có gợi ý.</p>}
+                  {!isPricingValid() && <p className="text-sm text-red-600">{t("vehicles.pricing.invalid")}</p>}
                 </div>
               )}
               <div className="rounded-lg border border-ui-border bg-surface-base p-4">
                 <label className="flex items-center justify-between gap-4">
                   <span>
-                    <span className="block text-sm font-medium text-text-secondary">Tiền cọc (%)
+                    <span className="block text-sm font-medium text-text-secondary">{t("vehicles.deposit.label")}
                       {depositPercent > 0 && (
                         <span className="ml-2 text-xs font-normal text-text-muted">
-                          (= {depositPercent}% tổng tiền thuê, khách trả trước khi nhận xe)
+                          {t("vehicles.deposit.inlineNote", { percent: depositPercent })}
                         </span>
                       )}
                     </span>
-                    <span className="mt-0.5 block text-xs text-text-muted">Phần trăm tiền thuê khách phải trả trước. Tối thiểu 20%, tối đa 50%.</span>
+                    <span className="mt-0.5 block text-xs text-text-muted">{t("vehicles.deposit.hint")}</span>
                   </span>
                   <div className="flex items-center gap-3">
                     <input
@@ -558,26 +571,26 @@ export default function OwnerVehicleEditPage() {
                     <span className="min-w-[3rem] text-sm font-semibold text-text-primary">{depositPercent}%</span>
                   </div>
                 </label>
-                {!isDepositValid() && <p className="text-sm text-red-600">Phần trăm tiền cọc phải từ 20 đến 50%.</p>}
+                {!isDepositValid() && <p className="text-sm text-red-600">{t("vehicles.deposit.invalid")}</p>}
               </div>
               <div className="rounded-lg border border-ui-border bg-surface-base p-4">
-                <p className="block text-sm font-medium text-text-secondary">Giao xe tận nơi</p>
-                <p className="mt-0.5 block text-xs text-text-muted">Tự đặt bán kính và phí giao xe cho xe này. Để trống một ô để dùng cấu hình chung của sàn.</p>
+                <p className="block text-sm font-medium text-text-secondary">{t("vehicles.delivery.title")}</p>
+                <p className="mt-0.5 block text-xs text-text-muted">{t("vehicles.delivery.hint")}</p>
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-text-secondary">Miễn phí trong (km)</label>
-                    <input type="number" value={deliveryFreeKm} onChange={(e) => setDeliveryFreeKm(e.target.value)} min={0} max={1000} placeholder="VD: 5" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <label className="block text-xs font-medium text-text-secondary">{t("vehicles.delivery.freeKm")}</label>
+                    <input type="number" value={deliveryFreeKm} onChange={(e) => setDeliveryFreeKm(e.target.value)} min={0} max={1000} placeholder={t("vehicles.delivery.freeKmPlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-text-secondary">Phí mỗi km vượt (VNĐ)</label>
-                    <input type="number" value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min={0} max={1000000} placeholder="VD: 10000" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <label className="block text-xs font-medium text-text-secondary">{t("vehicles.delivery.feePerKm")}</label>
+                    <input type="number" value={deliveryFeePerKm} onChange={(e) => setDeliveryFeePerKm(e.target.value)} min={0} max={1000000} placeholder={t("vehicles.delivery.feePlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium text-text-secondary">Tối đa (km)</label>
-                    <input type="number" value={deliveryMaxKm} onChange={(e) => setDeliveryMaxKm(e.target.value)} min={1} max={10000} placeholder="VD: 50" className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <label className="block text-xs font-medium text-text-secondary">{t("vehicles.delivery.maxKm")}</label>
+                    <input type="number" value={deliveryMaxKm} onChange={(e) => setDeliveryMaxKm(e.target.value)} min={1} max={10000} placeholder={t("vehicles.delivery.maxPlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                 </div>
-                {!isDeliveryValid() && <p className="mt-2 text-sm text-red-600">Bán kính miễn phí 0–1000 km, phí/km 0–1.000.000đ, tối đa 1–10000 km và phải ≥ bán kính miễn phí.</p>}
+                {!isDeliveryValid() && <p className="mt-2 text-sm text-red-600">{t("vehicles.delivery.invalid")}</p>}
               </div>
               <div className="rounded-lg border border-ui-border bg-surface-base p-4">
                 <label className="flex items-center gap-3">
@@ -591,35 +604,35 @@ export default function OwnerVehicleEditPage() {
                     className="h-4 w-4 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500"
                   />
                   <span>
-                    <span className="block text-sm font-medium text-text-secondary">Yêu cầu thế chấp</span>
-                    <span className="mt-0.5 block text-xs text-text-muted">Khách đặt một khoản tiền cọc giữ lại làm bảo hiểm. Hoàn lại khi trả xe đúng tình trạng.</span>
+                    <span className="block text-sm font-medium text-text-secondary">{t("vehicles.collateral.label")}</span>
+                    <span className="mt-0.5 block text-xs text-text-muted">{t("vehicles.collateral.hint")}</span>
                   </span>
                 </label>
                 {securityRequiresDeposit && (
                   <div className="mt-3 space-y-1">
-                    <label className="block text-sm font-medium text-text-secondary">Số tiền thế chấp (VNĐ)</label>
+                    <label className="block text-sm font-medium text-text-secondary">{t("vehicles.collateral.amount")}</label>
                     <input
                       type="number"
                       value={securityDepositAmount}
                       onChange={(e) => setSecurityDepositAmount(e.target.value)}
                       min={0}
-                      placeholder="VD: 2000000"
+                      placeholder={t("vehicles.collateral.amountPlaceholder")}
                       className="h-10 w-full rounded-lg border border-ui-border-strong px-3 pr-12 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                     />
                   </div>
                 )}
-                {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">Số tiền thế chấp phải lớn hơn 0.</p>}
+                {securityRequiresDeposit && !isCollateralValid() && <p className="mt-1 text-sm text-red-600">{t("vehicles.collateral.invalid")}</p>}
               </div>
               <VehicleSurchargePolicyEditor value={surchargePolicies} onChange={setSurchargePolicies} />
-              {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">Phụ phí cần có tên, cách tính và đơn giá lớn hơn 0.</p>}
+              {!isSurchargePoliciesValid(surchargePolicies) && <p className="text-sm text-red-600">{t("vehicles.surchargeInvalid")}</p>}
             </div>
           )}
 
           {step === 4 && (
             <div className="space-y-5">
               <div>
-                <h2 className="mb-1 text-lg font-semibold text-text-primary">Tính năng</h2>
-                <p className="mb-5 text-sm text-text-muted">Chọn các tính năng mà xe của bạn có.</p>
+                <h2 className="mb-1 text-lg font-semibold text-text-primary">{t("vehicles.features.heading")}</h2>
+                <p className="mb-5 text-sm text-text-muted">{t("vehicles.features.subtitle")}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {features.map((feature) => (
@@ -627,7 +640,7 @@ export default function OwnerVehicleEditPage() {
                     {selectedFeatureIds.includes(feature.id) ? <Check className="h-3.5 w-3.5" /> : null}{feature.name}
                   </button>
                 ))}
-                {features.length === 0 && <p className="text-sm text-text-muted">Không có tính năng nào.</p>}
+                {features.length === 0 && <p className="text-sm text-text-muted">{t("vehicles.features.empty")}</p>}
               </div>
             </div>
           )}
@@ -637,29 +650,29 @@ export default function OwnerVehicleEditPage() {
           <div>
             {step > 0 && (
               <button type="button" onClick={() => setStep((s) => Math.max(s - 1, 0))} className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border-strong px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">
-                <ChevronLeft className="h-4 w-4" /> Quay lại
+                <ChevronLeft className="h-4 w-4" /> {t("vehicles.common.back")}
               </button>
             )}
           </div>
           <div className="flex items-center gap-3">
             {step === 2 && (
               <button type="button" onClick={handleSaveInfo} disabled={saving === "info"} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed">
-                {saving === "info" ? "Đang lưu..." : <><Save className="h-4 w-4" /> Lưu thông tin</>}
+                {saving === "info" ? t("vehicles.common.saving") : <><Save className="h-4 w-4" /> {t("vehicles.edit.saveInfo")}</>}
               </button>
             )}
             {step === 3 && (
               <button type="button" onClick={handleSavePricing} disabled={saving === "pricing" || !isPricingValid() || !isDepositValid() || !isCollateralValid() || !isSurchargePoliciesValid(surchargePolicies)} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed">
-                {saving === "pricing" ? "Đang lưu..." : <><Save className="h-4 w-4" /> Lưu giá & địa chỉ</>}
+                {saving === "pricing" ? t("vehicles.common.saving") : <><Save className="h-4 w-4" /> {t("vehicles.edit.savePricing")}</>}
               </button>
             )}
             {step === 4 && (
               <button type="button" onClick={handleSaveFeatures} disabled={saving === "features"} className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-5 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed">
-                {saving === "features" ? "Đang lưu..." : <><Save className="h-4 w-4" /> Lưu tính năng</>}
+                {saving === "features" ? t("vehicles.common.saving") : <><Save className="h-4 w-4" /> {t("vehicles.edit.saveFeatures")}</>}
               </button>
             )}
             {step < steps.length - 1 && !["info", "pricing", "features"].includes(saving ?? "") && (
               <button type="button" onClick={() => setStep((s) => Math.min(s + 1, steps.length - 1))} className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border-strong px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base">
-                Tiếp theo <ChevronRight className="h-4 w-4" />
+                {t("vehicles.common.next")} <ChevronRight className="h-4 w-4" />
               </button>
             )}
           </div>

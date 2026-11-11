@@ -3,6 +3,8 @@ import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ChevronDown, ChevronLeft, ChevronRight, Eye, Plus, Power, Search, SlidersHorizontal, Trash2, UsersRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate } from "react-router-dom";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -23,36 +25,23 @@ import CreateOwnerModal from "@/features/admin/components/CreateOwnerModal";
 const PAGE_SIZE = 10;
 
 const sortOptions = [
-  { value: "", label: "Mới nhất" },
-  { value: "oldest", label: "Cũ nhất" },
-  { value: "name_asc", label: "Tên A-Z" },
-  { value: "name_desc", label: "Tên Z-A" },
+  { value: "", label: "users.sort.newest" },
+  { value: "oldest", label: "users.sort.oldest" },
+  { value: "name_asc", label: "users.sort.nameAsc" },
+  { value: "name_desc", label: "users.sort.nameDesc" },
 ];
 
 const statusOptions = ["Active", "Pending", "Suspended", "Deleted"];
 
-const roleLabels: Record<string, string> = {
-  Admin: "Quản trị",
-  Staff: "Nhân viên",
-  Owner: "Chủ xe",
-  Customer: "Khách hàng",
-};
-
-const statusLabels: Record<string, { bg: string; text: string; label: string }> = {
-  Active: { bg: "bg-emerald-100", text: "text-emerald-700", label: "Hoạt động" },
-  Pending: { bg: "bg-amber-100", text: "text-amber-700", label: "Chờ duyệt" },
-  Suspended: { bg: "bg-red-100", text: "text-red-700", label: "Đã khóa" },
-  Deleted: { bg: "bg-surface-subtle", text: "text-text-secondary", label: "Đã xóa" },
-};
-
-const statusDescriptions: Record<string, string> = {
-  Active: "Có thể đăng nhập",
-  Pending: "Chờ xác minh email",
-  Suspended: "Bị khóa đăng nhập",
-  Deleted: "Đã xóa mềm",
+const statusLabels: Record<string, { bg: string; text: string }> = {
+  Active: { bg: "bg-emerald-100", text: "text-emerald-700" },
+  Pending: { bg: "bg-amber-100", text: "text-amber-700" },
+  Suspended: { bg: "bg-red-100", text: "text-red-700" },
+  Deleted: { bg: "bg-surface-subtle", text: "text-text-secondary" },
 };
 
 function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const { t } = useTranslation("admin");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
@@ -67,7 +56,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base"
       >
         <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? "Tất cả"}</span>
+        <span className="font-medium">{current?.label ?? t("users.all")}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -96,16 +85,16 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
   );
 }
 
-function formatLastSeen(lastSeenAt: string | null) {
-  if (!lastSeenAt) return "Chưa có hoạt động";
+function formatLastSeen(lastSeenAt: string | null, t: TFunction<"admin">) {
+  if (!lastSeenAt) return t("users.noActivity");
   const diffMs = Date.now() - new Date(lastSeenAt).getTime();
   const diffMinutes = Math.max(0, Math.floor(diffMs / 60_000));
-  if (diffMinutes < 1) return "Vừa xong";
-  if (diffMinutes < 60) return `${diffMinutes} phút trước`;
+  if (diffMinutes < 1) return t("users.justNow");
+  if (diffMinutes < 60) return t("users.minutesAgo", { count: diffMinutes });
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} giờ trước`;
+  if (diffHours < 24) return t("users.hoursAgo", { count: diffHours });
   const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays} ngày trước`;
+  return t("users.daysAgo", { count: diffDays });
 }
 
 type AdminUserListPageProps = {
@@ -116,6 +105,7 @@ type AdminUserListPageProps = {
 };
 
 export default function AdminUserListPage({ title, subtitle, roleFilter, showRoleColumn = false }: AdminUserListPageProps) {
+  const { t } = useTranslation("admin");
   const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUserListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -162,7 +152,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
         lastSeenAt: u.lastSeenAt,
       })));
     } catch {
-      setError("Không thể tải danh sách người dùng.");
+      setError("users.loadError");
     } finally {
       setIsLoading(false);
     }
@@ -238,7 +228,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
       setUsers((items) => items.map((item) => item.userId === confirmModal.user.userId ? { ...item, status: newStatus } : item));
       setConfirmModal(null);
     } catch {
-      setError("Thao tác thất bại, vui lòng thử lại.");
+      setError("users.actionError");
     } finally {
       setActionLoading(false);
     }
@@ -246,11 +236,11 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
 
   async function handleCreateStaff() {
     setCreateError("");
-    if (!createForm.fullName.trim()) { setCreateError("Họ tên không được để trống."); return; }
-    if (!createForm.email.trim()) { setCreateError("Email không được để trống."); return; }
-    if (!createForm.password) { setCreateError("Mật khẩu không được để trống."); return; }
-    if (createForm.password !== createForm.confirmPassword) { setCreateError("Mật khẩu xác nhận không khớp."); return; }
-    if (!createForm.employeeCode.trim()) { setCreateError("Mã nhân viên không được để trống."); return; }
+    if (!createForm.fullName.trim()) { setCreateError("users.nameRequired"); return; }
+    if (!createForm.email.trim()) { setCreateError("users.emailRequired"); return; }
+    if (!createForm.password) { setCreateError("users.passwordRequired"); return; }
+    if (createForm.password !== createForm.confirmPassword) { setCreateError("users.passwordMismatch"); return; }
+    if (!createForm.employeeCode.trim()) { setCreateError("users.employeeRequired"); return; }
     setCreateLoading(true);
     try {
       await createStaff({
@@ -265,7 +255,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
       setCreateForm({ fullName: "", email: "", password: "", confirmPassword: "", employeeCode: "", department: "" });
       void loadUsers(page, keyword, sortBy, statusFilter, onlineFilter);
     } catch (err: unknown) {
-      setCreateError(getApiErrorMessage(err, "Có lỗi xảy ra, vui lòng thử lại."));
+      setCreateError(getApiErrorMessage(err, "users.createError"));
     } finally {
       setCreateLoading(false);
     }
@@ -310,17 +300,17 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
         </div>
         <Button onClick={() => setCreateModalOpen(true)}>
           <Plus className="h-4 w-4" />
-          {roleFilter === "Owner" ? "Thêm chủ xe" : roleFilter === "Customer" ? "Thêm khách hàng" : "Thêm nhân viên"}
+          {roleFilter === "Owner" ? t("users.addOwner") : roleFilter === "Customer" ? t("users.addCustomer") : t("users.addStaff")}
         </Button>
       </div>
       </OperationsHero>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <>
-      <OperationsFilterPanel title="Bộ lọc danh sách">
+      <OperationsFilterPanel title={t("users.filtersTitle")}>
 <div className="flex flex-wrap items-end gap-3  ">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-xs">
+          <OperationsFilterField label={t("users.keyword")}><div className="relative flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               ref={searchRef}
@@ -328,7 +318,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Tìm tên, email, SĐT..."
+              placeholder={t("users.searchPlaceholder")}
               className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </div></OperationsFilterField>
@@ -339,7 +329,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-800"
           >
             <Search className="h-4 w-4" />
-            Tìm
+            {t("users.search")}
           </button>
 
           <button
@@ -352,34 +342,34 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            Bộ lọc
+            {t("users.filters")}
           </button>
         </div>
 
         {showFilters && (
           <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
             <FilterDropdown
-              label="Sắp xếp"
+              label={t("users.sortLabel")}
               value={sortBy}
               onChange={handleSort}
-              options={sortOptions}
+              options={sortOptions.map((option) => ({ ...option, label: t(option.label) }))}
             />
 
             <FilterDropdown
-              label="Trạng thái"
+              label={t("users.status")}
               value={statusFilter}
               onChange={handleStatusFilter}
-              options={[{ value: "", label: "Tất cả" }, ...statusOptions.map((s) => ({ value: s, label: statusLabels[s]?.label ?? s }))]}
+              options={[{ value: "", label: t("users.all") }, ...statusOptions.map((s) => ({ value: s, label: t(`users.statuses.${s}`, { defaultValue: s }) }))]}
             />
 
             <FilterDropdown
-              label="Online"
+              label={t("users.onlineLabel")}
               value={onlineFilter}
               onChange={handleOnlineFilter}
               options={[
-                { value: "", label: "Tất cả" },
-                { value: "online", label: "Online" },
-                { value: "offline", label: "Offline" },
+                { value: "", label: t("users.all") },
+                { value: "online", label: t("users.online") },
+                { value: "offline", label: t("users.offline") },
               ]}
             />
 
@@ -389,7 +379,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                 onClick={resetFilters}
                 className="text-xs font-medium text-brand-700 hover:text-brand-800"
               >
-                Xoá bộ lọc
+                {t("users.clearFilters")}
               </button>
             )}
           </div>
@@ -401,7 +391,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-medium text-text-secondary">
             <UsersRound className="h-4 w-4 text-brand-700" />
-            {totalCount} người dùng
+            {t("users.count", { count: totalCount })}
           </div>
           {isLoading && <LoadingSpinner className="h-4 w-4" />}
         </div>
@@ -410,13 +400,13 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
           <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
             <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
-                <th className="px-4 py-3">Người dùng</th>
-                {showRoleColumn && <th className="px-4 py-3">Vai trò</th>}
-                <th className="px-4 py-3">Tài khoản</th>
-                <th className="px-4 py-3">Đăng nhập</th>
-                <th className="px-4 py-3">Hoạt động</th>
-                <th className="px-4 py-3">Ngày tạo</th>
-                <th className="w-32 px-4 py-3 text-center">Thao tác</th>
+                <th className="px-4 py-3">{t("users.user")}</th>
+                {showRoleColumn && <th className="px-4 py-3">{t("users.role")}</th>}
+                <th className="px-4 py-3">{t("users.account")}</th>
+                <th className="px-4 py-3">{t("users.login")}</th>
+                <th className="px-4 py-3">{t("users.activity")}</th>
+                <th className="px-4 py-3">{t("users.createdAt")}</th>
+                <th className="w-32 px-4 py-3 text-center">{t("users.actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ui-border">
@@ -437,7 +427,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                       <div className="flex flex-wrap gap-1.5">
                         {user.roles.map((role) => (
                           <span key={role} className="rounded bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700">
-                            {roleLabels[role] ?? role}
+                            {t(`users.roles.${role}`, { defaultValue: role })}
                           </span>
                         ))}
                       </div>
@@ -447,9 +437,9 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                     <div className="flex items-center gap-3">
                       <div>
                         <span className={`inline-flex rounded px-2 py-1 text-xs font-medium ${statusLabels[user.status]?.bg ?? "bg-surface-subtle"} ${statusLabels[user.status]?.text ?? "text-text-secondary"}`}>
-                          {statusLabels[user.status]?.label ?? user.status}
+                          {t(`users.statuses.${user.status}`, { defaultValue: user.status })}
                         </span>
-                        <p className="mt-1 text-xs text-text-muted">{statusDescriptions[user.status] ?? "Không xác định"}</p>
+                        <p className="mt-1 text-xs text-text-muted">{t(`users.statusDescriptions.${user.status}`, { defaultValue: t("users.unknown") })}</p>
                       </div>
                       {(user.status === "Active" || user.status === "Suspended") && (
                         <UserStatusToggle
@@ -477,10 +467,10 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                       <span className={`h-2.5 w-2.5 rounded-full ${user.isOnline ? "bg-emerald-500" : "bg-slate-300"}`} />
                       <div>
                         <div className={`font-medium ${user.isOnline ? "text-emerald-700" : "text-text-secondary"}`}>
-                          {user.isOnline ? "Online" : "Offline"}
+                          {user.isOnline ? t("users.online") : t("users.offline")}
                         </div>
                         <div className="text-xs text-text-muted">
-                          {user.isOnline ? "Đang hoạt động" : formatLastSeen(user.lastSeenAt)}
+                          {user.isOnline ? t("users.activeNow") : formatLastSeen(user.lastSeenAt, t)}
                         </div>
                       </div>
                     </div>
@@ -491,33 +481,33 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                   <td className="w-32 px-4 py-3 text-center">
                     <div className="flex items-center justify-center gap-2 whitespace-nowrap">
                       <Button
-                        aria-label="Xem chi tiết"
+                        aria-label={t("users.view")}
                         className="h-10 w-10 px-0 text-blue-600 hover:bg-blue-50 hover:text-blue-800"
                         onClick={() => handleViewUser(user.userId)}
                         size="sm"
-                        title="Xem chi tiết"
+                        title={t("users.view")}
                         variant="ghost"
                       >
                         <Eye className="h-5 w-5" />
                       </Button>
                       {user.status === "Deleted" ? (
                         <Button
-                          aria-label="Khôi phục tài khoản"
+                          aria-label={t("users.restoreAccount")}
                           className="h-10 w-10 px-0 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
                           onClick={() => setConfirmModal({ user, action: "restore" })}
                           size="sm"
-                          title="Khôi phục tài khoản"
+                          title={t("users.restoreAccount")}
                           variant="ghost"
                         >
                           <Power className="h-5 w-5" />
                         </Button>
                       ) : (
                         <Button
-                          aria-label="Xóa tài khoản"
+                          aria-label={t("users.deleteAccount")}
                           className="h-10 w-10 px-0 text-red-500 hover:bg-red-50 hover:text-red-700"
                           onClick={() => setConfirmModal({ user, action: "delete" })}
                           size="sm"
-                          title="Xóa tài khoản"
+                          title={t("users.deleteAccount")}
                           variant="ghost"
                         >
                           <Trash2 className="h-5 w-5" />
@@ -531,7 +521,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
               {!isLoading && visibleUsers.length === 0 && (
                 <tr>
                   <td colSpan={showRoleColumn ? 7 : 6} className="px-4 py-10 text-center text-sm text-text-muted">
-                    Không có người dùng phù hợp.
+                    {t("users.empty")}
                   </td>
                 </tr>
               )}
@@ -542,10 +532,10 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
             <div className="text-sm text-text-muted">
-              Trang {page} / {totalPages}
+              {t("users.page", { page, total: totalPages })}
             </div>
             <div className="flex items-center gap-1">
-              <button aria-label="Trang trước"
+              <button aria-label={t("users.previous")}
                 type="button"
                 disabled={page <= 1}
                 onClick={() => goToPage(page - 1)}
@@ -575,7 +565,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
                 ),
               )}
 
-              <button aria-label="Trang sau"
+              <button aria-label={t("users.next")}
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => goToPage(page + 1)}
@@ -591,18 +581,18 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
 
       <Modal
         isOpen={!!confirmModal}
-        title={confirmModal?.action === "delete" ? "Xác nhận xóa" : "Xác nhận khôi phục"}
+        title={confirmModal?.action === "delete" ? t("users.confirmDelete") : t("users.confirmRestore")}
         onClose={() => setConfirmModal(null)}
       >
         <div className="space-y-4">
           <p className="text-sm text-text-secondary">
             {confirmModal?.action === "delete"
-              ? `Bạn có chắc chắn muốn xóa tài khoản "${confirmModal?.user.fullName}"? Tài khoản sẽ không thể đăng nhập nhưng dữ liệu vẫn được giữ.`
-              : `Bạn có chắc chắn muốn khôi phục tài khoản "${confirmModal?.user.fullName}"? Tài khoản sẽ trở lại trạng thái hoạt động.`}
+              ? t("users.deletePrompt", { name: confirmModal?.user.fullName })
+              : t("users.restorePrompt", { name: confirmModal?.user.fullName })}
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setConfirmModal(null)}>
-              Hủy
+              {t("users.cancel")}
             </Button>
             <Button
               variant={confirmModal?.action === "delete" ? "primary" : "primary"}
@@ -610,7 +600,7 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
               onClick={handleConfirmAction}
               className={confirmModal?.action === "delete" ? "bg-red-600 hover:bg-red-700" : ""}
             >
-              {confirmModal?.action === "delete" ? "Xóa" : "Khôi phục"}
+              {confirmModal?.action === "delete" ? t("users.delete") : t("users.restore")}
             </Button>
           </div>
         </div>
@@ -624,51 +614,51 @@ export default function AdminUserListPage({ title, subtitle, roleFilter, showRol
         <CreateOwnerModal isOpen={createModalOpen} onClose={() => setCreateModalOpen(false)} onCreated={handleCreated} />
       )}
 
-      {roleFilter === "Staff" && <Modal isOpen={createModalOpen} title="Thêm nhân viên mới" onClose={() => setCreateModalOpen(false)}>
+      {roleFilter === "Staff" && <Modal isOpen={createModalOpen} title={t("users.staffTitle")} onClose={() => setCreateModalOpen(false)}>
         <div className="space-y-4">
           <FormField
-            label="Họ và tên"
+            label={t("users.fullName")}
             value={createForm.fullName}
             onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })}
-            placeholder="Nhập họ tên"
+            placeholder={t("users.namePlaceholder")}
           />
           <FormField
             label="Email"
             type="email"
             value={createForm.email}
             onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-            placeholder="Nhập email"
+            placeholder={t("users.emailPlaceholder")}
           />
           <PasswordField
-            label="Mật khẩu"
+            label={t("users.password")}
             value={createForm.password}
             onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-            placeholder="Nhập mật khẩu"
+            placeholder={t("users.passwordPlaceholder")}
           />
           <PasswordField
-            label="Xác nhận mật khẩu"
+            label={t("users.confirmPassword")}
             value={createForm.confirmPassword}
             onChange={(e) => setCreateForm({ ...createForm, confirmPassword: e.target.value })}
-            placeholder="Nhập lại mật khẩu"
+            placeholder={t("users.confirmPasswordPlaceholder")}
           />
           <FormField
-            label="Mã nhân viên"
+            label={t("users.employeeCode")}
             value={createForm.employeeCode}
             onChange={(e) => setCreateForm({ ...createForm, employeeCode: e.target.value })}
-            placeholder="Nhập mã nhân viên"
+            placeholder={t("users.employeePlaceholder")}
           />
           <FormField
-            label="Bộ phận (tùy chọn)"
+            label={t("users.departmentOptional")}
             value={createForm.department}
             onChange={(e) => setCreateForm({ ...createForm, department: e.target.value })}
-            placeholder="Nhập bộ phận"
+            placeholder={t("users.departmentPlaceholder")}
           />
-          {createError && <p className="text-xs font-medium text-rose-600">{createError}</p>}
+          {createError && <p className="text-xs font-medium text-rose-600">{t(createError, { defaultValue: createError })}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setCreateModalOpen(false)}>Hủy</Button>
+            <Button variant="secondary" onClick={() => setCreateModalOpen(false)}>{t("users.cancel")}</Button>
             <Button isLoading={createLoading} onClick={handleCreateStaff}>
               <Plus className="h-4 w-4" />
-              Tạo nhân viên
+              {t("users.createStaff")}
             </Button>
           </div>
         </div>

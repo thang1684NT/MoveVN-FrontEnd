@@ -1,5 +1,6 @@
 import { ArrowLeftRight, ChevronDown, LogOut, Menu, Moon, Sun, UserRound, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { UserRole } from "@/features/auth/types";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -9,13 +10,8 @@ import useClickOutside from "@/hooks/useClickOutside";
 import NotificationMenu from "@/components/layout/NotificationMenu";
 import { getMyWallet } from "@/features/wallets/services/walletService";
 import BrandLogo from "@/components/common/BrandLogo";
-
-const roleSwitchLabels: Record<UserRole, string> = {
-  Admin: "Quản trị",
-  Staff: "Nhân viên",
-  Owner: "Chủ xe",
-  Customer: "Khách hàng",
-};
+import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 interface HeaderProps {
   darkMode: boolean;
@@ -25,6 +21,13 @@ interface HeaderProps {
 }
 
 export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navigationOpen }: HeaderProps) {
+  const { t } = useTranslation("layout");
+  const roleSwitchLabels: Record<UserRole, string> = {
+    Admin: t("account.roles.Admin"),
+    Staff: t("account.roles.Staff"),
+    Owner: t("account.roles.Owner"),
+    Customer: t("account.roles.Customer"),
+  };
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
   const setActiveRole = useAuthStore((state) => state.setActiveRole);
@@ -77,11 +80,13 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
         <div className="flex flex-1 items-center justify-end gap-2 px-3 sm:px-6">
           <NotificationMenu variant="dashboard" />
 
+          <LanguageSwitcher className="h-8 w-8 sm:h-9 sm:w-9" />
+
           <button
             type="button"
             onClick={onToggleTheme}
-            aria-label={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-            title={darkMode ? "Giao diện sáng" : "Giao diện tối"}
+            aria-label={darkMode ? t("theme.toLight") : t("theme.toDark")}
+            title={darkMode ? t("theme.light") : t("theme.dark")}
             className="grid h-8 w-8 place-items-center rounded-md border border-ui-border text-text-secondary transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-700 dark:hover:bg-surface-elevated dark:hover:text-white sm:h-9 sm:w-9"
           >
             {darkMode ? <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
@@ -93,7 +98,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
               className="hidden h-9 items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 sm:inline-flex"
             >
               <Wallet className="h-3.5 w-3.5" />
-              <span>{new Intl.NumberFormat("vi-VN").format(walletBalance)}đ</span>
+              <span>{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("account.currencySymbol")}</span>
             </Link>
           )}
 
@@ -119,7 +124,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
                   <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500 dark:border-surface-base" />
                 )}
               </span>
-              <span className="max-w-32 truncate">{user?.fullName ?? "Tài khoản"}</span>
+              <span className="max-w-32 truncate">{user?.fullName ?? t("account.fallbackName")}</span>
               <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
             </button>
 
@@ -131,7 +136,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
                   className="flex items-center gap-2 px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
                 >
                   <UserRound className="h-4 w-4" />
-                  Hồ sơ
+                  {t("account.items.profile")}
                 </Link>
 
                 {otherRole && (
@@ -141,7 +146,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
                     className="flex w-full items-center gap-2 px-4 py-2 text-sm text-text-secondary transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
                   >
                     <ArrowLeftRight className="h-4 w-4" />
-                    Chuyển đến {roleSwitchLabels[otherRole]?.toLowerCase() ?? otherRole}
+                    {t("account.switchTo", { role: roleSwitchLabels[otherRole]?.toLowerCase() ?? otherRole })}
                   </button>
                 )}
 
@@ -152,7 +157,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
                   className="flex items-center gap-2 px-4 py-2 text-sm text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
                 >
                   <LogOut className="h-4 w-4" />
-                  Đăng xuất
+                  {t("account.items.logout")}
                 </Link>
               </div>
             )}
@@ -160,7 +165,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
 
           <button
             type="button"
-            aria-label="Mở menu"
+            aria-label={t("openMenu")}
             aria-expanded={navigationOpen}
             aria-haspopup="dialog"
             onClick={onOpenNavigation}

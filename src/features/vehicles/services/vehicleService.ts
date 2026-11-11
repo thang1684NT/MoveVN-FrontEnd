@@ -7,6 +7,7 @@ import type {
   VehicleResponse,
   CreateVehicleRequest,
   UpdateVehicleRequest,
+  VehicleDescriptionTranslationResponse,
   CatalogBrand,
   CatalogModel,
   CatalogVariant,
@@ -142,6 +143,15 @@ export async function generateVehicleDescription(data: VehicleDescriptionSuggest
   const res = await apiClient.post<ApiResponse<VehicleDescriptionSuggestionResponse>>(
     endpoints.vehicles.descriptionSuggestion,
     data,
+  );
+  return res.data.data;
+}
+
+/** Dịch mô tả tiếng Việt sang tiếng Anh qua Azure Translator (backend). */
+export async function translateVehicleDescription(text: string) {
+  const res = await apiClient.post<ApiResponse<VehicleDescriptionTranslationResponse>>(
+    endpoints.vehicles.descriptionTranslate,
+    { text },
   );
   return res.data.data;
 }

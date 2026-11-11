@@ -1,6 +1,6 @@
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
-import type { Promotion, ApplyPromotionResponse, BookingSponsorStatement, SponsorAttributionSummary, SponsorBudgetSnapshot, FeeReceivable } from "../types";
+import type { Promotion, ApplyPromotionResponse, BookingSponsorStatement, SponsorAttributionSummary, SponsorBudgetSnapshot, FeeReceivable, PromotionOwnerOption, PromotionParticipation } from "../types";
 import type { CreatePromotionPayload, UpdatePromotionPayload } from "../promotionPayload";
 
 const BASE = "/api/promotions";
@@ -34,19 +34,20 @@ export async function togglePromotion(id: number) {
   return res.data.data as { isActive: boolean };
 }
 
+/**
+ * Preview a voucher against server pricing. The backend deliberately ignores any
+ * client-supplied amount, so the caller MUST provide vehicle + rental window; the
+ * returned discount is what checkout will actually charge.
+ */
 export async function validatePromotion(
   code: string,
   vehicleId: number,
-  totalAmount: number,
-  startDate?: string,
-  endDate?: string,
+  startDate: string,
+  endDate: string,
 ) {
-  // When a rental window is supplied the backend ignores `totalAmount` and prices
-  // the order itself, so the preview matches what checkout will charge.
   const res = await apiClient.post<any>(`${BASE}/validate`, {
     code,
     vehicleId,
-    totalAmount,
     startDate,
     endDate,
   });
@@ -80,12 +81,40 @@ export async function adminApprovePromotion(id: number) {
 
 export async function adminRejectPromotion(id: number) {
   const res = await apiClient.post<any>(`${BASE}/${id}/admin-reject`);
+  return res.data.data as Promotion;
+}
+
+export async function getActivePromotions(vehicleId?: number) {
+  const res = await apiClient.get<any>(`${BASE}/active`, {
+    params: vehicleId ? { vehicleId } : undefined,
+  });
   return res.data.data as Promotion[];
 }
 
-export async function getActivePromotions() {
-  const res = await apiClient.get<any>(`${BASE}/active`);
+/** Owner picker for the Admin promotion form (never a raw numeric owner id). */
+export async function getPromotionOwnerOptions() {
+  const res = await apiClient.get<any>(`${BASE}/owners`);
+  return res.data.data as PromotionOwnerOption[];
+}
+
+/** Admin-published global campaigns the current owner is invited to join. */
+export async function getPromotionInvitations() {
+  const res = await apiClient.get<any>(`${BASE}/invitations`);
   return res.data.data as Promotion[];
+}
+
+export async function getPromotionParticipation(promotionId: number) {
+  const res = await apiClient.get<any>(`${BASE}/${promotionId}/participation`);
+  return (res.data.data as PromotionParticipation | null) ?? null;
+}
+
+/**
+ * The backend derives the owner from the token; callers can never opt in on
+ * behalf of another owner.
+ */
+export async function setPromotionParticipation(promotionId: number, accept: boolean) {
+  const res = await apiClient.post<any>(`${BASE}/${promotionId}/participation`, { accept });
+  return res.data.data as Promotion;
 }
 
 export async function getSponsorStatement(bookingId: number) {

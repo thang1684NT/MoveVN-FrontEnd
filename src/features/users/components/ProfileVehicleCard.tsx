@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Bike, Car, MapPin } from "lucide-react";
 import type { PublicProfileVehicle } from "@/features/users/services/publicUserProfileService";
@@ -9,19 +10,19 @@ type ProfileVehicleCardProps = {
   layout?: "grid" | "list";
 };
 
-function typeLabel(value: string): string {
-  if (value === "Car") return "Ô tô";
-  if (value === "Motorbike" || value === "Motorcycle") return "Xe máy";
-  return "Xe";
-}
-
 export default function ProfileVehicleCard({ vehicle, layout = "grid" }: ProfileVehicleCardProps) {
+  const { t } = useTranslation("profile");
   const [imageFailed, setImageFailed] = useState(false);
   const isCar = vehicle.vehicleType === "Car";
   const TypeIcon = isCar ? Car : Bike;
   const name = [vehicle.brandName, vehicle.modelName, vehicle.variantName].filter(Boolean).join(" ");
   const showImage = Boolean(vehicle.primaryImage) && !imageFailed;
   const isList = layout === "list";
+  const typeLabel = vehicle.vehicleType === "Car"
+    ? t("typeCar")
+    : vehicle.vehicleType === "Motorbike" || vehicle.vehicleType === "Motorcycle"
+      ? t("typeMotorbike")
+      : t("typeVehicle");
 
   return (
     <Link
@@ -51,7 +52,7 @@ export default function ProfileVehicleCard({ vehicle, layout = "grid" }: Profile
           />
         )}
         <span className="absolute left-2 top-2 rounded-lg border border-brand-100 bg-surface-card/95 px-2 py-0.5 text-caption font-semibold text-brand-700 shadow-sm dark:border-brand-800 dark:bg-surface-card/95 dark:text-brand-300">
-          {typeLabel(vehicle.vehicleType)}
+          {typeLabel}
         </span>
       </div>
 
@@ -77,7 +78,7 @@ export default function ProfileVehicleCard({ vehicle, layout = "grid" }: Profile
           <span className="text-base font-bold text-brand-700 dark:text-brand-300">
             {formatCurrency(vehicle.pricePerDay)}
           </span>
-          <span className="text-xs text-text-muted dark:text-text-muted">/ngày</span>
+          <span className="text-xs text-text-muted dark:text-text-muted">{t("perDay")}</span>
         </div>
       </div>
     </Link>

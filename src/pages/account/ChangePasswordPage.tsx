@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Lock } from "lucide-react";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -16,6 +17,7 @@ type ChangeErrors = {
 };
 
 export default function ChangePasswordPage() {
+  const { t } = useTranslation("accountSecurity");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -25,8 +27,8 @@ export default function ChangePasswordPage() {
 
   function validate() {
     const nextErrors: ChangeErrors = {
-      currentPassword: currentPassword ? "" : "Vui lòng nhập mật khẩu hiện tại.",
-      newPassword: validatePassword(newPassword, "Mật khẩu mới"),
+      currentPassword: currentPassword ? "" : t("password.currentRequired"),
+      newPassword: validatePassword(newPassword, t("password.newLabel")),
       confirmPassword: validateConfirmPassword(newPassword, confirmPassword),
     };
 
@@ -53,7 +55,7 @@ export default function ChangePasswordPage() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      showToast({ type: "success", title: "Đổi mật khẩu thành công", message: "Mật khẩu tài khoản đã được cập nhật." });
+      showToast({ type: "success", title: t("password.successTitle"), message: t("password.successMessage") });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
     } finally {
@@ -65,7 +67,7 @@ export default function ChangePasswordPage() {
     <div className="mx-auto max-w-xl">
       <Link to="/account" className="mb-4 flex items-center gap-2 text-sm font-medium text-text-muted hover:text-text-primary">
         <ArrowLeft className="h-4 w-4" />
-        Quay lại tổng quan
+        {t("password.backOverview")}
       </Link>
 
       <div className="rounded-xl border border-ui-border bg-surface-card p-6 sm:p-8">
@@ -74,8 +76,8 @@ export default function ChangePasswordPage() {
             <Lock className="h-5 w-5 text-orange-600" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-text-primary">Đổi mật khẩu</h1>
-            <p className="text-sm text-text-muted">Cập nhật mật khẩu cho phiên đăng nhập hiện tại.</p>
+            <h1 className="text-lg font-bold text-text-primary">{t("password.title")}</h1>
+            <p className="text-sm text-text-muted">{t("password.subtitle")}</p>
           </div>
         </div>
 
@@ -84,7 +86,7 @@ export default function ChangePasswordPage() {
           <PasswordField
             autoComplete="current-password"
             error={errors.currentPassword}
-            label="Mật khẩu hiện tại"
+            label={t("password.currentLabel")}
             name="currentPassword"
             onChange={(event) => setCurrentPassword(event.target.value)}
             value={currentPassword}
@@ -92,7 +94,7 @@ export default function ChangePasswordPage() {
           <PasswordField
             autoComplete="new-password"
             error={errors.newPassword}
-            label="Mật khẩu mới"
+            label={t("password.newLabel")}
             name="newPassword"
             onChange={(event) => setNewPassword(event.target.value)}
             value={newPassword}
@@ -100,14 +102,14 @@ export default function ChangePasswordPage() {
           <PasswordField
             autoComplete="new-password"
             error={errors.confirmPassword}
-            label="Xác nhận mật khẩu mới"
+            label={t("password.confirmLabel")}
             name="confirmPassword"
             onChange={(event) => setConfirmPassword(event.target.value)}
             value={confirmPassword}
           />
           <div className="border-t border-ui-border pt-5">
             <Button className="w-full sm:w-auto" isLoading={isSubmitting} type="submit">
-              Cập nhật mật khẩu
+              {t("password.submit")}
             </Button>
           </div>
         </form>

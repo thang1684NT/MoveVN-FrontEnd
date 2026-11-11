@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "check": "tsc -b --noEmit",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "test:assistant": "playwright test assistant.spec.ts"
   },
   "dependencies": {
@@ -24,6 +25,8 @@
     "axios": "^1.7.7",
     "clsx": "^2.1.1",
     "dompurify": "^3.4.16",
+    "i18next": "^26.7.1",
+    "i18next-browser-languagedetector": "^8.3.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.511.0",
     "mammoth": "^1.12.0",
@@ -31,6 +34,7 @@
     "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-i18next": "^17.1.11",
     "react-leaflet": "^4.2.1",
     "react-router-dom": "^7.3.0",
     "tailwind-merge": "^3.0.2",

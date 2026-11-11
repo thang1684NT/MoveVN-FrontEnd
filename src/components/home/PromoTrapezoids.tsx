@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 
 /**
@@ -7,6 +8,7 @@ import Button from "@/components/common/Button";
  * Requires no props; images live in `public/images/`.
  */
 export default function PromoTrapezoids() {
+  const { t } = useTranslation("promo");
   return (
     <div className="relative left-1/2 mb-16 mt-24 w-screen max-w-none -translate-x-1/2 px-4 sm:px-8">
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-6 bg-transparent sm:flex-row sm:items-start sm:justify-center">
@@ -17,13 +19,13 @@ export default function PromoTrapezoids() {
             background: "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 100%), url('/images/faq-promo-owner.jpg') center/cover",
           }}
         >
-          <h3 className="mb-2 text-2xl font-bold text-white sm:text-4xl">Cho thuê xe trên MoveVN.</h3>
+          <h3 className="mb-2 text-2xl font-bold text-white sm:text-4xl">{t("trapezoids.ownerTitle")}</h3>
           <p className="mb-6 max-w-[80%] text-base text-slate-200">
-            Đăng xe nhàn rỗi để gia tăng thu nhập hàng tháng với quy trình kiểm duyệt minh bạch.
+            {t("trapezoids.ownerDescription")}
           </p>
           <div>
             <Link to="/for-owners">
-              <Button>Dành cho chủ xe</Button>
+              <Button>{t("trapezoids.ownerCta")}</Button>
             </Link>
           </div>
         </div>
@@ -35,13 +37,13 @@ export default function PromoTrapezoids() {
             background: "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.85) 100%), url('/images/faq-promo-support.png') center/cover",
           }}
         >
-          <h3 className="mb-2 text-2xl font-bold text-white sm:text-4xl">Cần hỗ trợ thêm?</h3>
+          <h3 className="mb-2 text-2xl font-bold text-white sm:text-4xl">{t("trapezoids.supportTitle")}</h3>
           <p className="mb-6 ml-auto max-w-[80%] text-base text-slate-200">
-            Liên hệ đội ngũ hỗ trợ qua trung tâm hỗ trợ hoặc hotline 1900 6868.
+            {t("trapezoids.supportDescription")}
           </p>
           <div className="flex justify-end">
             <a href="mailto:support@movevn.com">
-              <Button>Liên hệ hỗ trợ</Button>
+              <Button>{t("trapezoids.supportCta")}</Button>
             </a>
           </div>
         </div>

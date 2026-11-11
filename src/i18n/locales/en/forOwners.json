@@ -1,0 +1,31 @@
+{
+  "eyebrow": "For vehicle owners",
+  "titlePrefix": "Turn an idle car into ",
+  "titleHighlight": "extra income",
+  "titleSuffix": " you control",
+  "description": "MoveVN helps owners register, manage their vehicles and receive rental requests in a workspace built for the Owner role.",
+  "ctaRegister": "Become an owner",
+  "ctaHowItWorks": "See how it works",
+  "requirements": {
+    "title": "Basic requirements",
+    "items": {
+      "account": "A MoveVN account with valid contact details.",
+      "verification": "Complete the required verification steps in the system.",
+      "listing": "Vehicles must have clear details, photos and rental pricing before going live."
+    }
+  },
+  "benefits": {
+    "income": {
+      "title": "Get more from every car",
+      "text": "List your car for rent and reach customers with real travel needs."
+    },
+    "process": {
+      "title": "A clear onboarding process",
+      "text": "Owners are guided through account details, verification and the required documents."
+    },
+    "manage": {
+      "title": "Manage requests in one place",
+      "text": "Track rental requests, vehicle details and status in the owner workspace."
+    }
+  }
+}

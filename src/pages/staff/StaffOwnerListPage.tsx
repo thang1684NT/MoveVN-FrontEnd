@@ -1,10 +1,12 @@
+import { useTranslation } from "react-i18next";
 import StaffUserListPage from "./StaffUserListPage";
 
 export default function StaffOwnerListPage() {
+  const { t } = useTranslation("staff");
   return (
     <StaffUserListPage
-      title="Quản lý chủ xe"
-      subtitle="Danh sách chủ xe. Chủ xe có thể đồng thời là khách hàng."
+      title={t("users.list.ownersTitle")}
+      subtitle={t("users.list.ownersSubtitle")}
       roleFilter="Owner"
       showRoleColumn={true}
     />

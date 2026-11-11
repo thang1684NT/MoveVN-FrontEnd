@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Building, CheckCircle, CreditCard, Landmark, Mail, ShieldCheck, User } from "lucide-react";
 import Button from "@/components/common/Button";
 import FormField from "@/components/common/FormField";
@@ -34,6 +35,7 @@ const inputClassName =
   "mt-1 h-11 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-surface-base disabled:text-text-muted";
 
 export default function BankInfoPage() {
+  const { t } = useTranslation("accountVerification");
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const isOwner = user?.roles?.includes("Owner") ?? false;
@@ -80,7 +82,7 @@ export default function BankInfoPage() {
 
   async function handleSendOtp() {
     if (!selectedBank || !accountNumber.trim() || !accountHolderName.trim()) {
-      showToast({ type: "error", title: "Thiếu thông tin", message: "Vui lòng nhập đầy đủ thông tin tài khoản ngân hàng." });
+      showToast({ type: "error", title: t("bank.toastMissingInfoTitle"), message: t("bank.toastMissingInfoMessage") });
       return;
     }
 
@@ -89,11 +91,11 @@ export default function BankInfoPage() {
       setLocalError(null);
       await requestBankAccountOtp();
       setOtpSent(true);
-      showToast({ type: "success", title: "Đã gửi OTP", message: "Mã OTP đã được gửi về email của bạn." });
+      showToast({ type: "success", title: t("bank.toastOtpSentTitle"), message: t("bank.toastOtpSentMessage") });
     } catch (err) {
-      const errMsg = getErrorMessage(err, "Không thể gửi OTP. Vui lòng thử lại.");
+      const errMsg = getErrorMessage(err, t("bank.toastOtpErrorFallback"));
       setLocalError(errMsg);
-      showToast({ type: "error", title: "Lỗi gửi OTP", message: errMsg });
+      showToast({ type: "error", title: t("bank.toastOtpErrorTitle"), message: errMsg });
     } finally {
       setIsSendingOtp(false);
     }
@@ -105,7 +107,7 @@ export default function BankInfoPage() {
 
     if (isOwner) {
       if (!otp.trim()) {
-        showToast({ type: "error", title: "Thiếu OTP", message: "Vui lòng nhập mã OTP." });
+        showToast({ type: "error", title: t("bank.toastOtpMissingTitle"), message: t("bank.toastOtpMissingMessage") });
         return;
       }
 
@@ -124,12 +126,12 @@ export default function BankInfoPage() {
         setSuccess(true);
         setOtp("");
         setOtpSent(false);
-        showToast({ type: "success", title: "Đã lưu ngân hàng", message: "Thông tin tài khoản nhận tiền đã được cập nhật." });
+        showToast({ type: "success", title: t("bank.toastSavedTitle"), message: t("bank.toastSavedOwnerMessage") });
         setTimeout(() => setSuccess(false), 3000);
       } catch (err) {
-        const errMsg = getErrorMessage(err, "Xác thực OTP thất bại.");
+        const errMsg = getErrorMessage(err, t("bank.otpVerifyFallback"));
         setLocalError(errMsg);
-        showToast({ type: "error", title: "Không thể lưu", message: errMsg });
+        showToast({ type: "error", title: t("bank.toastSaveErrorTitle"), message: errMsg });
       } finally {
         setIsSaving(false);
       }
@@ -143,10 +145,10 @@ export default function BankInfoPage() {
       await handleBankUpdate(selectedBank, accountNumber.trim(), accountHolderName.trim());
       await refetch();
       setSuccess(true);
-      showToast({ type: "success", title: "Đã lưu ngân hàng", message: "Thông tin ngân hàng đã được cập nhật." });
+      showToast({ type: "success", title: t("bank.toastSavedTitle"), message: t("bank.toastSavedCustomerMessage") });
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
-      setLocalError(getErrorMessage(err, "Cập nhật thông tin ngân hàng thất bại."));
+      setLocalError(getErrorMessage(err, t("bank.customerSaveFallback")));
     } finally {
       setIsSaving(false);
     }
@@ -177,20 +179,20 @@ export default function BankInfoPage() {
         className="inline-flex items-center gap-2 text-sm font-semibold text-text-secondary transition hover:text-text-primary"
       >
         <ArrowLeft className="h-4 w-4" />
-        Quay lại
+        {t("bank.back")}
       </button>
 
       <DashboardHeader
-        eyebrow="Tài khoản nhận tiền"
-        title="Thông tin ngân hàng"
-        description="Cập nhật tài khoản thụ hưởng để nhận thanh toán, hoàn tiền hoặc đối soát ví trong hệ thống MoveVN."
+        eyebrow={t("bank.eyebrow")}
+        title={t("bank.title")}
+        description={t("bank.description")}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         {[
-          { desc: "Chọn ngân hàng thụ hưởng", icon: Building, label: "Ngân hàng" },
-          { desc: "Nhập đúng số tài khoản", icon: CreditCard, label: "Số tài khoản" },
-          { desc: "Trùng tên chủ tài khoản", icon: User, label: "Chủ tài khoản" },
+          { desc: t("bank.stepBankDescription"), icon: Building, label: t("bank.stepBankLabel") },
+          { desc: t("bank.stepAccountDescription"), icon: CreditCard, label: t("bank.stepAccountLabel") },
+          { desc: t("bank.stepHolderDescription"), icon: User, label: t("bank.stepHolderLabel") },
         ].map((step) => (
           <div key={step.label} className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
             <div className="flex items-center gap-3">
@@ -209,20 +211,20 @@ export default function BankInfoPage() {
       {success ? (
         <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
           <CheckCircle className="h-4 w-4 shrink-0" />
-          Cập nhật thông tin ngân hàng thành công.
+          {t("bank.success")}
         </div>
       ) : null}
 
       {displayError ? <div className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{displayError}</div> : null}
 
       <SectionPanel
-        title="Tài khoản nhận tiền"
-        description={isOwner ? "Chủ xe cần xác thực OTP trước khi thay đổi tài khoản nhận tiền." : "Thông tin này được dùng trong quy trình đăng ký làm chủ xe."}
+        title={t("bank.panelTitle")}
+        description={isOwner ? t("bank.panelOwnerDescription") : t("bank.panelCustomerDescription")}
         action={<Landmark className="h-5 w-5 text-brand-700" />}
       >
         <form onSubmit={handleSubmit} className="space-y-5">
           <label htmlFor="bank" className="block text-sm font-semibold text-text-secondary">
-            Ngân hàng thụ hưởng
+            {t("bank.form.bankLabel")}
             <div className="relative">
               <Building className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <select
@@ -231,7 +233,7 @@ export default function BankInfoPage() {
                 onChange={(event) => setSelectedBank(event.target.value)}
                 className="mt-1 h-11 w-full rounded-md border border-ui-border-strong bg-surface-card pl-10 pr-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
               >
-                <option value="">-- Chọn ngân hàng --</option>
+                <option value="">{t("bank.form.selectBank")}</option>
                 {VIETNAM_BANKS.map((bank) => (
                   <option key={bank.code} value={bank.name}>
                     {bank.name}
@@ -243,20 +245,20 @@ export default function BankInfoPage() {
 
           <div className="grid gap-5 md:grid-cols-2">
             <FormField
-              label="Số tài khoản"
+              label={t("bank.form.accountNumber")}
               name="accountNumber"
               value={accountNumber}
               onChange={(event) => setAccountNumber(event.target.value)}
-              placeholder="Nhập số tài khoản ngân hàng"
+              placeholder={t("bank.form.accountNumberPlaceholder")}
               leftIcon={<CreditCard className="h-4 w-4" />}
             />
 
             <FormField
-              label="Chủ tài khoản"
+              label={t("bank.form.holder")}
               name="accountHolderName"
               value={accountHolderName}
               onChange={(event) => setAccountHolderName(event.target.value)}
-              placeholder="Nhập tên chủ tài khoản"
+              placeholder={t("bank.form.holderPlaceholder")}
               leftIcon={<User className="h-4 w-4" />}
             />
           </div>
@@ -268,9 +270,9 @@ export default function BankInfoPage() {
                   <ShieldCheck className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-semibold text-text-primary">Xác thực thay đổi bằng OTP</p>
+                  <p className="font-semibold text-text-primary">{t("bank.otp.title")}</p>
                   <p className="mt-1 text-sm leading-5 text-text-secondary">
-                    Mã OTP sẽ được gửi tới email liên kết với tài khoản để bảo vệ tài khoản nhận tiền.
+                    {t("bank.otp.description")}
                   </p>
                 </div>
               </div>
@@ -279,7 +281,7 @@ export default function BankInfoPage() {
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                   <input
                     type="text"
-                    placeholder="Nhập mã OTP từ email"
+                    placeholder={t("bank.otp.placeholder")}
                     value={otp}
                     onChange={(event) => setOtp(event.target.value)}
                     disabled={!otpSent}
@@ -294,7 +296,7 @@ export default function BankInfoPage() {
                   disabled={!selectedBank || !accountNumber || !accountHolderName}
                   className="h-11 shrink-0"
                 >
-                  {otpSent ? "Gửi lại OTP" : "Gửi mã OTP"}
+                  {otpSent ? t("bank.otp.resend") : t("bank.otp.send")}
                 </Button>
               </div>
             </div>
@@ -302,7 +304,7 @@ export default function BankInfoPage() {
 
           <Button className="w-full" size="lg" disabled={!isValid} isLoading={isSaving}>
             <Landmark className="h-5 w-5" />
-            Lưu thông tin ngân hàng
+            {t("bank.submit")}
           </Button>
         </form>
       </SectionPanel>

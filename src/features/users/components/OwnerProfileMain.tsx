@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { LayoutGrid, List, Search, X, Car, Bike } from "lucide-react";
 import EmptyState from "@/components/common/EmptyState";
 import ProfileVehicleCard from "@/features/users/components/ProfileVehicleCard";
@@ -13,11 +14,7 @@ type VehicleGroup = "all" | "car" | "bike";
 type VehicleSort = "recent" | "priceAsc" | "priceDesc";
 type VehicleLayout = "grid" | "list";
 
-const SORT_LABELS: Record<VehicleSort, string> = {
-  recent: "Mới nhất",
-  priceAsc: "Giá thấp đến cao",
-  priceDesc: "Giá cao đến thấp",
-};
+const SORT_VALUES: VehicleSort[] = ["recent", "priceAsc", "priceDesc"];
 
 function groupOf(vehicle: PublicProfileVehicle): Exclude<VehicleGroup, "all"> {
   return vehicle.vehicleType === "Car" ? "car" : "bike";
@@ -41,6 +38,7 @@ function searchVehicles(vehicles: PublicProfileVehicle[], query: string): Public
 }
 
 export default function OwnerProfileMain({ profile }: { profile: PublicUserProfile }) {
+  const { t } = useTranslation("profile");
   const [tab, setTab] = useState<Tab>("vehicles");
   const [group, setGroup] = useState<VehicleGroup>("all");
   const [sort, setSort] = useState<VehicleSort>("recent");
@@ -48,6 +46,12 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  const sortLabels: Record<VehicleSort, string> = {
+    recent: t("sortRecent"),
+    priceAsc: t("sortPriceAsc"),
+    priceDesc: t("sortPriceDesc"),
+  };
 
   const groupCounts = useMemo(() => {
     let car = 0;
@@ -99,7 +103,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
       {/* Tab switcher */}
       <div
         role="tablist"
-        aria-label="Nội dung hồ sơ"
+        aria-label={t("contentAria")}
         className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-ui-border/80 bg-surface-card p-1.5 shadow-sm dark:border-ui-border dark:bg-surface-card"
       >
         <TabButton
@@ -110,7 +114,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
           controls="panel-vehicles"
         >
           <Car className="h-4 w-4" />
-          Xe đang cho thuê
+          {t("vehiclesForRent")}
         </TabButton>
 
         <TabButton
@@ -120,22 +124,22 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
           id="tab-reviews"
           controls="panel-reviews"
         >
-          ★ Đánh giá nhận được
+          {t("tabReviews")}
         </TabButton>
       </div>
 
       {/* Vehicles panel */}
       {tab === "vehicles" ? (
-        <section id="panel-vehicles" className="space-y-4" aria-label="Xe đang cho thuê" aria-labelledby="tab-vehicles">
+        <section id="panel-vehicles" className="space-y-4" aria-label={t("vehiclesForRent")} aria-labelledby="tab-vehicles">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-base font-bold text-text-primary dark:text-text-primary">Danh sách xe đang cho thuê</h2>
+            <h2 className="text-base font-bold text-text-primary dark:text-text-primary">{t("vehiclesListTitle")}</h2>
             <span className="rounded-lg bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-text-secondary dark:bg-surface-subtle dark:text-text-secondary">
-              {profile.vehicles.length} xe
+              {t("vehicleCount", { count: profile.vehicles.length })}
             </span>
           </div>
 
           {profile.vehicles.length === 0 ? (
-            <EmptyState title="Chưa có xe được công khai" description="Các xe đã được duyệt sẽ xuất hiện tại đây." />
+            <EmptyState title={t("noPublicVehicles")} description={t("noPublicVehiclesDescription")} />
           ) : (
             <>
               {/* Search bar */}
@@ -143,7 +147,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted dark:text-text-muted" aria-hidden />
                 <input
                   type="search"
-                  placeholder="Tìm theo tên xe, địa điểm..."
+                  placeholder={t("searchPlaceholder")}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -155,7 +159,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    aria-label="Xoá tìm kiếm"
+                    aria-label={t("clearSearch")}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary dark:text-text-muted dark:hover:text-text-secondary"
                   >
                     <X className="h-4 w-4" />
@@ -168,21 +172,21 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                 <div
                   className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5"
                   role="group"
-                  aria-label="Lọc theo loại xe"
+                  aria-label={t("filterByVehicleType")}
                 >
                   <FilterChip active={group === "all"} onClick={() => selectGroup("all")}>
-                    Tất cả ({profile.vehicles.length})
+                    {t("allVehicles", { count: profile.vehicles.length })}
                   </FilterChip>
                   {groupCounts.car > 0 ? (
                     <FilterChip active={group === "car"} onClick={() => selectGroup("car")}>
                       <Car className="h-3 w-3" />
-                      Ô tô ({groupCounts.car})
+                      {t("cars", { count: groupCounts.car })}
                     </FilterChip>
                   ) : null}
                   {groupCounts.bike > 0 ? (
                     <FilterChip active={group === "bike"} onClick={() => selectGroup("bike")}>
                       <Bike className="h-3 w-3" />
-                      Xe máy ({groupCounts.bike})
+                      {t("motorbikes", { count: groupCounts.bike })}
                     </FilterChip>
                   ) : null}
                 </div>
@@ -191,12 +195,12 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                   <select
                     value={sort}
                     onChange={(event) => selectSort(event.target.value as VehicleSort)}
-                    aria-label="Sắp xếp xe"
+                    aria-label={t("sortVehiclesAria")}
                     className="h-9 rounded-lg border border-ui-border bg-surface-card px-2.5 text-xs font-medium text-text-secondary transition-colors hover:border-ui-border-strong focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100 dark:border-ui-border dark:bg-surface-card dark:text-text-secondary dark:focus:border-brand-700 dark:focus:ring-brand-950"
                   >
-                    {(Object.keys(SORT_LABELS) as VehicleSort[]).map((value) => (
+                    {SORT_VALUES.map((value) => (
                       <option key={value} value={value}>
-                        {SORT_LABELS[value]}
+                        {sortLabels[value]}
                       </option>
                     ))}
                   </select>
@@ -204,12 +208,12 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                   <div
                     className="inline-flex items-center rounded-lg border border-ui-border bg-surface-card p-0.5 dark:border-ui-border dark:bg-surface-card"
                     role="group"
-                    aria-label="Kiểu hiển thị"
+                    aria-label={t("layoutAria")}
                   >
-                    <LayoutButton active={layout === "grid"} label="Dạng lưới" onClick={() => setLayout("grid")}>
+                    <LayoutButton active={layout === "grid"} label={t("gridView")} onClick={() => setLayout("grid")}>
                       <LayoutGrid className="h-4 w-4" />
                     </LayoutButton>
-                    <LayoutButton active={layout === "list"} label="Dạng danh sách" onClick={() => setLayout("list")}>
+                    <LayoutButton active={layout === "list"} label={t("listView")} onClick={() => setLayout("list")}>
                       <List className="h-4 w-4" />
                     </LayoutButton>
                   </div>
@@ -223,10 +227,10 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                     <Search className="h-5 w-5 text-text-muted dark:text-text-muted" />
                   </div>
                   <p className="mt-3 text-sm font-semibold text-text-secondary dark:text-text-primary">
-                    Không tìm thấy xe phù hợp
+                    {t("noVehiclesFound")}
                   </p>
                   <p className="mt-1 text-xs text-text-muted dark:text-text-muted">
-                    {searchQuery ? `Không có kết quả cho "${searchQuery}"` : "Không có xe phù hợp với bộ lọc hiện tại."}
+                    {searchQuery ? t("noResultsForQuery", { query: searchQuery }) : t("noVehiclesMatchFilters")}
                   </p>
                   {hasActiveFilters ? (
                     <button
@@ -238,7 +242,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                       className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg border border-ui-border px-3 text-xs font-semibold text-text-secondary transition-colors hover:border-brand-300 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-700 dark:hover:text-brand-300"
                     >
                       <X className="h-3.5 w-3.5" />
-                      Xoá bộ lọc
+                      {t("clearFilters")}
                     </button>
                   ) : null}
                 </div>
@@ -286,13 +290,13 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
                         onClick={loadMoreVehicles}
                         className="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-border px-5 text-sm font-semibold text-text-secondary transition-all hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-700 dark:hover:bg-brand-950/30 dark:hover:text-brand-300"
                       >
-                        Xem thêm xe
+                        {t("showMoreVehicles")}
                         <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-bold text-text-secondary dark:bg-surface-subtle dark:text-text-muted">
                           +{remainingVehicles}
                         </span>
                       </button>
                       <p className="text-caption text-text-muted dark:text-text-disabled">
-                        Đang hiển thị {visibleVehicles.length} / {filteredVehicles.length}
+                        {t("showingVehicles", { visible: visibleVehicles.length, total: filteredVehicles.length })}
                       </p>
                     </div>
                   ) : null}
@@ -303,7 +307,7 @@ export default function OwnerProfileMain({ profile }: { profile: PublicUserProfi
         </section>
       ) : (
         <div id="panel-reviews" aria-labelledby="tab-reviews">
-          <ProfileReviewsPanel profile={profile} description="Lịch sử đánh giá công khai theo từng vai trò." />
+          <ProfileReviewsPanel profile={profile} description={t("publicReviewHistory")} />
         </div>
       )}
     </div>

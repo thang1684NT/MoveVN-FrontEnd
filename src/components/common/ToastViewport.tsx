@@ -1,4 +1,5 @@
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useToastStore, type ToastType } from "@/components/common/toastStore";
 import { cn } from "@/utils/cn";
 
@@ -15,6 +16,7 @@ const icons = {
 };
 
 export default function ToastViewport() {
+  const { t } = useTranslation("common");
   const toasts = useToastStore((state) => state.toasts);
   const dismissToast = useToastStore((state) => state.dismissToast);
 
@@ -34,7 +36,7 @@ export default function ToastViewport() {
             </div>
             <button
               type="button"
-              aria-label="Đóng thông báo"
+              aria-label={t("closeNotification")}
               className="grid h-7 w-7 place-items-center rounded-md text-text-muted hover:bg-surface-hover hover:text-text-primary"
               onClick={() => dismissToast(toast.id)}
             >

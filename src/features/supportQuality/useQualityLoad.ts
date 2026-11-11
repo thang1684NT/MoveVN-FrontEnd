@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import i18n from "@/i18n";
 import { getApiErrorMessage } from "@/services/apiClient";
 
 export function useQualityLoad<T>(load: (signal: AbortSignal) => Promise<T>, poll = false) {
@@ -9,7 +10,7 @@ export function useQualityLoad<T>(load: (signal: AbortSignal) => Promise<T>, pol
   useEffect(() => {
     const controller = new AbortController(); setLoading(true); setError(null);
     void load(controller.signal).then(value => { if (!controller.signal.aborted) setData(value); })
-      .catch(err => { if (!controller.signal.aborted) setError(getApiErrorMessage(err, "Không thể tải dữ liệu. Vui lòng thử lại.")); })
+      .catch(err => { if (!controller.signal.aborted) setError(getApiErrorMessage(err, i18n.t("quality.loadError", { ns: "support" }))); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [load, revision]);

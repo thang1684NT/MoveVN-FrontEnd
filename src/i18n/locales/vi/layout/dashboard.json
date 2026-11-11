@@ -1,0 +1,185 @@
+{
+  "dashboard": {
+    "skipToContent": "Đến nội dung chính",
+    "navigationTitle": "Điều hướng",
+    "closeMenu": "Đóng menu",
+    "openNavigation": "Mở menu",
+    "navAria": "Điều hướng tài khoản",
+    "expandSidebar": "Mở rộng thanh điều hướng",
+    "collapseSidebar": "Thu gọn thanh điều hướng",
+    "collapseMenu": "Thu gọn menu",
+    "workspace": {
+      "accountEyebrow": "TÀI KHOẢN CỦA BẠN",
+      "accountTitle": "Quản lý tài khoản",
+      "operationsEyebrow": "KHÔNG GIAN LÀM VIỆC",
+      "adminTitle": "Quản trị hệ thống",
+      "staffTitle": "Điều hành & hỗ trợ",
+      "ownerEyebrow": "KHÔNG GIAN CHỦ XE",
+      "ownerTitle": "Quản lý cho thuê",
+      "customerTitle": "Đồng hành cùng MoveVN"
+    },
+    "main": {
+      "violations": "Báo cáo vi phạm",
+      "bookingHistory": "Lịch sử thuê xe",
+      "voucherHunt": "Săn mã",
+      "voucherWallet": "Ví voucher",
+      "promotions": "Khuyến mãi",
+      "favorites": "Xe yêu thích",
+      "availabilityAlerts": "Thông báo xe trống",
+      "messages": "Tin nhắn",
+      "becomeOwner": "Đăng ký làm chủ xe",
+      "disputes": "Tranh chấp",
+      "support": "Hỗ trợ",
+      "home": "Về trang chủ",
+      "fleetStatistics": "Thống kê đội xe",
+      "fleetCalendar": "Lịch đội xe",
+      "rentalRequests": "Yêu cầu thuê"
+    },
+    "profile": {
+      "groups": {
+        "account": "Tài khoản",
+        "wallet": "Ví tiền",
+        "verification": "Xác minh",
+        "security": "Bảo mật",
+        "system": "Hệ thống"
+      },
+      "items": {
+        "overview": "Tổng quan",
+        "profile": "Hồ sơ cá nhân",
+        "bank": "Tài khoản ngân hàng",
+        "transactions": "Lịch sử giao dịch",
+        "withdrawals": "Yêu cầu rút tiền",
+        "verificationOverview": "Tổng quan xác minh",
+        "cccd": "CCCD / CMND",
+        "driversLicense": "Giấy phép lái xe",
+        "password": "Mật khẩu",
+        "sessions": "Phiên đăng nhập",
+        "home": "Về trang chủ",
+        "logout": "Đăng xuất"
+      }
+    },
+    "memberNav": {
+      "ownerOverview": "Tổng quan chủ xe",
+      "connections": "Kết nối & hỗ trợ",
+      "overview": "Tổng quan",
+      "fleet": "Quản lý đội xe",
+      "vehicles": "Quản lý xe",
+      "car": "Ô tô",
+      "motorbike": "Xe máy",
+      "offers": "Ưu đãi & tiện ích",
+      "trips": "Chuyến đi của bạn",
+      "vouchers": "Ưu đãi & voucher",
+      "explore": "Khám phá"
+    },
+    "memberContext": {
+      "violations": {
+        "label": "An toàn & tin cậy",
+        "topics": {
+          "account": "Tài khoản",
+          "listings": "Tin đăng xe",
+          "bookings": "Đơn thuê"
+        }
+      },
+      "support": {
+        "label": "Trung tâm hỗ trợ",
+        "topics": {
+          "requests": "Yêu cầu hỗ trợ",
+          "conversations": "Trao đổi",
+          "progress": "Tiến trình xử lý"
+        }
+      },
+      "disputes": {
+        "label": "Hỗ trợ chuyến thuê",
+        "topics": {
+          "records": "Hồ sơ tranh chấp",
+          "evidence": "Bằng chứng",
+          "resolution": "Kết quả xử lý"
+        }
+      },
+      "wallet": {
+        "label": "Ví & thanh toán",
+        "topics": {
+          "account": "Tài khoản",
+          "transactions": "Giao dịch",
+          "paymentDetails": "Thông tin thanh toán"
+        }
+      },
+      "verification": {
+        "label": "Xác minh tài khoản",
+        "topics": {
+          "personalInfo": "Thông tin cá nhân",
+          "documents": "Giấy tờ",
+          "status": "Trạng thái xác minh"
+        }
+      },
+      "favorites": {
+        "label": "Lựa chọn của bạn",
+        "topics": {
+          "saved": "Xe đã lưu",
+          "vehicleInfo": "Thông tin xe",
+          "planning": "Lên kế hoạch chuyến đi"
+        }
+      },
+      "promotions": {
+        "label": "Ưu đãi MoveVN",
+        "topics": {
+          "codes": "Mã ưu đãi",
+          "conditions": "Điều kiện áp dụng",
+          "validity": "Thời gian sử dụng"
+        }
+      },
+      "ownerOverview": {
+        "label": "Góc nhìn chủ xe",
+        "topics": {
+          "fleet": "Đội xe",
+          "bookings": "Đơn thuê",
+          "performance": "Hiệu quả khai thác"
+        }
+      },
+      "fleetCalendar": {
+        "label": "Lịch đội xe",
+        "topics": {
+          "schedule": "Lịch thuê",
+          "handover": "Giao xe",
+          "return": "Nhận lại xe"
+        }
+      },
+      "vehicles": {
+        "label": "Quản lý xe",
+        "topics": {
+          "vehicleInfo": "Thông tin xe",
+          "records": "Hồ sơ",
+          "listingStatus": "Trạng thái đăng tải"
+        }
+      },
+      "bookings": {
+        "label": "Chuyến thuê MoveVN",
+        "topics": {
+          "itinerary": "Lịch trình",
+          "vehicleInfo": "Thông tin xe",
+          "tripStatus": "Trạng thái chuyến thuê"
+        }
+      },
+      "account": {
+        "label": "Tài khoản của bạn",
+        "topics": {
+          "profile": "Hồ sơ",
+          "verification": "Xác minh",
+          "security": "Bảo mật"
+        }
+      },
+      "default": {
+        "label": "Hành trình của bạn",
+        "topics": {
+          "trips": "Chuyến thuê",
+          "favorites": "Xe yêu thích",
+          "offers": "Ưu đãi"
+        }
+      }
+    },
+    "submenu": {
+      "collapse": "Thu gọn",
+      "expand": "Mở mục"
+    }
+  }
+}

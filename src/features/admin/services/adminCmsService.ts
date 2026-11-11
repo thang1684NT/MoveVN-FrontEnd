@@ -84,6 +84,46 @@ export async function deleteAdminCmsPage(id: number) {
   await apiClient.delete(endpoints.admin.cmsPageById(id));
 }
 
+// ---------- Bản dịch EN (CmsPageTranslations) ----------
+
+export type CmsPageTranslation = {
+  locale: string;
+  title: string;
+  description: string | null;
+  content: string;
+  version: number;
+  updatedBy: number;
+  updatedAt: string;
+  /** "ok" | "stale" — "stale" nghĩa là bản VI đã được sửa sau lần lưu EN. */
+  state: "ok" | "stale" | string;
+};
+
+export type SaveCmsPageTranslationPayload = {
+  title: string;
+  description?: string | null;
+  content: string;
+  expectedVersion?: number | null;
+};
+
+export async function getAdminCmsPageTranslations(id: number) {
+  const res = await apiClient.get<ApiResponse<CmsPageTranslation[]>>(endpoints.admin.cmsPageTranslations(id));
+  return res.data.data ?? [];
+}
+
+export async function getAdminCmsPageTranslation(id: number, locale: string) {
+  const res = await apiClient.get<ApiResponse<CmsPageTranslation | null>>(endpoints.admin.cmsPageTranslation(id, locale));
+  return res.data.data;
+}
+
+export async function saveAdminCmsPageTranslation(id: number, locale: string, payload: SaveCmsPageTranslationPayload) {
+  const res = await apiClient.put<ApiResponse<CmsPageTranslation>>(endpoints.admin.cmsPageTranslation(id, locale), payload);
+  return res.data.data!;
+}
+
+export async function deleteAdminCmsPageTranslation(id: number, locale: string) {
+  await apiClient.delete(endpoints.admin.cmsPageTranslation(id, locale));
+}
+
 export type SaveCmsPageUploadedFile = {
   clientId: string;
   url: string;

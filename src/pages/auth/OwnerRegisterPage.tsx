@@ -1,5 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import FormField from "@/components/common/FormField";
@@ -22,6 +23,7 @@ type FormFields = {
 type FormErrors = Partial<Record<keyof FormFields, string>>;
 
 export default function OwnerRegisterPage() {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const [form, setForm] = useState<FormFields>({
     fullName: "",
@@ -82,7 +84,7 @@ export default function OwnerRegisterPage() {
         phone: form.phone.trim(),
         fullName: form.fullName.trim(),
       });
-      showToast({ type: "success", title: "Đăng ký thành công", message: "MoveVN đã gửi OTP tới email của bạn." });
+      showToast({ type: "success", title: t("register.successTitle"), message: t("register.successMessage") });
       navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}&purpose=Register&from=/become-owner`, { replace: true });
     } catch (error) {
       setApiError(getFriendlyAuthError(error));
@@ -93,70 +95,70 @@ export default function OwnerRegisterPage() {
 
   return (
     <>
-    <AuthLayout title="Đăng ký chủ xe" description="Tạo tài khoản và đăng ký làm chủ xe trên MoveVN!">
+    <AuthLayout title={t("ownerRegister.title")} description={t("ownerRegister.description")}>
       <form className="grid gap-4" onSubmit={handleSubmit} noValidate>
         {apiError ? <Alert variant="error">{apiError}</Alert> : null}
 
         <FormField
           autoComplete="name"
           error={errors.fullName}
-          label="Họ và tên"
+          label={t("fields.fullName")}
           maxLength={200}
           name="fullName"
           onChange={(event) => updateField("fullName", event.target.value)}
-          placeholder="Nguyễn Văn A"
+          placeholder={t("placeholders.fullName")}
           value={form.fullName}
         />
         <FormField
           autoComplete="email"
           error={errors.email}
-          label="Email"
+          label={t("fields.email")}
           maxLength={256}
           name="email"
           onChange={(event) => updateField("email", event.target.value)}
-          placeholder="ban@email.com"
+          placeholder={t("placeholders.email")}
           type="email"
           value={form.email}
         />
         <FormField
           autoComplete="tel"
           error={errors.phone}
-          label="Số điện thoại"
+          label={t("fields.phone")}
           maxLength={10}
           name="phone"
           onChange={(event) => updateField("phone", event.target.value)}
-          placeholder="0912345678"
+          placeholder={t("placeholders.phone")}
           type="tel"
           value={form.phone}
         />
         <PasswordField
           autoComplete="new-password"
           error={errors.password}
-          helperText="Tối thiểu 8 ký tự."
-          label="Mật khẩu"
+          helperText={t("register.passwordHelper")}
+          label={t("fields.password")}
           name="password"
           onChange={(event) => updateField("password", event.target.value)}
-          placeholder="Tạo mật khẩu"
+          placeholder={t("placeholders.newPassword")}
           value={form.password}
         />
         <PasswordField
           autoComplete="new-password"
           error={errors.confirmPassword}
-          label="Xác nhận mật khẩu"
+          label={t("fields.confirmPassword")}
           name="confirmPassword"
           onChange={(event) => updateField("confirmPassword", event.target.value)}
-          placeholder="Nhập lại mật khẩu"
+          placeholder={t("placeholders.confirmPassword")}
           value={form.confirmPassword}
         />
 
         <Button className="w-full" disabled={!canSubmit} isLoading={isSubmitting} size="lg" type="submit">
-          Đăng ký
+          {t("register.submit")}
         </Button>
 
         <p className="pt-2 text-center text-sm font-medium text-text-secondary">
-          Đã có tài khoản?{" "}
+          {t("register.hasAccount")}{" "}
           <Link className="font-bold text-app-purple hover:text-app-purple-deep transition-colors" replace to="/login">
-            Đăng nhập ngay
+            {t("register.loginNow")}
           </Link>
         </p>
       </form>

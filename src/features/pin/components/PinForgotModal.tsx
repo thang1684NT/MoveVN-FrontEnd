@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { KeyRound } from "lucide-react";
 import Button from "@/components/common/Button";
 import PinDigitBoxes, { type PinDigitBoxesHandle } from "@/features/pin/components/PinDigitBoxes";
@@ -18,6 +19,7 @@ interface PinForgotModalProps {
 type Step = "request-otp" | "enter-otp";
 
 export default function PinForgotModal({ open, onClose, onResetDone }: PinForgotModalProps) {
+  const { t } = useTranslation("accountSecurity");
   const [step, setStep] = useState<Step>("request-otp");
   const [otp, setOtp] = useState("");
   const [newPin, setNewPin] = useState("");
@@ -93,7 +95,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
     setInfoMessage(null);
     try {
       await requestPinForgotOtp({ email });
-      setInfoMessage("Đã gửi lại mã OTP. Mã có hiệu lực trong 10 phút.");
+      setInfoMessage(t("pin.forgot.resendInfo"));
     } catch (error) {
       setErrorMessage(getFriendlyPinMessage(error));
     } finally {
@@ -106,15 +108,15 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
     if (!isResetFilled || isSubmitting) {
       if (!isResetFilled) {
         if (otp.length !== PIN_DIGIT_COUNT) {
-          setErrorMessage("Vui lòng nhập mã OTP 6 chữ số.");
+          setErrorMessage(t("pin.forgot.errorOtp"));
           return;
         }
-        setErrorMessage("Vui lòng nhập và xác nhận mã PIN mới 6 chữ số.");
+        setErrorMessage(t("pin.forgot.errorFill"));
       }
       return;
     }
     if (newPin !== confirmPin) {
-      setErrorMessage("Mã PIN xác nhận không khớp.");
+      setErrorMessage(t("pin.forgot.errorMismatch"));
       return;
     }
     setIsSubmitting(true);
@@ -122,7 +124,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
     setOtpHasError(false);
     try {
       await resetPinForgot({ email, otpCode: otp, newPinCode: newPin });
-      setSuccessMessage("Đặt lại mã PIN thành công!");
+      setSuccessMessage(t("pin.forgot.success"));
       setTimeout(() => onResetDone(), 1200);
     } catch (error) {
       setErrorMessage(getFriendlyPinMessage(error));
@@ -139,12 +141,10 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
       <div className="w-full max-w-sm rounded-2xl border border-ui-border bg-surface-card p-6 shadow-xl dark:border-ui-border dark:bg-surface-elevated">
         <div className="mb-1 flex items-center justify-center gap-2">
           <KeyRound className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-          <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">Quên mã PIN</h2>
+          <h2 className="text-lg font-semibold text-text-primary dark:text-text-primary">{t("pin.forgot.title")}</h2>
         </div>
         <p className="mb-4 text-center text-sm text-text-muted dark:text-text-muted">
-          {step === "request-otp"
-            ? "Mã OTP sẽ được gửi đến email của tài khoản của bạn."
-            : "Nhập mã OTP và mã PIN mới bên dưới."}
+          {step === "request-otp" ? t("pin.forgot.introRequest") : t("pin.forgot.introEnter")}
         </p>
 
         {step === "request-otp" && (
@@ -161,10 +161,10 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
 
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={onClose}>
-                Hủy
+                {t("pin.cancel")}
               </Button>
               <Button type="button" isLoading={isSubmitting} onClick={handleRequestOtp}>
-                Gửi mã OTP
+                {t("pin.forgot.sendOtp")}
               </Button>
             </div>
           </div>
@@ -173,7 +173,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
         {step === "enter-otp" && (
           <form onSubmit={handleReset} className="space-y-4">
             <PinDigitBoxes
-              label="Mã OTP"
+              label={t("pin.forgot.otpLabel")}
               value={otp}
               onChange={setOtp}
               onComplete={() => newPinGroupRef.current?.focusFirst()}
@@ -182,20 +182,20 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
               disabled={isSubmitting}
             />
             <p className="-mt-2 text-center text-xs text-text-muted dark:text-text-muted">
-              Mã OTP có hiệu lực trong 10 phút.{" "}
+              {t("pin.forgot.otpValidity")}{" "}
               <button
                 type="button"
                 onClick={handleResendOtp}
                 disabled={isResending || isSubmitting}
                 className="font-medium text-brand-600 hover:underline disabled:cursor-not-allowed disabled:opacity-60 dark:text-brand-400"
               >
-                {isResending ? "Đang gửi..." : "Gửi lại mã"}
+                {isResending ? t("pin.forgot.resendSending") : t("pin.forgot.resend")}
               </button>
             </p>
 
             <PinDigitBoxes
               ref={newPinGroupRef}
-              label="Mã PIN mới"
+              label={t("pin.forgot.newPin")}
               value={newPin}
               onChange={setNewPin}
               onComplete={() => confirmPinGroupRef.current?.focusFirst()}
@@ -204,7 +204,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
 
             <PinDigitBoxes
               ref={confirmPinGroupRef}
-              label="Xác nhận mã PIN"
+              label={t("pin.forgot.confirmPin")}
               value={confirmPin}
               onChange={setConfirmPin}
               hasError={newPin.length === PIN_DIGIT_COUNT && confirmPin.length > 0 && newPin !== confirmPin}
@@ -215,7 +215,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
               confirmPin.length > 0 &&
               newPin !== confirmPin && (
                 <p className="text-center text-sm font-medium text-red-600" role="alert">
-                  Mã PIN xác nhận không khớp.
+                  {t("pin.forgot.errorMismatch")}
                 </p>
               )}
             {infoMessage !== null && (
@@ -233,16 +233,20 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
             )}
 
             <p className="text-center text-xs tabular-nums text-text-muted dark:text-text-muted">
-              {otp.length} / {PIN_DIGIT_COUNT} OTP · {newPin.length} / {PIN_DIGIT_COUNT} PIN mới ·{" "}
-              {confirmPin.length} / {PIN_DIGIT_COUNT} xác nhận
+              {t("pin.forgot.counter", {
+                otp: otp.length,
+                total: PIN_DIGIT_COUNT,
+                pin: newPin.length,
+                confirm: confirmPin.length,
+              })}
             </p>
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={onClose}>
-                Hủy
+                {t("pin.cancel")}
               </Button>
               <Button type="submit" isLoading={isSubmitting} disabled={!isResetFilled}>
-                Đặt lại mã PIN
+                {t("pin.forgot.submit")}
               </Button>
             </div>
           </form>

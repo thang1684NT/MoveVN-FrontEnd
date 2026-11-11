@@ -1,5 +1,6 @@
 import OperationsField from "@/components/operations/OperationsField";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { ScanLine } from "lucide-react";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -28,17 +29,19 @@ const initialForm = {
 };
 
 function FileField({ label, required, onChange }: { label: string; required?: boolean; onChange: (file: File | null) => void }) {
+  const { t } = useTranslation("admin");
   return (
     <label className="grid gap-1.5 text-sm font-semibold text-text-primary">
       {label}{required ? " *" : ""}
       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => onChange(e.target.files?.[0] ?? null)}
         className="block w-full rounded-md border border-ui-border bg-surface-card px-3 py-2 text-sm font-normal text-text-secondary file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:font-medium file:text-brand-700" />
-      <span className="text-xs font-normal text-text-muted">JPG, PNG hoặc WebP, tối đa 5MB.</span>
+      <span className="text-xs font-normal text-text-muted">{t("createOwner.fileHint")}</span>
     </label>
   );
 }
 
 export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwnerFn, previewOwnerOcrFn }: Props) {
+  const { t } = useTranslation("admin");
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(initialForm);
   const [nationalFront, setNationalFront] = useState<File | null>(null);
@@ -57,19 +60,19 @@ export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwn
   function next() {
     setError("");
     if (step === 1 && (!form.fullName.trim() || !form.email.trim() || !form.phone.trim() || !form.password || form.password !== form.confirmPassword)) {
-      setError("Vui lòng nhập đầy đủ thông tin tài khoản và kiểm tra mật khẩu."); return;
+      setError("createOwner.accountRequired"); return;
     }
     if (step === 2 && (!nationalFront || !licenseFront || !form.nationalId.trim() || !form.driverLicenseNumber.trim() || !form.driverLicenseClass.trim())) {
-      setError("Vui lòng upload ảnh và nhập đủ thông tin CCCD/GPLX."); return;
+      setError("createOwner.documentsRequired"); return;
     }
     if (step === 3 && (!form.bankName || !form.bankAccountNumber.trim() || !form.bankAccountHolderName.trim())) {
-      setError("Vui lòng nhập đầy đủ thông tin ngân hàng."); return;
+      setError("createOwner.bankRequired"); return;
     }
     setStep((current) => Math.min(4, current + 1));
   }
 
   async function runOcr() {
-    if (!nationalFront && !licenseFront) { setError("Vui lòng chọn ảnh CCCD hoặc GPLX trước khi chạy OCR."); return; }
+    if (!nationalFront && !licenseFront) { setError("createOwner.ocrRequired"); return; }
     setError(""); setNotice(""); setOcrLoading(true);
     try {
       const result = await (previewOwnerOcrFn ?? previewOwnerOcr)(form.fullName, nationalFront, licenseFront);
@@ -82,9 +85,9 @@ export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwn
         driverLicenseNumber: result.driverLicense?.driverLicenseNumber || current.driverLicenseNumber,
         driverLicenseClass: result.driverLicense?.licenseClass || current.driverLicenseClass,
       }));
-      setNotice("OCR đã điền dữ liệu. Vui lòng kiểm tra và chỉnh sửa trước khi tiếp tục.");
+      setNotice("createOwner.ocrNotice");
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err, "Không thể đọc OCR từ ảnh."));
+      setError(getApiErrorMessage(err, "createOwner.ocrError"));
     } finally { setOcrLoading(false); }
   }
 
@@ -101,77 +104,77 @@ export default function CreateOwnerModal({ isOpen, onClose, onCreated, createOwn
       });
       reset(); onCreated(); onClose();
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err, "Không thể tạo tài khoản chủ xe."));
+      setError(getApiErrorMessage(err, "createOwner.error"));
     } finally { setLoading(false); }
   }
 
   return (
-    <Modal isOpen={isOpen} title="Thêm chủ xe" onClose={close} className="max-w-3xl">
+    <Modal isOpen={isOpen} title={t("users.addOwner")} onClose={close} className="max-w-3xl">
       <div className="space-y-5">
         <div className="grid grid-cols-4 gap-2 text-xs font-medium text-text-muted">
-          {["Tài khoản", "Giấy tờ", "Ngân hàng", "Xác nhận"].map((label, index) => (
-            <div key={label} className={`border-b-2 pb-2 text-center ${step === index + 1 ? "border-brand-600 text-brand-700" : "border-ui-border"}`}>{index + 1}. {label}</div>
+          {["account", "documents", "bank", "confirm"].map((key, index) => (
+            <div key={key} className={`border-b-2 pb-2 text-center ${step === index + 1 ? "border-brand-600 text-brand-700" : "border-ui-border"}`}>{index + 1}. {t(`createOwner.${key}`)}</div>
           ))}
         </div>
-        {error && <Alert variant="error">{error}</Alert>}
-        {notice && <Alert variant="success">{notice}</Alert>}
+        {error && <Alert variant="error">{t(error, { defaultValue: error })}</Alert>}
+        {notice && <Alert variant="success">{t(notice)}</Alert>}
 
         {step === 1 && <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Họ và tên" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+          <FormField label={t("users.fullName")} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
           <FormField label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <FormField label="Số điện thoại" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <FormField label={t("createCustomer.phone")} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <div />
-          <PasswordField label="Mật khẩu" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          <PasswordField label="Xác nhận mật khẩu" value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} />
-          <div className="sm:col-span-2"><Alert variant="info">Backend sẽ xác thực email, kích hoạt tài khoản và gán đồng thời role Customer + Owner.</Alert></div>
+          <PasswordField label={t("users.password")} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          <PasswordField label={t("users.confirmPassword")} value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} />
+          <div className="sm:col-span-2"><Alert variant="info">{t("createOwner.accountNotice")}</Alert></div>
         </div>}
 
         {step === 2 && <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-ui-border bg-surface-base p-3">
             <label className="flex items-center gap-2 text-sm font-medium text-text-secondary">
               <input type="checkbox" checked={form.useOcr} onChange={(e) => setForm({ ...form, useOcr: e.target.checked })} />
-              Sử dụng OCR/AI để điền thông tin
+              {t("createOwner.useOcr")}
             </label>
-            {form.useOcr && <Button variant="secondary" isLoading={ocrLoading} onClick={() => void runOcr()}><ScanLine className="h-4 w-4" />Đọc thông tin từ ảnh</Button>}
+            {form.useOcr && <Button variant="secondary" isLoading={ocrLoading} onClick={() => void runOcr()}><ScanLine className="h-4 w-4" />{t("createOwner.runOcr")}</Button>}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FileField label="Ảnh mặt trước CCCD" required onChange={setNationalFront} />
-            <FormField label="Số CCCD" value={form.nationalId} onChange={(e) => setForm({ ...form, nationalId: e.target.value })} />
-            <FormField label="Ngày sinh" type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} />
+            <FileField label={t("createOwner.nationalFront")} required onChange={setNationalFront} />
+            <FormField label={t("createOwner.nationalId")} value={form.nationalId} onChange={(e) => setForm({ ...form, nationalId: e.target.value })} />
+            <FormField label={t("createOwner.birthDate")} type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} />
             <div className="sm:col-span-2">
               <AddressTextAutocomplete
-                label="Địa chỉ"
-                placeholder="Nhập địa chỉ trên CCCD để tìm gợi ý"
+                label={t("createOwner.address")}
+                placeholder={t("createOwner.addressPlaceholder")}
                 value={form.address}
                 onChange={(address) => setForm((current) => ({ ...current, address }))}
                 onSelect={(address) => setForm((current) => ({ ...current, address }))}
               />
             </div>
-            <FileField label="Ảnh GPLX" required onChange={setLicenseFront} />
-            <OperationsField className="grid gap-1.5"><label className="text-sm font-semibold text-text-primary">Loại phương tiện</label><select value={form.driverLicenseVehicleType} onChange={(e) => setForm({ ...form, driverLicenseVehicleType: e.target.value as VehicleType })} className="h-11 rounded-md border border-ui-border bg-surface-card px-3 text-sm outline-none focus:border-brand-500"><option value="Car">Ô tô</option><option value="Motorbike">Xe máy</option></select></OperationsField>
-            <FormField label="Số GPLX" value={form.driverLicenseNumber} onChange={(e) => setForm({ ...form, driverLicenseNumber: e.target.value })} />
-            <FormField label="Hạng GPLX" value={form.driverLicenseClass} onChange={(e) => setForm({ ...form, driverLicenseClass: e.target.value })} />
+            <FileField label={t("createOwner.licenseImage")} required onChange={setLicenseFront} />
+            <OperationsField className="grid gap-1.5"><label className="text-sm font-semibold text-text-primary">{t("createOwner.vehicleType")}</label><select value={form.driverLicenseVehicleType} onChange={(e) => setForm({ ...form, driverLicenseVehicleType: e.target.value as VehicleType })} className="h-11 rounded-md border border-ui-border bg-surface-card px-3 text-sm outline-none focus:border-brand-500"><option value="Car">{t("createOwner.car")}</option><option value="Motorbike">{t("createOwner.motorbike")}</option></select></OperationsField>
+            <FormField label={t("createOwner.licenseNumber")} value={form.driverLicenseNumber} onChange={(e) => setForm({ ...form, driverLicenseNumber: e.target.value })} />
+            <FormField label={t("createOwner.licenseClass")} value={form.driverLicenseClass} onChange={(e) => setForm({ ...form, driverLicenseClass: e.target.value })} />
           </div>
         </div>}
 
         {step === 3 && <div className="grid gap-4 sm:grid-cols-2">
-          <OperationsField className="grid gap-1.5 sm:col-span-2"><label className="text-sm font-semibold text-text-primary">Ngân hàng</label><select value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} className="h-11 rounded-md border border-ui-border bg-surface-card px-3 text-sm outline-none focus:border-brand-500"><option value="">Chọn ngân hàng</option>{VIETNAM_BANKS.map((bank) => <option key={bank.code} value={bank.name}>{bank.name}</option>)}</select></OperationsField>
-          <FormField label="Số tài khoản" value={form.bankAccountNumber} onChange={(e) => setForm({ ...form, bankAccountNumber: e.target.value })} />
-          <FormField label="Tên chủ tài khoản" value={form.bankAccountHolderName} onChange={(e) => setForm({ ...form, bankAccountHolderName: e.target.value.toUpperCase() })} />
+          <OperationsField className="grid gap-1.5 sm:col-span-2"><label className="text-sm font-semibold text-text-primary">{t("createOwner.bank")}</label><select value={form.bankName} onChange={(e) => setForm({ ...form, bankName: e.target.value })} className="h-11 rounded-md border border-ui-border bg-surface-card px-3 text-sm outline-none focus:border-brand-500"><option value="">{t("createOwner.chooseBank")}</option>{VIETNAM_BANKS.map((bank) => <option key={bank.code} value={bank.name}>{bank.name}</option>)}</select></OperationsField>
+          <FormField label={t("createOwner.accountNumber")} value={form.bankAccountNumber} onChange={(e) => setForm({ ...form, bankAccountNumber: e.target.value })} />
+          <FormField label={t("createOwner.accountHolder")} value={form.bankAccountHolderName} onChange={(e) => setForm({ ...form, bankAccountHolderName: e.target.value.toUpperCase() })} />
         </div>}
 
         {step === 4 && <div className="space-y-3 text-sm text-text-secondary">
-          <Alert variant="warning">Hãy kiểm tra kỹ. Khi tạo, backend sẽ đánh dấu giấy tờ đã được admin duyệt và tài khoản hoạt động ngay.</Alert>
+          <Alert variant="warning">{t("createOwner.reviewWarning")}</Alert>
           <div className="grid gap-3 rounded-md border border-ui-border p-4 sm:grid-cols-2">
-            <p><span className="text-text-muted">Chủ xe:</span> {form.fullName}</p><p><span className="text-text-muted">Email:</span> {form.email}</p>
-            <p><span className="text-text-muted">CCCD:</span> {form.nationalId}</p><p><span className="text-text-muted">GPLX:</span> {form.driverLicenseNumber} - {form.driverLicenseClass}</p>
-            <p><span className="text-text-muted">Xác minh:</span> {form.useOcr ? "OCR, admin xác nhận" : "Admin nhập thủ công"}</p><p><span className="text-text-muted">Ngân hàng:</span> {form.bankName}</p>
+            <p><span className="text-text-muted">{t("createOwner.owner")}:</span> {form.fullName}</p><p><span className="text-text-muted">Email:</span> {form.email}</p>
+            <p><span className="text-text-muted">{t("createOwner.nationalIdShort")}:</span> {form.nationalId}</p><p><span className="text-text-muted">{t("createOwner.licenseShort")}:</span> {form.driverLicenseNumber} - {form.driverLicenseClass}</p>
+            <p><span className="text-text-muted">{t("createOwner.verification")}:</span> {form.useOcr ? t("createOwner.ocrConfirmed") : t("createOwner.manual")}</p><p><span className="text-text-muted">{t("createOwner.bank")}:</span> {form.bankName}</p>
           </div>
         </div>}
 
         <div className="flex justify-between border-t border-ui-border pt-4">
-          <Button variant="secondary" onClick={() => step === 1 ? close() : setStep(step - 1)}>{step === 1 ? "Hủy" : "Quay lại"}</Button>
-          {step < 4 ? <Button onClick={next}>Tiếp tục</Button> : <Button isLoading={loading} onClick={() => void submit()}>Tạo chủ xe</Button>}
+          <Button variant="secondary" onClick={() => step === 1 ? close() : setStep(step - 1)}>{step === 1 ? t("users.cancel") : t("createOwner.back")}</Button>
+          {step < 4 ? <Button onClick={next}>{t("createOwner.next")}</Button> : <Button isLoading={loading} onClick={() => void submit()}>{t("createOwner.submit")}</Button>}
         </div>
       </div>
     </Modal>

@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import SectionPanel from "@/components/dashboard/SectionPanel";
+import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import { collectFeeReceivable, getFeeReceivable, getSponsorStatement, waiveFeeReceivable } from "../services/promotionService";
 import type { BookingSponsorStatement, FeeReceivable, SponsorObligationLine } from "../types";
 
@@ -14,78 +17,87 @@ function newIdempotencyKey(prefix: string) {
 }
 
 function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
 }
 
 function sponsorTypeLabel(type: string) {
   switch (type) {
     case "Owner":
-      return "Chủ xe tài trợ";
+      return i18n.t("sponsorStatement.sponsorType.owner", { ns: "promo" });
     case "System":
-      return "MoveVN tài trợ";
+      return i18n.t("sponsorStatement.sponsorType.system", { ns: "promo" });
     case "Shared":
-      return "Đồng tài trợ";
+      return i18n.t("sponsorStatement.sponsorType.shared", { ns: "promo" });
     default:
       return type;
   }
 }
 
-const obligationStatusLabels: Record<string, string> = {
-  Pending: "Chờ ghi nhận",
-  Eligible: "Đủ điều kiện",
-  Paid: "Đã chi",
-  Cancelled: "Đã hủy",
-  OnHold: "Tạm giữ",
-  RecoveryPending: "Chờ thu hồi",
+const obligationStatusKeys: Record<string, string> = {
+  Pending: "sponsorStatement.obligationStatus.pending",
+  Eligible: "sponsorStatement.obligationStatus.eligible",
+  Paid: "sponsorStatement.obligationStatus.paid",
+  Cancelled: "sponsorStatement.obligationStatus.cancelled",
+  OnHold: "sponsorStatement.obligationStatus.onHold",
+  RecoveryPending: "sponsorStatement.obligationStatus.recoveryPending",
 };
 
-const escrowStatusLabels: Record<string, string> = {
-  None: "Chưa giữ",
-  Held: "Đang giữ",
-  Released: "Đã giải ngân",
-  Refunded: "Đã hoàn tiền",
-  Forfeited: "Đã khấu trừ",
-  PartiallyForfeited: "Khấu trừ một phần",
+const escrowStatusKeys: Record<string, string> = {
+  None: "sponsorStatement.escrowStatus.none",
+  Held: "sponsorStatement.escrowStatus.held",
+  Released: "sponsorStatement.escrowStatus.released",
+  Refunded: "sponsorStatement.escrowStatus.refunded",
+  Forfeited: "sponsorStatement.escrowStatus.forfeited",
+  PartiallyForfeited: "sponsorStatement.escrowStatus.partiallyForfeited",
 };
 
-const payoutStatusLabels: Record<string, string> = {
-  Released: "Đã giải ngân",
-  RefundedOrCancelled: "Đã hoàn/hủy",
-  Held: "Đang giữ",
+const payoutStatusKeys: Record<string, string> = {
+  Released: "sponsorStatement.payoutStatus.released",
+  RefundedOrCancelled: "sponsorStatement.payoutStatus.refundedOrCancelled",
+  Held: "sponsorStatement.payoutStatus.held",
 };
 
-const feeReceivableStatusLabels: Record<string, string> = {
-  Pending: "Chờ thu",
-  PartiallyPaid: "Thu một phần",
-  Paid: "Đã thu đủ",
-  Waived: "Đã miễn",
-  Cancelled: "Đã hủy",
+const feeReceivableStatusKeys: Record<string, string> = {
+  Pending: "sponsorStatement.feeStatus.pending",
+  PartiallyPaid: "sponsorStatement.feeStatus.partiallyPaid",
+  Paid: "sponsorStatement.feeStatus.paid",
+  Waived: "sponsorStatement.feeStatus.waived",
+  Cancelled: "sponsorStatement.feeStatus.cancelled",
 };
 
-const methodLabels: Record<string, string> = {
-  Manual: "Thủ công",
-  BankTransfer: "Chuyển khoản",
-  Cash: "Tiền mặt",
-  PayOS: "Cổng PayOS",
-  Wallet: "Ví MoveVN",
+const methodKeys: Record<string, string> = {
+  Manual: "sponsorStatement.method.manual",
+  BankTransfer: "sponsorStatement.method.bankTransfer",
+  Cash: "sponsorStatement.method.cash",
+  PayOS: "sponsorStatement.method.payOS",
+  Wallet: "sponsorStatement.method.wallet",
 };
+
+function statusLabel(keys: Record<string, string>, status: string) {
+  const key = keys[status];
+  return key ? i18n.t(key, { ns: "promo" }) : status;
+}
+
+function obligationStatusLabel(status: string) {
+  return statusLabel(obligationStatusKeys, status);
+}
 
 function escrowStatusLabel(status: string | null) {
-  if (!status) return "Chưa giữ";
-  return escrowStatusLabels[status] ?? status;
+  if (!status) return i18n.t("sponsorStatement.escrowStatus.none", { ns: "promo" });
+  return statusLabel(escrowStatusKeys, status);
 }
 
 function payoutStatusLabel(status: string) {
-  return payoutStatusLabels[status] ?? status;
+  return statusLabel(payoutStatusKeys, status);
 }
 
 function feeReceivableStatusLabel(status: string | null) {
   if (!status) return "—";
-  return feeReceivableStatusLabels[status] ?? status;
+  return statusLabel(feeReceivableStatusKeys, status);
 }
 
 function methodLabel(method: string) {
-  return methodLabels[method] ?? method;
+  return statusLabel(methodKeys, method);
 }
 
 function Pillar({ title, children }: { title: string; children: ReactNode }) {
@@ -108,6 +120,7 @@ function Line({ label, value, tone = "default" }: { label: string; value: ReactN
 }
 
 function ObligationRow({ line }: { line: SponsorObligationLine }) {
+  const { t } = useTranslation("promo");
   return (
     <div className="rounded-md border border-ui-border bg-surface-card p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,19 +128,19 @@ function ObligationRow({ line }: { line: SponsorObligationLine }) {
           {sponsorTypeLabel(line.sponsorType)} · #{line.promotionId}
         </span>
         <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-secondary">
-          {obligationStatusLabels[line.status] ?? line.status}
+          {obligationStatusLabel(line.status)}
         </span>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-        <span className="text-text-muted">Nghĩa vụ ghi nhận</span>
+        <span className="text-text-muted">{t("sponsorStatement.obligationRow.recordedObligation")}</span>
         <span className="text-right font-semibold text-text-primary">{formatCurrency(line.obligatedAmount)}</span>
-        <span className="text-text-muted">Đủ điều kiện</span>
+        <span className="text-text-muted">{t("sponsorStatement.obligationRow.eligible")}</span>
         <span className="text-right font-medium text-text-secondary">{formatCurrency(line.eligibleAmount)}</span>
-        <span className="text-text-muted">Đã chi (theo nghĩa vụ)</span>
+        <span className="text-text-muted">{t("sponsorStatement.obligationRow.paidPerObligation")}</span>
         <span className="text-right font-medium text-text-secondary">{formatCurrency(line.paidAmount)}</span>
         {line.cancelledAmount > 0 && (
           <>
-            <span className="text-text-muted">Đã hủy</span>
+            <span className="text-text-muted">{t("sponsorStatement.obligationRow.cancelled")}</span>
             <span className="text-right font-medium text-text-secondary">{formatCurrency(line.cancelledAmount)}</span>
           </>
         )}
@@ -156,11 +169,13 @@ function FeeReceivableActions({
   const [waiveReason, setWaiveReason] = useState("");
   const [waiving, setWaiving] = useState(false);
 
+  const { t } = useTranslation("promo");
+
   async function handleCollect() {
     const value = Number(amount);
     if (submitting) return;
     if (!value || value <= 0) {
-      setError("Số tiền thu phải lớn hơn 0.");
+      setError(t("sponsorStatement.feeActions.amountError"));
       return;
     }
     setSubmitting(true);
@@ -175,13 +190,18 @@ function FeeReceivableActions({
       });
       setMessage(
         res.applied
-          ? `Đã thu ${formatCurrency(value)}. Còn thiếu ${formatCurrency(res.outstanding)}.`
-          : `Không ghi nhận: ${res.reason ?? "không hợp lệ"}.`,
+          ? t("sponsorStatement.feeActions.collectedMessage", {
+              collected: formatCurrency(value),
+              remaining: formatCurrency(res.outstanding),
+            })
+          : t("sponsorStatement.feeActions.notRecordedMessage", {
+              reason: res.reason ?? t("sponsorStatement.feeActions.invalidReason"),
+            }),
       );
       setNote("");
       onDone();
     } catch {
-      setError("Thu công nợ thất bại. Vui lòng thử lại.");
+      setError(t("sponsorStatement.feeActions.collectFailed"));
     } finally {
       setSubmitting(false);
     }
@@ -190,7 +210,7 @@ function FeeReceivableActions({
   async function handleWaive() {
     if (waiving) return;
     if (!waiveReason.trim()) {
-      setError("Vui lòng nhập lý do miễn công nợ.");
+      setError(t("sponsorStatement.feeActions.waiveReasonRequired"));
       return;
     }
     setWaiving(true);
@@ -198,12 +218,12 @@ function FeeReceivableActions({
     setMessage(null);
     try {
       const res = await waiveFeeReceivable(bookingId, { reason: waiveReason.trim() });
-      setMessage(`Đã miễn công nợ. Còn thiếu ${formatCurrency(res.outstanding)}.`);
+      setMessage(t("sponsorStatement.feeActions.waivedMessage", { remaining: formatCurrency(res.outstanding) }));
       setWaiveConfirm(false);
       setWaiveReason("");
       onDone();
     } catch {
-      setError("Miễn công nợ thất bại. Vui lòng thử lại.");
+      setError(t("sponsorStatement.feeActions.waiveFailed"));
     } finally {
       setWaiving(false);
     }
@@ -216,7 +236,7 @@ function FeeReceivableActions({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div>
-          <label className="block text-caption font-medium text-text-muted">Số tiền thu (đ)</label>
+          <label className="block text-caption font-medium text-text-muted">{t("sponsorStatement.feeActions.amountLabel")}</label>
           <input
             type="number"
             min={1}
@@ -227,26 +247,26 @@ function FeeReceivableActions({
           />
         </div>
         <div>
-          <label className="block text-caption font-medium text-text-muted">Phương thức</label>
+          <label className="block text-caption font-medium text-text-muted">{t("sponsorStatement.feeActions.methodLabel")}</label>
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value)}
             disabled={submitting}
             className="mt-1 h-9 w-full rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500"
           >
-            <option value="Manual">Thủ công</option>
-            <option value="BankTransfer">Chuyển khoản</option>
-            <option value="Cash">Tiền mặt</option>
+            <option value="Manual">{methodLabel("Manual")}</option>
+            <option value="BankTransfer">{methodLabel("BankTransfer")}</option>
+            <option value="Cash">{methodLabel("Cash")}</option>
           </select>
         </div>
         <div>
-          <label className="block text-caption font-medium text-text-muted">Ghi chú</label>
+          <label className="block text-caption font-medium text-text-muted">{t("sponsorStatement.feeActions.noteLabel")}</label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             disabled={submitting}
-            placeholder="Không bắt buộc"
+            placeholder={t("sponsorStatement.feeActions.notePlaceholder")}
             className="mt-1 h-9 w-full rounded-md border border-ui-border-strong px-2 text-sm outline-none focus:border-brand-500"
           />
         </div>
@@ -254,11 +274,11 @@ function FeeReceivableActions({
 
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => void handleCollect()} isLoading={submitting} disabled={submitting || waiving}>
-          Thu công nợ
+          {t("sponsorStatement.feeActions.collectCta")}
         </Button>
         {!waiveConfirm ? (
           <Button variant="secondary" onClick={() => setWaiveConfirm(true)} disabled={submitting || waiving}>
-            Miễn công nợ
+            {t("sponsorStatement.feeActions.waiveCta")}
           </Button>
         ) : null}
       </div>
@@ -266,22 +286,22 @@ function FeeReceivableActions({
       {waiveConfirm && (
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
           <p className="text-xs font-medium text-amber-800">
-            Xác nhận miễn toàn bộ khoản phí sàn còn thiếu {formatCurrency(outstanding)}? Hành động này sẽ được ghi audit.
+            {t("sponsorStatement.feeActions.waiveConfirmText", { amount: formatCurrency(outstanding) })}
           </p>
           <input
             type="text"
             value={waiveReason}
             onChange={(e) => setWaiveReason(e.target.value)}
             disabled={waiving}
-            placeholder="Lý do miễn (bắt buộc)"
+            placeholder={t("sponsorStatement.feeActions.waiveReasonPlaceholder")}
             className="mt-2 h-9 w-full rounded-md border border-amber-300 px-2 text-sm outline-none focus:border-amber-500"
           />
           <div className="mt-2 flex justify-end gap-2">
             <Button variant="secondary" onClick={() => setWaiveConfirm(false)} disabled={waiving}>
-              Hủy
+              {t("sponsorStatement.feeActions.cancel")}
             </Button>
             <Button onClick={() => void handleWaive()} isLoading={waiving} disabled={waiving}>
-              Xác nhận miễn
+              {t("sponsorStatement.feeActions.confirmWaive")}
             </Button>
           </div>
         </div>
@@ -291,6 +311,7 @@ function FeeReceivableActions({
 }
 
 export default function SponsorStatementPanel({ bookingId }: { bookingId: number }) {
+  const { t } = useTranslation("promo");
   const [statement, setStatement] = useState<BookingSponsorStatement | null>(null);
   const [receivable, setReceivable] = useState<FeeReceivable | null>(null);
   const [loading, setLoading] = useState(true);
@@ -324,32 +345,32 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
 
   const voucherLabels = (statement?.obligations ?? [])
     .filter((o) => o.discountAmount > 0)
-    .map((o) => `Voucher ${o.promotionCode ?? `#${o.promotionId}`} · ${sponsorTypeLabel(o.sponsorType)}`);
+    .map((o) => t("sponsorStatement.voucherLabel", { code: o.promotionCode ?? `#${o.promotionId}`, sponsor: sponsorTypeLabel(o.sponsorType) }));
 
   return (
     <SectionPanel
-      title="Đối soát tài trợ voucher"
-      description="Bảng chỉ đọc cho Admin. Nghĩa vụ tài trợ là cam kết kế toán, không phải tiền đã chi."
+      title={t("sponsorStatement.title")}
+      description={t("sponsorStatement.description")}
     >
       {loading ? (
         <div className="flex h-24 items-center justify-center">
           <LoadingSpinner />
         </div>
       ) : error ? (
-        <p className="text-sm text-text-muted">Không tải được dữ liệu đối soát (kiểm tra quyền Admin).</p>
+        <p className="text-sm text-text-muted">{t("sponsorStatement.loadError")}</p>
       ) : !statement || !hasVoucher ? (
-        <p className="text-sm text-text-muted">Booking này không áp dụng voucher tài trợ.</p>
+        <p className="text-sm text-text-muted">{t("sponsorStatement.noVoucher")}</p>
       ) : (
         <div className="space-y-4">
-          <Pillar title="1. Phân bổ giá trị voucher">
+          <Pillar title={t("sponsorStatement.pillars.allocation")}>
             <Line
-              label="Tổng giảm giá voucher"
+              label={t("sponsorStatement.totalVoucherDiscount")}
               value={
                 <span className="inline-flex items-center gap-2">
                   {formatCurrency(statement.attributedDiscount)}
                   {statement.voucherCancelled && (
                     <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-caption font-semibold text-text-secondary">
-                      Đã hủy
+                      {t("sponsorStatement.cancelledBadge")}
                     </span>
                   )}
                 </span>
@@ -358,59 +379,59 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
             {voucherLabels.length > 0 && (
               <p className="text-caption font-medium text-text-muted">{voucherLabels.join(" · ")}</p>
             )}
-            <Line label="Phần chủ xe chịu" value={formatCurrency(statement.attributedOwnerShare)} tone="muted" />
-            <Line label="Phần MoveVN chịu" value={formatCurrency(statement.attributedSystemShare)} tone="muted" />
+            <Line label={t("sponsorStatement.ownerShare")} value={formatCurrency(statement.attributedOwnerShare)} tone="muted" />
+            <Line label={t("sponsorStatement.systemShare")} value={formatCurrency(statement.attributedSystemShare)} tone="muted" />
             {statement.voucherCancelled && (
               <p className="text-caption leading-relaxed text-text-muted">
-                Ngân sách đã được giải phóng; không phát sinh thanh toán.
+                {t("sponsorStatement.budgetReleased")}
               </p>
             )}
           </Pillar>
 
-          <Pillar title="2. Nghĩa vụ tài trợ">
+          <Pillar title={t("sponsorStatement.pillars.obligations")}>
             {statement.obligations.length === 0 ? (
-              <p className="text-sm text-text-muted">Chưa ghi nhận nghĩa vụ tài trợ cho booking này.</p>
+              <p className="text-sm text-text-muted">{t("sponsorStatement.noObligations")}</p>
             ) : (
               <div className="space-y-2">
                 {statement.obligations.map((line) => (
                   <ObligationRow key={line.id} line={line} />
                 ))}
                 <p className="pt-1 text-caption leading-relaxed text-text-muted">
-                  Đây là cam kết kế toán, không phải biên nhận tiền mặt và không phải khoản đã được trích trước.
+                  {t("sponsorStatement.obligationsNote")}
                 </p>
               </div>
             )}
           </Pillar>
 
-          <Pillar title="3. Tiền thực thu đã xác minh">
-            <Line label="Cọc đã xác minh qua cổng" value={formatCurrency(statement.verifiedCollected)} tone="accent" />
-            <p className="text-caption leading-relaxed text-text-muted">Chỉ tính giao dịch cọc đã xác nhận; đã trừ khoản hoàn tiền.</p>
+          <Pillar title={t("sponsorStatement.pillars.verifiedCollected")}>
+            <Line label={t("sponsorStatement.verifiedDeposit")} value={formatCurrency(statement.verifiedCollected)} tone="accent" />
+            <p className="text-caption leading-relaxed text-text-muted">{t("sponsorStatement.verifiedDepositNote")}</p>
           </Pillar>
 
-          <Pillar title="4. Tài trợ đã thực chi">
+          <Pillar title={t("sponsorStatement.pillars.sponsorPaid")}>
             {statement.sponsorPaid == null || statement.sponsorPaidStatus !== "Tracked" ? (
-              <p className="font-medium text-amber-700">Chưa có dữ liệu thực chi.</p>
+              <p className="font-medium text-amber-700">{t("sponsorStatement.noSponsorPaidData")}</p>
             ) : (
-              <Line label="Đã thực chi" value={formatCurrency(statement.sponsorPaid)} tone="accent" />
+              <Line label={t("sponsorStatement.sponsorPaidActual")} value={formatCurrency(statement.sponsorPaid)} tone="accent" />
             )}
           </Pillar>
 
-          <Pillar title="5. Khoản phí sàn còn thiếu">
+          <Pillar title={t("sponsorStatement.pillars.feeDue")}>
             {statement.feeReceivableDue > 0 ? (
               <>
-                <Line label="Phải thu" value={formatCurrency(statement.feeReceivableDue)} />
-                <Line label="Đã thu" value={formatCurrency(statement.feeReceivableCollected)} tone="muted" />
+                <Line label={t("sponsorStatement.feeReceivable")} value={formatCurrency(statement.feeReceivableDue)} />
+                <Line label={t("sponsorStatement.feeCollected")} value={formatCurrency(statement.feeReceivableCollected)} tone="muted" />
                 {statement.feeReceivableWaived > 0 && (
-                  <Line label="Được miễn" value={formatCurrency(statement.feeReceivableWaived)} tone="muted" />
+                  <Line label={t("sponsorStatement.feeWaived")} value={formatCurrency(statement.feeReceivableWaived)} tone="muted" />
                 )}
-                <Line label="Còn thiếu" value={formatCurrency(statement.feeReceivableOutstanding)} tone="accent" />
+                <Line label={t("sponsorStatement.feeOutstanding")} value={formatCurrency(statement.feeReceivableOutstanding)} tone="accent" />
                 <p className="text-caption leading-relaxed text-text-muted">
-                  Trạng thái: {feeReceivableStatusLabel(statement.feeReceivableStatus)}. Giải ngân bị giữ đến khi tất toán khoản này.
+                  {t("sponsorStatement.feeStatusNote", { status: feeReceivableStatusLabel(statement.feeReceivableStatus) })}
                 </p>
 
                 {receivable && receivable.payments.length > 0 && (
                   <div className="mt-2 rounded-md border border-ui-border bg-surface-card p-2">
-                    <p className="text-caption font-semibold uppercase tracking-wide text-text-muted">Lịch sử thu</p>
+                    <p className="text-caption font-semibold uppercase tracking-wide text-text-muted">{t("sponsorStatement.paymentHistory")}</p>
                     <ul className="mt-1 space-y-1 text-xs text-text-secondary">
                       {receivable.payments.map((p) => (
                         <li key={p.id} className="flex items-center justify-between gap-2">
@@ -431,19 +452,19 @@ export default function SponsorStatementPanel({ bookingId }: { bookingId: number
                 )}
               </>
             ) : (
-              <p className="text-sm text-text-muted">Không phát sinh khoản phí sàn còn thiếu.</p>
+              <p className="text-sm text-text-muted">{t("sponsorStatement.noFeeDue")}</p>
             )}
           </Pillar>
 
-          <Pillar title="6. Phí sàn, tiền giữ hộ & giải ngân">
-            <Line label="Phí sàn phải thu" value={formatCurrency(statement.platformFeeDue)} />
-            <Line label="Phí sàn đã thu" value={formatCurrency(statement.platformFeeCollected)} tone="muted" />
+          <Pillar title={t("sponsorStatement.pillars.feesAndPayout")}>
+            <Line label={t("sponsorStatement.platformFeeDue")} value={formatCurrency(statement.platformFeeDue)} />
+            <Line label={t("sponsorStatement.platformFeeCollected")} value={formatCurrency(statement.platformFeeCollected)} tone="muted" />
             <Line
-              label="Tiền giữ hộ"
+              label={t("sponsorStatement.escrowAmount")}
               value={`${formatCurrency(statement.escrowAmount)} · ${escrowStatusLabel(statement.escrowStatus)}`}
               tone="muted"
             />
-            <Line label="Giải ngân" value={payoutStatusLabel(statement.payoutStatus)} tone="muted" />
+            <Line label={t("sponsorStatement.payout")} value={payoutStatusLabel(statement.payoutStatus)} tone="muted" />
           </Pillar>
         </div>
       )}

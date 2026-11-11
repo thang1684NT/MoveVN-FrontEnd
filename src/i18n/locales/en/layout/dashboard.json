@@ -1,0 +1,185 @@
+{
+  "dashboard": {
+    "skipToContent": "Skip to main content",
+    "navigationTitle": "Navigation",
+    "closeMenu": "Close menu",
+    "openNavigation": "Open menu",
+    "navAria": "Account navigation",
+    "expandSidebar": "Expand navigation sidebar",
+    "collapseSidebar": "Collapse navigation sidebar",
+    "collapseMenu": "Collapse menu",
+    "workspace": {
+      "accountEyebrow": "YOUR ACCOUNT",
+      "accountTitle": "Manage account",
+      "operationsEyebrow": "WORKSPACE",
+      "adminTitle": "System administration",
+      "staffTitle": "Operations & support",
+      "ownerEyebrow": "OWNER SPACE",
+      "ownerTitle": "Rental management",
+      "customerTitle": "Your MoveVN journey"
+    },
+    "main": {
+      "violations": "Violation reports",
+      "bookingHistory": "Rental history",
+      "voucherHunt": "Voucher hunt",
+      "voucherWallet": "Voucher wallet",
+      "promotions": "Promotions",
+      "favorites": "Favorite vehicles",
+      "availabilityAlerts": "Availability alerts",
+      "messages": "Messages",
+      "becomeOwner": "Become an owner",
+      "disputes": "Disputes",
+      "support": "Support",
+      "home": "Back to home",
+      "fleetStatistics": "Fleet statistics",
+      "fleetCalendar": "Fleet calendar",
+      "rentalRequests": "Rental requests"
+    },
+    "profile": {
+      "groups": {
+        "account": "Account",
+        "wallet": "Wallet",
+        "verification": "Verification",
+        "security": "Security",
+        "system": "System"
+      },
+      "items": {
+        "overview": "Overview",
+        "profile": "Personal profile",
+        "bank": "Bank account",
+        "transactions": "Transaction history",
+        "withdrawals": "Withdrawal requests",
+        "verificationOverview": "Verification overview",
+        "cccd": "National ID",
+        "driversLicense": "Driver's licence",
+        "password": "Password",
+        "sessions": "Sign-in sessions",
+        "home": "Back to home",
+        "logout": "Sign out"
+      }
+    },
+    "memberNav": {
+      "ownerOverview": "Owner overview",
+      "connections": "Connection & support",
+      "overview": "Overview",
+      "fleet": "Fleet management",
+      "vehicles": "Manage vehicles",
+      "car": "Cars",
+      "motorbike": "Motorbikes",
+      "offers": "Offers & utilities",
+      "trips": "Your trips",
+      "vouchers": "Offers & vouchers",
+      "explore": "Explore"
+    },
+    "memberContext": {
+      "violations": {
+        "label": "Safety & trust",
+        "topics": {
+          "account": "Account",
+          "listings": "Vehicle listings",
+          "bookings": "Bookings"
+        }
+      },
+      "support": {
+        "label": "Support center",
+        "topics": {
+          "requests": "Support requests",
+          "conversations": "Conversations",
+          "progress": "Handling progress"
+        }
+      },
+      "disputes": {
+        "label": "Trip support",
+        "topics": {
+          "records": "Dispute records",
+          "evidence": "Evidence",
+          "resolution": "Resolution results"
+        }
+      },
+      "wallet": {
+        "label": "Wallet & payments",
+        "topics": {
+          "account": "Account",
+          "transactions": "Transactions",
+          "paymentDetails": "Payment details"
+        }
+      },
+      "verification": {
+        "label": "Account verification",
+        "topics": {
+          "personalInfo": "Personal information",
+          "documents": "Documents",
+          "status": "Verification status"
+        }
+      },
+      "favorites": {
+        "label": "Your picks",
+        "topics": {
+          "saved": "Saved vehicles",
+          "vehicleInfo": "Vehicle details",
+          "planning": "Trip planning"
+        }
+      },
+      "promotions": {
+        "label": "MoveVN offers",
+        "topics": {
+          "codes": "Offer codes",
+          "conditions": "Terms & conditions",
+          "validity": "Validity period"
+        }
+      },
+      "ownerOverview": {
+        "label": "Owner overview",
+        "topics": {
+          "fleet": "Fleet",
+          "bookings": "Bookings",
+          "performance": "Fleet performance"
+        }
+      },
+      "fleetCalendar": {
+        "label": "Fleet calendar",
+        "topics": {
+          "schedule": "Rental schedule",
+          "handover": "Handover",
+          "return": "Vehicle return"
+        }
+      },
+      "vehicles": {
+        "label": "Vehicle management",
+        "topics": {
+          "vehicleInfo": "Vehicle details",
+          "records": "Records",
+          "listingStatus": "Listing status"
+        }
+      },
+      "bookings": {
+        "label": "MoveVN trips",
+        "topics": {
+          "itinerary": "Itinerary",
+          "vehicleInfo": "Vehicle details",
+          "tripStatus": "Trip status"
+        }
+      },
+      "account": {
+        "label": "Your account",
+        "topics": {
+          "profile": "Profile",
+          "verification": "Verification",
+          "security": "Security"
+        }
+      },
+      "default": {
+        "label": "Your journey",
+        "topics": {
+          "trips": "Trips",
+          "favorites": "Favorite vehicles",
+          "offers": "Offers"
+        }
+      }
+    },
+    "submenu": {
+      "collapse": "Collapse",
+      "expand": "Expand"
+    }
+  }
+}

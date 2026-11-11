@@ -1,0 +1,15 @@
+{
+  "appBanner": {
+    "eyebrow": "Ứng Dụng Di Động",
+    "title": "MoveVN đồng hành trong từng chặng đường.",
+    "description": "Quản lý lịch thuê, theo dõi xác thực giấy tờ và trò chuyện trực tiếp với chủ xe ngay trong tầm tay.",
+    "checkManage": "Quản lý chuyến đi",
+    "checkChat": "Nhắn tin realtime",
+    "checkNotify": "Thông báo tức thời",
+    "appStoreAlert": "Ứng dụng App Store đang trong quá trình phát hành!",
+    "googlePlayAlert": "Ứng dụng Google Play đang trong quá trình phát hành!",
+    "downloadOn": "Tải trên",
+    "imageAlt": "Giao diện ứng dụng MoveVN",
+    "readyLabel": "Sẵn sàng đồng hành"
+  }
+}

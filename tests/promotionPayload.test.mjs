@@ -91,6 +91,41 @@ test("create payload keeps a valid endAt", () => {
   assert.match(payload.endAt, /^\d{4}-\d{2}-\d{2}T/);
 });
 
+test("owner-scoped SYSTEM promotion keeps the ownerId", () => {
+  // Regression: scope is independent from who pays. Dropping ownerId here turned
+  // an Admin "owner-specific + platform pays" voucher into a global campaign.
+  const payload = buildCreatePromotionPayload(
+    form({ whoBears: "System", ownerId: "22", sendToAllOwners: false }),
+  );
+  assert.equal(payload.ownerId, 22);
+  assert.equal(payload.whoBears, "System");
+});
+
+test("global campaign clears the ownerId even if a stale owner is selected", () => {
+  const payload = buildCreatePromotionPayload(
+    form({ whoBears: "Owner", ownerId: "22", sendToAllOwners: true }),
+  );
+  assert.equal(payload.ownerId, undefined);
+});
+
+test("owner-scoped OWNER and SHARED promotions keep the ownerId", () => {
+  for (const whoBears of ["Owner", "Shared"]) {
+    const payload = buildCreatePromotionPayload(
+      form({ whoBears, ownerBearsPercent: "50", ownerId: "23", sendToAllOwners: false }),
+    );
+    assert.equal(payload.ownerId, 23, `whoBears=${whoBears}`);
+  }
+});
+
+test("startAt is converted to UTC instead of being treated as UTC already", () => {
+  const payload = buildCreatePromotionPayload(form({ startAt: "2026-12-01T09:30" }));
+  // Local time 09:30 must keep the same wall clock after UTC conversion.
+  assert.match(payload.startAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  const local = new Date(payload.startAt);
+  const original = new Date("2026-12-01T09:30");
+  assert.equal(local.getTime(), original.getTime());
+});
+
 test("parseOptionalAmount distinguishes blank, zero and positive", () => {
   assert.equal(parseOptionalAmount(""), null);
   assert.equal(parseOptionalAmount("   "), null);

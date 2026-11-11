@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { postGpsPoints } from "./trackingService";
 import { useGpsPublishStore } from "./gpsPublishStore";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -27,6 +28,7 @@ const OFFLINE_BUFFER_LIMIT = 20;
  * (chuyến đã kết thúc — GPS_13001/13003), không cần gỡ tay khi rời trang chi tiết.
  */
 export function useGpsPublisher() {
+  const { t } = useTranslation("tracking");
   const activePublishBookingId = useGpsPublishStore((state) => state.activePublishBookingId);
   const userId = useAuthStore((state) => state.user?.userId ?? null);
   const bufferRef = useRef<GpsPointRequest[]>([]);
@@ -63,7 +65,7 @@ export function useGpsPublisher() {
       }
       // Mất mạng: giữ lại tối đa OFFLINE_BUFFER_LIMIT điểm gần nhất để gửi lần sau.
       bufferRef.current = [...points.slice(-OFFLINE_BUFFER_LIMIT), ...bufferRef.current].slice(-OFFLINE_BUFFER_LIMIT);
-      useGpsPublishStore.getState().setPublishError(getApiErrorMessage(error, "Không gửi được vị trí. Sẽ thử lại."));
+      useGpsPublishStore.getState().setPublishError(getApiErrorMessage(error, t("publisher.sendFailed")));
     } finally {
       inFlightRef.current = false;
     }
@@ -75,7 +77,7 @@ export function useGpsPublisher() {
     const store = useGpsPublishStore.getState();
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       store.setPermissionStatus("denied");
-      store.setPublishError("Trình duyệt của bạn không hỗ trợ định vị GPS.");
+      store.setPublishError(t("publisher.geolocationUnsupported"));
       return;
     }
 
@@ -101,9 +103,9 @@ export function useGpsPublisher() {
       const status = useGpsPublishStore.getState();
       if (error.code === error.PERMISSION_DENIED) {
         status.setPermissionStatus("denied");
-        status.setPublishError("Bạn chưa cấp quyền vị trí cho trình duyệt. Chủ xe không thể theo dõi chuyến đi.");
+        status.setPublishError(t("publisher.permissionDenied"));
       } else {
-        status.setPublishError("Không lấy được vị trí hiện tại. Sẽ thử lại.");
+        status.setPublishError(t("publisher.positionFailed"));
       }
     };
 

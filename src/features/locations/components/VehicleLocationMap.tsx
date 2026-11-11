@@ -1,6 +1,7 @@
 ﻿import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { MapContainer, Marker, Popup, TileLayer, useMap, ZoomControl } from "react-leaflet";
 import { Expand, ExternalLink, X } from "lucide-react";
@@ -127,11 +128,13 @@ function LocationMapCanvas({
 export default function VehicleLocationMap({
   latitude,
   longitude,
-  title = "Vị trí xe",
+  title,
   address,
   googleMapsUrl,
   className = "",
 }: LocationMapProps) {
+  const { t } = useTranslation("common");
+  const mapTitle = title ?? t("locationMap.defaultTitle");
   const position = useMemo<[number, number]>(() => [latitude, longitude], [latitude, longitude]);
   const [isExpanded, setIsExpanded] = useState(false);
   const expandedMap = isExpanded && typeof document !== "undefined"
@@ -140,7 +143,7 @@ export default function VehicleLocationMap({
           <div className="flex h-[78vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl bg-surface-card shadow-2xl">
             <div className="flex items-center justify-between gap-4 border-b border-ui-border px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-text-primary">{title}</p>
+                <p className="truncate text-sm font-semibold text-text-primary">{mapTitle}</p>
                 {address && <p className="truncate text-xs text-text-muted">{address}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -152,14 +155,14 @@ export default function VehicleLocationMap({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-ui-border px-3 py-2 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-base hover:text-text-primary"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    Mở Google Maps
+                    {t("locationMap.openGoogleMaps")}
                   </a>
                 )}
                 <button
                   type="button"
                   onClick={() => setIsExpanded(false)}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-primary"
-                  title="Đóng"
+                  title={t("locationMap.close")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -168,7 +171,7 @@ export default function VehicleLocationMap({
             <div className="relative z-0 min-h-0 flex-1 overflow-hidden">
               <LocationMapCanvas
                 position={position}
-                title={title}
+                title={mapTitle}
                 address={address}
                 className="h-full w-full"
                 zoom={17}
@@ -188,7 +191,7 @@ export default function VehicleLocationMap({
         {!isExpanded && (
           <LocationMapCanvas
             position={position}
-            title={title}
+            title={mapTitle}
             address={address}
             className="h-full w-full"
             zoom={16}
@@ -200,7 +203,7 @@ export default function VehicleLocationMap({
           type="button"
           onClick={() => setIsExpanded(true)}
           className="absolute right-3 top-3 z-[1100] inline-flex h-9 w-9 items-center justify-center rounded-lg border border-violet-200 bg-surface-card text-violet-700 shadow-md hover:bg-violet-50"
-          title="Mở rộng bản đồ"
+          title={t("locationMap.expand")}
         >
           <Expand className="h-4 w-4" />
         </button>

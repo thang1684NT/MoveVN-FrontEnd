@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AlertCircle,
   Bike,
@@ -34,34 +35,37 @@ import {
 } from "@/features/driverLicenses/driverLicenseDisplay";
 import { getMyDriverLicense, submitDriverLicense } from "@/features/driverLicenses/services/driverLicenseService";
 import type { DriverLicenseStatusResponse, DriverLicenseSubmitResponse } from "@/features/driverLicenses/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
+
+type Translate = ReturnType<typeof useTranslation>["t"];
 
 function formatDate(value?: string | null) {
   if (!value) return "-";
-  return new Date(value).toLocaleString("vi-VN", {
+  return new Date(value).toLocaleString(getFormatLocale(), {
     timeZone: "Asia/Bangkok",
   });
 }
 
-function formatCooldownDuration(totalSeconds: number): string {
+function formatCooldownDuration(totalSeconds: number, t: Translate): string {
   const normalized = Math.max(0, Math.floor(totalSeconds));
   const days = Math.floor(normalized / 86400);
   const hours = Math.floor((normalized % 86400) / 3600);
   const minutes = Math.floor((normalized % 3600) / 60);
   if (days > 0) {
-    return `${days} ngày ${hours} giờ ${minutes} phút`;
+    return t("driverLicense.durationDays", { days, hours, minutes });
   }
   if (hours > 0) {
-    return `${hours} giờ ${minutes} phút`;
+    return t("driverLicense.durationHours", { hours, minutes });
   }
   if (minutes > 0) {
-    return `${minutes} phút`;
+    return t("driverLicense.durationMinutes", { minutes });
   }
-  return `${normalized} giây`;
+  return t("driverLicense.durationSeconds", { seconds: normalized });
 }
 
-function vehicleTypeLabel(value?: string | null) {
-  if (value === "Car") return "Ô tô";
-  if (value === "Motorbike" || value === "Motorcycle") return "Xe máy";
+function vehicleTypeLabel(value: string | null | undefined, t: Translate) {
+  if (value === "Car") return t("driverLicense.vehicleCar");
+  if (value === "Motorbike" || value === "Motorcycle") return t("driverLicense.vehicleMotorbike");
   return value ?? "-";
 }
 
@@ -73,6 +77,7 @@ function getStatusTone(status: string) {
 }
 
 export default function DriverLicenseVerificationPage() {
+  const { t } = useTranslation("accountVerification");
   const [status, setStatus] = useState<DriverLicenseStatusResponse | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -99,8 +104,8 @@ export default function DriverLicenseVerificationPage() {
         if (!ignore) {
           showToast({
             type: "error",
-            title: "Không tải được GPLX",
-            message: error instanceof Error ? translateDriverLicenseMessage(error.message) : "Vui lòng thử lại.",
+            title: t("driverLicense.loadErrorTitle"),
+            message: error instanceof Error ? translateDriverLicenseMessage(error.message, t("driverLicense.retry")) : t("driverLicense.retry"),
           });
         }
       } finally {
@@ -138,11 +143,11 @@ export default function DriverLicenseVerificationPage() {
     const hasPendingForSelectedType =
       status?.latestRequest?.requestedVehicleType === requestedVehicleType &&
       (status.latestRequest.status === "Pending" || status.latestRequest.status === "Processing");
-    if (hasPendingForSelectedType) return "Hồ sơ GPLX đang chờ xử lý.";
+    if (hasPendingForSelectedType) return t("driverLicense.pendingUpload");
     const selected = status?.licenses?.find((license) => license.vehicleType === requestedVehicleType);
-    if (selected && !selected.isAllowedToUpdate) return "GPLX đang trong thời gian chờ cập nhật.";
+    if (selected && !selected.isAllowedToUpdate) return t("driverLicense.cooldownUpload");
     return null;
-  }, [requestedVehicleType, status]);
+  }, [requestedVehicleType, status, t]);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -161,14 +166,17 @@ export default function DriverLicenseVerificationPage() {
       setFile(null);
       showToast({
         type: data.verified ? "success" : data.status === "Pending" ? "info" : "error",
-        title: data.verified ? "GPLX đã xác minh" : "Kết quả xác minh GPLX",
-        message: translateDriverLicenseMessage(data.message, driverLicenseStatusLabel[data.status] ?? data.status),
+        title: data.verified ? t("driverLicense.verifiedToastTitle") : t("driverLicense.resultToastTitle"),
+        message: translateDriverLicenseMessage(
+          data.message,
+          driverLicenseStatusLabel[data.status] ?? data.status,
+        ),
       });
     } catch (error) {
       showToast({
         type: "error",
-        title: "Upload GPLX thất bại",
-        message: error instanceof Error ? translateDriverLicenseMessage(error.message) : "Vui lòng thử lại.",
+        title: t("driverLicense.uploadErrorTitle"),
+        message: error instanceof Error ? translateDriverLicenseMessage(error.message, t("driverLicense.retry")) : t("driverLicense.retry"),
       });
     } finally {
       setIsSubmitting(false);
@@ -216,7 +224,7 @@ export default function DriverLicenseVerificationPage() {
 
   async function openCompatibility() {
     if (!selectedLicenseClass) {
-      showToast({ type: "info", title: "Chưa có hạng GPLX", message: "Hệ thống chưa ghi nhận hạng GPLX để kiểm tra." });
+      showToast({ type: "info", title: t("driverLicense.noClassTitle"), message: t("driverLicense.noClassMessage") });
       return;
     }
 
@@ -235,8 +243,8 @@ export default function DriverLicenseVerificationPage() {
     } catch (error) {
       showToast({
         type: "error",
-        title: "Không tải được hạng GPLX",
-        message: error instanceof Error ? error.message : "Vui lòng thử lại.",
+        title: t("driverLicense.classLoadErrorTitle"),
+        message: error instanceof Error ? error.message : t("driverLicense.retry"),
       });
     } finally {
       setIsCompatibilityLoading(false);
@@ -246,23 +254,23 @@ export default function DriverLicenseVerificationPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <DashboardHeader
-        eyebrow="Driver license"
-        title="Giấy phép lái xe"
-        description="Xác minh GPLX theo từng loại xe để hệ thống biết bạn đủ điều kiện thuê xe máy hoặc ô tô."
+        eyebrow={t("driverLicense.eyebrow")}
+        title={t("driverLicense.title")}
+        description={t("driverLicense.description")}
         actions={<StatusBadge tone={getStatusTone(selectedStatus)}>{driverLicenseStatusLabel[selectedStatus] ?? selectedStatus}</StatusBadge>}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Loại xe đang xem</p>
-          <p className="mt-2 text-xl font-semibold text-text-primary">{vehicleTypeLabel(requestedVehicleType)}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("driverLicense.statVehicleType")}</p>
+          <p className="mt-2 text-xl font-semibold text-text-primary">{vehicleTypeLabel(requestedVehicleType, t)}</p>
         </div>
         <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Hạng GPLX</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("driverLicense.statClass")}</p>
           <p className="mt-2 text-xl font-semibold text-text-primary">{selectedLicenseClass ?? "-"}</p>
         </div>
         <div className="rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">Độ tin cậy OCR</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("driverLicense.statConfidence")}</p>
           <p className="mt-2 text-xl font-semibold text-text-primary">
             {selectedConfidence != null ? `${Math.round(selectedConfidence * 100)}%` : "-"}
           </p>
@@ -271,7 +279,7 @@ export default function DriverLicenseVerificationPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-6">
-          <SectionPanel title="Trạng thái GPLX" description="Thông tin đã lưu cho loại xe đang chọn.">
+          <SectionPanel title={t("driverLicense.statusPanelTitle")} description={t("driverLicense.statusPanelDescription")}>
             <div className="flex items-start gap-4">
               <span
                 className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md ring-1 ${
@@ -301,7 +309,7 @@ export default function DriverLicenseVerificationPage() {
 
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-text-muted">Số GPLX</dt>
+                    <dt className="text-text-muted">{t("driverLicense.number")}</dt>
                     <dd className="mt-1 font-semibold text-text-primary">
                       <MaskedDocumentValue
                         key={requestedVehicleType}
@@ -311,24 +319,24 @@ export default function DriverLicenseVerificationPage() {
                         revealDisabled={!selectedTypeVerified}
                         revealDisabledHint={
                           requestedVehicleType === "Car"
-                            ? "Chưa có dữ liệu GPLX ô tô để hiển thị."
-                            : "Chưa có dữ liệu GPLX xe máy để hiển thị."
+                            ? t("driverLicense.revealNoCar")
+                            : t("driverLicense.revealNoBike")
                         }
                       />
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-text-muted">Hạng bằng</dt>
+                    <dt className="text-text-muted">{t("driverLicense.classLabel")}</dt>
                     <dd className="mt-1 font-semibold text-text-primary">{selectedLicenseClass ?? "-"}</dd>
                   </div>
                   <div>
-                    <dt className="text-text-muted">Xác minh lúc</dt>
+                    <dt className="text-text-muted">{t("driverLicense.verifiedAt")}</dt>
                     <dd className="mt-1 font-semibold text-text-primary">{formatDate(selectedVerifiedAt)}</dd>
                   </div>
                   <div>
-                    <dt className="text-text-muted">Cập nhật lại</dt>
+                    <dt className="text-text-muted">{t("driverLicense.updateAt")}</dt>
                     <dd className="mt-1 font-semibold text-text-primary">
-                      {isCooldownActive && cooldownTarget ? formatDate(cooldownTarget) : "Có thể gửi ngay"}
+                      {isCooldownActive && cooldownTarget ? formatDate(cooldownTarget) : t("driverLicense.canSubmitNow")}
                     </dd>
                   </div>
                 </dl>
@@ -336,7 +344,7 @@ export default function DriverLicenseVerificationPage() {
                 {selectedLicenseClass ? (
                   <Button type="button" variant="secondary" size="sm" className="mt-4" onClick={() => void openCompatibility()}>
                     <ListChecks className="h-4 w-4" />
-                    Xem hạng GPLX tương thích
+                    {t("driverLicense.viewCompatible")}
                   </Button>
                 ) : null}
 
@@ -350,14 +358,14 @@ export default function DriverLicenseVerificationPage() {
           </SectionPanel>
 
           <SectionPanel
-            title="Upload mặt trước GPLX"
-            description={uploadDisabledReason ?? "Chọn đúng loại xe cần xác minh trước khi gửi ảnh GPLX."}
+            title={t("driverLicense.uploadPanelTitle")}
+            description={uploadDisabledReason ?? t("driverLicense.uploadPanelDescription")}
           >
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
-                  { value: "Motorbike" as const, label: "Xe máy", icon: Bike },
-                  { value: "Car" as const, label: "Ô tô", icon: Car },
+                  { value: "Motorbike" as const, label: t("driverLicense.vehicleMotorbike"), icon: Bike },
+                  { value: "Car" as const, label: t("driverLicense.vehicleCar"), icon: Car },
                 ].map((option) => {
                   const Icon = option.icon;
                   const active = requestedVehicleType === option.value;
@@ -388,11 +396,11 @@ export default function DriverLicenseVerificationPage() {
                   <p className="flex items-start gap-2 font-medium leading-6">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      Bạn vừa cập nhật GPLX. Bạn có thể gửi yêu cầu tiếp theo sau:{" "}
+                      {t("driverLicense.cooldownPrefix")}{" "}
                       <span className="font-bold tabular-nums">
-                        {formatCooldownDuration(cooldownRemainingSeconds)}
+                        {formatCooldownDuration(cooldownRemainingSeconds, t)}
                       </span>
-                      .
+                      {t("driverLicense.cooldownSuffix")}
                     </span>
                   </p>
                 </div>
@@ -401,12 +409,12 @@ export default function DriverLicenseVerificationPage() {
               <div className="relative overflow-hidden rounded-md border-2 border-dashed border-ui-border-strong bg-surface-base transition hover:border-brand-400 hover:bg-brand-50/30">
                 {displayImageUrl ? (
                   <div className="relative">
-                    <img src={displayImageUrl} alt="GPLX" className="h-[320px] w-full object-contain p-3" />
+                    <img src={displayImageUrl} alt={t("driverLicense.previewTitle")} className="h-[320px] w-full object-contain p-3" />
                     <div className="absolute right-3 top-3 flex gap-2">
                       <button
                         type="button"
                         onClick={() => setPreviewOpen(true)}
-                        title="Xem ảnh lớn"
+                        title={t("driverLicense.previewLarge")}
                         className="rounded-md bg-slate-950/70 p-2 text-white transition hover:bg-slate-950"
                       >
                         <Eye className="h-4 w-4" />
@@ -415,7 +423,7 @@ export default function DriverLicenseVerificationPage() {
                         <button
                           type="button"
                           onClick={() => fileRef.current?.click()}
-                          title="Chọn ảnh khác để cập nhật"
+                          title={t("driverLicense.chooseOther")}
                           className="rounded-md bg-slate-950/70 p-2 text-white transition hover:bg-slate-950"
                         >
                           <Upload className="h-4 w-4" />
@@ -427,7 +435,7 @@ export default function DriverLicenseVerificationPage() {
                           setFile(null);
                           setPreviewUrl(null);
                         }}
-                        title="Bỏ ảnh đang chọn"
+                        title={t("driverLicense.removeSelected")}
                         className="rounded-md bg-slate-950/70 p-2 text-white transition hover:bg-slate-950"
                       >
                         <X className="h-4 w-4" />
@@ -443,8 +451,8 @@ export default function DriverLicenseVerificationPage() {
                   >
                     <span>
                       <CloudUpload className="mx-auto h-12 w-12 text-slate-300" />
-                      <span className="mt-4 block text-base font-semibold text-text-secondary">Nhấn để chọn ảnh GPLX</span>
-                      <span className="mt-1 block text-sm text-text-muted">Hỗ trợ JPG, PNG, WEBP. Tối đa 5MB.</span>
+                      <span className="mt-4 block text-base font-semibold text-text-secondary">{t("driverLicense.choosePrompt")}</span>
+                      <span className="mt-1 block text-sm text-text-muted">{t("driverLicense.supportHint")}</span>
                     </span>
                   </button>
                 )}
@@ -457,7 +465,7 @@ export default function DriverLicenseVerificationPage() {
                   onChange={(event) => {
                     const selected = event.target.files?.[0] ?? null;
                     if (selected && selected.size > 5 * 1024 * 1024) {
-                      showToast({ type: "error", title: "File quá lớn", message: "Kích thước file tối đa là 5MB." });
+                      showToast({ type: "error", title: t("driverLicense.fileTooLargeTitle"), message: t("driverLicense.fileTooLargeMessage") });
                       event.target.value = "";
                       return;
                     }
@@ -473,27 +481,27 @@ export default function DriverLicenseVerificationPage() {
                     {driverLicenseStatusLabel[result.status] ?? result.status}
                   </div>
                   <p className="mt-1 leading-6">{translateDriverLicenseMessage(result.message)}</p>
-                  {resultFlags.length > 0 ? <p className="mt-1 text-xs">Lý do: {resultFlags.join(", ")}</p> : null}
+                  {resultFlags.length > 0 ? <p className="mt-1 text-xs">{t("driverLicense.reason", { flags: resultFlags.join(", ") })}</p> : null}
                 </div>
               ) : null}
 
               <div className="flex justify-end">
                 <Button type="submit" isLoading={isSubmitting} disabled={!file || Boolean(uploadDisabledReason)}>
                   <Upload className="h-4 w-4" />
-                  Gửi xác minh
+                  {t("driverLicense.submit")}
                 </Button>
               </div>
             </form>
           </SectionPanel>
         </div>
 
-        <SectionPanel title="Cách chụp ảnh GPLX" description="Ảnh rõ giúp AI đọc đúng số bằng, hạng bằng và tên trên giấy phép.">
+        <SectionPanel title={t("driverLicense.guideTitle")} description={t("driverLicense.guideDescription")}>
           <div className="space-y-3">
             {[
-              "Chụp mặt trước GPLX, không cắt mất góc.",
-              "Đảm bảo số GPLX và hạng bằng đọc được rõ.",
-              "Không dùng ảnh quá tối, quá sáng hoặc bị nhòe.",
-              "Chọn đúng loại xe cần xác minh trước khi upload.",
+              t("driverLicense.guideItem1"),
+              t("driverLicense.guideItem2"),
+              t("driverLicense.guideItem3"),
+              t("driverLicense.guideItem4"),
             ].map((text) => (
               <div key={text} className="flex items-start gap-2">
                 <span className="mt-0.5 rounded-full bg-emerald-50 p-1 text-emerald-700 ring-1 ring-emerald-100">
@@ -506,14 +514,14 @@ export default function DriverLicenseVerificationPage() {
           <div className="mt-5 rounded-md border border-ui-border bg-surface-base p-3">
             <p className="flex items-start gap-2 text-sm leading-6 text-text-secondary">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-700" />
-              Nếu AI chưa chắc chắn, hồ sơ sẽ chuyển sang staff duyệt thủ công.
+              {t("driverLicense.staffNote")}
             </p>
           </div>
         </SectionPanel>
       </div>
 
       {displayImageUrl ? (
-        <ImagePreviewModal isOpen={previewOpen} src={displayImageUrl} title="GPLX" onClose={() => setPreviewOpen(false)} />
+        <ImagePreviewModal isOpen={previewOpen} src={displayImageUrl} title={t("driverLicense.previewTitle")} onClose={() => setPreviewOpen(false)} />
       ) : null}
 
       <LicenseCompatibilityModal

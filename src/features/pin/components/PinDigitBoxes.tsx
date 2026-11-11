@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/utils/cn";
 import { PIN_DIGIT_COUNT } from "@/features/pin/hooks/usePinReveal";
 
@@ -38,6 +39,7 @@ const PinDigitBoxes = forwardRef<PinDigitBoxesHandle, PinDigitBoxesProps>(functi
   },
   ref,
 ) {
+  const { t } = useTranslation("accountSecurity");
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
@@ -121,7 +123,7 @@ const PinDigitBoxes = forwardRef<PinDigitBoxesHandle, PinDigitBoxesProps>(functi
                 ? "border-red-500 bg-red-50 ring-2 ring-red-500/20 dark:bg-red-950/20"
                 : "border-ui-border-strong dark:border-ui-border",
             )}
-            aria-label={`${label} ô ${index + 1}`}
+            aria-label={t("pin.digitAria", { label, index: index + 1 })}
           />
         ))}
       </div>

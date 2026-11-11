@@ -115,6 +115,11 @@ export async function cancelBooking(id: number, reason?: string): Promise<Bookin
   return res.data.data!;
 }
 
+export async function acceptLatePickup(id: number): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/accept-late-pickup`);
+  return res.data.data!;
+}
+
 export async function cancelBookingByOwner(id: number, reason?: string): Promise<BookingResponse> {
   const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/owner-cancel`, { reason });
   return res.data.data!;

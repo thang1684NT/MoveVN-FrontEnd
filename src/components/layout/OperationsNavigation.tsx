@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { NavLink, useLocation } from "react-router-dom";
 import { operationsSections, type OperationsNavItem, type OperationsNavSection } from "./operationsNavigationConfig";
 import "./operationsNavigation.css";
@@ -10,6 +11,7 @@ function matchesPath(pathname: string, item: OperationsNavItem): boolean {
 }
 
 function NavigationItem({ item, collapsed, nested = false }: { item: OperationsNavItem; collapsed: boolean; nested?: boolean }) {
+  const { t } = useTranslation("layout");
   const { pathname } = useLocation();
   const submenuId = useId();
   const active = matchesPath(pathname, item) || Boolean(item.activePath && (pathname === item.activePath || pathname.startsWith(`${item.activePath}/`))) || Boolean(item.children?.some(child => matchesPath(pathname, child)));
@@ -34,7 +36,7 @@ function NavigationItem({ item, collapsed, nested = false }: { item: OperationsN
           <button
             type="button"
             className="ops-nav-toggle"
-            aria-label={`${open ? "Thu gọn" : "Mở mục"} ${item.label}`}
+            aria-label={`${open ? t("dashboard.submenu.collapse") : t("dashboard.submenu.expand")} ${item.label}`}
             aria-expanded={open}
             aria-controls={submenuId}
             onClick={() => setDisclosure({ pathname, open: !open })}
@@ -70,6 +72,7 @@ export function GroupedNavigation({ sections, title, eyebrow, collapsed }: { sec
 }
 
 export default function OperationsNavigation({ role, collapsed }: { role: "Admin" | "Staff"; collapsed: boolean }) {
+  const { t } = useTranslation("layout");
   const { pathname, search } = useLocation();
-  return <GroupedNavigation sections={operationsSections(role, pathname, search)} collapsed={collapsed} eyebrow="KHÔNG GIAN LÀM VIỆC" title={role === "Admin" ? "Quản trị hệ thống" : "Điều hành & hỗ trợ"} />;
+  return <GroupedNavigation sections={operationsSections(role, pathname, search)} collapsed={collapsed} eyebrow={t("dashboard.workspace.operationsEyebrow")} title={role === "Admin" ? t("dashboard.workspace.adminTitle") : t("dashboard.workspace.staffTitle")} />;
 }

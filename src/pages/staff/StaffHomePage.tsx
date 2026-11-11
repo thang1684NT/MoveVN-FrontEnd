@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -14,81 +15,83 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
 
+// Giá trị label/description là key i18n trong namespace "staff", không phải text hiển thị.
 const operations = [
   {
-    description: "Kiểm tra hồ sơ xe, giấy tờ và trạng thái công khai.",
+    descriptionKey: "home.operations.vehicles.description",
     href: "/staff/vehicles",
     icon: CarFront,
-    label: "Duyệt hồ sơ xe",
+    labelKey: "home.operations.vehicles.label",
   },
   {
-    description: "Xác minh GPLX trước khi khách hàng bắt đầu đặt xe.",
+    descriptionKey: "home.operations.driverLicense.description",
     href: "/staff/driver-license-verifications",
     icon: FileCheck2,
-    label: "Duyệt GPLX",
+    labelKey: "home.operations.driverLicense.label",
   },
   {
-    description: "Đối chiếu CCCD/CMND và kết quả AI verification.",
+    descriptionKey: "home.operations.nationalId.description",
     href: "/staff/national-id-verifications",
     icon: IdCard,
-    label: "Duyệt CCCD",
+    labelKey: "home.operations.nationalId.label",
   },
   {
-    description: "Tiếp nhận, phân loại và phản hồi yêu cầu hỗ trợ.",
+    descriptionKey: "home.operations.supportTickets.description",
     href: "/staff/support-tickets",
     icon: Headphones,
-    label: "Support tickets",
+    labelKey: "home.operations.supportTickets.label",
   },
   {
-    description: "Theo dõi dispute, bằng chứng và hướng xử lý.",
+    descriptionKey: "home.operations.disputes.description",
     href: "/staff/disputes",
     icon: Scale,
-    label: "Tranh chấp",
+    labelKey: "home.operations.disputes.label",
   },
   {
-    description: "Hỗ trợ kiểm tra ví, rút tiền và đối soát giao dịch.",
+    descriptionKey: "home.operations.withdrawals.description",
     href: "/staff/withdrawals",
     icon: WalletCards,
-    label: "Rút tiền",
+    labelKey: "home.operations.withdrawals.label",
   },
 ];
 
 export default function StaffHomePage() {
+  const { t } = useTranslation("staff");
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <DashboardHeader
-        eyebrow="Staff operations"
-        title="Khu vực nhân viên"
-        description="Một bảng điều phối cho các tác vụ vận hành: kiểm duyệt, hỗ trợ khách hàng, tranh chấp và đối soát. Mỗi luồng được đặt đúng nơi để nhân viên thao tác nhanh hơn."
+        eyebrow={t("home.eyebrow")}
+        title={t("home.title")}
+        description={t("home.description")}
       />
 
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard
           icon={ClipboardCheck}
-          label="Luồng kiểm duyệt"
+          label={t("home.stats.approval.label")}
           tone="brand"
-          value="3 nhóm"
-          description="Xe, giấy phép lái xe, CCCD/CMND"
+          value={t("home.stats.approval.value")}
+          description={t("home.stats.approval.description")}
         />
         <StatCard
           icon={Headphones}
-          label="Hỗ trợ khách hàng"
+          label={t("home.stats.support.label")}
           tone="blue"
-          value="Ticket"
-          description="Theo dõi và phản hồi yêu cầu từ người dùng"
+          value={t("home.stats.support.value")}
+          description={t("home.stats.support.description")}
         />
         <StatCard
           icon={ShieldCheck}
-          label="Vận hành an toàn"
+          label={t("home.stats.trust.label")}
           tone="emerald"
-          value="Trust ops"
-          description="Tranh chấp, đối soát và các trường hợp cần can thiệp"
+          value={t("home.stats.trust.value")}
+          description={t("home.stats.trust.description")}
         />
       </div>
 
       <SectionPanel
-        title="Bàn làm việc"
-        description="Chọn một luồng nghiệp vụ để bắt đầu xử lý. Các mục được nhóm theo hành động nhân viên thực sự cần làm trong ca trực."
+        title={t("home.workbench.title")}
+        description={t("home.workbench.description")}
         contentClassName="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
       >
         {operations.map((item) => (
@@ -102,12 +105,12 @@ export default function StaffHomePage() {
                 <item.icon className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="font-semibold text-text-primary">{item.label}</h2>
-                <p className="mt-1 text-sm leading-5 text-text-secondary">{item.description}</p>
+                <h2 className="font-semibold text-text-primary">{t(item.labelKey)}</h2>
+                <p className="mt-1 text-sm leading-5 text-text-secondary">{t(item.descriptionKey)}</p>
               </div>
             </div>
             <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
-              Mở tác vụ
+              {t("home.openTask")}
               <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
             </span>
           </Link>

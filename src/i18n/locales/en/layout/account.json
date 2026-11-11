@@ -1,0 +1,31 @@
+{
+  "account": {
+    "menuLabel": "Account options",
+    "myAccount": "{{name}}'s account",
+    "fullNameFallback": "my",
+    "fallbackName": "Account",
+    "currencySymbol": "đ",
+    "switchTo": "Switch to {{role}}",
+    "groups": {
+      "trip": "Trips",
+      "walletOffers": "Wallet & offers",
+      "account": "Account"
+    },
+    "items": {
+      "profile": "Profile",
+      "myBookings": "My rentals",
+      "ownerRequests": "Rental requests",
+      "myWallet": "My wallet",
+      "voucherWallet": "Voucher wallet",
+      "myArea": "My dashboard",
+      "myProfile": "Account profile",
+      "logout": "Sign out"
+    },
+    "roles": {
+      "Customer": "Customer",
+      "Owner": "Owner",
+      "Staff": "Staff",
+      "Admin": "Admin"
+    }
+  }
+}

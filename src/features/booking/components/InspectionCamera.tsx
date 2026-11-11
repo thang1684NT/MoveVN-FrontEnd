@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
 
-export default function InspectionCamera({ onCapture, disabled, remaining, title = "Chụp ảnh biên bản" }: {
+export default function InspectionCamera({ onCapture, disabled, remaining, title }: {
   onCapture: (files: File[]) => Promise<void>; disabled?: boolean; remaining: number; title?: string;
 }) {
+  const { t } = useTranslation("booking");
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -16,14 +18,14 @@ export default function InspectionCamera({ onCapture, disabled, remaining, title
     let disposed = false;
     let stream: MediaStream | undefined;
     setReady(false); setError("");
-    if (!navigator.mediaDevices?.getUserMedia) { setError("Camera cần kết nối HTTPS và quyền truy cập camera. Hãy mở bằng thiết bị có camera."); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setError(t("inspection.camera.httpsError")); return; }
     void navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }).then(media => {
       if (disposed) { media.getTracks().forEach(track => track.stop()); return; }
       stream = media;
-      if (video.current) { video.current.srcObject = media; void video.current.play().catch(() => { if (!disposed) setError("Không phát được camera. Đóng rồi mở lại camera."); }); }
-    }).catch(() => { if (!disposed) setError("Không mở được camera. Kiểm tra quyền camera và thiết bị rồi thử lại."); });
+      if (video.current) { video.current.srcObject = media; void video.current.play().catch(() => { if (!disposed) setError(t("inspection.camera.playError")); }); }
+    }).catch(() => { if (!disposed) setError(t("inspection.camera.openError")); });
     return () => { disposed = true; stream?.getTracks().forEach(track => track.stop()); };
-  }, [open]);
+  }, [open, t]);
   async function capture() {
     if (!video.current || !ready || lock.current || remaining <= 0) return;
     lock.current = true; setBusy(true); setError("");
@@ -31,22 +33,22 @@ export default function InspectionCamera({ onCapture, disabled, remaining, title
       const canvas = document.createElement("canvas");
       canvas.width = video.current.videoWidth; canvas.height = video.current.videoHeight;
       const context = canvas.getContext("2d");
-      if (!context || !canvas.width || !canvas.height) throw new Error("Camera chưa sẵn sàng.");
+      if (!context || !canvas.width || !canvas.height) throw new Error(t("inspection.camera.notReady"));
       context.drawImage(video.current, 0, 0);
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("Không chụp được ảnh.")), "image/jpeg", 0.9));
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error(t("errors.captureFailed"))), "image/jpeg", 0.9));
       await onCapture([new File([blob], `camera-${Date.now()}.jpg`, { type: "image/jpeg" })]);
-    } catch { setError("Không chụp hoặc xử lý được ảnh. Vui lòng chụp lại."); }
+    } catch { setError(t("inspection.camera.captureError")); }
     finally { lock.current = false; setBusy(false); }
   }
   return <>
-    <Button variant="secondary" disabled={disabled || remaining <= 0} onClick={() => setOpen(true)}>Chụp ảnh xe</Button>
-    <Modal isOpen={open} title={title} onClose={() => { if (!busy) setOpen(false); }}>
+    <Button variant="secondary" disabled={disabled || remaining <= 0} onClick={() => setOpen(true)}>{t("inspection.camera.button")}</Button>
+    <Modal isOpen={open} title={title ?? t("inspection.camera.title")} onClose={() => { if (!busy) setOpen(false); }}>
       <div className="space-y-4">
-        <video ref={video} autoPlay playsInline muted aria-label="Camera chụp ảnh xe" onLoadedData={() => setReady(true)} className="max-h-[55dvh] w-full rounded-lg bg-black" />
-        <p className="text-sm text-text-secondary">Chụp trực tiếp; ảnh được gắn ngày giờ và mã booking. Còn {remaining} ảnh.</p>
+        <video ref={video} autoPlay playsInline muted aria-label={t("inspection.camera.aria")} onLoadedData={() => setReady(true)} className="max-h-[55dvh] w-full rounded-lg bg-black" />
+        <p className="text-sm text-text-secondary">{t("inspection.camera.hint", { count: remaining })}</p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <Button disabled={!ready || remaining <= 0 || disabled} isLoading={busy} onClick={() => void capture()}>Chụp và lưu ảnh</Button>
-        <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Xem ảnh đã chụp</Button>
+        <Button disabled={!ready || remaining <= 0 || disabled} isLoading={busy} onClick={() => void capture()}>{t("inspection.camera.capture")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>{t("inspection.camera.viewCaptured")}</Button>
       </div>
     </Modal>
   </>;

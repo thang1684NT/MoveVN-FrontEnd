@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import i18n from "@/i18n";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { ExplorerQuery } from "./types";
 
@@ -13,7 +14,7 @@ export function useReportExplorer<T>(fetcher: (query: ExplorerQuery, signal?: Ab
     setLoading(true); setError(null);
     void fetcher(JSON.parse(queryKey) as ExplorerQuery, controller.signal)
       .then(result => { if (!controller.signal.aborted) setData(result); })
-      .catch(err => { if (!controller.signal.aborted) { setData(null); setError(getApiErrorMessage(err, "Không thể tải dữ liệu báo cáo.")); } })
+      .catch(err => { if (!controller.signal.aborted) { setData(null); setError(getApiErrorMessage(err, i18n.t("explorer.loadError", { ns: "reporting" }))); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [fetcher, queryKey, retry]);

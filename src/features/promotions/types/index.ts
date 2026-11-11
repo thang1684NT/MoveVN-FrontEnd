@@ -1,3 +1,11 @@
+export type PromotionScope =
+  | "System"
+  | "OwnerSpecific"
+  | "GlobalOwnerCampaign"
+  | "GlobalSharedCampaign";
+
+export type PromotionParticipationStatus = "Pending" | "Accepted" | "Rejected" | "Withdrawn";
+
 export interface Promotion {
   id: number;
   code: string;
@@ -17,9 +25,41 @@ export interface Promotion {
   maxUsageCount: number;
   usageCount: number;
   isActive: boolean;
-  approvalStatus: "Approved" | "Pending" | "Rejected";
+  /**
+   * PendingAdmin: an admin created a platform-funded (System/Shared) voucher and a
+   * DIFFERENT admin must approve it before it reaches owners or goes live.
+   */
+  approvalStatus: "Approved" | "Pending" | "PendingAdmin" | "Rejected";
   createdByRole: "Admin" | "Owner";
+  /** Admin account that created the voucher; null for legacy/owner-created rows. */
+  createdByUserId?: number | null;
   createdAt: string;
+
+  /** Read-only scope projection computed by the backend. */
+  scope?: PromotionScope;
+  /** Current owner's opt-in status for a global campaign (owner endpoints only). */
+  participationStatus?: PromotionParticipationStatus;
+  acceptedOwnerCount?: number;
+  rejectedOwnerCount?: number;
+  withdrawnOwnerCount?: number;
+  pendingOwnerCount?: number;
+}
+
+export interface PromotionOwnerOption {
+  id: number;
+  fullName: string;
+  email: string;
+  phone?: string | null;
+}
+
+export interface PromotionParticipation {
+  promotionId: number;
+  ownerId: number;
+  status: PromotionParticipationStatus;
+  acceptedAt?: string | null;
+  rejectedAt?: string | null;
+  withdrawnAt?: string | null;
+  updatedAt: string;
 }
 
 export interface ApplyPromotionResponse {
@@ -47,6 +87,10 @@ export interface PromotionUsage {
   discountAmount: number;
   systemPaidAmount: number;
   ownerPaidAmount: number;
+  /** Immutable snapshot of who bore the discount. */
+  whoBears?: "System" | "Owner" | "Shared" | null;
+  /** Owner the OwnerShare was attributed to (null for System-only). */
+  promotionOwnerId?: number | null;
   createdAt: string;
   isReleased: boolean;
   releasedAt?: string | null;

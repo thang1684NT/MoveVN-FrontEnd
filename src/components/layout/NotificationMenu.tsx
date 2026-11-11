@@ -1,6 +1,7 @@
 ﻿import { Bell, CheckCheck } from "lucide-react";
 import { ArrowRight, BellOff, CalendarCheck, ChevronLeft, ChevronRight, Clock3, Headphones, Loader2, RefreshCw, Scale, Wallet, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -22,28 +23,28 @@ function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-function formatNotificationTime(value: string) {
+function formatNotificationTime(value: string, t: (key: string, options?: Record<string, unknown>) => string, locale: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
 
   const diffMinutes = Math.floor((Date.now() - date.getTime()) / 60_000);
-  if (diffMinutes < 1) return "Vừa xong";
-  if (diffMinutes < 60) return `${diffMinutes} phút trước`;
+  if (diffMinutes < 1) return t("notifications.justNow");
+  if (diffMinutes < 60) return t("notifications.minutesAgo", { total: diffMinutes });
 
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} giờ trước`;
+  if (diffHours < 24) return t("notifications.hoursAgo", { total: diffHours });
 
-  return date.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 function notificationPresentation(notification: NotificationItem) {
   const text = `${notification.type} ${notification.title}`.toLocaleLowerCase("vi-VN");
-  const category = /ticket|support|hỗ trợ/.test(text) ? { icon: Headphones, tone: "amber", label: "Hỗ trợ" }
-    : /vehicleavailability/.test(text) ? { icon: CalendarCheck, tone: "violet", label: "Xe trống" }
-    : /dispute|tranh chấp|vi phạm/.test(text) ? { icon: Scale, tone: "rose", label: "An toàn & tranh chấp" }
-    : /wallet|payment|withdraw|thanh toán|rút tiền|ví tiền|hoàn tiền/.test(text) ? { icon: Wallet, tone: "emerald", label: "Thanh toán" }
-    : /booking|contract|nhận xe|trả xe|đặt xe|chuyến thuê|hợp đồng/.test(text) ? { icon: CalendarCheck, tone: "sky", label: "Chuyến thuê" }
-    : { icon: Bell, tone: "violet", label: "Hệ thống" };
+  const category = /ticket|support|hỗ trợ/.test(text) ? { icon: Headphones, tone: "amber", labelKey: "notifications.categories.support" }
+    : /vehicleavailability/.test(text) ? { icon: CalendarCheck, tone: "violet", labelKey: "notifications.categories.availability" }
+    : /dispute|tranh chấp|vi phạm/.test(text) ? { icon: Scale, tone: "rose", labelKey: "notifications.categories.dispute" }
+    : /wallet|payment|withdraw|thanh toán|rút tiền|ví tiền|hoàn tiền/.test(text) ? { icon: Wallet, tone: "emerald", labelKey: "notifications.categories.payment" }
+    : /booking|contract|nhận xe|trả xe|đặt xe|chuyến thuê|hợp đồng/.test(text) ? { icon: CalendarCheck, tone: "sky", labelKey: "notifications.categories.booking" }
+    : { icon: Bell, tone: "violet", labelKey: "notifications.categories.system" };
   const reference = notification.body.match(/^((?:BK|TK)\d{6,})\s*[:·–-]\s*/i);
   return { ...category, overdue: /quá hạn|trễ hạn|overdue/.test(text), reference: reference?.[1], body: reference ? notification.body.slice(reference[0].length) : notification.body };
 }
@@ -68,6 +69,8 @@ function getNotificationTargetPath(notification: NotificationItem, roles: string
 }
 
 export default function NotificationMenu({ variant = "dashboard" }: NotificationMenuProps) {
+  const { t, i18n } = useTranslation("common");
+  const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
@@ -118,11 +121,11 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
       setNotificationUnreadCount(unread.unreadCount);
     } catch {
       if (version !== requestVersion.current) return;
-      setNotificationError("Không thể tải thông báo.");
+      setNotificationError(t("notifications.loadError"));
     } finally {
       if (version === requestVersion.current) setNotificationsLoading(false);
     }
-  }, [page, showHistory, unreadOnly, setNotificationUnreadCount, setNotifications, token, user]);
+  }, [page, showHistory, unreadOnly, setNotificationUnreadCount, setNotifications, token, user, t]);
 
   useEffect(() => {
     if (!notificationsOpen) return;
@@ -181,7 +184,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
       setQueryItems(items => items.map(item => ({ ...item, isRead: true })));
       void loadNotificationSummary();
     } catch {
-      setNotificationError("Chưa thể đánh dấu đã đọc. Vui lòng thử lại.");
+      setNotificationError(t("notifications.markAllError"));
     } finally { setMarkingAll(false); }
   }
 
@@ -193,56 +196,56 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
       onBlur={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setNotificationsOpen(false); }}
       onKeyDown={event => { if (event.key === "Escape" && notificationsOpen) { event.preventDefault(); event.stopPropagation(); setNotificationsOpen(false); triggerRef.current?.focus(); } }}
     >
-      <button ref={triggerRef} type="button" aria-label="Thông báo" aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? panelId : undefined} aria-describedby={`${panelId}-count`}
+      <button ref={triggerRef} type="button" aria-label={t("notifications.triggerAria")} aria-haspopup="dialog" aria-expanded={notificationsOpen} aria-controls={notificationsOpen ? panelId : undefined} aria-describedby={`${panelId}-count`}
         onClick={toggleNotifications} className={cx("notification-trigger", notificationsOpen && "notification-trigger--open")} data-variant={isPublic ? "public" : "dashboard"}>
-        <Bell className="h-4.5 w-4.5" aria-hidden="true" />
+        <Bell className="h-4 w-4" aria-hidden="true" />
         {notificationUnreadCount > 0 && <span className="notification-badge" aria-hidden="true">{notificationUnreadCount > 99 ? "99+" : notificationUnreadCount}</span>}
       </button>
-      <span id={`${panelId}-count`} className="sr-only">{notificationUnreadCount} thông báo chưa đọc</span>
+      <span id={`${panelId}-count`} className="sr-only">{t("notifications.unreadCount", { total: notificationUnreadCount })}</span>
 
       {notificationsOpen && (
         <div id={panelId} ref={panelRef} tabIndex={-1} role="dialog" aria-labelledby={headingId} className="notification-panel">
           <div className="notification-panel-header">
             <div className="min-w-0">
-              <h2 id={headingId} className="text-base font-bold text-text-primary">{showHistory ? "Tất cả thông báo" : "Thông báo"}</h2>
-              <p className="mt-1 text-xs text-text-muted" aria-live="polite">{notificationUnreadCount > 0 ? `Bạn có ${notificationUnreadCount} thông báo chưa đọc` : "Bạn đã đọc hết thông báo"}</p>
+              <h2 id={headingId} className="text-base font-bold text-text-primary">{showHistory ? t("notifications.titleAll") : t("notifications.title")}</h2>
+              <p className="mt-1 text-xs text-text-muted" aria-live="polite">{notificationUnreadCount > 0 ? t("notifications.unreadSummary", { total: notificationUnreadCount }) : t("notifications.allRead")}</p>
             </div>
-            <button type="button" className="notification-close" aria-label="Đóng thông báo" onClick={() => { setNotificationsOpen(false); triggerRef.current?.focus(); }}><X className="h-4 w-4" /></button>
+            <button type="button" className="notification-close" aria-label={t("notifications.closeAria")} onClick={() => { setNotificationsOpen(false); triggerRef.current?.focus(); }}><X className="h-4 w-4" /></button>
           </div>
 
           <div className="notification-toolbar">
-            <div className="notification-filters" role="group" aria-label="Lọc thông báo">
-              {[{ value: false, label: "Tất cả" }, { value: true, label: "Chưa đọc" }].map(filter => (
+            <div className="notification-filters" role="group" aria-label={t("notifications.filterGroup")}>
+              {[{ value: false, label: t("notifications.filter.all") }, { value: true, label: t("notifications.filter.unread") }].map(filter => (
                 <button key={filter.label} type="button" aria-pressed={unreadOnly === filter.value}
                   onClick={() => { if (unreadOnly === filter.value) return; setNotificationsLoading(true); setUnreadOnly(filter.value); setPage(1); setExpandedId(null); }}>{filter.label}</button>
               ))}
             </div>
             <button type="button" onClick={() => void handleMarkAllRead()} disabled={notificationUnreadCount === 0 || markingAll || notificationsLoading} className="notification-read-all">
-              {markingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}<span>Đọc tất cả</span>
+              {markingAll ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}<span>{t("notifications.markAll")}</span>
             </button>
           </div>
 
           <div className="notification-list custom-scrollbar" aria-busy={notificationsLoading}>
-            {notificationsLoading && <div className="notification-empty" role="status"><Loader2 className="h-6 w-6 animate-spin text-brand-600" /><p>Đang tải thông báo...</p></div>}
+            {notificationsLoading && <div className="notification-empty" role="status"><Loader2 className="h-6 w-6 animate-spin text-brand-600" /><p>{t("notifications.loading")}</p></div>}
             {!notificationsLoading && notificationError && (
-              <div className="notification-empty" role="alert"><BellOff className="h-7 w-7 text-text-muted" /><p>{notificationError}</p><button type="button" className="notification-retry" onClick={() => void loadNotificationSummary()}><RefreshCw className="h-3.5 w-3.5" />Thử lại</button></div>
+              <div className="notification-empty" role="alert"><BellOff className="h-7 w-7 text-text-muted" /><p>{notificationError}</p><button type="button" className="notification-retry" onClick={() => void loadNotificationSummary()}><RefreshCw className="h-3.5 w-3.5" />{t("notifications.retry")}</button></div>
             )}
             {!notificationsLoading && !notificationError && visibleItems.length === 0 && (
-              <div className="notification-empty"><span className="notification-empty-icon"><BellOff className="h-6 w-6" /></span><strong className="text-sm text-text-primary">{unreadOnly ? "Không còn thông báo chưa đọc" : "Chưa có thông báo"}</strong><p className="text-xs">Các cập nhật về chuyến thuê và hỗ trợ sẽ xuất hiện tại đây.</p></div>
+              <div className="notification-empty"><span className="notification-empty-icon"><BellOff className="h-6 w-6" /></span><strong className="text-sm text-text-primary">{unreadOnly ? t("notifications.emptyUnread") : t("notifications.emptyAll")}</strong><p className="text-xs">{t("notifications.emptyHint")}</p></div>
             )}
             {!notificationsLoading && !notificationError && visibleItems.map(notification => {
               const presentation = notificationPresentation(notification);
               const Icon = presentation.icon;
               return (
                 <button key={notification.id} type="button" onClick={() => void handleNotificationClick(notification)}
-                  className={cx("notification-card", !notification.isRead && "notification-card--unread")} aria-label={`${notification.title}${notification.isRead ? "" : ", chưa đọc"}`}>
+                  className={cx("notification-card", !notification.isRead && "notification-card--unread")} aria-label={`${notification.title}${notification.isRead ? "" : t("notifications.unreadSuffix")}`}>
                   <span className={`notification-category-icon notification-category-icon--${presentation.tone}`} aria-hidden="true"><Icon className="h-[18px] w-[18px]" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="notification-category">{presentation.label}{presentation.overdue && <span className="notification-priority">Cảnh báo quá hạn</span>}</span>
+                    <span className="notification-category">{t(presentation.labelKey)}{presentation.overdue && <span className="notification-priority">{t("notifications.overdue")}</span>}</span>
                     <span className="mt-1 block text-sm font-semibold leading-5 text-text-primary">{notification.title}</span>
                     <span className={cx("mt-1 block text-xs leading-5 text-text-secondary", expandedId !== notification.id && "line-clamp-2")}>{presentation.body}</span>
                     {presentation.reference && <span className="notification-reference">{presentation.reference}</span>}
-                    <span className="notification-time"><Clock3 className="h-3 w-3" aria-hidden="true" /><time dateTime={notification.createdAt} title={new Date(notification.createdAt).toLocaleString("vi-VN")}>{formatNotificationTime(notification.createdAt)}</time></span>
+                    <span className="notification-time"><Clock3 className="h-3 w-3" aria-hidden="true" /><time dateTime={notification.createdAt} title={new Date(notification.createdAt).toLocaleString(locale)}>{formatNotificationTime(notification.createdAt, t, locale)}</time></span>
                   </span>
                   {!notification.isRead && <span className="notification-unread-dot" aria-hidden="true" />}
                 </button>
@@ -251,13 +254,13 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
           </div>
 
           <div className="notification-panel-footer">
-            {!showHistory ? <button type="button" className="notification-view-all" onClick={() => { setNotificationsLoading(true); setShowHistory(true); setPage(1); setExpandedId(null); }}>Xem tất cả thông báo<ArrowRight className="h-4 w-4" /></button> : (
+            {!showHistory ? <button type="button" className="notification-view-all" onClick={() => { setNotificationsLoading(true); setShowHistory(true); setPage(1); setExpandedId(null); }}>{t("notifications.viewAll")}<ArrowRight className="h-4 w-4" /></button> : (
               <div className="flex w-full items-center justify-between gap-2">
-                <button type="button" className="notification-read-all" onClick={() => { setNotificationsLoading(true); setShowHistory(false); setPage(1); }}>Thu gọn</button>
-                <div className="flex items-center gap-2" aria-label="Phân trang thông báo">
-                  <span className="text-xs text-text-muted">Trang {page} / {totalPages}</span>
-                  <button type="button" className="notification-close" aria-label="Trang thông báo trước" disabled={page <= 1 || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value - 1); }}><ChevronLeft className="h-4 w-4" /></button>
-                  <button type="button" className="notification-close" aria-label="Trang thông báo sau" disabled={page >= totalPages || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value + 1); }}><ChevronRight className="h-4 w-4" /></button>
+                <button type="button" className="notification-read-all" onClick={() => { setNotificationsLoading(true); setShowHistory(false); setPage(1); }}>{t("notifications.collapse")}</button>
+                <div className="flex items-center gap-2" aria-label={t("notifications.paginationGroup")}>
+                  <span className="text-xs text-text-muted">{t("notifications.page", { page, total: totalPages })}</span>
+                  <button type="button" className="notification-close" aria-label={t("notifications.prevPage")} disabled={page <= 1 || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value - 1); }}><ChevronLeft className="h-4 w-4" /></button>
+                  <button type="button" className="notification-close" aria-label={t("notifications.nextPage")} disabled={page >= totalPages || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value + 1); }}><ChevronRight className="h-4 w-4" /></button>
                 </div>
               </div>
             )}

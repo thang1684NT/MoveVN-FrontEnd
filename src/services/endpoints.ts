@@ -64,6 +64,8 @@ export const endpoints = {
 
     cmsPages: "/api/admin/cms-pages",
     cmsPageById: (id: number) => `/api/admin/cms-pages/${id}`,
+    cmsPageTranslations: (id: number) => `/api/admin/cms-pages/${id}/translations`,
+    cmsPageTranslation: (id: number, locale: string) => `/api/admin/cms-pages/${id}/translations/${locale}`,
     cmsPagesSave: "/api/admin/cms-pages/save",
     cmsBannerUpload: "/api/admin/banners/upload",
 
@@ -78,6 +80,7 @@ export const endpoints = {
     pricing: (id: number) => `/api/vehicles/${id}/pricing`,
     pricingSuggestion: "/api/vehicles/pricing/suggestion",
     descriptionSuggestion: "/api/vehicles/description-suggestion",
+    descriptionTranslate: "/api/vehicles/description-translate",
     toggleStatus: (id: number) => `/api/vehicles/${id}/toggle-status`,
     deleteVehicle: (id: number) => `/api/vehicles/${id}`,
     blockedDates: (id: number) => `/api/vehicles/${id}/blocked-dates`,
@@ -183,6 +186,12 @@ export const endpoints = {
     pdfByGrant: (id: number) => `/api/contracts/${id}/pdf/grant`,
     pdfByPin: (id: number) => `/api/contracts/${id}/pdf/pin`,
     extend: (id: number) => `/api/contracts/${id}/extend`,
+  },
+  extensionRequests: {
+    base: "/api/extension-requests",
+    byBooking: (bookingId: number) => `/api/extension-requests?bookingId=${bookingId}`,
+    approve: (id: number) => `/api/extension-requests/${id}/approve`,
+    reject: (id: number) => `/api/extension-requests/${id}/reject`,
   },
   reviews: {
     customer: "/api/reviews/customer",

@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { DEFAULT_API_BASE_URL } from "@/constants/appConstants";
+import i18n from "@/i18n";
 import { clearSession, getRefreshToken, getToken, setSession } from "@/features/auth/hooks/useAuth";
 import type { ApiResponse, AuthResponse } from "@/features/auth/types";
 import { endpoints } from "@/services/endpoints";
@@ -24,6 +25,13 @@ export const bareApiClient = axios.create({
   headers: {
     Accept: "application/json",
   },
+});
+
+bareApiClient.interceptors.request.use((config) => {
+  const headers = AxiosHeaders.from(config.headers);
+  headers.set("Accept-Language", i18n.resolvedLanguage === "en" ? "en" : "vi");
+  config.headers = headers;
+  return config;
 });
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & {
@@ -71,15 +79,15 @@ async function refreshAuthSession() {
 }
 
 apiClient.interceptors.request.use((config) => {
-  const token = getToken();
-  if (!token) {
-    return config;
-  }
-
+  if (config.url?.startsWith("/api/assistant/") && !config.timeout) config.timeout = 20000;
   const headers = AxiosHeaders.from(config.headers);
-  headers.set("Authorization", `Bearer ${token}`);
+  const token = getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  // Toàn bộ public API nhận ngôn ngữ đang hiển thị — backend dùng để trả content vi/en (fallback vi).
+  headers.set("Accept-Language", i18n.resolvedLanguage === "en" ? "en" : "vi");
   config.headers = headers;
-
   return config;
 });
 

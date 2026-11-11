@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
@@ -28,15 +29,6 @@ import TestOcrModal from "@/components/verification/TestOcrModal";
 
 type Scope = "staff" | "admin";
 
-const statusOptions = [
-  { value: "", label: "Tất cả" },
-  { value: "Pending", label: "Chờ duyệt" },
-  { value: "Verified", label: "Đã xác thực" },
-  { value: "NeedMoreInfo", label: "Cần bổ sung" },
-  { value: "Rejected", label: "Từ chối" },
-  { value: "Failed", label: "Lỗi" },
-];
-
 const STATUS_LIST = ["Pending", "Verified", "NeedMoreInfo", "Rejected", "Failed"];
 
 const statusBadge: Record<string, { bg: string; text: string; dot: string }> = {
@@ -45,14 +37,6 @@ const statusBadge: Record<string, { bg: string; text: string; dot: string }> = {
   NeedMoreInfo: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400" },
   Rejected: { bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
   Failed: { bg: "bg-surface-subtle", text: "text-text-secondary", dot: "bg-slate-400" },
-};
-
-const statusLabel: Record<string, string> = {
-  Pending: "Chờ duyệt",
-  Verified: "Đã xác thực",
-  NeedMoreInfo: "Cần bổ sung",
-  Rejected: "Từ chối",
-  Failed: "Lỗi",
 };
 
 const chartColors = ["bg-amber-500", "bg-emerald-500", "bg-blue-500", "bg-red-500", "bg-slate-500"];
@@ -67,6 +51,7 @@ function formatDate(value?: string | null) {
 }
 
 function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+  const { t } = useTranslation("moderation");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useClickOutside(ref, () => setOpen(false));
@@ -76,7 +61,7 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
         <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? "Tất cả"}</span>
+        <span className="font-medium">{current?.label ?? t("nationalId.statusAll")}</span>
         <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -114,12 +99,13 @@ function OverviewMetricCard({ label, value, tone, icon: Icon }: { label: string;
 }
 
 function StatusChart({ overview }: { overview: { pending: number; verified: number; needMoreInfo: number; rejected: number; failed: number } }) {
+  const { t } = useTranslation("moderation");
   const entries = [
-    { key: "pending", label: "Chờ duyệt", value: overview.pending },
-    { key: "verified", label: "Đã xác thực", value: overview.verified },
-    { key: "needMoreInfo", label: "Cần bổ sung", value: overview.needMoreInfo },
-    { key: "rejected", label: "Từ chối", value: overview.rejected },
-    { key: "failed", label: "Lỗi", value: overview.failed },
+    { key: "pending", label: t("nationalId.statusPending"), value: overview.pending },
+    { key: "verified", label: t("nationalId.statusVerified"), value: overview.verified },
+    { key: "needMoreInfo", label: t("nationalId.statusNeedMoreInfo"), value: overview.needMoreInfo },
+    { key: "rejected", label: t("nationalId.statusRejected"), value: overview.rejected },
+    { key: "failed", label: t("nationalId.statusFailed"), value: overview.failed },
   ];
   const total = entries.reduce((s, e) => s + e.value, 0);
   return (
@@ -129,8 +115,8 @@ function StatusChart({ overview }: { overview: { pending: number; verified: numb
           <BarChart3 className="h-4.5 w-4.5 text-amber-600" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold text-text-primary">Trạng thái CCCD</h2>
-          <p className="text-xs text-text-muted">{compactNumber(total)} bản ghi</p>
+          <h2 className="text-sm font-semibold text-text-primary">{t("nationalId.chartTitle")}</h2>
+          <p className="text-xs text-text-muted">{t("nationalId.recordCount", { count: compactNumber(total) })}</p>
         </div>
       </div>
       <div className="space-y-3.5">
@@ -166,6 +152,22 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
+  const { t } = useTranslation("moderation");
+  const statusOptions = [
+    { value: "", label: t("nationalId.statusAll") },
+    { value: "Pending", label: t("nationalId.statusPending") },
+    { value: "Verified", label: t("nationalId.statusVerified") },
+    { value: "NeedMoreInfo", label: t("nationalId.statusNeedMoreInfo") },
+    { value: "Rejected", label: t("nationalId.statusRejected") },
+    { value: "Failed", label: t("nationalId.statusFailed") },
+  ];
+  const statusLabel: Record<string, string> = {
+    Pending: t("nationalId.statusPending"),
+    Verified: t("nationalId.statusVerified"),
+    NeedMoreInfo: t("nationalId.statusNeedMoreInfo"),
+    Rejected: t("nationalId.statusRejected"),
+    Failed: t("nationalId.statusFailed"),
+  };
   const [items, setItems] = useState<NationalIdVerificationListItem[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -221,7 +223,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       setTotalCount(result.totalCount);
       setPage(result.page);
     } catch (error) {
-      showToast({ type: "error", title: "Không tải được CCCD", message: error instanceof Error ? error.message : "Vui lòng thử lại." });
+      showToast({ type: "error", title: t("nationalId.toastLoadFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
     } finally {
       setIsLoading(false);
     }
@@ -238,14 +240,14 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       setActionReason("");
       setOcrTest(null);
     } catch (error) {
-      showToast({ type: "error", title: "Không tải được chi tiết", message: error instanceof Error ? error.message : "Vui lòng thử lại." });
+      showToast({ type: "error", title: t("nationalId.toastLoadDetailFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
     }
   }
 
   async function runAction(kind: "approve" | "reject" | "more") {
     if (!detail) return;
     if (kind !== "approve" && !actionReason.trim()) {
-      showToast({ type: "error", title: "Thiếu lý do", message: "Vui lòng nhập lý do xử lý." });
+      showToast({ type: "error", title: t("nationalId.toastMissingReasonTitle"), message: t("nationalId.toastMissingReasonMessage") });
       return;
     }
     setIsActing(true);
@@ -253,11 +255,11 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       if (kind === "approve") await approveNationalIdVerification(scope, detail.id);
       if (kind === "reject") await rejectNationalIdVerification(scope, detail.id, actionReason);
       if (kind === "more") await requestMoreNationalIdInfo(scope, detail.id, actionReason);
-      showToast({ type: "success", title: "Đã xử lý CCCD", message: "Trạng thái hồ sơ đã được cập nhật." });
+      showToast({ type: "success", title: t("nationalId.toastProcessedTitle"), message: t("nationalId.toastProcessedMessage") });
       setDetail(null);
       await load();
     } catch (error) {
-      showToast({ type: "error", title: "Xử lý thất bại", message: error instanceof Error ? error.message : "Vui lòng thử lại." });
+      showToast({ type: "error", title: t("nationalId.toastActionFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
     } finally {
       setIsActing(false);
     }
@@ -275,7 +277,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       const result = await testNationalIdOcr(scope, detail.id);
       setOcrTest(result);
     } catch (error) {
-      showToast({ type: "error", title: "Test OCR thất bại", message: getApiErrorMessage(error, "Vui lòng thử lại.") });
+      showToast({ type: "error", title: t("nationalId.toastOcrTestFailedTitle"), message: getApiErrorMessage(error, t("nationalId.pleaseRetry")) });
     } finally {
       setIsOcrTesting(false);
     }
@@ -294,8 +296,8 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
             <ShieldAlert className="h-5 w-5 text-amber-600" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-text-primary">Xác minh CCCD</h1>
-            <p className="mt-0.5 text-sm text-text-muted">Duyệt các hồ sơ CCCD cần xử lý.</p>
+            <h1 className="text-xl font-bold text-text-primary">{t("nationalId.title")}</h1>
+            <p className="mt-0.5 text-sm text-text-muted">{t("nationalId.subtitle")}</p>
           </div>
         </div>
       </div>
@@ -308,10 +310,10 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
         </div>
       ) : overview && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <OverviewMetricCard label="Hồ sơ cần xử lý" value={workload} tone="bg-amber-50 text-amber-600" icon={FileText} />
-          <OverviewMetricCard label="Đã xác thực" value={overview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} />
-          <OverviewMetricCard label="Cần bổ sung" value={overview.needMoreInfo} tone="bg-blue-50 text-blue-600" icon={AlertCircle} />
-          <OverviewMetricCard label="Từ chối / Lỗi" value={overview.rejected + overview.failed} tone="bg-red-50 text-red-600" icon={XCircle} />
+          <OverviewMetricCard label={t("nationalId.metricWorkload")} value={workload} tone="bg-amber-50 text-amber-600" icon={FileText} />
+          <OverviewMetricCard label={t("nationalId.metricVerified")} value={overview.verified} tone="bg-emerald-50 text-emerald-600" icon={CheckCircle} />
+          <OverviewMetricCard label={t("nationalId.metricNeedMoreInfo")} value={overview.needMoreInfo} tone="bg-blue-50 text-blue-600" icon={AlertCircle} />
+          <OverviewMetricCard label={t("nationalId.metricRejectedFailed")} value={overview.rejected + overview.failed} tone="bg-red-50 text-red-600" icon={XCircle} />
         </div>
       )}
 
@@ -321,43 +323,43 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       {/* Filter + table */}
       <div className="ops-card rounded-md border border-ui-border bg-surface-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-ui-border px-4 py-3">
-          <OperationsFilterField label="Từ khóa"><div className="relative flex-1 sm:max-w-sm">
+          <OperationsFilterField label={t("nationalId.filterKeyword")}><div className="relative flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Tìm tên hoặc email..."
+              placeholder={t("nationalId.searchPlaceholder")}
               className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card pl-9 pr-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               onKeyDown={(e) => { if (e.key === "Enter") void load(1); }}
             />
           </div></OperationsFilterField>
-          <FilterDropdown label="Trạng thái" value={status} onChange={setStatus} options={statusOptions} />
-          <Button type="button" variant="secondary" onClick={() => void load(1)}><RefreshCw className="h-4 w-4" />Lọc</Button>
-          <Button type="button" variant="secondary" onClick={() => setOcrUploadOpen(true)}><FlaskConical className="h-4 w-4" />Test OCR</Button>
+          <FilterDropdown label={t("nationalId.filterStatus")} value={status} onChange={setStatus} options={statusOptions} />
+          <Button type="button" variant="secondary" onClick={() => void load(1)}><RefreshCw className="h-4 w-4" />{t("nationalId.filterButton")}</Button>
+          <Button type="button" variant="secondary" onClick={() => setOcrUploadOpen(true)}><FlaskConical className="h-4 w-4" />{t("nationalId.ocrCheckTitle")}</Button>
         </div>
 
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-2.5">
-          <div className="text-sm font-medium text-text-secondary">{totalCount} hồ sơ</div>
+          <div className="text-sm font-medium text-text-secondary">{t("nationalId.recordsCount", { count: totalCount })}</div>
         </div>
 
         {isLoading ? (
           <div className="flex min-h-[200px] items-center justify-center">
             <div className="flex items-center gap-2 text-sm text-text-muted">
-              <RefreshCw className="h-4 w-4 animate-spin" /> Đang tải...
+              <RefreshCw className="h-4 w-4 animate-spin" /> {t("nationalId.loading")}
             </div>
           </div>
         ) : items.length === 0 ? (
-          <EmptyState title="Không có hồ sơ CCCD" description="Không tìm thấy hồ sơ phù hợp với bộ lọc hiện tại." />
+          <EmptyState title={t("nationalId.emptyTitle")} description={t("nationalId.emptyDescription")} />
         ) : (
           <div className="ops-table-scroll overflow-x-auto">
             <table className="min-w-[640px] ops-data-table w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-ui-border bg-surface-base">
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Người dùng</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Trạng thái</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("nationalId.tableUser")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("nationalId.tableStatus")}</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">OCR</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">Ngày gửi</th>
-                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">Thao tác</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("nationalId.tableSubmittedAt")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">{t("nationalId.tableActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -381,7 +383,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                       <td className="px-4 py-3.5 text-text-secondary">{formatDate(item.createdAt)}</td>
                       <td className="px-4 py-3.5 text-center">
                         <button type="button" onClick={() => void openDetail(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-xs font-medium text-text-secondary shadow-sm transition-all hover:border-ui-border-strong hover:bg-surface-base">
-                          <Eye className="h-3.5 w-3.5" /> Xem
+                          <Eye className="h-3.5 w-3.5" /> {t("nationalId.viewButton")}
                         </button>
                       </td>
                     </tr>
@@ -396,10 +398,10 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm text-text-muted">Trang {page}/{totalPages}</span>
+          <span className="text-sm text-text-muted">{t("nationalId.pageIndicator", { page, totalPages })}</span>
           <div className="flex items-center gap-2">
-            <Button type="button" variant="secondary" size="sm" disabled={page <= 1} onClick={() => void load(page - 1)}>Trước</Button>
-            <Button type="button" variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => void load(page + 1)}>Sau</Button>
+            <Button type="button" variant="secondary" size="sm" disabled={page <= 1} onClick={() => void load(page - 1)}>{t("nationalId.previous")}</Button>
+            <Button type="button" variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => void load(page + 1)}>{t("nationalId.next")}</Button>
           </div>
         </div>
       )}
@@ -407,19 +409,19 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       {/* Detail modal */}
       {detail && (
         createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Hồ sơ CCCD" className="ops-dialog max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
+          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("nationalId.detailAriaLabel")} className="ops-dialog max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
             <div className="flex items-center justify-between border-b border-ui-border px-5 py-4">
               <div>
-                <h2 className="font-semibold text-text-primary">CCCD #{detail.id}</h2>
+                <h2 className="font-semibold text-text-primary">{t("nationalId.documentLabel")} #{detail.id}</h2>
                 <p className="text-sm text-text-muted">{detail.userFullName} · {detail.userEmail}</p>
               </div>
-              <button type="button" aria-label="Đóng hồ sơ" onClick={() => setDetail(null)} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
+              <button type="button" aria-label={t("nationalId.closeAriaLabel")} onClick={() => setDetail(null)} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
             </div>
             <div className="grid gap-5 p-5 lg:grid-cols-[360px_1fr]">
               <div>
                 {detail.frontImageUrl ? (
                   <button type="button" onClick={() => setImageOpen(true)} className="block overflow-hidden rounded-lg border border-ui-border">
-                    <img src={detail.frontImageUrl} alt="CCCD" className="h-60 w-full object-cover" />
+                    <img src={detail.frontImageUrl} alt={t("nationalId.documentLabel")} className="h-60 w-full object-cover" />
                   </button>
                 ) : (
                   <div className="flex h-60 items-center justify-center rounded-lg border border-ui-border bg-surface-base text-text-muted">
@@ -428,7 +430,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                 )}
                 <dl className="mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2">
-                    <dt className="text-text-muted">Trạng thái</dt>
+                    <dt className="text-text-muted">{t("nationalId.fieldStatus")}</dt>
                     <dd className="font-medium text-text-primary">
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${(statusBadge[detail.status] ?? statusBadge.Pending).bg} ${(statusBadge[detail.status] ?? statusBadge.Pending).text}`}>
                         {statusLabel[detail.status] ?? detail.status}
@@ -436,28 +438,28 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2">
-                    <dt className="text-text-muted">Ngày gửi</dt>
+                    <dt className="text-text-muted">{t("nationalId.fieldSubmittedAt")}</dt>
                     <dd className="font-medium text-text-primary">{formatDate(detail.createdAt)}</dd>
                   </div>
                   <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2">
-                    <dt className="text-text-muted">OCR confidence</dt>
+                    <dt className="text-text-muted">{t("nationalId.fieldConfidence")}</dt>
                     <dd className="font-medium text-text-primary">{detail.confidence != null ? `${Math.round(detail.confidence * 100)}%` : "-"}</dd>
                   </div>
                 </dl>
               </div>
               <div className="space-y-4">
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
-                  <Info label="Số CCCD" value={rawJson?.extracted?.nationalIdNumber} />
-                  <Info label="Họ tên" value={rawJson?.extracted?.fullName} />
-                  <Info label="Ngày sinh" value={rawJson?.extracted?.dateOfBirth} />
-                  <Info label="Giới tính" value={rawJson?.extracted?.sex} />
-                  <Info label="Quê quán" value={rawJson?.extracted?.placeOfOrigin} />
-                  <Info label="Nơi thường trú" value={rawJson?.extracted?.placeOfResidence} />
-                  <Info label="Quốc tịch" value={rawJson?.extracted?.nationality} />
+                  <Info label={t("nationalId.fieldIdNumber")} value={rawJson?.extracted?.nationalIdNumber} />
+                  <Info label={t("nationalId.fieldFullName")} value={rawJson?.extracted?.fullName} />
+                  <Info label={t("nationalId.fieldDateOfBirth")} value={rawJson?.extracted?.dateOfBirth} />
+                  <Info label={t("nationalId.fieldSex")} value={rawJson?.extracted?.sex} />
+                  <Info label={t("nationalId.fieldPlaceOfOrigin")} value={rawJson?.extracted?.placeOfOrigin} />
+                  <Info label={t("nationalId.fieldPlaceOfResidence")} value={rawJson?.extracted?.placeOfResidence} />
+                  <Info label={t("nationalId.fieldNationality")} value={rawJson?.extracted?.nationality} />
                 </div>
                 {aiFlags.length > 0 && (
                   <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-                    Lý do cần kiểm tra: {aiFlags.join(", ")}
+                    {t("nationalId.aiFlagsPrefix")}: {aiFlags.join(", ")}
                   </div>
                 )}
                 {detail.decisionReason && (
@@ -465,53 +467,53 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                 )}
                 <div className="rounded-md border border-ui-border p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-text-secondary">Kiểm tra OCR</p>
+                    <p className="text-sm font-medium text-text-secondary">{t("nationalId.ocrCheckTitle")}</p>
                     <Button type="button" variant="secondary" size="sm" isLoading={isOcrTesting} onClick={() => void runOcrTest()}>
-                      <FlaskConical className="h-4 w-4" />Test OCR
+                      <FlaskConical className="h-4 w-4" />{t("nationalId.ocrCheckTitle")}
                     </Button>
                   </div>
-                  <p className="mt-1 text-xs text-text-muted">Chạy lại OCR trên ảnh đã lưu, không thay đổi trạng thái hồ sơ.</p>
+                  <p className="mt-1 text-xs text-text-muted">{t("nationalId.ocrCheckDescription")}</p>
                   {ocrTest && (
                     <div className="mt-3 space-y-2 rounded-md bg-surface-base p-3 text-sm">
                       <div className="flex items-center justify-between">
-                        <span className="font-medium text-text-secondary">Kết quả OCR mới nhất</span>
+                        <span className="font-medium text-text-secondary">{t("nationalId.ocrLatestResult")}</span>
                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ocrTest.success ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-                          {ocrTest.success ? "Thành công" : "Thất bại"}
+                          {ocrTest.success ? t("nationalId.ocrSuccess") : t("nationalId.ocrFailed")}
                         </span>
                       </div>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        <Info label="Số CCCD" value={ocrTest.nationalId} />
-                        <Info label="Họ tên" value={ocrTest.fullName} />
-                        <Info label="Ngày sinh" value={ocrTest.dateOfBirth} />
-                        <Info label="Độ tin cậy" value={`${Math.round(ocrTest.confidence * 100)}%`} />
+                        <Info label={t("nationalId.fieldIdNumber")} value={ocrTest.nationalId} />
+                        <Info label={t("nationalId.fieldFullName")} value={ocrTest.fullName} />
+                        <Info label={t("nationalId.fieldDateOfBirth")} value={ocrTest.dateOfBirth} />
+                        <Info label={t("nationalId.fieldConfidence")} value={`${Math.round(ocrTest.confidence * 100)}%`} />
                       </div>
                       {ocrTest.recommendation && (
-                        <p className="text-xs text-text-muted">Đánh giá AI: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
+                        <p className="text-xs text-text-muted">{t("nationalId.aiAssessment")}: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
                       )}
                       {ocrTest.flags.length > 0 && (
-                        <p className="text-xs text-amber-800">Cảnh báo: {formatDriverLicenseFlags(ocrTest.flags).join(", ")}</p>
+                        <p className="text-xs text-amber-800">{t("nationalId.warning")}: {formatDriverLicenseFlags(ocrTest.flags).join(", ")}</p>
                       )}
                     </div>
                   )}
                 </div>
-                <OperationsFilterField label="Lý do nếu từ chối hoặc yêu cầu bổ sung"><textarea
+                <OperationsFilterField label={t("nationalId.reasonLabel")}><textarea
                   value={actionReason}
                   onChange={(event) => setActionReason(event.target.value)}
                   rows={3}
-                  placeholder="Lý do nếu từ chối hoặc yêu cầu bổ sung"
+                  placeholder={t("nationalId.reasonLabel")}
                   className="w-full rounded-md border border-ui-border px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 /></OperationsFilterField>
                 {detail.status === "Pending" && (
                   <div className="flex flex-wrap justify-end gap-2">
-                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("more")}>Yêu cầu bổ sung</Button>
-                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("reject")}><X className="h-4 w-4" />Từ chối</Button>
-                    <Button type="button" isLoading={isActing} onClick={() => void runAction("approve")}><Check className="h-4 w-4" />Duyệt</Button>
+                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("more")}>{t("nationalId.requestMoreInfo")}</Button>
+                    <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("reject")}><X className="h-4 w-4" />{t("nationalId.reject")}</Button>
+                    <Button type="button" isLoading={isActing} onClick={() => void runAction("approve")}><Check className="h-4 w-4" />{t("nationalId.approve")}</Button>
                   </div>
                 )}
               </div>
             </div>
           </div>
-          {detail.frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={detail.frontImageUrl} title="CCCD" onClose={() => setImageOpen(false)} />}
+          {detail.frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={detail.frontImageUrl} title={t("nationalId.documentLabel")} onClose={() => setImageOpen(false)} />}
         </div>, window.document.body)
       )}
 
@@ -519,7 +521,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
         open={ocrUploadOpen}
         onClose={() => setOcrUploadOpen(false)}
         mode="cccd"
-        title="Test OCR CCCD"
+        title={`${t("nationalId.ocrCheckTitle")} · ${t("nationalId.documentLabel")}`}
         runTest={(file) => testNationalIdOcrUpload(scope, file)}
       />
     </div>

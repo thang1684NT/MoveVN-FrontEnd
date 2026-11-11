@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import CmsPageRenderer from "@/features/cms/components/CmsPageRenderer";
 import { setCmsPageMeta } from "@/features/cms/utils/seo";
 import { getCmsPageNavigation, getCmsPageBySlug } from "@/features/cms/services/cmsService";
 import type { CmsPageNavigationItem, CmsPageResponse } from "@/features/cms/types";
 
-const LOAD_ERROR = "Không thể tải nội dung. Vui lòng thử lại.";
-
 export default function FaqDetailPage() {
+  const { t, i18n } = useTranslation("faq");
   const { slug } = useParams<{ slug: string }>();
 
   const [navItems, setNavItems] = useState<CmsPageNavigationItem[]>([]);
@@ -30,8 +30,8 @@ export default function FaqDetailPage() {
           .then(setNavItems)
           .catch(() => {});
       })
-      .catch(() => setLoadError(LOAD_ERROR));
-  }, [slug]);
+      .catch(() => setLoadError(t("detail.loadError")));
+  }, [slug, t, i18n.resolvedLanguage]);
 
   useEffect(() => {
     load();
@@ -55,7 +55,7 @@ export default function FaqDetailPage() {
       page={page ?? null}
       navItems={navItems}
       basePath="/faq"
-      heroTitle="Hỏi và trả lời"
+      heroTitle={t("detail.heroTitle")}
       error={loadError}
       onRetry={loadError ? load : undefined}
     />

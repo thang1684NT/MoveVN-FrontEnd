@@ -43,13 +43,14 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import { Skeleton } from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, requestSettlement, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
-import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
+import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp, createRemainingPaymentLink, payRemainingWithWallet } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -59,9 +60,11 @@ import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
+import LatePickupWaitCard from "@/features/booking/components/LatePickupWaitCard";
 import ContractSection from "@/features/contract/components/ContractSection";
 import { getBookingReviews, createCustomerReview, createOwnerReview, hasReviewed, replyReview } from "@/features/review/reviewService";
 import type { ReviewResponse } from "@/features/review/reviewService";
@@ -109,16 +112,16 @@ function BookingDetailSkeleton() {
   );
 }
 
-const statusLabels: Record<string, string> = {  Pending: "Chờ duyệt",
-  Approved: "Đã duyệt",
-  Rejected: "Đã từ chối",
-  Cancelled: "Đã hủy",
-  DepositPaid: "Đã đặt cọc",
-  Confirmed: "Đã xác nhận",
-  InProgress: "Đang nhận xe",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe, chờ nhận",
-  Completed: "Hoàn thành",
+const statusLabelKeys: Record<string, string> = {  Pending: "status.pending",
+  Approved: "status.approved",
+  Rejected: "status.rejected",
+  Cancelled: "status.cancelled",
+  DepositPaid: "status.depositPaid",
+  Confirmed: "status.confirmed",
+  InProgress: "status.inProgress",
+  Returning: "status.returning",
+  Returned: "status.returned",
+  Completed: "status.completed",
 };
 
 const statusColors: Record<string, string> = {
@@ -145,10 +148,12 @@ function formatTime(dateStr: string) {
 }
 
 function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
 }
 
 export default function BookingDetailPage() {
+  const { t } = useTranslation("booking");
+  const statusLabel = (status: string) => statusLabelKeys[status] ? t(statusLabelKeys[status]) : status;
   const operations = useOperationsScope();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -192,6 +197,8 @@ export default function BookingDetailPage() {
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
   const [isReportingReturn, setIsReportingReturn] = useState(false);
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
+  const [isPayingRemaining, setIsPayingRemaining] = useState(false);
+  const [isPayingRemainingWithWallet, setIsPayingRemainingWithWallet] = useState(false);
   const [showOwnerCancelModal, setShowOwnerCancelModal] = useState(false);
   const [ownerCancelReason, setOwnerCancelReason] = useState("");
   const [showStaffCheckInModal, setShowStaffCheckInModal] = useState(false);
@@ -260,7 +267,7 @@ export default function BookingDetailPage() {
 
   usePaymentStatusPolling({
     refresh: load,
-    successMessage: "Thanh toán cọc thành công!",
+    successMessage: t("detail.toast.depositSuccessMessage"),
     extraParams: ["code"],
   });
 
@@ -271,9 +278,9 @@ export default function BookingDetailPage() {
       const updated = await approveBooking(booking.id);
       setBooking(updated);
       bumpContracts();
-      showToast({ type: "success", title: "Đã duyệt", message: "Booking đã được duyệt thành công." });
+      showToast({ type: "success", title: t("detail.toast.approvedTitle"), message: t("detail.toast.approvedMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể duyệt booking.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.approveError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -286,9 +293,9 @@ export default function BookingDetailPage() {
       const updated = await rejectBooking(booking.id, { reason: rejectReason.trim() });
       setBooking(updated);
       bumpContracts();
-      showToast({ type: "success", title: "Đã từ chối", message: "Booking đã bị từ chối." });
+      showToast({ type: "success", title: t("detail.toast.rejectedTitle"), message: t("detail.toast.rejectedMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể từ chối booking.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.rejectError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -302,11 +309,11 @@ export default function BookingDetailPage() {
       if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
       } else {
-        showToast({ type: "success", title: "Đã thanh toán", message: "Cọc đã được xác nhận. Đang cập nhật trạng thái..." });
+        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.paidMessage") });
         void load();
       }
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.paymentLinkError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -319,9 +326,9 @@ export default function BookingDetailPage() {
       const updated = await requestSettlement(booking.id);
       setBooking(updated);
       bumpContracts();
-      showToast({ type: "success", title: "Hoàn thành chuyến đi", message: "Xác nhận chuyến đi hoàn thành thành công." });
+      showToast({ type: "success", title: t("detail.toast.completedTitle"), message: t("detail.toast.completedMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn thành chuyến đi.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.completeError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -334,9 +341,9 @@ export default function BookingDetailPage() {
       const updated = await confirmReceipt(booking.id);
       setBooking(updated);
       bumpContracts();
-      showToast({ type: "success", title: "Đã nhận xe", message: "Bạn đã xác nhận đã nhận xe. Chuyến đi đã hoàn tất." });
+      showToast({ type: "success", title: t("detail.toast.receivedTitle"), message: t("detail.toast.receivedMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể xác nhận nhận xe.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.confirmReceiptError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -363,9 +370,9 @@ export default function BookingDetailPage() {
       setDamageNoted(false);
       setDamageDescription("");
       checkInUpload.clear();
-      showToast({ type: "success", title: "Đã tạo biên bản", message: "Biên bản check-in đang chờ khách xác nhận." });
+      showToast({ type: "success", title: t("detail.toast.reportCreatedTitle"), message: t("detail.toast.checkInCreated") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, err instanceof Error ? err.message : "Không thể tạo biên bản check-in.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, err instanceof Error ? err.message : t("detail.toast.checkInCreateError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -375,13 +382,13 @@ export default function BookingDetailPage() {
     if (!booking || isProcessing || checkOutImages.length === 0 || checkOutUpload.preparing) return;
     setIsProcessing(true);
     try {
-      if (!actualReturnAt) throw new Error("Vui lòng nhập giờ bàn giao thực tế.");
+      if (!actualReturnAt) throw new Error(t("detail.validationReturnTimeRequired"));
       const at = new Date(actualReturnAt).getTime();
-      if (!Number.isFinite(at) || at < new Date(checkoutStartDate(booking)).getTime() || at > Date.now()) throw new Error("Giờ bàn giao phải từ lúc nhận xe đến hiện tại.");
+      if (!Number.isFinite(at) || at < new Date(checkoutStartDate(booking)).getTime() || at > Date.now()) throw new Error(t("detail.validationReturnTimeRange"));
       const initial = inspectionReports.find(r => r.type === "CheckIn")?.odometerKm;
-      if (odometerOutKm.trim() && (!/^\d+$/.test(odometerOutKm.trim()) || Number(odometerOutKm) > 2147483647)) throw new Error("Số km phải là số nguyên không âm hợp lệ.");
-      if (initial != null && (!odometerOutKm.trim() || Number(odometerOutKm) < initial)) throw new Error("Kilomet trả xe không được thấp hơn kilomet nhận xe.");
-      if (damageOutNoted && !damageOutDescription.trim()) throw new Error("Vui lòng mô tả hư hại.");
+      if (odometerOutKm.trim() && (!/^\d+$/.test(odometerOutKm.trim()) || Number(odometerOutKm) > 2147483647)) throw new Error(t("detail.validationOdometerInvalid"));
+      if (initial != null && (!odometerOutKm.trim() || Number(odometerOutKm) < initial)) throw new Error(t("detail.validationOdometerLower"));
+      if (damageOutNoted && !damageOutDescription.trim()) throw new Error(t("detail.validationDamageDescription"));
       const formData = new FormData();
       validateSurchargeSelection(booking, additionalSurcharges);
       appendSurcharges(formData, additionalSurcharges);
@@ -402,9 +409,9 @@ export default function BookingDetailPage() {
       setDamageOutDescription("");
       checkOutUpload.clear();
       setAdditionalSurcharges([]);
-      showToast({ type: "success", title: "Đã tạo biên bản", message: "Biên bản check-out đang chờ khách xác nhận." });
+      showToast({ type: "success", title: t("detail.toast.reportCreatedTitle"), message: t("detail.toast.checkOutCreated") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, err instanceof Error ? err.message : "Không thể tạo biên bản check-out.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, err instanceof Error ? err.message : t("detail.toast.checkOutCreateError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -419,9 +426,9 @@ export default function BookingDetailPage() {
       const updated = await confirmCheckIn(booking.id, report.version ?? 1);
       setBooking(updated);
       setInspectionReports(await getInspectionReports(booking.id));
-      showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận nhận xe." });
+      showToast({ type: "success", title: t("detail.toast.confirmedTitle"), message: t("detail.toast.checkInConfirmed") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể xác nhận nhận xe.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.confirmCheckInError")) });
     } finally {
       setIsConfirmingCheckIn(false);
     }
@@ -435,9 +442,9 @@ export default function BookingDetailPage() {
       const report = await requestCheckInRevision(booking.id, revisionReport.version ?? 1, revisionReason.trim());
       setInspectionReports(items => items.map(item => item.id === report.id ? report : item));
       setRevisionReport(null);
-      showToast({ type: "success", title: "Đã gửi yêu cầu", message: "Chờ chủ xe sửa và gửi lại biên bản nhận xe." });
+      showToast({ type: "success", title: t("detail.toast.revisionSentTitle"), message: t("detail.toast.revisionSentMessage") });
     } catch (err) {
-      setRevisionError(getApiErrorMessage(err, "Không thể gửi yêu cầu. Vui lòng tải lại biên bản nếu nội dung đã thay đổi."));
+      setRevisionError(getApiErrorMessage(err, t("detail.toast.revisionError")));
     } finally {
       setIsRequestingRevision(false);
     }
@@ -451,9 +458,9 @@ export default function BookingDetailPage() {
       setBooking(updated);
       setCheckoutToConfirm(null);
       setInspectionReports(await getInspectionReports(booking.id));
-      showToast({ type: "success", title: "Đã xác nhận", message: "Bạn đã xác nhận trả xe. Chờ chủ xe xác nhận nhận lại xe." });
+      showToast({ type: "success", title: t("detail.toast.confirmedTitle"), message: t("detail.toast.checkOutConfirmed") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể hoàn tất chuyến đi.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.checkOutConfirmError")) });
       setCheckoutToConfirm(null);
       await load();
     } finally {
@@ -467,9 +474,9 @@ export default function BookingDetailPage() {
     try {
       const updated = await reportReturn(booking.id);
       setBooking(updated);
-      showToast({ type: "success", title: "Đã báo trả xe", message: "Bạn đã báo đã trả xe. Chủ xe sẽ lập biên bản và xác nhận." });
+      showToast({ type: "success", title: t("detail.toast.returnReportedTitle"), message: t("detail.toast.returnReportedMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể gửi thông báo trả xe.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.returnReportError")) });
     } finally {
       setIsReportingReturn(false);
     }
@@ -481,11 +488,43 @@ export default function BookingDetailPage() {
     try {
       await payDepositWithWallet(booking.id);
       void load();
-      showToast({ type: "success", title: "Đã đặt cọc", message: "Đặt cọc bằng ví thành công!" });
+      showToast({ type: "success", title: t("detail.toast.depositPaidTitle"), message: t("detail.toast.depositPaidMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể thanh toán cọc bằng ví.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.depositWalletError")) });
     } finally {
       setIsPayingWithWallet(false);
+    }
+  }
+
+  async function handlePayRemaining() {
+    if (!booking || isPayingRemaining) return;
+    setIsPayingRemaining(true);
+    try {
+      const result = await createRemainingPaymentLink(booking.id, window.location.href);
+      if (result.checkoutUrl) {
+        window.location.href = result.checkoutUrl;
+      } else {
+        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.remainingPaidMessage") });
+        void load();
+      }
+    } catch (err) {
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.remainingLinkError")) });
+    } finally {
+      setIsPayingRemaining(false);
+    }
+  }
+
+  async function handlePayRemainingWithWallet() {
+    if (!booking || isPayingRemainingWithWallet) return;
+    setIsPayingRemainingWithWallet(true);
+    try {
+      await payRemainingWithWallet(booking.id);
+      void load();
+      showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.remainingWalletPaidMessage") });
+    } catch (err) {
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.remainingWalletError")) });
+    } finally {
+      setIsPayingRemainingWithWallet(false);
     }
   }
 
@@ -497,11 +536,11 @@ export default function BookingDetailPage() {
       if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
       } else {
-        showToast({ type: "success", title: "Đã thanh toán", message: "Cọc bổ sung đã được xác nhận. Đang cập nhật..." });
+        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.topUpPaidMessage") });
         void load();
       }
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể tạo liên kết thanh toán cọc bổ sung.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.topUpLinkError")) });
     } finally {
       setIsPayingTopUp(false);
     }
@@ -516,9 +555,9 @@ export default function BookingDetailPage() {
       bumpContracts();
       setShowOwnerCancelModal(false);
       setOwnerCancelReason("");
-      showToast({ type: "success", title: "Đã hủy booking", message: "Booking đã bị hủy. Toàn bộ tiền cọc đã được hoàn vào ví khách hàng." });
+      showToast({ type: "success", title: t("cancel.cancelledTitle"), message: t("detail.toast.ownerCancelledMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Hủy thất bại", message: getApiErrorMessage(err, "Không thể hủy booking.") });
+      showToast({ type: "error", title: t("detail.toast.cancelFailedTitle"), message: getApiErrorMessage(err, t("detail.toast.cancelError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -533,9 +572,9 @@ export default function BookingDetailPage() {
       setInspectionReports(await getInspectionReports(booking.id));
       setShowStaffCheckInModal(false);
       setStaffCheckInReason("");
-      showToast({ type: "success", title: "Đã xác nhận", message: "Nhân viên đã xác nhận check-in thay khách." });
+      showToast({ type: "success", title: t("detail.toast.confirmedTitle"), message: t("detail.toast.staffConfirmedMessage") });
     } catch (err) {
-      showToast({ type: "error", title: "Lỗi", message: getApiErrorMessage(err, "Không thể xác nhận check-in.") });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.staffConfirmError")) });
     } finally {
       setIsProcessing(false);
     }
@@ -550,13 +589,13 @@ export default function BookingDetailPage() {
         rating: reviewRating,
         comment: reviewComment || undefined,
       });
-      showToast({ type: "success", title: "Thành công", message: "Đã gửi đánh giá khách hàng." });
+      showToast({ type: "success", title: t("detail.toast.successTitle"), message: t("detail.toast.reviewOwnerSent") });
       setShowReviewForm(false);
       setAlreadyReviewed(true);
       const updated = await getBookingReviews(booking.id);
       setReviews(updated);
     } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể gửi đánh giá." });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: t("detail.toast.reviewError") });
     } finally {
       setIsSubmittingReview(false);
     }
@@ -574,13 +613,13 @@ export default function BookingDetailPage() {
         supportScore: reviewSupport || undefined,
         comment: reviewComment || undefined,
       });
-      showToast({ type: "success", title: "Thành công", message: "Đã gửi đánh giá." });
+      showToast({ type: "success", title: t("detail.toast.successTitle"), message: t("detail.toast.reviewSent") });
       setShowReviewForm(false);
       setAlreadyReviewed(true);
       const updated = await getBookingReviews(booking.id);
       setReviews(updated);
     } catch {
-      showToast({ type: "error", title: "Lỗi", message: "Không thể gửi đánh giá." });
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: t("detail.toast.reviewError") });
     } finally {
       setIsSubmittingReview(false);
     }
@@ -589,7 +628,7 @@ export default function BookingDetailPage() {
   async function handleReplyReview(reviewId: number, comment: string, version?: number) {
     const updated = await replyReview(reviewId, comment, version);
     setReviews((current) => current.map((review) => review.id === updated.id ? updated : review));
-    showToast({ type: "success", title: "Đã lưu phản hồi", message: "Phản hồi đánh giá đã được cập nhật." });
+    showToast({ type: "success", title: t("detail.toast.replySavedTitle"), message: t("detail.toast.replySavedMessage") });
   }
 
   useEffect(() => {
@@ -611,7 +650,7 @@ export default function BookingDetailPage() {
   }, [booking, user]);
 
   if (isLoading) return <BookingDetailSkeleton />;
-  if (!booking) return <p className="text-sm text-red-600">Không tìm thấy booking.</p>;
+  if (!booking) return <p className="text-sm text-red-600">{t("detail.notFound")}</p>;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
   const isOwner = primaryRole === "Owner" && user?.userId === booking.ownerId;
@@ -624,7 +663,7 @@ export default function BookingDetailPage() {
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
   const pickupReached = isPickupReached(checkoutStartDate(booking));
   const canCheckInNow = booking.status === "DepositPaid" && booking.canCheckInNow === true;
-  const checkInBlockedMessage = booking.checkInUnavailableReason || "Chỉ có thể nhận sớm tối đa 2 tiếng nếu xe trống. Tải lại booking để kiểm tra.";
+  const checkInBlockedMessage = booking.checkInUnavailableReason || t("detail.checkInBlockedDefault");
 
   const handoverView = location.pathname.endsWith("/check-in") ? "CheckIn" : location.pathname.endsWith("/check-out") ? "CheckOut" : null;
   const bookingPath = location.pathname.replace(/\/check-(in|out)$/, "");
@@ -633,7 +672,7 @@ export default function BookingDetailPage() {
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Biên bản bàn giao xe (Check-in)</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("inspection.checkInTitle")}</h2>
             </div>
 
               <div className="p-5 space-y-4">
@@ -642,26 +681,26 @@ export default function BookingDetailPage() {
                     <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                       <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-sm font-bold text-text-primary">Biên bản check-in của xe</span>
+                        <span className="text-sm font-bold text-text-primary">{t("inspection.checkInReport")}</span>
                       </div>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                        {checkInReport.requiresRevision ? "Khách yêu cầu lập lại" : checkInReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
+                        {checkInReport.requiresRevision ? t("inspection.statusRevisionRequested") : checkInReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
                       </span>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-3">
                       <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
-                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Odometer</p>
+                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">{t("inspection.odometer")}</p>
                         <p className="text-base font-bold text-text-primary mt-0.5">{checkInReport.odometerKm !== undefined ? `${checkInReport.odometerKm} km` : "-"}</p>
                       </div>
                       <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
-                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Nhiên liệu</p>
+                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">{t("inspection.fuel")}</p>
                         <p className="text-base font-bold text-text-primary mt-0.5">{checkInReport.fuelLevel || "-"}</p>
                       </div>
                       <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
-                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
+                        <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">{t("inspection.damageStatus")}</p>
                         <p className={`text-base font-bold mt-0.5 ${checkInReport.damageNoted ? "text-rose-600" : "text-emerald-600"}`}>
-                          {checkInReport.damageNoted ? "Có ghi nhận" : "Không hư hại"}
+                          {checkInReport.damageNoted ? t("inspection.damageRecorded") : t("inspection.noDamage")}
                         </p>
                       </div>
                     </div>
@@ -670,36 +709,36 @@ export default function BookingDetailPage() {
                     <InspectionFinancialSummary booking={booking} report={checkInReport} />
                     {checkInReport.damageDescription && (
                       <div className="bg-surface-card p-3.5 rounded-lg border border-ui-border shadow-sm">
-                        <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Mô tả tình trạng</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">{t("inspection.description")}</p>
                         <p className="text-sm text-text-secondary">{checkInReport.damageDescription}</p>
                       </div>
                     )}
 
                     {checkInReport.images && checkInReport.images.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Ảnh hiện trạng bàn giao</p>
+                        <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("inspection.checkInPhotos")}</p>
 <InspectionImageGallery images={checkInReport.images} />
                       </div>
                     )}
 
                     {isCustomer && !checkInReport.requiresRevision && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && canCheckInNow && (
                       <Button variant="primary" onClick={handleConfirmCheckIn} disabled={isRequestingRevision || revisionReport !== null} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
-                        <Check className="h-4 w-4 mr-1.5" /> Đồng ý biên bản và nhận xe
+                        <Check className="h-4 w-4 mr-1.5" /> {t("inspection.agreeAndPickup")}
                       </Button>
                     )}
                     {checkInReport.requiresRevision && (
-                      <Alert variant="warning">Đã yêu cầu lập lại: {checkInReport.revisionReason}. Chuyến chưa bắt đầu. Chờ chủ xe gửi biên bản mới để khách kiểm tra lại.</Alert>
+                      <Alert variant="warning">{t("inspection.revisionRequestedAlert", { reason: checkInReport.revisionReason })}</Alert>
                     )}
                     {isCustomer && booking.status === "DepositPaid" && !checkInReport.isCustomerConfirmed && !checkInReport.requiresRevision && (
                       <Button variant="outline" className="w-full" disabled={isConfirmingCheckIn || isRequestingRevision} onClick={() => { setRevisionReport(checkInReport); setRevisionReason(""); setRevisionError(""); }}>
-                        Không đồng ý biên bản / Yêu cầu lập lại
+                        {t("inspection.disagree")}
                       </Button>
                     )}
                     {isCustomer && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && !canCheckInNow && (
                       <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                         <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                         <p className="text-sm text-amber-800">
-                          {checkInBlockedMessage} {booking.checkInOpensAt ? `Mở nhận sớm từ ${formatDateTime(booking.checkInOpensAt)}.` : ""}
+                          {checkInBlockedMessage} {booking.checkInOpensAt ? t("detail.checkInOpensAt", { time: formatDateTime(booking.checkInOpensAt) }) : ""}
                         </p>
                       </div>
                     )}
@@ -712,30 +751,30 @@ export default function BookingDetailPage() {
                     <div className="flex gap-2.5 items-start">
                       <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                       <div>
-                        <h4 className="text-sm font-bold text-text-primary">Tạo biên bản check-in xe</h4>
-                        <p className="text-xs text-text-muted mt-0.5">Vui lòng cập nhật hình ảnh và các thông số hiện tại của phương tiện trước khi chính thức giao xe cho khách hàng.</p>
+                        <h4 className="text-sm font-bold text-text-primary">{t("inspection.createCheckInTitle")}</h4>
+                        <p className="text-xs text-text-muted mt-0.5">{t("inspection.createCheckInHint")}</p>
                       </div>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-text-secondary">Chỉ số Odometer (Km)</label>
+                        <label className="text-xs font-bold text-text-secondary">{t("inspection.odometerLabel")}</label>
                         <input
                           type="number"
                           min="0"
                           value={odometerKm}
                           onChange={(e) => setOdometerKm(e.target.value)}
-                          placeholder="Ví dụ: 15400"
+                          placeholder={t("inspection.odometerPlaceholder")}
                           className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-text-secondary">Mức nhiên liệu hiện tại</label>
+                        <label className="text-xs font-bold text-text-secondary">{t("inspection.fuelLabel")}</label>
                         <input
                           type="text"
                           value={fuelLevel}
                           onChange={(e) => setFuelLevel(e.target.value)}
-                          placeholder="Ví dụ: Đầy bình, 4/5 vạch..."
+                          placeholder={t("inspection.fuelPlaceholder")}
                           className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
                       </div>
@@ -749,36 +788,36 @@ export default function BookingDetailPage() {
                           onChange={(e) => setDamageNoted(e.target.checked)}
                           className="h-4.5 w-4.5 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500"
                         />
-                        <span>Có trầy xước / vết móp méo bên ngoài cần ghi nhận</span>
+                        <span>{t("inspection.damageCheckIn")}</span>
                       </label>
 
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-text-secondary">Chi tiết mô tả hiện trạng</label>
+                        <label className="text-xs font-bold text-text-secondary">{t("inspection.descLabel")}</label>
                         <textarea
                           value={damageDescription}
                           onChange={(e) => setDamageDescription(e.target.value)}
                           rows={3}
-                          placeholder="Mô tả cụ thể vị trí trầy xước hoặc các phụ kiện đi kèm để đối chiếu..."
+                          placeholder={t("inspection.descPlaceholderCheckIn")}
                           className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-text-secondary">Ảnh hiện trạng bàn bàn giao (Bắt buộc)</label>
+                      <label className="text-xs font-bold text-text-secondary">{t("inspection.photosLabelCheckIn")}</label>
                       <InspectionCamera disabled={isProcessing || checkInUpload.preparing} remaining={12 - checkInUpload.photos.length} onCapture={checkInUpload.select} />
                       <InspectionUploadPreview photos={checkInUpload.photos} onRemove={checkInUpload.remove} disabled={isProcessing} />
                     {checkInImages.length > 0 && (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">
-                            Đã chọn {checkInImages.length} hình ảnh
+                            {t("inspection.selectedCount", { count: checkInImages.length })}
                           </p>
                           <button
                             type="button"
                             onClick={() => checkInUpload.clear()}
                             className="text-xs text-rose-600 hover:underline font-bold"
                           >
-                            Xóa hết chọn lại
+                            {t("inspection.clearSelection")}
                           </button>
                         </div>
                       )}
@@ -791,7 +830,7 @@ export default function BookingDetailPage() {
                       disabled={checkInImages.length === 0 || checkInUpload.preparing}
                       className="w-full shadow-md font-bold"
                     >
-                      {checkInReport?.requiresRevision ? "Gửi lại biên bản đã sửa" : "Xác nhận tạo biên bản Check-in"}
+                      {checkInReport?.requiresRevision ? t("inspection.resendRevised") : t("inspection.createCheckInConfirm")}
                     </Button>
                   </div>
                     )}
@@ -799,7 +838,7 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                     <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                     <p className="text-sm text-amber-800">
-                      {checkInBlockedMessage} {booking.checkInOpensAt ? `Mở nhận sớm từ ${formatDateTime(booking.checkInOpensAt)}.` : ""}
+                      {checkInBlockedMessage} {booking.checkInOpensAt ? t("detail.checkInOpensAt", { time: formatDateTime(booking.checkInOpensAt) }) : ""}
                     </p>
                   </div>
                     )}
@@ -807,7 +846,7 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                     <Clock className="h-5 w-5 text-brand-600 shrink-0" />
                     <p className="text-sm text-text-secondary">
-                      Chủ xe sẽ lập biên bản bàn giao xe (check-in). Bạn sẽ nhận biên bản để xác nhận sau khi thanh toán cọc thành công.
+                      {t("inspection.customerWaitingCheckIn")}
                     </p>
                   </div>
                     )}
@@ -817,12 +856,12 @@ export default function BookingDetailPage() {
                       <div className="flex gap-2.5 items-start">
                         <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
                         <div>
-                          <p className="text-sm font-bold text-text-primary">Khách chưa xác nhận check-in</p>
-                          <p className="text-xs text-text-secondary mt-0.5">Nhân viên có thể xác nhận check-in thay khách (bắt buộc nhập lý do), dùng khi không có hợp đồng hiệu lực để bàn giao xe.</p>
+                          <p className="text-sm font-bold text-text-primary">{t("inspection.staffCheckInTitle")}</p>
+                          <p className="text-xs text-text-secondary mt-0.5">{t("inspection.staffCheckInHint")}</p>
                         </div>
                       </div>
                       <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!canCheckInNow} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
-                        Xác nhận check-in thay khách
+                        {t("inspection.staffCheckInButton")}
                       </Button>
                       {!canCheckInNow && (
                         <p className="text-xs font-medium text-amber-700">
@@ -834,7 +873,7 @@ export default function BookingDetailPage() {
                     <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
                       <Lock className="h-5 w-5 text-text-muted shrink-0" />
                       <p className="text-sm text-text-muted">
-                        Chỉ có thể check-in sau khi khách thuê đã thanh toán đặt cọc thành công.
+                        {t("inspection.checkInLockedDeposit")}
                       </p>
                     </div>
                   )
@@ -844,7 +883,7 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
                     <Lock className="h-5 w-5 text-text-muted shrink-0" />
                     <p className="text-sm text-text-muted">
-                      Chỉ có thể check-in sau khi khách thuê đã thanh toán đặt cọc thành công.
+                      {t("inspection.checkInLockedDeposit")}
                     </p>
                   </div>
                 )}
@@ -856,7 +895,7 @@ export default function BookingDetailPage() {
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Biên bản trả xe (Check-out)</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("inspection.checkOutTitle")}</h2>
             </div>
             <div className="p-5 space-y-4">
               {checkOutReport ? (
@@ -864,10 +903,10 @@ export default function BookingDetailPage() {
                   <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-sm font-bold text-text-primary">Biên bản check-out của xe</span>
+                      <span className="text-sm font-bold text-text-primary">{t("inspection.checkOutReport")}</span>
                     </div>
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkOutReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                      {checkOutReport.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}
+                      {checkOutReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
                     </span>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
@@ -876,30 +915,30 @@ export default function BookingDetailPage() {
                       <p className="text-base font-bold text-text-primary mt-0.5">{checkOutReport.odometerKm !== undefined ? `${checkOutReport.odometerKm} km` : "-"}</p>
                     </div>
                     <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
-                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Nhiên liệu</p>
+                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">{t("inspection.fuel")}</p>
                       <p className="text-base font-bold text-text-primary mt-0.5">{checkOutReport.fuelLevel || "-"}</p>
                     </div>
                     <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
-                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Trạng thái hư hại</p>
+                      <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">{t("inspection.damageStatus")}</p>
                       <p className={`text-base font-bold mt-0.5 ${checkOutReport.damageNoted ? "text-rose-600" : "text-emerald-600"}`}>
-                        {checkOutReport.damageNoted ? "Có ghi nhận" : "Không hư hại"}
+                        {checkOutReport.damageNoted ? t("inspection.damageRecorded") : t("inspection.noDamage")}
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm">Giờ bàn giao: {checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString("vi-VN") : "Biên bản cũ chưa ghi riêng"}.</p>
+                  <p className="text-sm">{t("inspection.handoverTime", { time: checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString(getFormatLocale()) : t("inspection.legacyReportNoTime") })}</p>
                   <InspectionPdfButton booking={booking} report={checkOutReport} />
                   <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <CheckoutReportHistory report={checkOutReport} />
                   {isOwner && <CheckoutReportEditor booking={booking} report={checkOutReport} initialKm={checkInReport?.odometerKm} onSaved={load} />}
                   {checkOutReport.damageDescription && (
                     <div className="bg-surface-card p-3.5 rounded-lg border border-ui-border shadow-sm">
-                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Mô tả tình trạng</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">{t("inspection.description")}</p>
                       <p className="text-sm text-text-secondary">{checkOutReport.damageDescription}</p>
                     </div>
                   )}
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Ảnh hiện trạng trả xe</p>
+                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("inspection.checkOutPhotos")}</p>
 <InspectionImageGallery images={checkOutReport.images} />
                     </div>
                   )}
@@ -907,19 +946,19 @@ export default function BookingDetailPage() {
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                       <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                       <p className="text-sm text-amber-800">
-                        Đã lập biên bản. Đang chờ khách hàng xác nhận đã trả xe, sau đó bạn có thể xác nhận đã nhận.
+                        {t("inspection.ownerWaitingCustomerConfirm")}
                       </p>
                     </div>
                   )}
-                  {actions.disputeCheckOut && <Link className="block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}>Không đồng ý giờ bàn giao / biên bản / phụ phí — mở tranh chấp</Link>}
+                  {actions.disputeCheckOut && <Link className="block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}>{t("inspection.disputeLink")}</Link>}
                   {actions.confirmCheckOut && (
-                    <Button variant="primary" onClick={() => setCheckoutToConfirm(checkOutReport)} disabled={isConfirmingCheckOut} className="w-full font-bold">Kiểm tra biên bản và xác nhận trả xe</Button>
+                    <Button variant="primary" onClick={() => setCheckoutToConfirm(checkOutReport)} disabled={isConfirmingCheckOut} className="w-full font-bold">{t("inspection.reviewAndConfirmReturn")}</Button>
                   )}
                   {isCustomer && !checkOutReport.isCustomerConfirmed && (booking.status === "Returning" || booking.status === "InProgress") && !pickupReached && (
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                       <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                       <p className="text-sm text-amber-800">
-                        Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Nút xác nhận sẽ mở sau thời điểm nhận xe.
+                        {t("inspection.notPickupDay", { date: new Date(booking.startDate).toLocaleDateString(getFormatLocale()) })}
                       </p>
                     </div>
                   )}
@@ -929,83 +968,83 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-start">
                     <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="text-sm font-bold text-text-primary">Tạo biên bản check-out xe</h4>
-                      <label className="block text-sm">Giờ thực tế nhận lại xe<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /><button type="button" onClick={() => setActualReturnAt(deviceHandoverTime())} className="mt-2 text-sm font-medium text-brand-700 underline">Lấy giờ hiện tại</button></label>
+                      <h4 className="text-sm font-bold text-text-primary">{t("inspection.createCheckOutTitle")}</h4>
+                      <label className="block text-sm">{t("inspection.actualReturnAt")}<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /><button type="button" onClick={() => setActualReturnAt(deviceHandoverTime())} className="mt-2 text-sm font-medium text-brand-700 underline">{t("inspection.useCurrentTime")}</button></label>
                       <MileageFeePreview booking={booking} initialKm={checkInReport?.odometerKm} finalKm={odometerOutKm} />
                       <CheckoutSurchargePicker booking={booking} value={additionalSurcharges} onChange={setAdditionalSurcharges} disabled={isProcessing} />
-                      <p className="text-xs text-text-muted mt-0.5">Ghi nhận tình trạng xe tại thời điểm nhận lại từ khách hàng.</p>
+                      <p className="text-xs text-text-muted mt-0.5">{t("inspection.checkOutHint")}</p>
                     </div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-text-secondary">Chỉ số Odometer (Km)</label>
-                      <input type="number" min="0" value={odometerOutKm} onChange={(e) => setOdometerOutKm(e.target.value)} placeholder="Ví dụ: 15800" className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label className="text-xs font-bold text-text-secondary">{t("inspection.odometerLabel")}</label>
+                      <input type="number" min="0" value={odometerOutKm} onChange={(e) => setOdometerOutKm(e.target.value)} placeholder={t("inspection.odometerPlaceholderOut")} className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-text-secondary">Mức nhiên liệu hiện tại</label>
-                      <input type="text" value={fuelOutLevel} onChange={(e) => setFuelOutLevel(e.target.value)} placeholder="Ví dụ: Đầy bình, 4/5 vạch..." className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label className="text-xs font-bold text-text-secondary">{t("inspection.fuelLabel")}</label>
+                      <input type="text" value={fuelOutLevel} onChange={(e) => setFuelOutLevel(e.target.value)} placeholder={t("inspection.fuelPlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                   </div>
                   <div className="space-y-3 pt-1">
                     <label className="flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
                       <input type="checkbox" checked={damageOutNoted} onChange={(e) => setDamageOutNoted(e.target.checked)} className="h-4.5 w-4.5 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500" />
-                      <span>Có trầy xước / hư hại phát sinh trong chuyến đi</span>
+                      <span>{t("inspection.damageCheckOut")}</span>
                     </label>
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-text-secondary">Chi tiết mô tả hiện trạng</label>
-                      <textarea value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder="Mô tả vị trí hư hại để đối chiếu với check-in..." className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label className="text-xs font-bold text-text-secondary">{t("inspection.descLabel")}</label>
+                      <textarea value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder={t("inspection.descPlaceholderCheckOut")} className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-text-secondary">Ảnh hiện trạng trả xe (Bắt buộc)</label>
+                    <label className="text-xs font-bold text-text-secondary">{t("inspection.photosLabelCheckOut")}</label>
                     <InspectionCamera disabled={isProcessing || checkOutUpload.preparing} remaining={12 - checkOutUpload.photos.length} onCapture={checkOutUpload.select} />
                     <InspectionUploadPreview photos={checkOutUpload.photos} onRemove={checkOutUpload.remove} disabled={isProcessing} />
                     {checkOutImages.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">Đã chọn {checkOutImages.length} hình ảnh</p>
-                        <button type="button" onClick={() => checkOutUpload.clear()} className="text-xs text-rose-600 hover:underline font-bold">Xóa hết chọn lại</button>
+                        <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">{t("inspection.selectedCount", { count: checkOutImages.length })}</p>
+                        <button type="button" onClick={() => checkOutUpload.clear()} className="text-xs text-rose-600 hover:underline font-bold">{t("inspection.clearSelection")}</button>
                       </div>
                     )}
                   </div>
                   <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0 || checkOutUpload.preparing} className="w-full shadow-md font-bold">
-                    Xác nhận tạo biên bản Check-out
+                    {t("inspection.createCheckOutConfirm")}
                   </Button>
                 </div>
               ) : isCustomer && booking.status === "InProgress" && pickupReached ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                   <Check className="h-5 w-5 text-brand-600 shrink-0" />
                   <div className="flex-1 text-sm text-text-secondary">
-                    Bạn đã đưa xe về đúng điểm trả? Bấm để báo chủ xe đã trả xe.
+                    {t("inspection.reportReturnPrompt")}
                   </div>
                   <Button variant="primary" onClick={handleReportReturn} isLoading={isReportingReturn} className="font-bold shadow-md shrink-0">
-                    <Check className="h-4 w-4 mr-1.5" /> Tôi đã trả xe
+                    <Check className="h-4 w-4 mr-1.5" /> {t("inspection.reportReturnButton")}
                   </Button>
                 </div>
               ) : isCustomer && booking.status === "Returning" ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-indigo-50 p-4 border border-indigo-200">
                   <Clock className="h-5 w-5 text-indigo-600 shrink-0" />
                   <p className="text-sm text-text-secondary">
-                    Bạn đã báo trả xe. Chủ xe sẽ lập biên bản check-out và bạn xác nhận để hoàn tất.
+                    {t("inspection.customerReportedReturn")}
                   </p>
                 </div>
               ) : isCustomer && booking.status === "InProgress" ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
                   <Clock className="h-5 w-5 text-brand-600 shrink-0" />
                   <p className="text-sm text-text-secondary">
-                    Chủ xe sẽ ghi nhận biên bản trả xe sau khi nhận lại phương tiện. Bạn sẽ xác nhận biên bản trước khi chuyến đi được hoàn tất.
+                    {t("inspection.customerWaitingCheckOut")}
                   </p>
                 </div>
               ) : (
                 <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
                   <Lock className="h-5 w-5 text-text-muted shrink-0" />
                   <p className="text-sm text-text-muted">
-                    Biên bản trả xe sẽ được lập sau khi chuyến đi bắt đầu và phương tiện được trả về.
+                    {t("inspection.checkOutLocked")}
                   </p>
                 </div>
               )}
             </div>
           </Card>
-    {actions.confirmReceipt && <Button onClick={handleOwnerConfirmReceipt} isLoading={isProcessing}>Xác nhận đã nhận xe</Button>}
+    {actions.confirmReceipt && <Button onClick={handleOwnerConfirmReceipt} isLoading={isProcessing}>{t("detail.confirmReceipt")}</Button>}
     <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={load} />
   </>;
 
@@ -1014,34 +1053,34 @@ export default function BookingDetailPage() {
       {/* Navigation Top */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-surface-subtle text-text-secondary font-medium">
-          <ArrowLeft className="h-4 w-4 mr-1.5" /> Quay lại
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> {t("detail.back")}
         </Button>
         <span className="text-xs font-semibold uppercase tracking-wider text-text-muted bg-surface-subtle border border-ui-border px-3 py-1 rounded-full">
-          Phân hệ: {primaryRole === "Owner" ? "Chủ xe" : primaryRole === "Customer" ? "Khách thuê" : "Nhân viên"}
+          {t("detail.roleLabel", { role: primaryRole === "Owner" ? t("detail.roleOwner") : primaryRole === "Customer" ? t("detail.roleCustomer") : t("detail.roleStaff") })}
         </span>
       </div>
 
       {handoverView ? <div className="mx-auto max-w-3xl space-y-5">
-        <OperationsHero><div><h1 className={operations ? "ops-hero-content " : "text-xl font-bold text-text-primary"}>{handoverView === "CheckIn" ? "Nhận xe · Check-in" : "Trả xe · Check-out"}</h1><p className="mt-1 text-sm text-text-muted">{booking.bookingCode} · Kiểm tra biên bản, ảnh xe và các khoản thanh toán trước khi xác nhận.</p></div></OperationsHero>
+        <OperationsHero><div><h1 className={operations ? "ops-hero-content " : "text-xl font-bold text-text-primary"}>{handoverView === "CheckIn" ? t("detail.handoverCheckIn") : t("detail.handoverCheckOut")}</h1><p className="mt-1 text-sm text-text-muted">{t("detail.handoverSubtitle", { code: booking.bookingCode })}</p></div></OperationsHero>
         {handoverView === "CheckIn" ? checkInSection : checkOutSection}
       </div> : <>
       {/* Hero Header Card */}
       <OperationsHero><div className="ops-page-heading-row">
           <div className="ops-page-heading-copy">
             <h1 className="flex flex-wrap items-center gap-2">
-              Đơn thuê <span className="font-mono select-all">{booking.bookingCode}</span>
+              {t("detail.bookingTitle")} <span className="font-mono select-all">{booking.bookingCode}</span>
             </h1>
-            <p className="mt-1.5 text-xs text-text-muted">Ngày yêu cầu: {formatDateTime(booking.createdAt)}</p>
+            <p className="mt-1.5 text-xs text-text-muted">{t("detail.requestedAt", { date: formatDateTime(booking.createdAt) })}</p>
           </div>
           <div className="ops-page-heading-actions">
             <span className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-semibold shadow-sm ${statusColors[booking.status] ?? "border-ui-border bg-surface-base text-text-secondary"}`}>
               <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-              {statusLabels[booking.status] ?? booking.status}
+              {statusLabel(booking.status)}
             </span>
             {primaryRole === "Owner" && (
               <RiskScoreBadge score={booking.riskScore} />
             )}
-            {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="inline-flex min-h-10 items-center rounded-xl border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">Yêu cầu hỗ trợ</Link>}
+            {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="inline-flex min-h-10 items-center rounded-xl border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">{t("detail.support")}</Link>}
             <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
           </div>
       </div></OperationsHero>
@@ -1054,20 +1093,13 @@ export default function BookingDetailPage() {
               <p className="text-sm font-bold text-amber-800 flex items-center gap-2">
                 <Timer className="h-4 w-4" />
                 {isCustomer
-                  ? "Thanh toán cọc bổ sung để hoàn tất việc gia hạn hợp đồng"
-                  : "Khách cần thanh toán cọc bổ sung để hoàn tất việc gia hạn hợp đồng"}
+                  ? t("detail.topUpCustomer")
+                  : t("detail.topUpOwner")}
               </p>
               <p className="mt-1 text-xs text-amber-700">
-                Sau khi gia hạn, tổng tiền thuê tăng lên nên cần bổ sung thêm{" "}
-                <span className="font-bold">{formatCurrency(pendingTopUp.amount)}</span>
-                {pendingTopUp.dueAt && (
-                  <>
-                    {" "}
-                    trước{" "}
-                    <span className="font-bold">{formatDateTime(pendingTopUp.dueAt)}</span>
-                  </>
-                )}
-                . Nếu quá hạn, yêu cầu gia hạn sẽ bị hủy và hợp đồng cũ tiếp tục hiệu lực.
+                {pendingTopUp.dueAt
+                  ? t("detail.topUpBodyWithDue", { amount: formatCurrency(pendingTopUp.amount), dueAt: formatDateTime(pendingTopUp.dueAt) })
+                  : t("detail.topUpBody", { amount: formatCurrency(pendingTopUp.amount) })}
               </p>
             </div>
             {isCustomer && (
@@ -1077,7 +1109,7 @@ export default function BookingDetailPage() {
                 isLoading={isPayingTopUp}
                 className="shrink-0 font-bold shadow-md"
               >
-                <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
+                <ExternalLink className="h-4 w-4 mr-1.5" /> {t("detail.payViaPayOS")}
               </Button>
             )}
           </div>
@@ -1094,14 +1126,14 @@ export default function BookingDetailPage() {
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <Car className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Thông tin phương tiện</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("detail.vehicleTitle")}</h2>
             </div>
             <div className="p-5 flex flex-col sm:flex-row gap-5 items-start sm:items-center">
               {booking.vehicleImage ? (
                 <div className="relative group overflow-hidden rounded-lg border border-ui-border bg-surface-base shrink-0">
                   <img
                     src={booking.vehicleImage}
-                    alt={booking.vehicleName ?? "Phương tiện"}
+                    alt={booking.vehicleName ?? t("detail.vehicleAlt")}
                     className="h-24 w-36 object-cover transition duration-300 group-hover:scale-105"
                   />
                 </div>
@@ -1114,17 +1146,17 @@ export default function BookingDetailPage() {
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold text-text-primary leading-tight">
                   <Link to={`/vehicle/${booking.vehicleId}`} className="hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
-                    {booking.vehicleName ?? `Phương tiện #${booking.vehicleId}`}
+                    {booking.vehicleName ?? t("detail.vehicleFallback", { id: booking.vehicleId })}
                   </Link>
                 </h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-text-muted">
                   <div className="flex items-center gap-1.5">
                     <User className="h-4 w-4 text-text-muted" />
-                    <span>Chủ xe: <Link to={userProfilePath(booking.ownerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.ownerName?.trim() || `Chủ xe #${booking.ownerId}`}</Link></span>
+                    <span>{t("detail.owner")} <Link to={userProfilePath(booking.ownerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.ownerName?.trim() || t("detail.ownerFallback", { id: booking.ownerId })}</Link></span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-slate-355" />
-                    <span>Khách thuê: <Link to={userProfilePath(booking.customerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.customerName?.trim() || `Khách hàng #${booking.customerId}`}</Link></span>
+                    <span>{t("detail.customer")} <Link to={userProfilePath(booking.customerId)} className="font-semibold text-brand-700 underline decoration-brand-200 underline-offset-2 hover:text-brand-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">{booking.customerName?.trim() || t("detail.customerFallback", { id: booking.customerId })}</Link></span>
                   </div>
                 </div>
               </div>
@@ -1135,7 +1167,7 @@ export default function BookingDetailPage() {
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Lịch trình & Địa điểm</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("detail.scheduleTitle")}</h2>
             </div>
 
             <div className="p-5 space-y-5">
@@ -1143,7 +1175,7 @@ export default function BookingDetailPage() {
                 {/* Pick up */}
                 <div className="relative pl-5 border-l-2 border-brand-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-brand-100" />
-                  <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Nhận xe</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t("detail.pickup")}</p>
                   <p className="text-lg font-bold text-text-primary">{formatDateTime(booking.startDate)}</p>
                   <div className="flex items-center gap-1 text-sm font-semibold text-brand-700 pt-0.5">
                     <Clock className="h-4 w-4 shrink-0" />
@@ -1158,7 +1190,7 @@ export default function BookingDetailPage() {
                 {/* Return */}
                 <div className="relative pl-5 border-l-2 border-emerald-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100" />
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">Trả xe</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">{t("detail.return")}</p>
                   <p className="text-lg font-bold text-text-primary">{formatDateTime(booking.endDate)}</p>
                   <div className="flex items-center gap-1 text-sm font-semibold text-emerald-700 pt-0.5">
                     <Clock className="h-4 w-4 shrink-0" />
@@ -1181,7 +1213,7 @@ export default function BookingDetailPage() {
                   className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
                 >
                   <MapPin className="h-4 w-4" />
-                  Xem vị trí xe theo thời gian thực (GPS)
+                  {t("detail.viewLiveGps")}
                 </Link>
               )}
 
@@ -1191,7 +1223,7 @@ export default function BookingDetailPage() {
                   className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
                 >
                   <MapPin className="h-4 w-4" />
-                  Xem hành trình chuyến đi
+                  {t("detail.viewTripPlayback")}
                 </Link>
               )}
 
@@ -1199,7 +1231,7 @@ export default function BookingDetailPage() {
                 <div className="rounded-lg border border-ui-border bg-surface-base/50 p-4">
                   <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-text-muted tracking-wider mb-1">
                     <Info className="h-3.5 w-3.5 text-text-muted" />
-                    <span>Ghi chú thuê xe</span>
+                    <span>{t("detail.rentalNote")}</span>
                   </div>
                   <p className="text-sm text-text-secondary italic">"{booking.customerNote}"</p>
                 </div>
@@ -1213,17 +1245,17 @@ export default function BookingDetailPage() {
               <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5 text-amber-500" />
-                  <h2 className="text-base font-bold text-text-primary">Đánh giá rủi ro</h2>
+                  <h2 className="text-base font-bold text-text-primary">{t("detail.riskTitle")}</h2>
                 </div>
                 <RiskScoreBadge score={booking.riskScore} />
               </div>
               <div className="p-5 space-y-4">
                 <p className="text-sm text-text-secondary">
-                  Điểm đánh giá tự động dựa trên lịch sử thuê xe và hồ sơ của khách hàng để hỗ trợ chủ xe duyệt yêu cầu.
+                  {t("detail.riskDescription")}
                 </p>
 
                 <div className="border-t border-ui-border pt-4">
-                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Các tín hiệu ghi nhận</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("detail.riskSignals")}</p>
                   {booking.riskFactors && booking.riskFactors.length > 0 ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {booking.riskFactors.map((factor) => (
@@ -1237,7 +1269,7 @@ export default function BookingDetailPage() {
                     </div>
                   ) : (
                     <p className="mt-2 text-sm text-text-muted italic">
-                      Không phát hiện tín hiệu bất thường. Khách hàng có điểm tín nhiệm tốt.
+                      {t("detail.riskNoSignals")}
                     </p>
                   )}
                 </div>
@@ -1249,7 +1281,7 @@ export default function BookingDetailPage() {
             {(["CheckIn", "CheckOut"] as const).map(type => {
               const report = type === "CheckIn" ? checkInReport : checkOutReport;
               return <Link key={type} to={`${bookingPath}/${type === "CheckIn" ? "check-in" : "check-out"}`} className="flex items-center justify-between gap-4 p-5 hover:bg-surface-base">
-                <div><h2 className="font-semibold text-text-primary">{type === "CheckIn" ? "Nhận xe · Check-in" : "Trả xe · Check-out"}</h2><p className="mt-1 text-sm text-text-muted">{!report ? "Chưa có biên bản" : report.requiresRevision ? "Cần lập lại biên bản" : report.isCustomerConfirmed ? "Khách đã xác nhận" : "Chờ khách xác nhận"}{report ? ` · Phiên bản ${report.version ?? 1}` : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">Xem biên bản và thao tác</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
+                <div><h2 className="font-semibold text-text-primary">{type === "CheckIn" ? t("detail.handoverCheckIn") : t("detail.handoverCheckOut")}</h2><p className="mt-1 text-sm text-text-muted">{!report ? t("detail.noReport") : report.requiresRevision ? t("detail.reportNeedsRevision") : report.isCustomerConfirmed ? t("detail.reportConfirmed") : t("detail.reportAwaiting")}{report ? t("detail.reportVersion", { version: report.version ?? 1 }) : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">{t("detail.viewReport")}</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
               </Link>;
             })}
           </div>
@@ -1260,13 +1292,13 @@ export default function BookingDetailPage() {
           <details className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <summary className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <Tag className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Quy định phí phụ thu</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("detail.surchargeTermsTitle")}</h2>
             </summary>
             <div className="p-5">
               <div className="flex gap-2 items-start rounded-lg bg-brand-50/40 border border-brand-100 p-3 text-xs text-brand-800">
                 <Info className="h-4 w-4 shrink-0 text-brand-600 mt-0.5" />
                 <span>
-                  Bản quy định phí được <strong>chốt tại thời điểm đặt xe</strong> (snapshot). Phí thực thu (nếu có) sẽ được đối chiếu với bản này.
+                  {t("detail.surchargeTermsNote")}
                 </span>
               </div>
 
@@ -1275,11 +1307,11 @@ export default function BookingDetailPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-ui-border text-left text-xs font-bold uppercase tracking-wider text-text-muted">
-                        <th className="px-3 py-2.5">Phí</th>
-                        <th className="px-3 py-2.5">Cách tính</th>
-                        <th className="px-3 py-2.5 text-right">Đơn giá</th>
-                        <th className="px-3 py-2.5">Định mức</th>
-                        <th className="px-3 py-2.5 text-right">Tối đa</th>
+                        <th className="px-3 py-2.5">{t("detail.colFee")}</th>
+                        <th className="px-3 py-2.5">{t("detail.colCalc")}</th>
+                        <th className="px-3 py-2.5 text-right">{t("detail.colUnitPrice")}</th>
+                        <th className="px-3 py-2.5">{t("detail.colAllowance")}</th>
+                        <th className="px-3 py-2.5 text-right">{t("detail.colMax")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-ui-border">
@@ -1290,7 +1322,7 @@ export default function BookingDetailPage() {
                             <p className="text-xs text-text-muted font-medium uppercase tracking-wide">{term.feeType}</p>
                           </td>
                           <td className="px-3 py-3 text-text-secondary">
-                            {term.calculationMethod === "Fixed" ? "Cố định" : term.calculationMethod === "PerKm" ? "Theo km" : "Theo giờ"}
+                            {term.calculationMethod === "Fixed" ? t("detail.calcFixed") : term.calculationMethod === "PerKm" ? t("detail.calcPerKm") : t("detail.calcPerHour")}
                           </td>
                           <td className="px-3 py-3 text-right font-semibold text-text-primary whitespace-nowrap">
                             {formatCurrency(term.unitPrice)}
@@ -1298,7 +1330,7 @@ export default function BookingDetailPage() {
                           <td className="px-3 py-3 text-text-secondary whitespace-nowrap">
                             {term.includedKm ? `${term.includedKm} km` : "-"}
                             <span className="text-xs text-text-muted block">
-                              {term.allowanceScope === "PerDay" ? "mỗi ngày" : term.allowanceScope === "PerBooking" ? "mỗi lần thuê" : ""}
+                              {term.allowanceScope === "PerDay" ? t("detail.perDay") : term.allowanceScope === "PerBooking" ? t("detail.perBooking") : ""}
                             </span>
                           </td>
                           <td className="px-3 py-3 text-right text-text-secondary whitespace-nowrap">
@@ -1310,44 +1342,44 @@ export default function BookingDetailPage() {
                   </table>
                 </div>
               ) : (
-                <p className="mt-4 text-sm text-text-muted italic">Không có quy định phí phụ thu nào cho booking này.</p>
+                <p className="mt-4 text-sm text-text-muted italic">{t("detail.noSurchargeTerms")}</p>
               )}
             </div>
           </details>
 
           {/* Hợp đồng thuê xe */}
-          <ContractSection booking={booking} refreshToken={contractRefresh} />
+          <ContractSection booking={booking} refreshToken={contractRefresh} onBookingChanged={() => void load()} />
 
           {booking.status === "Completed" && isOwner && (
             <Card className="space-y-4 rounded-xl p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-text-primary">Đánh giá khách hàng</h2>
+                <h2 className="text-lg font-bold text-text-primary">{t("detail.reviewCustomerTitle")}</h2>
                 {!alreadyReviewed && !showReviewForm && (
                   <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
-                    <Star className="h-4 w-4" /> Đánh giá khách
+                    <Star className="h-4 w-4" /> {t("detail.reviewCustomerButton")}
                   </Button>
                 )}
               </div>
 
               {showReviewForm && !alreadyReviewed && (
                 <div className="space-y-4 rounded-lg border border-ui-border bg-surface-base p-4">
-                  <h3 className="font-semibold text-text-primary">Đánh giá khách hàng</h3>
-                  <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá" />
+                  <h3 className="font-semibold text-text-primary">{t("detail.reviewCustomerTitle")}</h3>
+                  <StarRatingInput value={reviewRating} onChange={setReviewRating} label={t("detail.reviewLabel")} />
                   <div>
-                    <p className="mb-1 text-xs font-medium text-text-muted">Nhận xét</p>
-                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Nhận xét về khách hàng..." className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <p className="mb-1 text-xs font-medium text-text-muted">{t("detail.reviewComment")}</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder={t("detail.reviewCommentPlaceholderOwner")} className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="flex gap-2">
                     <Button variant="primary" onClick={handleSubmitOwnerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
-                      Gửi đánh giá
+                      {t("detail.submitReview")}
                     </Button>
-                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>Hủy</Button>
+                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>{t("detail.cancelAction")}</Button>
                   </div>
                 </div>
               )}
 
               {alreadyReviewed && reviews.filter((r) => r.reviewType === "Owner").length === 0 && (
-                <p className="text-sm text-text-muted">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+                <p className="text-sm text-text-muted">{t("detail.reviewSubmitted")}</p>
               )}
             </Card>
           )}
@@ -1355,44 +1387,44 @@ export default function BookingDetailPage() {
           {booking.status === "Completed" && isCustomer && (
             <Card className="space-y-4 rounded-xl p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-text-primary">Đánh giá chuyến đi</h2>
+                <h2 className="text-lg font-bold text-text-primary">{t("detail.reviewTripTitle")}</h2>
                 {!alreadyReviewed && !showReviewForm && (
                   <Button variant="secondary" size="sm" onClick={() => setShowReviewForm(true)}>
-                    <Star className="h-4 w-4" /> Viết đánh giá
+                    <Star className="h-4 w-4" /> {t("detail.writeReview")}
                   </Button>
                 )}
               </div>
 
               {showReviewForm && !alreadyReviewed && (
                 <div className="space-y-4 rounded-lg border border-ui-border bg-surface-base p-4">
-                  <h3 className="font-semibold text-text-primary">Đánh giá xe và chủ xe</h3>
+                  <h3 className="font-semibold text-text-primary">{t("detail.reviewVehicleOwner")}</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <StarRatingInput value={reviewRating} onChange={setReviewRating} label="Đánh giá tổng quan" />
-                    <StarRatingInput value={reviewCleanliness} onChange={setReviewCleanliness} label="Vệ sinh" />
-                    <StarRatingInput value={reviewAccuracy} onChange={setReviewAccuracy} label="Chính xác mô tả" />
-                    <StarRatingInput value={reviewSupport} onChange={setReviewSupport} label="Hỗ trợ" />
+                    <StarRatingInput value={reviewRating} onChange={setReviewRating} label={t("detail.reviewOverall")} />
+                    <StarRatingInput value={reviewCleanliness} onChange={setReviewCleanliness} label={t("detail.reviewCleanliness")} />
+                    <StarRatingInput value={reviewAccuracy} onChange={setReviewAccuracy} label={t("detail.reviewAccuracy")} />
+                    <StarRatingInput value={reviewSupport} onChange={setReviewSupport} label={t("detail.reviewSupport")} />
                   </div>
                   <div>
-                    <p className="mb-1 text-xs font-medium text-text-muted">Nhận xét</p>
-                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder="Chia sẻ trải nghiệm của bạn..." className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                    <p className="mb-1 text-xs font-medium text-text-muted">{t("detail.reviewComment")}</p>
+                    <textarea value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} rows={3} placeholder={t("detail.reviewCommentPlaceholderCustomer")} className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
                   </div>
                   <div className="flex gap-2">
                     <Button variant="primary" onClick={handleSubmitCustomerReview} isLoading={isSubmittingReview} disabled={reviewRating === 0}>
-                      Gửi đánh giá
+                      {t("detail.submitReview")}
                     </Button>
-                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>Hủy</Button>
+                    <Button variant="ghost" onClick={() => setShowReviewForm(false)}>{t("detail.cancelAction")}</Button>
                   </div>
                 </div>
               )}
 
               {alreadyReviewed && reviews.filter((r) => r.reviewType === "Customer").length === 0 && (
-                <p className="text-sm text-text-muted">Bạn đã gửi đánh giá cho chuyến đi này.</p>
+                <p className="text-sm text-text-muted">{t("detail.reviewSubmitted")}</p>
               )}
             </Card>
           )}
 
           {reviews.length > 0 && (
-            <Card className="border border-ui-border shadow-sm rounded-xl">              <h2 className="mb-4 text-lg font-bold text-text-primary">Đánh giá booking</h2>
+            <Card className="border border-ui-border shadow-sm rounded-xl">              <h2 className="mb-4 text-lg font-bold text-text-primary">{t("detail.bookingReviews")}</h2>
               <div className="space-y-5">
                 {(["Customer", "Owner"] as const).map((type) => {
                   const group = reviews.filter((review) => review.reviewType === type);
@@ -1400,7 +1432,7 @@ export default function BookingDetailPage() {
                   return (
                     <section key={type}>
                       <h3 className="mb-3 text-sm font-semibold text-text-secondary">
-                        {type === "Customer" ? "Đánh giá của khách thuê" : "Đánh giá của chủ xe"}
+                        {type === "Customer" ? t("detail.reviewsByCustomer") : t("detail.reviewsByOwner")}
                       </h3>
                       <div className="space-y-3">
                         {group.map((review) => (
@@ -1423,7 +1455,7 @@ export default function BookingDetailPage() {
           <details className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <summary className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <History className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Lịch sử giao dịch & Trạng thái</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("detail.historyTitle")}</h2>
             </summary>
             <div className="p-5">
               <div className="relative pl-6 border-l-2 border-ui-border space-y-6 ml-2.5">
@@ -1439,19 +1471,19 @@ export default function BookingDetailPage() {
                         <p className="text-sm font-bold text-text-primary">
                           {h.fromStatus ? (
                             <span className="flex items-center gap-2 flex-wrap">
-                              <span className="text-text-muted font-medium text-xs">{statusLabels[h.fromStatus] ?? h.fromStatus}</span>
+                              <span className="text-text-muted font-medium text-xs">{statusLabel(h.fromStatus)}</span>
                               <span className="text-text-muted text-xs">→</span>
-                              <span className="text-brand-600 font-bold">{statusLabels[h.toStatus] ?? h.toStatus}</span>
+                              <span className="text-brand-600 font-bold">{statusLabel(h.toStatus)}</span>
                             </span>
                           ) : (
-                            <span className="text-brand-600 font-bold">{statusLabels[h.toStatus] ?? h.toStatus}</span>
+                            <span className="text-brand-600 font-bold">{statusLabel(h.toStatus)}</span>
                           )}
                         </p>
                         <p className="text-xs font-medium text-text-muted">{formatDateTime(h.createdAt)}</p>
                       </div>
                       {h.note && (
                         <p className="text-xs text-text-muted bg-surface-base rounded-lg p-2.5 border border-ui-border/60 mt-1 italic leading-relaxed">
-                          Nội dung: "{h.note}"
+                          {t("detail.historyNote", { note: h.note })}
                         </p>
                       )}
                     </div>
@@ -1474,7 +1506,7 @@ export default function BookingDetailPage() {
             canCancelByOwner ||
             booking.cancelReason) && (
             <Card className="border border-brand-100 bg-brand-50/10 p-5 rounded-xl shadow-sm space-y-4">
-              <h3 className="text-base font-bold text-text-primary border-b border-ui-border pb-2">Hành động khả dụng</h3>
+              <h3 className="text-base font-bold text-text-primary border-b border-ui-border pb-2">{t("detail.actionsTitle")}</h3>
 
               {/* Owner decision form */}
               {isOwner && booking.status === "Pending" && (
@@ -1482,19 +1514,19 @@ export default function BookingDetailPage() {
                   <div className="rounded-lg bg-amber-55 border border-amber-200 p-3.5 text-xs text-amber-800 leading-relaxed flex gap-2">
                     <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
                     <span>
-                      Vui lòng phản hồi trước <strong>{formatDateTime(new Date(new Date(booking.createdAt).getTime() + pendingAutoCancelHours * 60 * 60 * 1000).toISOString())}</strong>. Quá {pendingAutoCancelHours} giờ hệ thống sẽ tự động từ chối.
+                      {t("detail.ownerRespondBy", { time: formatDateTime(new Date(new Date(booking.createdAt).getTime() + pendingAutoCancelHours * 60 * 60 * 1000).toISOString()), hours: pendingAutoCancelHours })}
                     </span>
                   </div>
                   <Button variant="primary" onClick={handleApprove} isLoading={isProcessing} className="w-full font-bold shadow-md">
-                    <Check className="h-4.5 w-4.5 mr-1" /> Duyệt booking này
+                    <Check className="h-4.5 w-4.5 mr-1" /> {t("detail.approveBooking")}
                   </Button>
 
                   <div className="border-t border-ui-border/60 pt-3.5 space-y-2">
-                    <p className="text-xs font-bold text-text-secondary">Từ chối yêu cầu thuê xe:</p>
+                    <p className="text-xs font-bold text-text-secondary">{t("detail.rejectPrompt")}</p>
                     <textarea
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
-                      placeholder="Ghi rõ lý do từ chối..."
+                      placeholder={t("detail.rejectPlaceholder")}
                       rows={2.5}
                       className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                     />
@@ -1505,7 +1537,7 @@ export default function BookingDetailPage() {
                       disabled={!rejectReason.trim()}
                       className="w-full font-bold shadow-sm"
                     >
-                      <X className="h-4 w-4 mr-1" /> Xác nhận từ chối
+                      <X className="h-4 w-4 mr-1" /> {t("detail.confirmReject")}
                     </Button>
                   </div>
                 </div>
@@ -1519,25 +1551,25 @@ export default function BookingDetailPage() {
                 return (
                 <div className="space-y-4">
                   <p className="text-sm text-text-secondary leading-relaxed">
-                    Chủ xe đã duyệt yêu cầu thuê xe. Bạn cần đặt cọc khoản tiền <span className="font-bold text-text-primary">{formatCurrency(booking.depositAmount)}</span> qua cổng PayOS hoặc trừ trực tiếp số dư ví MoveVN để xác nhận đặt xe.
+                    {t("detail.customerPayBody", { amount: formatCurrency(booking.depositAmount) })}
                   </p>
                   {booking.paymentDueAt && (
                     <div className="rounded-lg bg-amber-50 border border-amber-250 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
                       <Clock className="h-4 w-4 text-amber-600" />
-                      <span>Hạn thanh toán: {new Date(booking.paymentDueAt).toLocaleString("vi-VN")}</span>
+                      <span>{t("detail.paymentDue", { date: new Date(booking.paymentDueAt).toLocaleString(getFormatLocale()) })}</span>
                     </div>
                   )}
                   {depositExpired ? (
                     <Alert variant="error">
-                      Booking không còn hiệu lực để nhận cọc vì đã hết hạn thanh toán. Hệ thống sẽ tự hủy booking này.
+                      {t("detail.depositExpired")}
                     </Alert>
                   ) : (
                     <div className="space-y-2">
                       <Button variant="primary" onClick={handlePayDepositWithWallet} isLoading={isPayingWithWallet} className="w-full font-bold shadow-md">
-                        <Wallet className="h-4 w-4 mr-1.5" /> Đặt cọc bằng ví
+                        <Wallet className="h-4 w-4 mr-1.5" /> {t("detail.payDepositWallet")}
                       </Button>
                       <Button variant="secondary" onClick={handlePayDeposit} isLoading={isProcessing} className="w-full font-bold">
-                        <ExternalLink className="h-4 w-4 mr-1.5" /> Thanh toán qua PayOS
+                        <ExternalLink className="h-4 w-4 mr-1.5" /> {t("detail.payViaPayOS")}
                       </Button>
                     </div>
                   )}
@@ -1545,14 +1577,55 @@ export default function BookingDetailPage() {
                 );
               })()}
 
+              {/* Remaining balance: the customer can settle online instead of an
+                  untracked cash handover. The amount is always server-computed. */}
+              {isCustomer && booking.canPayRemaining && booking.remainingAmount > 0 && (
+                <div className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
+                  <div className="flex items-start gap-2">
+                    <Wallet className="h-5 w-5 shrink-0 text-brand-600 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-bold text-text-primary">{t("detail.remainingPaymentTitle")}</p>
+                      <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
+                        <Trans
+                          ns="booking"
+                          i18nKey="detail.remainingPaymentBody"
+                          values={{ amount: formatCurrency(booking.remainingAmount) }}
+                          components={{ bold: <span className="font-bold text-brand-700" /> }}
+                        />
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Button
+                      variant="primary"
+                      onClick={handlePayRemainingWithWallet}
+                      isLoading={isPayingRemainingWithWallet}
+                      disabled={isPayingRemaining}
+                      className="w-full font-bold shadow-sm"
+                    >
+                      <Wallet className="h-4 w-4 mr-1.5" /> {t("detail.payRemainingWallet")}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={handlePayRemaining}
+                      isLoading={isPayingRemaining}
+                      disabled={isPayingRemainingWithWallet}
+                      className="w-full font-bold"
+                    >
+                      <ExternalLink className="h-4 w-4 mr-1.5" /> {t("detail.payViaPayOS")}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Owner Confirm Receipt */}
               {actions.confirmReceipt && (
                 <div className="space-y-4">
                   <p className="text-sm text-text-secondary leading-relaxed">
-                    Khách đã trả xe. Kiểm tra phương tiện rồi xác nhận đã nhận để hoàn tất chuyến đi.
+                    {t("detail.confirmReceiptBody")}
                   </p>
                   <Button variant="primary" onClick={handleOwnerConfirmReceipt} isLoading={isProcessing} className="w-full font-bold bg-cyan-700 hover:bg-cyan-800 border-none shadow-md">
-                    <Check className="h-4.5 w-4.5 mr-1" /> Xác nhận đã nhận xe
+                    <Check className="h-4.5 w-4.5 mr-1" /> {t("detail.confirmReceipt")}
                   </Button>
                 </div>
               )}
@@ -1561,24 +1634,24 @@ export default function BookingDetailPage() {
               {isOwner && escrowSettling && (
                 <div className="space-y-4">
                   <p className="text-sm text-text-secondary leading-relaxed">
-                    Khách đã đặt cọc <span className="font-semibold text-text-primary">{formatCurrency(booking.depositAmount)}</span> và khoản tiền đang được nhà xe (MoveVN) giữ an toàn. Xác nhận hoàn tất để giải ngân về ví của bạn.
+                    {t("detail.settleBody", { amount: formatCurrency(booking.depositAmount) })}
                   </p>
                   {withinHoldWindow ? (
                     <div className="rounded-lg bg-amber-50 border border-amber-250 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
                       <Timer className="h-4 w-4 text-amber-600" />
                       <span>
-                        Khoản cọc được sàn giữ <strong>48 giờ</strong> sau khi hoàn tất để khách có thể mở tranh chấp. Có thể nhận tiền sau khoảng <strong>{holdRemainingHours} giờ</strong> nữa.
+                        {t("detail.holdWindow", { hours: holdRemainingHours })}
                       </span>
                     </div>
                   ) : actions.settle ? (
                     <Button variant="primary" onClick={handleComplete} isLoading={isProcessing} className="w-full font-bold bg-emerald-600 hover:bg-emerald-700 border-none shadow-md shadow-emerald-600/10">
-                      <Check className="h-4.5 w-4.5 mr-1" /> Hoàn tất & nhận tiền cọc
+                      <Check className="h-4.5 w-4.5 mr-1" /> {t("detail.settle")}
                     </Button>
                   ) : (
                     <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
                       <Timer className="h-4 w-4 text-amber-600" />
                       <span>
-                        Chưa đến ngày nhận xe ({new Date(booking.startDate).toLocaleDateString("vi-VN")}). Chỉ có thể hoàn tất và giải ngân sau thời điểm nhận xe.
+                        {t("detail.settleNotStarted", { date: new Date(booking.startDate).toLocaleDateString(getFormatLocale()) })}
                       </span>
                     </div>
                   )}
@@ -1591,14 +1664,14 @@ export default function BookingDetailPage() {
                   <div className="flex gap-2.5 items-start">
                     <Ban className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                     <div>
-                      <p className="text-sm font-bold text-text-primary">Hủy booking & hoàn cọc</p>
+                      <p className="text-sm font-bold text-text-primary">{t("detail.ownerCancelTitle")}</p>
                       <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
-                        Chủ xe hủy: toàn bộ tiền cọc được hoàn <strong>100%</strong> vào ví khách hàng. Booking sẽ chuyển sang trạng thái Đã hủy.
+                        {t("detail.ownerCancelBody")}
                       </p>
                     </div>
                   </div>
                   <Button variant="secondary" onClick={() => setShowOwnerCancelModal(true)} className="w-full border-red-200 text-red-700 hover:bg-red-50 font-bold">
-                    <Ban className="h-4 w-4 mr-1.5" /> Hủy booking
+                    <Ban className="h-4 w-4 mr-1.5" /> {t("detail.cancelBooking")}
                   </Button>
                 </div>
               )}
@@ -1606,7 +1679,7 @@ export default function BookingDetailPage() {
               {/* Alert Cancellation Reason */}
               {booking.cancelReason && (
                 <div className="bg-rose-50 border border-rose-200 rounded-lg p-3 text-xs text-rose-800 space-y-1">
-                  <p className="font-bold">Lý do từ chối / hủy chuyến:</p>
+                  <p className="font-bold">{t("detail.cancelReasonTitle")}</p>
                   <p className="italic">"{booking.cancelReason}"</p>
                 </div>
               )}
@@ -1616,6 +1689,7 @@ export default function BookingDetailPage() {
           {/* Customer Cancellation Request */}
           {isCustomer && (
             <div className="w-full">
+              <LatePickupWaitCard booking={booking} hasCheckIn={!!checkInReport} onUpdated={setBooking} />
               <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={setBooking} />
               <BookingCancellationCard booking={booking} onCancelled={setBooking} />
             </div>
@@ -1625,21 +1699,21 @@ export default function BookingDetailPage() {
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
               <DollarSign className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">Chi tiết chi phí</h2>
+              <h2 className="text-base font-bold text-text-primary">{t("detail.costTitle")}</h2>
             </div>
 
             <div className="p-5 space-y-4">
               {/* Payment Schedule / Deposit Summary at the top */}
               <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-4 space-y-3.5">
                 <div className="flex items-center justify-between border-b border-brand-100 pb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand-700">Lịch thanh toán thực tế</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-700">{t("detail.paymentSchedule")}</span>
                   {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status) ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
-                      <CheckCircle2 className="h-3 w-3" /> Đã đặt cọc
+                      <CheckCircle2 className="h-3 w-3" /> {booking.remainingAmount > 0 ? t("detail.depositPaid") : t("detail.fullyPaid")}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
-                      Chờ thanh toán cọc
+                      {t("detail.awaitingDeposit")}
                     </span>
                   )}
                 </div>
@@ -1650,15 +1724,15 @@ export default function BookingDetailPage() {
                     <div className="space-y-0.5">
                       <p className="text-xs text-text-muted font-bold uppercase tracking-wider">
                         {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
-                          ? "Số tiền đã chuyển cọc"
-                          : "Số tiền cần chuyển cọc"}
+                          ? t("detail.depositPaidAmount")
+                          : t("detail.depositDueAmount")}
                       </p>
                       <p className="text-caption text-text-muted font-medium">
                         {booking.depositPaymentMethod === "Wallet"
-                          ? "Thanh toán đặt cọc qua ví MoveVN"
+                          ? t("detail.depositViaWallet")
                           : booking.depositPaymentMethod === "PayOS"
-                            ? "Thanh toán đặt cọc qua cổng PayOS"
-                            : "Thanh toán đặt cọc qua cổng PayOS hoặc ví MoveVN"}
+                            ? t("detail.depositViaPayOS")
+                            : t("detail.depositViaBoth")}
                       </p>
                     </div>
                     <div className="text-right">
@@ -1668,15 +1742,15 @@ export default function BookingDetailPage() {
                     </div>
                   </div>
 
-                  {booking.totalAmount > booking.depositAmount && (
+                  {booking.remainingAmount > 0 && (
                     <div className="flex items-center justify-between p-3 bg-surface-base rounded-lg border border-ui-border shadow-sm">
                       <div className="space-y-0.5">
-                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">Còn lại trả khi nhận xe</p>
-                        <p className="text-caption text-text-muted">Trả trực tiếp cho chủ xe khi nhận bàn giao</p>
+                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">{t("detail.remainingAtPickup")}</p>
+                        <p className="text-caption text-text-muted">{t("detail.remainingAtPickupHint")}</p>
                       </div>
                       <div className="text-right">
-                        <span className="text-base font-bold text-text-primary block leading-tight">
-                          {formatCurrency(booking.totalAmount - booking.depositAmount)}
+                        <span className="text-base font-bold text-brand-700 block leading-tight">
+                          {formatCurrency(booking.remainingAmount)}
                         </span>
                       </div>
                     </div>
@@ -1687,12 +1761,10 @@ export default function BookingDetailPage() {
                   <Info className="h-3.5 w-3.5 shrink-0 text-brand-650 mt-0.5" />
                   <span>
                     {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
-                      ? (booking.depositPaymentMethod === "Wallet"
-                        ? "Khách thuê đã thanh toán cọc thành công qua ví MoveVN. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe."
-                        : booking.depositPaymentMethod === "PayOS"
-                          ? "Khách thuê đã thanh toán cọc thành công qua cổng PayOS. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe."
-                          : "Khách thuê đã thanh toán cọc thành công. Khoản tiền còn lại sẽ thanh toán trực tiếp khi nhận bàn giao xe.")
-                      : "Khách thuê thanh toán khoản cọc trực tuyến ở trên để hoàn tất giữ xe. Số còn lại sẽ trả trực tiếp cho chủ xe."}
+                      ? booking.remainingAmount > 0
+                        ? t("detail.depositRemainingHint")
+                        : t("detail.depositFullyPaidHint")
+                      : t("detail.depositPendingOnlineHint")}
                   </span>
                 </div>
               </div>
@@ -1701,26 +1773,26 @@ export default function BookingDetailPage() {
 
               {/* Price details breakdown */}
               <div className="space-y-3 pt-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">Chi tiết tính giá</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">{t("detail.priceBreakdown")}</h3>
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-text-muted">Giá thuê xe</span>
+                  <span className="text-text-muted">{t("detail.rentalPrice")}</span>
                   <span className="font-semibold text-text-primary">{formatCurrency(booking.basePrice)}</span>
                 </div>
                 {booking.pricingDetails?.map((day) => (
                   <div key={day.rentalDate} className="flex justify-between items-center text-xs text-text-muted pl-3">
-                    <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString("vi-VN")} · {day.appliedRuleNames.join(", ")}</span>
+                    <span>{new Date(`${day.rentalDate}T00:00:00`).toLocaleDateString(getFormatLocale())} · {day.appliedRuleNames.join(", ")}</span>
                     <span>{formatCurrency(day.finalDailyPrice)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-text-muted">Thời gian thuê</span>
-                  <span className="font-bold text-text-primary">{booking.totalDays} ngày</span>
+                  <span className="text-text-muted">{t("detail.rentalDuration")}</span>
+                  <span className="font-bold text-text-primary">{t("detail.daysCount", { count: booking.totalDays })}</span>
                 </div>
                 {booking.discountPercent > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="flex items-center gap-1 text-text-muted">
                       <TicketPercent className="h-4.5 w-4.5 text-emerald-650 animate-bounce" />
-                      Giảm giá ({booking.discountPercent}%)
+                      {t("detail.discount", { percent: booking.discountPercent })}
                     </span>
                     <span className="font-bold text-emerald-650">-{formatCurrency(booking.discountAmount)}</span>
                   </div>
@@ -1729,7 +1801,7 @@ export default function BookingDetailPage() {
                   <div className="flex justify-between items-center text-sm">
                     <span className="flex items-center gap-1 text-green-600">
                       <Tag className="h-4 w-4" />
-                      Mã {booking.promotionCode}
+                      {t("detail.promoCode", { code: booking.promotionCode })}
                     </span>
                     <span className="font-bold text-green-600">-{formatCurrency(booking.promotionDiscount)}</span>
                   </div>
@@ -1737,31 +1809,31 @@ export default function BookingDetailPage() {
                 {booking.deliveryFee > 0 && (
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-text-muted">
-                      Phí giao xe tận nơi{booking.deliveryDistanceKm != null ? ` (${booking.deliveryDistanceKm} km)` : ""}
+                      {booking.deliveryDistanceKm != null ? t("detail.deliveryFeeWithKm", { km: booking.deliveryDistanceKm }) : t("detail.deliveryFee")}
                     </span>
                     <span className="font-semibold text-text-primary">+{formatCurrency(booking.deliveryFee)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center text-sm border-t border-ui-border pt-2.5">
-                  <span className="text-text-muted text-xs">Phí nền tảng (Đã gồm trong tổng)</span>
+                  <span className="text-text-muted text-xs">{t("detail.platformFee")}</span>
                   <span className="text-xs font-medium text-text-muted">{formatCurrency(booking.platformFee)}</span>
                 </div>
               </div>
 
               {/* Total amount bold row */}
               <div className="border-t-2 border-dashed border-ui-border pt-4 flex justify-between items-center">
-                <span className="text-sm font-bold text-text-primary">Tổng tiền booking (chưa gồm phụ thu trả xe)</span>
+                <span className="text-sm font-bold text-text-primary">{t("detail.total")}</span>
                 <span className="text-lg font-bold text-text-primary">{formatCurrency(booking.totalAmount)}</span>
               </div>
 
               {(booking.securityDepositAmount ?? 0) > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Thế chấp với chủ xe</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-700">{t("detail.securityTitle")}</span>
                     <span className="text-base font-bold text-amber-800">{formatCurrency(booking.securityDepositAmount)}</span>
                   </div>
                   <p className="text-caption text-amber-600 leading-relaxed">
-                    Số tiền này được thỏa thuận trực tiếp giữa khách thuê và chủ xe. MoveVN không thu giữ tiền thế chấp.
+                    {t("detail.securityNote")}
                   </p>
                 </div>
               )}
@@ -1779,45 +1851,45 @@ export default function BookingDetailPage() {
       </>}
 
       <CheckoutConfirmation booking={booking} report={checkoutToConfirm} busy={isConfirmingCheckOut} onClose={() => setCheckoutToConfirm(null)} onConfirm={(report, method) => void handleConfirmCheckOut(report, method)} />
-      <Modal isOpen={revisionReport !== null} title="Không đồng ý biên bản nhận xe" onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
+      <Modal isOpen={revisionReport !== null} title={t("inspection.revisionModalTitle")} onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
         <div className="space-y-4">
-          <p className="text-sm text-text-secondary">Ghi rõ số km, nhiên liệu, ảnh hoặc tình trạng xe cần sửa. Chuyến chỉ bắt đầu khi bạn đồng ý biên bản mới.</p>
-          <label className="block text-sm font-semibold" htmlFor="checkin-revision-reason">Lý do không đồng ý</label>
-          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-ui-border-strong p-3 text-sm" placeholder="Nội dung cần điều chỉnh..." />
+          <p className="text-sm text-text-secondary">{t("inspection.revisionModalHint")}</p>
+          <label className="block text-sm font-semibold" htmlFor="checkin-revision-reason">{t("inspection.revisionReasonLabel")}</label>
+          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-ui-border-strong p-3 text-sm" placeholder={t("inspection.revisionReasonPlaceholder")} />
           {revisionError && <Alert variant="error">{revisionError}</Alert>}
-          <Button className="w-full" onClick={handleRequestCheckInRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>Gửi yêu cầu lập lại</Button>
+          <Button className="w-full" onClick={handleRequestCheckInRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>{t("inspection.revisionSubmit")}</Button>
         </div>
       </Modal>
       <Modal
         isOpen={showOwnerCancelModal}
         onClose={() => !isProcessing && setShowOwnerCancelModal(false)}
-        title="Hủy booking & hoàn cọc"
+        title={t("detail.ownerCancelTitle")}
       >
         {booking && (
           <div className="space-y-4">
             <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-text-secondary">
-              <p className="font-semibold text-text-primary">Bạn có chắc muốn hủy booking này?</p>
+              <p className="font-semibold text-text-primary">{t("detail.ownerCancelConfirm")}</p>
               <p className="mt-1">
-                Toàn bộ tiền cọc {booking.depositAmount > 0 ? `(${formatCurrency(booking.depositAmount)})` : ""} sẽ được hoàn <strong>100%</strong> vào ví khách hàng. Hợp đồng (nếu có) sẽ bị hủy và lịch xe của bạn được mở lại.
+                {t("detail.ownerCancelModalBody", { amount: booking.depositAmount > 0 ? ` (${formatCurrency(booking.depositAmount)})` : "" })}
               </p>
             </div>
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-text-secondary">
-                Lý do hủy <span className="font-normal text-text-muted">(không bắt buộc)</span>
+                {t("detail.cancelReasonLabel")} <span className="font-normal text-text-muted">{t("detail.optional")}</span>
               </span>
               <textarea
                 value={ownerCancelReason}
                 onChange={(e) => setOwnerCancelReason(e.target.value)}
                 rows={3}
                 maxLength={500}
-                placeholder="Nhập lý do để khách hàng và bộ phận hỗ trợ nắm được..."
+                placeholder={t("detail.cancelReasonPlaceholder")}
                 className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
               />
             </label>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setShowOwnerCancelModal(false)} disabled={isProcessing}>Quay lại</Button>
+              <Button variant="ghost" onClick={() => setShowOwnerCancelModal(false)} disabled={isProcessing}>{t("detail.back")}</Button>
               <Button className="bg-red-600 hover:bg-red-700" onClick={handleOwnerCancel} isLoading={isProcessing}>
-                Xác nhận hủy & hoàn cọc
+                {t("detail.confirmCancelRefund")}
               </Button>
             </div>
           </div>
@@ -1826,32 +1898,32 @@ export default function BookingDetailPage() {
     <Modal
         isOpen={showStaffCheckInModal}
         onClose={() => !isProcessing && setShowStaffCheckInModal(false)}
-        title="Nhân viên xác nhận check-in"
+        title={t("detail.staffModalTitle")}
       >
         <div className="space-y-4">
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-text-secondary">
-            <p className="font-semibold text-text-primary">Xác nhận check-in thay khách hàng?</p>
+            <p className="font-semibold text-text-primary">{t("detail.staffModalQuestion")}</p>
             <p className="mt-1">
-              Booking sẽ chuyển sang trạng thái <strong>Đang nhận xe</strong>. Chỉ sử dụng khi khách/khâu xác nhận bị kẹt (ví dụ chưa có hợp đồng hiệu lực). Hành động được ghi lại từ lịch để đối soát.
+              {t("detail.staffModalBody")}
             </p>
           </div>
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-text-secondary">
-              Lý do xác nhận <span className="text-red-500">*</span>
+              {t("detail.staffReasonLabel")} <span className="text-red-500">*</span>
             </span>
             <textarea
               value={staffCheckInReason}
               onChange={(e) => setStaffCheckInReason(e.target.value)}
               rows={3}
               maxLength={500}
-              placeholder="Nhập lý do để lưu vào lịch sử booking..."
+              placeholder={t("detail.staffReasonPlaceholder")}
               className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
             />
           </label>
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setShowStaffCheckInModal(false)} disabled={isProcessing}>Quay lại</Button>
+            <Button variant="ghost" onClick={() => setShowStaffCheckInModal(false)} disabled={isProcessing}>{t("detail.back")}</Button>
             <Button variant="warning" onClick={handleStaffConfirmCheckIn} isLoading={isProcessing} disabled={!staffCheckInReason.trim()}>
-              Xác nhận check-in
+              {t("detail.staffConfirmAction")}
             </Button>
           </div>
         </div>

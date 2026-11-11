@@ -1,0 +1,31 @@
+{
+  "account": {
+    "menuLabel": "Tùy chọn tài khoản",
+    "myAccount": "Tài khoản {{name}}",
+    "fullNameFallback": "của tôi",
+    "fallbackName": "Tài khoản",
+    "currencySymbol": "đ",
+    "switchTo": "Chuyển đến {{role}}",
+    "groups": {
+      "trip": "Chuyến đi",
+      "walletOffers": "Ví & ưu đãi",
+      "account": "Tài khoản"
+    },
+    "items": {
+      "profile": "Hồ sơ",
+      "myBookings": "Lịch sử thuê xe",
+      "ownerRequests": "Yêu cầu thuê",
+      "myWallet": "Ví của tôi",
+      "voucherWallet": "Ví voucher",
+      "myArea": "Khu vực của tôi",
+      "myProfile": "Hồ sơ tài khoản",
+      "logout": "Đăng xuất"
+    },
+    "roles": {
+      "Customer": "Khách hàng",
+      "Owner": "Chủ xe",
+      "Staff": "Nhân viên",
+      "Admin": "Quản trị"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
 import type { QualityPage, QualityQuery, QualityQueueItem, QualityReport, SlaPolicy, StaffOption, SupportFeedback, TicketQuality } from "./types";
@@ -5,7 +6,7 @@ import type { QualityPage, QualityQuery, QualityQueueItem, QualityReport, SlaPol
 const root = "/api/support-quality";
 async function read<T>(path: string, params?: QualityQuery, signal?: AbortSignal): Promise<T> {
   const response = await apiClient.get<ApiResponse<T>>(root + path, { params, signal });
-  if (response.data.data == null) throw new Error("Máy chủ chưa trả dữ liệu chất lượng hỗ trợ.");
+  if (response.data.data == null) throw new Error(i18n.t("ticketQuality.serverDataMissing", { ns: "support" }));
   return response.data.data;
 }
 export const getQualityQueue = (params: QualityQuery, signal?: AbortSignal) => read<QualityPage<QualityQueueItem>>("/queue", params, signal);

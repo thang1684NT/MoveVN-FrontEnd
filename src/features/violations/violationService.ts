@@ -1,6 +1,20 @@
 import axios from "axios";
+import i18n from "@/i18n";
 import { apiClient } from "@/services/apiClient";
 import type { ApiResponse } from "@/features/auth/types";
+
+const NS = "violations";
+
+// Nhãn UI lấy từ namespace "violations".
+const t = (key: string) => i18n.t(key, { ns: NS });
+// Getter-based records so labels follow the active language at render time.
+function translated<T extends string>(keys: Record<T, string>): Record<T, string> {
+  const result = {} as Record<T, string>;
+  (Object.entries(keys) as [T, string][]).forEach(([code, key]) => {
+    Object.defineProperty(result, code, { get: () => t(key), enumerable: true });
+  });
+  return result;
+}
 
 export type TargetType = "User" | "Vehicle" | "Booking";
 export type ViolationStatus = "Open" | "InReview" | "Resolved" | "Rejected";
@@ -12,14 +26,14 @@ export type ViolationDetail = ViolationItem & { reporterId: number; reporterName
   version: string; allowedActions: string[]; history: { id: number; action: string; note: string; internal: boolean; actorName: string; createdAt: string }[] };
 export type ViolationPage = { items: ViolationItem[]; totalCount: number; page: number; pageSize: number; totalPages: number };
 const base = "/api/violation-reports";
-export const targetLabels: Record<TargetType, string> = { User: "Tài khoản", Vehicle: "Xe", Booking: "Booking" };
-export const statusLabels: Record<ViolationStatus, string> = { Open: "Chờ tiếp nhận", InReview: "Đang xác minh", Resolved: "Xác nhận vi phạm", Rejected: "Không đủ căn cứ" };
-export const actionLabels: Record<string, string> = { Claim: "Nhận xử lý", Takeover: "Tiếp quản hồ sơ", Release: "Trả về hàng đợi", Reopen: "Mở lại xác minh",
-  Note: "Thêm ghi chú nội bộ", Reject: "Không đủ căn cứ vi phạm", ConfirmViolation: "Xác nhận vi phạm, ghi nhận kết luận", HideVehicle: "Xác nhận vi phạm và ẩn xe",
-  WarnUser: "Xác nhận vi phạm và cảnh báo", SuspendAccount: "Xác nhận vi phạm và khóa tài khoản", Submitted: "Gửi báo cáo", InternalNote: "Ghi chú nội bộ",
-  VehicleHidden: "Đã ẩn tin xe", AccountSuspended: "Đã khóa tài khoản", LiftVehicleRestriction: "Gỡ hạn chế đăng xe sau xác minh" };
-export const violationError = (e: unknown) => axios.isAxiosError(e)
-  ? String(e.response?.data?.message || "Không kết nối được máy chủ. Vui lòng thử lại.") : "Không thực hiện được thao tác. Vui lòng thử lại.";
+export const targetLabels: Record<TargetType, string> = translated({ User: "target.User", Vehicle: "target.Vehicle", Booking: "target.Booking" });
+export const statusLabels: Record<ViolationStatus, string> = translated({ Open: "status.Open", InReview: "status.InReview", Resolved: "status.Resolved", Rejected: "status.Rejected" });
+export const actionLabels: Record<string, string> = translated({ Claim: "action.Claim", Takeover: "action.Takeover", Release: "action.Release", Reopen: "action.Reopen",
+  Note: "action.Note", Reject: "action.Reject", ConfirmViolation: "action.ConfirmViolation", HideVehicle: "action.HideVehicle",
+  WarnUser: "action.WarnUser", SuspendAccount: "action.SuspendAccount", Submitted: "action.Submitted", InternalNote: "action.InternalNote",
+  VehicleHidden: "action.VehicleHidden", AccountSuspended: "action.AccountSuspended", LiftVehicleRestriction: "action.LiftVehicleRestriction" });
+export const violationError = (e: unknown, networkMessage = t("errors.network"), genericMessage = t("errors.generic")) => axios.isAxiosError(e)
+  ? String(e.response?.data?.message || networkMessage) : genericMessage;
 export async function reasons(signal?: AbortSignal) { return (await apiClient.get<ApiResponse<ViolationReason[]>>(`${base}/reasons`, { signal })).data.data!; }
 export async function listViolations(staff: boolean, params: Record<string, string | number | boolean>, signal?: AbortSignal) {
   return (await apiClient.get<ApiResponse<ViolationPage>>(`${base}/${staff ? "queue" : "my"}`, { params, signal })).data.data!;

@@ -1,20 +1,24 @@
+import i18n from "@/i18n";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import type { BookingResponse, InspectionReportResponse } from "./types";
 
+// Values are keys in the "booking" namespace, not display text.
 export const BOOKING_STATUS_LABELS: Record<string, string> = {
-  Pending: "Chờ duyệt",
-  Approved: "Đã duyệt",
-  Rejected: "Đã từ chối",
-  Cancelled: "Đã hủy",
-  DepositPaid: "Đã đặt cọc",
-  Confirmed: "Đã xác nhận",
-  InProgress: "Đang nhận xe",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe, chờ nhận",
-  Completed: "Hoàn thành",
+  Pending: "status.pending",
+  Approved: "status.approved",
+  Rejected: "status.rejected",
+  Cancelled: "status.cancelled",
+  DepositPaid: "status.depositPaid",
+  Confirmed: "status.confirmed",
+  InProgress: "status.inProgress",
+  Returning: "status.returning",
+  Returned: "status.returned",
+  Completed: "status.completed",
 };
 
 export function bookingStatusLabel(status: string): string {
-  return BOOKING_STATUS_LABELS[status] ?? status;
+  const key = BOOKING_STATUS_LABELS[status];
+  return key ? i18n.t(key, { ns: "booking", defaultValue: status }) : status;
 }
 
 export function formatDate(dateStr: string) {
@@ -28,7 +32,7 @@ export function formatDateTime(dateStr: string) {
 }
 
 export function formatCurrency(n: number) {
-  return new Intl.NumberFormat("vi-VN").format(n) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
 }
 
 export function getInspectionReport(reports: InspectionReportResponse[], type: "CheckIn" | "CheckOut") {

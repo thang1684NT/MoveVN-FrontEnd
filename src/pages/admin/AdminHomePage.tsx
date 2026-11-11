@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowRight,
   Banknote,
@@ -28,19 +29,6 @@ import {
   type DashboardDateFilter,
   type DashboardStats,
 } from "@/features/admin/services/adminDashboardService";
-
-const statusLabels: Record<string, string> = {
-  Approved: "Đã duyệt",
-  Cancelled: "Đã hủy",
-  Completed: "Hoàn thành",
-  Confirmed: "Đã xác nhận",
-  DepositPaid: "Đã đặt cọc",
-  InProgress: "Đang chạy",
-  Returning: "Đang trả xe",
-  Returned: "Đã trả xe",
-  Pending: "Chờ duyệt",
-  Rejected: "Đã từ chối",
-};
 
 function getStatusTone(status: string) {
   if (status === "Completed") return "emerald" as const;
@@ -98,6 +86,7 @@ function TrendBars({
 }
 
 export default function AdminHomePage() {
+  const { t } = useTranslation("admin");
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -115,7 +104,7 @@ export default function AdminHomePage() {
       const data = await getDashboardStats(filter);
       setStats(data);
     } catch {
-      showToast({ type: "error", title: "Không thể tải dashboard", message: "Vui lòng kiểm tra backend hoặc thử làm mới lại." });
+      showToast({ type: "error", title: t("home.toastLoadTitle"), message: t("home.toastLoadMessage") });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -139,18 +128,18 @@ export default function AdminHomePage() {
       };
     } else if (filterMode === "range") {
       if (!fromDate || !toDate) {
-        showToast({ type: "error", title: "Thiếu khoảng ngày", message: "Vui lòng chọn đầy đủ ngày bắt đầu và kết thúc." });
+        showToast({ type: "error", title: t("home.missingRangeTitle"), message: t("home.missingRangeMessage") });
         return;
       }
       if (fromDate > toDate) {
-        showToast({ type: "error", title: "Khoảng ngày không hợp lệ", message: "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc." });
+        showToast({ type: "error", title: t("home.invalidRangeTitle"), message: t("home.invalidRangeMessage") });
         return;
       }
       const dayCount = Math.round(
         (new Date(`${toDate}T00:00:00Z`).getTime() - new Date(`${fromDate}T00:00:00Z`).getTime()) / 86_400_000,
       ) + 1;
       if (dayCount > 62) {
-        showToast({ type: "error", title: "Khoảng ngày quá dài", message: "Dashboard hỗ trợ tối đa 62 ngày cho mỗi lần lọc." });
+        showToast({ type: "error", title: t("home.rangeTooLongTitle"), message: t("home.rangeTooLongMessage") });
         return;
       }
       nextFilter = { fromDate, toDate };
@@ -169,7 +158,7 @@ export default function AdminHomePage() {
     () => Math.max(0, ...(stats?.revenueTrend.map((item) => item.revenue) ?? [])),
     [stats],
   );
-  const periodLabel = stats?.isFiltered ? "Trong khoảng đã chọn" : "Tháng này";
+  const periodLabel = stats?.isFiltered ? t("home.periodFiltered") : t("home.periodMonth");
 
   if (loading) {
     return (
@@ -182,9 +171,9 @@ export default function AdminHomePage() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
       <DashboardHeader
-        eyebrow="Admin dashboard"
-        title="Bảng điều khiển hệ thống"
-        description="Theo dõi doanh thu, booking, người dùng, phương tiện, tranh chấp và các job vận hành quan trọng của MoveVN."
+        eyebrow={t("home.eyebrow")}
+        title={t("home.title")}
+        description={t("home.description")}
         actions={
           <Button
             type="button"
@@ -194,7 +183,7 @@ export default function AdminHomePage() {
             className="inline-flex items-center gap-2"
           >
             <RefreshCw className={refreshing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
-            Làm mới
+            {t("home.refresh")}
           </Button>
         }
       />
@@ -202,21 +191,21 @@ export default function AdminHomePage() {
       <section className="ops-card rounded-xl border border-ui-border bg-surface-card p-4 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
           <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
-            Thời gian thống kê
+            {t("home.statsTimeLabel")}
             <select
               value={filterMode}
               onChange={(event) => setFilterMode(event.target.value as "all" | "month" | "range")}
               className="h-10 rounded-lg border border-ui-border bg-surface-card px-3 text-sm font-normal outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
             >
-              <option value="all">Toàn bộ thời gian</option>
-              <option value="month">Theo tháng</option>
-              <option value="range">Khoảng ngày</option>
+              <option value="all">{t("home.filterAll")}</option>
+              <option value="month">{t("home.filterMonth")}</option>
+              <option value="range">{t("home.filterRange")}</option>
             </select>
           </label>
 
           {filterMode === "month" ? (
             <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
-              Tháng
+              {t("home.monthLabel")}
               <input
                 type="month"
                 value={month}
@@ -229,7 +218,7 @@ export default function AdminHomePage() {
           {filterMode === "range" ? (
             <>
               <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
-                Từ ngày
+                {t("home.fromDate")}
                 <input
                   type="date"
                   value={fromDate}
@@ -238,7 +227,7 @@ export default function AdminHomePage() {
                 />
               </label>
               <label className="grid gap-1.5 text-sm font-semibold text-text-secondary">
-                Đến ngày
+                {t("home.toDate")}
                 <input
                   type="date"
                   value={toDate}
@@ -250,12 +239,12 @@ export default function AdminHomePage() {
           ) : null}
 
           <Button type="button" onClick={applyDateFilter}>
-            Áp dụng bộ lọc
+            {t("home.applyFilters")}
           </Button>
 
           {stats?.isFiltered ? (
             <p className="pb-2 text-sm text-text-muted">
-              Đang xem từ <strong>{stats.fromDate}</strong> đến <strong>{stats.toDate}</strong>
+              {t("home.viewingFrom")} <strong>{stats.fromDate}</strong> {t("home.viewingTo")} <strong>{stats.toDate}</strong>
             </p>
           ) : null}
         </div>
@@ -266,7 +255,7 @@ export default function AdminHomePage() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               icon={TrendingUp}
-              label="Doanh thu hệ thống"
+              label={t("home.revenueLabel")}
               tone="brand"
               value={formatCurrency(stats.totalRevenue)}
               description={
@@ -278,55 +267,55 @@ export default function AdminHomePage() {
             />
             <StatCard
               icon={CheckSquare}
-              label="Booking"
+              label={t("home.bookingLabel")}
               tone="blue"
-              value={`${formatNumber(stats.totalBookings)} chuyến`}
-              description={`${stats.activeBookings} đang xử lý · ${stats.todayBookings} tạo hôm nay`}
+              value={t("home.bookingValue", { count: stats.totalBookings })}
+              description={t("home.bookingDesc", { active: stats.activeBookings, today: stats.todayBookings })}
             />
             <StatCard
               icon={UsersRound}
-              label="Người dùng"
+              label={t("home.usersLabel")}
               tone="emerald"
               value={formatNumber(stats.totalUsers)}
-              description={`${stats.activeUsers} active · ${stats.onlineUsers} online`}
+              description={t("home.usersDesc", { active: stats.activeUsers, online: stats.onlineUsers })}
             />
             <StatCard
               icon={CarFront}
-              label="Phương tiện"
+              label={t("home.vehiclesLabel")}
               tone="amber"
               value={formatNumber(stats.totalVehicles)}
-              description={`${stats.approvedVehicles} đã duyệt · ${stats.pendingVehicles} chờ duyệt`}
+              description={t("home.vehiclesDesc", { approved: stats.approvedVehicles, pending: stats.pendingVehicles })}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               icon={Wallet}
-              label="Tiền cọc đã thu"
+              label={t("home.depositLabel")}
               tone="slate"
               value={formatCurrency(stats.totalDeposit)}
-              description="Ghi nhận từ booking hoàn thành"
+              description={t("home.depositDesc")}
             />
             <StatCard
               icon={Banknote}
-              label="Giá trị booking"
+              label={t("home.bookingValueLabel")}
               tone="emerald"
               value={formatCurrency(stats.totalBookingValue)}
               description={`${periodLabel} ${formatCurrency(stats.monthlyBookingValue)}`}
             />
             <StatCard
               icon={LifeBuoy}
-              label="Ticket mở"
+              label={t("home.ticketsLabel")}
               tone="blue"
               value={formatNumber(stats.supportTicketsOpen)}
-              description="Yêu cầu hỗ trợ cần theo dõi"
+              description={t("home.ticketsDesc")}
             />
             <StatCard
               icon={ShieldAlert}
-              label="Tranh chấp"
+              label={t("home.disputesLabel")}
               tone={stats.openDisputes > 0 ? "rose" : "slate"}
               value={formatNumber(stats.openDisputes)}
-              description={`${stats.disputeRate}% booking có tranh chấp`}
+              description={t("home.disputesDesc", { rate: stats.disputeRate })}
             />
           </div>
 
@@ -338,15 +327,15 @@ export default function AdminHomePage() {
                     <Clock className="h-5 w-5" />
                   </span>
                   <div>
-                    <h2 className="font-semibold text-amber-950">Có yêu cầu rút tiền đang chờ xử lý</h2>
+                    <h2 className="font-semibold text-amber-950">{t("home.withdrawalAlertTitle")}</h2>
                     <p className="mt-1 text-sm leading-6 text-amber-800">
-                      {stats.pendingWithdrawalCount} yêu cầu với tổng giá trị {formatCurrency(stats.pendingWithdrawalAmount)} cần được duyệt.
+                      {t("home.withdrawalAlertBody", { count: stats.pendingWithdrawalCount, amount: formatCurrency(stats.pendingWithdrawalAmount) })}
                     </p>
                   </div>
                 </div>
                 <Link to="/admin/withdrawals">
                   <Button variant="primary" className="inline-flex items-center gap-2">
-                    Xử lý rút tiền
+                    {t("home.withdrawalAction")}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -356,15 +345,15 @@ export default function AdminHomePage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <SectionPanel
-              title={stats.isFiltered ? "Booking trong khoảng đã chọn" : "Booking 14 ngày gần nhất"}
-              description="Số booking mới theo ngày."
+              title={stats.isFiltered ? t("home.bookingTrendFiltered") : t("home.bookingTrend14")}
+              description={t("home.bookingTrendDesc")}
             >
               <TrendBars items={stats.bookingTrend} maxValue={maxBookingTrend} valueKey="count" />
             </SectionPanel>
 
             <SectionPanel
-              title={stats.isFiltered ? "Doanh thu trong khoảng đã chọn" : "Doanh thu 6 tháng"}
-              description="Phí nền tảng ghi nhận từ booking hoàn thành."
+              title={stats.isFiltered ? t("home.revenueTrendFiltered") : t("home.revenueTrend6")}
+              description={t("home.revenueTrendDesc")}
             >
               <TrendBars items={stats.revenueTrend} maxValue={maxRevenueTrend} valueKey="revenue" />
             </SectionPanel>
@@ -372,8 +361,8 @@ export default function AdminHomePage() {
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
             <SectionPanel
-              title="Booking và giao dịch gần đây"
-              description="Theo dõi trạng thái booking, tiền cọc và phí nền tảng phát sinh."
+              title={t("home.recentTitle")}
+              description={t("home.recentDesc")}
               contentClassName="p-0"
             >
               <div className="ops-table-scroll overflow-x-auto">
@@ -381,17 +370,17 @@ export default function AdminHomePage() {
                   <colgroup><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
                   <thead className="bg-gradient-to-r from-brand-50 via-fuchsia-50 to-sky-50 text-xs font-bold uppercase tracking-[0.12em] text-text-secondary">
                     <tr>
-                      <th className="px-5 py-4 text-center">Mã booking</th>
-                      <th className="px-5 py-4 text-center">Trạng thái</th>
-                      <th className="px-5 py-4 text-center">Tiền cọc</th>
-                      <th className="px-5 py-4 text-center">Phí nền tảng</th>
+                      <th className="px-5 py-4 text-center">{t("home.colCode")}</th>
+                      <th className="px-5 py-4 text-center">{t("home.colStatus")}</th>
+                      <th className="px-5 py-4 text-center">{t("home.colDeposit")}</th>
+                      <th className="px-5 py-4 text-center">{t("home.colFee")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-ui-border">
                     {stats.recentBookings.length === 0 ? (
                       <tr>
                         <td colSpan={4} className="px-5 py-10 text-center text-text-muted">
-                          Chưa có booking nào được ghi nhận.
+                          {t("home.noBookings")}
                         </td>
                       </tr>
                     ) : (
@@ -403,7 +392,7 @@ export default function AdminHomePage() {
                             </Link>
                           </td>
                           <td className="px-5 py-4 text-center">
-                            <StatusBadge tone={getStatusTone(booking.status)}>{statusLabels[booking.status] || booking.status}</StatusBadge>
+                            <StatusBadge tone={getStatusTone(booking.status)}>{t(`home.status.${booking.status}`, { defaultValue: booking.status })}</StatusBadge>
                           </td>
                           <td className="px-5 py-4 font-medium text-text-primary text-center tabular-nums whitespace-nowrap">{formatCurrency(booking.depositAmount)}</td>
                           <td className="px-5 py-4 font-semibold text-emerald-700 text-center tabular-nums whitespace-nowrap">
@@ -418,13 +407,13 @@ export default function AdminHomePage() {
             </SectionPanel>
 
             <div className="space-y-6">
-              <SectionPanel title="Trạng thái hệ thống" description="Các nhóm cần theo dõi trong demo.">
+              <SectionPanel title={t("home.systemStatusTitle")} description={t("home.systemStatusDesc")}>
                 <div className="space-y-3">
                   {[
-                    { icon: CheckSquare, label: "Booking chờ duyệt", value: stats.pendingBookings, tone: "text-amber-700" },
-                    { icon: ShieldAlert, label: "Tranh chấp mở", value: stats.openDisputes, tone: "text-rose-700" },
-                    { icon: LifeBuoy, label: "Ticket hỗ trợ mở", value: stats.supportTicketsOpen, tone: "text-blue-700" },
-                    { icon: Bell, label: "Thông báo chưa đọc", value: stats.unreadNotifications, tone: "text-brand-700" },
+                    { icon: CheckSquare, label: t("home.pendingBookings"), value: stats.pendingBookings, tone: "text-amber-700" },
+                    { icon: ShieldAlert, label: t("home.openDisputes"), value: stats.openDisputes, tone: "text-rose-700" },
+                    { icon: LifeBuoy, label: t("home.openTickets"), value: stats.supportTicketsOpen, tone: "text-blue-700" },
+                    { icon: Bell, label: t("home.unreadNotifications"), value: stats.unreadNotifications, tone: "text-brand-700" },
                   ].map((item) => (
                     <div key={item.label} className="flex items-center justify-between rounded-md border border-ui-border bg-surface-base/70 px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -439,26 +428,26 @@ export default function AdminHomePage() {
                 </div>
               </SectionPanel>
 
-              <SectionPanel title="Quản trị nhanh" description="Các màn hình vận hành thường dùng.">
+              <SectionPanel title={t("home.quickAdminTitle")} description={t("home.quickAdminDesc")}>
                 <div className="grid gap-3">
                   {[
                     {
-                      description: "Bật/tắt auto-cancel, reminder check-in/out và email notification.",
+                      description: t("home.quickConfigDesc"),
                       href: "/admin/system-config",
                       icon: Settings,
-                      label: "Cấu hình hệ thống",
+                      label: t("home.quickConfigLabel"),
                     },
                     {
-                      description: "Duyệt yêu cầu rút tiền và đối soát chi hộ.",
+                      description: t("home.quickWithdrawalsDesc"),
                       href: "/admin/withdrawals",
                       icon: Banknote,
-                      label: "Yêu cầu rút tiền",
+                      label: t("home.quickWithdrawalsLabel"),
                     },
                     {
-                      description: "Xem ví ảo, số dư và giao dịch thành viên.",
+                      description: t("home.quickWalletsDesc"),
                       href: "/admin/wallets",
                       icon: Wallet,
-                      label: "Ví thành viên",
+                      label: t("home.quickWalletsLabel"),
                     },
                   ].map((item) => (
                     <Link
@@ -484,8 +473,8 @@ export default function AdminHomePage() {
           </div>
         </>
       ) : (
-        <SectionPanel title="Chưa có dữ liệu" description="Backend chưa trả về số liệu dashboard.">
-          <p className="text-sm text-text-secondary">Hãy kiểm tra API admin dashboard rồi làm mới lại trang.</p>
+        <SectionPanel title={t("home.noDataTitle")} description={t("home.noDataDesc")}>
+          <p className="text-sm text-text-secondary">{t("home.noDataHint")}</p>
         </SectionPanel>
       )}
     </div>

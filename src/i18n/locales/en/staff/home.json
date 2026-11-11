@@ -1,0 +1,55 @@
+{
+  "home": {
+    "eyebrow": "Staff operations",
+    "title": "Staff workspace",
+    "description": "A dispatch board for operational tasks: approvals, customer support, disputes and reconciliation. Each flow is placed where staff can act faster.",
+    "stats": {
+      "approval": {
+        "label": "Approval flows",
+        "value": "3 groups",
+        "description": "Vehicles, driver's licences, national IDs"
+      },
+      "support": {
+        "label": "Customer support",
+        "value": "Tickets",
+        "description": "Track and respond to user requests"
+      },
+      "trust": {
+        "label": "Safe operations",
+        "value": "Trust ops",
+        "description": "Disputes, reconciliation and cases needing intervention"
+      }
+    },
+    "workbench": {
+      "title": "Workbench",
+      "description": "Pick a business flow to start working. Items are grouped by what staff actually need to do during a shift."
+    },
+    "openTask": "Open task",
+    "operations": {
+      "vehicles": {
+        "label": "Review vehicle profiles",
+        "description": "Check vehicle profiles, documents and public listing status."
+      },
+      "driverLicense": {
+        "label": "Review driver's licences",
+        "description": "Verify driver's licences before customers start booking."
+      },
+      "nationalId": {
+        "label": "Review national IDs",
+        "description": "Cross-check national IDs against AI verification results."
+      },
+      "supportTickets": {
+        "label": "Support tickets",
+        "description": "Receive, triage and respond to support requests."
+      },
+      "disputes": {
+        "label": "Disputes",
+        "description": "Track disputes, evidence and resolution paths."
+      },
+      "withdrawals": {
+        "label": "Withdrawals",
+        "description": "Help review wallets, withdrawals and transaction reconciliation."
+      }
+    }
+  }
+}

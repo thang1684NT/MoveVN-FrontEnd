@@ -7,11 +7,13 @@ import {
   Clock3,
 } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { blogPosts, findBlogPost } from "@/features/blog/blogPosts";
+import { useTranslation } from "react-i18next";
+import { findBlogPost, getBlogPosts } from "@/features/blog/blogPosts";
 
 export default function BlogDetailPage() {
+  const { t, i18n } = useTranslation("blog");
   const { slug } = useParams();
-  const post = findBlogPost(slug);
+  const post = findBlogPost(slug, i18n.resolvedLanguage);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -21,7 +23,7 @@ export default function BlogDetailPage() {
     return <Navigate to="/blog" replace />;
   }
 
-  const relatedPosts = blogPosts
+  const relatedPosts = getBlogPosts(i18n.resolvedLanguage)
     .filter((candidate) => candidate.slug !== post.slug)
     .slice(0, 3);
 
@@ -35,7 +37,7 @@ export default function BlogDetailPage() {
               className="inline-flex items-center gap-2 text-sm font-bold text-text-secondary transition hover:text-brand-700 dark:text-text-secondary dark:hover:text-brand-300"
             >
               <ArrowLeft className="h-4 w-4" />
-              Trở lại cẩm nang
+              {t("detail.back")}
             </Link>
 
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
@@ -48,7 +50,7 @@ export default function BlogDetailPage() {
               </span>
               <span className="flex items-center gap-2 text-text-muted dark:text-text-muted">
                 <Clock3 className="h-4 w-4" />
-                {post.readTime} phút đọc
+                {t("detail.readTime", { count: post.readTime })}
               </span>
             </div>
 
@@ -71,8 +73,7 @@ export default function BlogDetailPage() {
 
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <p className="border-l-4 border-brand-500 pl-5 text-lg font-semibold leading-8 text-text-secondary dark:text-text-secondary">
-            MoveVN tổng hợp những hướng dẫn thực tế để bạn chuẩn bị chuyến đi rõ
-            ràng, an toàn và chủ động hơn.
+            {t("detail.intro")}
           </p>
 
           <div className="mt-12 space-y-14">
@@ -125,15 +126,15 @@ export default function BlogDetailPage() {
           </div>
 
           <div className="mt-14 border-y border-ui-border py-6 dark:border-ui-border">
-            <p className="font-bold">Sẵn sàng cho hành trình tiếp theo?</p>
+            <p className="font-bold">{t("detail.ctaTitle")}</p>
             <p className="mt-2 text-sm leading-6 text-text-secondary dark:text-text-secondary">
-              Chọn khu vực và thời gian để xem các xe đang sẵn sàng trên MoveVN.
+              {t("detail.ctaDescription")}
             </p>
             <Link
               to="/vehicle"
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700"
             >
-              Tìm xe phù hợp
+              {t("detail.ctaButton")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -145,15 +146,15 @@ export default function BlogDetailPage() {
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
-                Đọc tiếp
+                {t("detail.relatedEyebrow")}
               </p>
-              <h2 className="mt-2 text-2xl font-bold">Bài viết liên quan</h2>
+              <h2 className="mt-2 text-2xl font-bold">{t("detail.relatedTitle")}</h2>
             </div>
             <Link
               to="/blog"
               className="hidden items-center gap-2 text-sm font-bold text-brand-700 hover:text-brand-800 dark:text-brand-300 sm:inline-flex"
             >
-              Xem tất cả
+              {t("detail.viewAll")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -181,7 +182,7 @@ export default function BlogDetailPage() {
                     {relatedPost.title}
                   </h3>
                   <p className="mt-3 text-sm text-text-muted dark:text-text-muted">
-                    {relatedPost.readTime} phút đọc
+                    {t("detail.readTime", { count: relatedPost.readTime })}
                   </p>
                 </div>
               </Link>

@@ -1,26 +1,34 @@
-  export const fuelTypeOptions = [
-  { value: "Gasoline", label: "Xăng" },
-  { value: "Diesel", label: "Dầu" },
-  { value: "Electric", label: "Điện" },
-  { value: "Hybrid", label: "Hybrid" },
-  { value: "Plug-in Hybrid", label: "Plug-in Hybrid" },
+import { localizedOption } from "@/i18n/liveLabels";
+
+const NS = "common";
+
+// Nhãn gốc tiếng Việt dùng làm defaultValue khi thiếu key trong namespace "common".
+// Mỗi `label` là getter nên luôn theo ngôn ngữ hiện tại thay vì đóng băng lúc import.
+export const fuelTypeOptions = [
+  localizedOption("Gasoline", NS, "fuel.Gasoline", "Xăng"),
+  localizedOption("Diesel", NS, "fuel.Diesel", "Dầu"),
+  localizedOption("Electric", NS, "fuel.Electric", "Điện"),
+  localizedOption("Hybrid", NS, "fuel.Hybrid", "Hybrid"),
+  localizedOption("Plug-in Hybrid", NS, "fuel.Plug-in Hybrid", "Plug-in Hybrid"),
 ];
 
 export const motorbikeTypeOptions = [
-  { value: "Scooter", label: "Xe tay ga" },
-  { value: "Manual", label: "Xe số" },
-  { value: "Clutch", label: "Xe côn tay" },
-  { value: "Sport", label: "Xe thể thao" },
-  { value: "Cruiser", label: "Cruiser" },
-  { value: "Adventure", label: "Adventure" },
+  localizedOption("Scooter", NS, "bikeType.Scooter", "Xe tay ga"),
+  localizedOption("Manual", NS, "bikeType.Manual", "Xe số"),
+  localizedOption("Clutch", NS, "bikeType.Clutch", "Xe côn tay"),
+  localizedOption("Sport", NS, "bikeType.Sport", "Xe thể thao"),
+  localizedOption("Cruiser", NS, "bikeType.Cruiser", "Cruiser"),
+  localizedOption("Adventure", NS, "bikeType.Adventure", "Adventure"),
 ];
 
 export function getFuelTypeLabel(value?: string | null) {
   if (!value) return "-";
-  return fuelTypeOptions.find((option) => option.value === value)?.label ?? value;
+  const option = fuelTypeOptions.find((item) => item.value === value);
+  return option ? option.label : value;
 }
 
 export function getMotorbikeTypeLabel(value?: string | null) {
   if (!value) return "-";
-  return motorbikeTypeOptions.find((option) => option.value === value)?.label ?? value;
+  const option = motorbikeTypeOptions.find((item) => item.value === value);
+  return option ? option.label : value;
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -56,6 +57,7 @@ function extractImageFiles(source: DataTransfer | null | undefined): File[] {
 }
 
 export default function RichTextEditor({ content, onChange, placeholder, showHeadings, onAddPendingImages }: Props) {
+  const { t } = useTranslation("admin");
   const [, forceRender] = useReducer(x => x + 1, 0);
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
@@ -75,7 +77,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
       return IMAGE_EXTENSIONS.includes(ext) && file.size > 0 && file.size <= IMAGE_MAX_BYTES;
     });
     if (valid.length < files.length) {
-      setImageError("Một số ảnh bị bỏ qua: chỉ chấp nhận JPG/PNG/WebP dưới 5MB.");
+      setImageError(t("richTextEditor.imageSkipped"));
     } else {
       setImageError("");
     }
@@ -87,7 +89,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
       chain.setImage({ src: item.previewUrl });
     }
     chain.run();
-  }, [onAddPendingImages]);
+  }, [onAddPendingImages, t]);
 
   // editorProps handlers are bound once: always call the latest handler.
   const handleImageFilesRef = useRef(handleImageFiles);
@@ -146,12 +148,12 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
       return;
     }
     if (!isSafeLinkUrl(url)) {
-      setLinkError("Link phải bắt đầu bằng http(s), mailto:, tel: hoặc /.");
+      setLinkError(t("richTextEditor.linkInvalid"));
       return;
     }
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
     setLinkOpen(false);
-  }, [editor, linkUrl]);
+  }, [editor, linkUrl, t]);
 
   const removeLink = useCallback(() => {
     if (!editor) return;
@@ -199,12 +201,12 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
           <ListOrdered className="h-4 w-4" />
         </ToolbarButton>
         <span className="mx-1 h-5 w-px bg-slate-300" />
-        <ToolbarButton onClick={openLinkBox} isActive={editor.isActive("link")} title="Gắn link">
+        <ToolbarButton onClick={openLinkBox} isActive={editor.isActive("link")} title={t("richTextEditor.linkTitle")}>
           <LinkIcon className="h-4 w-4" />
         </ToolbarButton>
         {onAddPendingImages && (
           <>
-            <ToolbarButton onClick={() => fileRef.current?.click()} isActive={false} title="Chèn ảnh">
+            <ToolbarButton onClick={() => fileRef.current?.click()} isActive={false} title={t("richTextEditor.imageTitle")}>
               <ImagePlus className="h-4 w-4" />
             </ToolbarButton>
             <input
@@ -224,7 +226,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
         {imageError && <span className="px-2 text-xs text-red-600">{imageError}</span>}
         {linkOpen && (
           <div ref={linkBoxRef} className="absolute left-2 top-full z-20 mt-1 w-72 rounded-lg border border-ui-border bg-surface-card p-3 shadow-lg">
-            <label className="mb-1 block text-xs font-semibold text-text-secondary">Địa chỉ liên kết</label>
+            <label className="mb-1 block text-xs font-semibold text-text-secondary">{t("richTextEditor.linkAddress")}</label>
             <input
               type="text"
               value={linkUrl}
@@ -242,7 +244,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
                   onClick={removeLink}
                   className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-50"
                 >
-                  <Trash2 className="h-3.5 w-3.5" /> Gỡ link
+                  <Trash2 className="h-3.5 w-3.5" /> {t("richTextEditor.removeLink")}
                 </button>
               )}
               <button
@@ -250,7 +252,7 @@ export default function RichTextEditor({ content, onChange, placeholder, showHea
                 onClick={applyLink}
                 className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700"
               >
-                Lưu
+                {t("richTextEditor.save")}
               </button>
             </div>
           </div>

@@ -39,7 +39,24 @@ function ChatDockPanel() {
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [chooserOpen]);
 
-  useEffect(() => { if (open) panel.current?.focus(); }, [open]);
+  useEffect(() => { if (open && !panel.current?.contains(document.activeElement)) panel.current?.focus({ preventScroll: true }); }, [open]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !viewport) return;
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        panel.current?.style.setProperty("--chat-viewport-height", `${viewport.height}px`);
+        panel.current?.style.setProperty("--chat-viewport-top", `${viewport.offsetTop}px`);
+      });
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => { cancelAnimationFrame(frame); viewport.removeEventListener("resize", update); viewport.removeEventListener("scroll", update); };
+  }, [open]);
 
   function showChooser() {
     window.dispatchEvent(new Event("movevn:conversation-dock-open"));

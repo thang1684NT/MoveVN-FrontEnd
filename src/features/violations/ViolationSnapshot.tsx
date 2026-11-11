@@ -1,13 +1,17 @@
-const labels: Record<string, string> = { Id: "Mã đối tượng", FullName: "Họ tên", Status: "Trạng thái khi báo cáo",
-  OwnerId: "Mã chủ xe", CustomerId: "Mã khách thuê", VehicleId: "Mã xe", LicensePlate: "Biển số",
-  Description: "Mô tả tin xe", BookingCode: "Mã booking", StartDate: "Ngày nhận xe", EndDate: "Ngày trả xe" };
-const statuses: Record<string, string> = { Active: "Hoạt động", Suspended: "Tạm khóa", Deleted: "Đã xóa",
-  Pending: "Chờ xử lý", Approved: "Đã duyệt", Hidden: "Đã ẩn", Rejected: "Từ chối", Confirmed: "Đã xác nhận",
-  InProgress: "Đang thuê", Returning: "Đang trả xe", Completed: "Hoàn tất", Cancelled: "Đã hủy" };
+import { useTranslation } from "react-i18next";
+
+const labelKeys: Record<string, string> = { Id: "snapshot.fields.id", FullName: "snapshot.fields.fullName", Status: "snapshot.fields.status",
+  OwnerId: "snapshot.fields.ownerId", CustomerId: "snapshot.fields.customerId", VehicleId: "snapshot.fields.vehicleId", LicensePlate: "snapshot.fields.licensePlate",
+  Description: "snapshot.fields.description", BookingCode: "snapshot.fields.bookingCode", StartDate: "snapshot.fields.startDate", EndDate: "snapshot.fields.endDate" };
+const statusKeys: Record<string, string> = { Active: "snapshot.statuses.active", Suspended: "snapshot.statuses.suspended", Deleted: "snapshot.statuses.deleted",
+  Pending: "snapshot.statuses.pending", Approved: "snapshot.statuses.approved", Hidden: "snapshot.statuses.hidden", Rejected: "snapshot.statuses.rejected",
+  Confirmed: "snapshot.statuses.confirmed", InProgress: "snapshot.statuses.inProgress", Returning: "snapshot.statuses.returning",
+  Completed: "snapshot.statuses.completed", Cancelled: "snapshot.statuses.cancelled" };
 export default function ViolationSnapshot({ json }: { json: string }) {
+  const { t } = useTranslation("violations");
   let entries: [string, unknown][];
-  try { entries = Object.entries(JSON.parse(json)); } catch { return <p className="text-sm text-text-muted">Không đọc được thông tin lưu tại thời điểm báo cáo.</p>; }
-  return <dl className="mt-3 space-y-2 text-sm">{entries.filter(([key]) => labels[key]).map(([key, value]) => <div key={key} className="grid gap-1 sm:grid-cols-[190px_minmax(0,1fr)]">
-    <dt className="text-text-muted">{labels[key]}</dt><dd className="whitespace-pre-wrap break-words">{value == null ? "Không có thông tin" : key === "Status" ? statuses[String(value)] ?? String(value)
+  try { entries = Object.entries(JSON.parse(json)); } catch { return <p className="text-sm text-text-muted">{t("snapshot.unreadable")}</p>; }
+  return <dl className="mt-3 space-y-2 text-sm">{entries.filter(([key]) => labelKeys[key]).map(([key, value]) => <div key={key} className="grid gap-1 sm:grid-cols-[190px_minmax(0,1fr)]">
+    <dt className="text-text-muted">{t(labelKeys[key])}</dt><dd className="whitespace-pre-wrap break-words">{value == null ? t("snapshot.empty") : key === "Status" ? statusKeys[String(value)] ? t(statusKeys[String(value)]) : String(value)
       : key === "StartDate" || key === "EndDate" ? new Date(String(value)).toLocaleString("vi-VN") : String(value)}</dd></div>)}</dl>;
 }

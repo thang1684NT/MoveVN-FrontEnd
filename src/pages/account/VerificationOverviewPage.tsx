@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AlertCircle, ArrowRight, CheckCircle2, FileBadge, IdCard, Landmark, Mail } from "lucide-react";
 import PageLoader from "@/components/common/PageLoader";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -22,6 +23,7 @@ type VerificationItem = {
 };
 
 export default function VerificationOverviewPage() {
+  const { t } = useTranslation("accountVerification");
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [isLoading, setIsLoading] = useState(!user);
@@ -68,28 +70,30 @@ export default function VerificationOverviewPage() {
     };
   }, [updateUser]);
 
-  if (isLoading) return <PageLoader label="Đang tải..." />;
+  if (isLoading) return <PageLoader label={t("overview.loader")} />;
 
   const items: VerificationItem[] = [
-    { icon: Mail, label: "Email", description: user?.email || "-", verified: user?.isEmailVerified ?? false, to: "#" },
+    { icon: Mail, label: t("overview.items.email"), description: user?.email || "-", verified: user?.isEmailVerified ?? false, to: "#" },
     {
       icon: IdCard,
-      label: "CCCD / CMND",
-      description: "Căn cước công dân",
+      label: t("overview.items.cccd"),
+      description: t("overview.items.cccdDescription"),
       verified: ownerApp?.nationalIdVerified ?? false,
       to: "/account/verification/cccd",
     },
     {
       icon: FileBadge,
-      label: "Giấy phép lái xe",
-      description: driverLicense?.licenseClass ? `Hạng ${driverLicense.licenseClass}` : "Bằng lái xe các hạng",
+      label: t("overview.items.license"),
+      description: driverLicense?.licenseClass
+        ? t("overview.items.licenseClass", { class: driverLicense.licenseClass })
+        : t("overview.items.licenseAll"),
       verified: driverLicense?.verified ?? false,
       to: "/account/verification/drivers-license",
     },
     {
       icon: Landmark,
-      label: "Ngân hàng",
-      description: "Tài khoản thụ hưởng",
+      label: t("overview.items.bank"),
+      description: t("overview.items.bankDescription"),
       verified: ownerApp?.bankInfoCompleted ?? false,
       to: "/account/bank",
     },
@@ -100,17 +104,17 @@ export default function VerificationOverviewPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <DashboardHeader
-        eyebrow="Identity center"
-        title="Xác minh danh tính"
-        description="Theo dõi các bước xác minh cần thiết để thuê xe, đăng ký làm chủ xe và nhận thanh toán an toàn trên MoveVN."
+        eyebrow={t("overview.eyebrow")}
+        title={t("overview.title")}
+        description={t("overview.description")}
         actions={
           <StatusBadge tone={verifiedCount === items.length ? "emerald" : "amber"}>
-            {`${verifiedCount}/${items.length} đã xác minh`}
+            {t("overview.statusBadge", { verified: verifiedCount, total: items.length })}
           </StatusBadge>
         }
       />
 
-      <SectionPanel title="Checklist xác minh" description="Hoàn tất các mục còn thiếu để tài khoản có đủ điều kiện sử dụng đầy đủ tính năng.">
+      <SectionPanel title={t("overview.checklistTitle")} description={t("overview.checklistDescription")}>
         <div className="grid gap-3 md:grid-cols-2">
           {items.map((item) => (
             <Link
@@ -135,7 +139,7 @@ export default function VerificationOverviewPage() {
                   <p className="mt-1 truncate text-sm text-text-secondary">{item.description}</p>
                   <div className="mt-3">
                     <StatusBadge tone={item.verified ? "emerald" : "amber"}>
-                      {item.verified ? "Đã xác minh" : "Chưa xác minh"}
+                      {item.verified ? t("overview.verified") : t("overview.unverified")}
                     </StatusBadge>
                   </div>
                 </div>
@@ -153,10 +157,10 @@ export default function VerificationOverviewPage() {
           </span>
           <div>
             <p className="font-semibold text-text-primary">
-              {verifiedCount === items.length ? "Tài khoản đã sẵn sàng" : "Còn bước xác minh cần hoàn tất"}
+              {verifiedCount === items.length ? t("overview.readyTitle") : t("overview.pendingTitle")}
             </p>
             <p className="mt-1 text-sm leading-6 text-text-secondary">
-              Các bước xác minh giúp giảm rủi ro khi đặt xe, hỗ trợ duyệt hồ sơ nhanh hơn và bảo vệ giao dịch giữa khách hàng với chủ xe.
+              {t("overview.footerDescription")}
             </p>
           </div>
         </div>

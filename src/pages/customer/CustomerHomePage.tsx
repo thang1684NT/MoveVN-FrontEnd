@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Activity,
   ArrowRight,
@@ -18,9 +19,10 @@ import StatCard from "@/components/dashboard/StatCard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { getMyBookings } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
+  return new Intl.NumberFormat(getFormatLocale()).format(value) + "đ";
 }
 
 function getBookingTone(status: string) {
@@ -32,6 +34,7 @@ function getBookingTone(status: string) {
 }
 
 export default function CustomerHomePage() {
+  const { t } = useTranslation("account");
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -114,20 +117,20 @@ export default function CustomerHomePage() {
     <div className="mx-auto w-full max-w-7xl space-y-6">
       <DashboardHeader
         eyebrow="Customer cockpit"
-        title="Khu vực khách hàng"
-        description="Theo dõi lịch thuê, chi phí và trạng thái từng chuyến xe trong một màn hình gọn để bạn luôn biết chuyến đi tiếp theo đang ở đâu."
+        title={t("customerHome.title")}
+        description={t("customerHome.description")}
         actions={
           <>
             <Link to="/">
               <Button variant="secondary" className="inline-flex items-center gap-2">
                 <Home className="h-4 w-4" />
-                Về trang chủ
+                {t("customerHome.homeButton")}
               </Button>
             </Link>
             <Link to="/vehicle">
               <Button variant="primary" className="inline-flex items-center gap-2">
                 <Compass className="h-4 w-4" />
-                Tìm xe
+                {t("customerHome.findVehicle")}
               </Button>
             </Link>
           </>
@@ -137,48 +140,48 @@ export default function CustomerHomePage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={DollarSign}
-          label="Tổng chi tiêu"
+          label={t("customerHome.stats.totalSpend")}
           tone="brand"
           value={formatCurrency(stats.totalSpend)}
           description={
             <span className="inline-flex items-center gap-1">
               <TrendingUp className="h-3.5 w-3.5" />
-              Chi phí dịch vụ đã ghi nhận
+              {t("customerHome.stats.totalSpendHint")}
             </span>
           }
         />
         <StatCard
           icon={CalendarCheck}
-          label="Chuyến đã đặt"
+          label={t("customerHome.stats.tripsBooked")}
           tone="blue"
-          value={`${stats.totalTrips} chuyến`}
-          description={`Đã hoàn thành ${stats.completedCount} chuyến`}
+          value={t("customerHome.stats.tripsCount", { count: stats.totalTrips })}
+          description={t("customerHome.stats.completedTrips", { count: stats.completedCount })}
         />
         <StatCard
           icon={Activity}
-          label="Đang hoạt động"
+          label={t("customerHome.stats.active")}
           tone="emerald"
-          value={`${stats.activeCount} chuyến`}
-          description="Đã xác nhận, đã cọc hoặc đang chạy"
+          value={t("customerHome.stats.tripsCount", { count: stats.activeCount })}
+          description={t("customerHome.stats.activeHint")}
         />
         <StatCard
           icon={CalendarCheck}
-          label="Chờ phản hồi"
+          label={t("customerHome.stats.pending")}
           tone="amber"
-          value={`${stats.pendingCount} yêu cầu`}
-          description="Đang chờ chủ xe xác nhận"
+          value={t("customerHome.stats.requestCount", { count: stats.pendingCount })}
+          description={t("customerHome.stats.pendingHint")}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <SectionPanel
-          title="Dòng chi tiêu"
-          description="Tổng chi phí theo tháng, tính trên các booking đã có giá trị giao dịch."
-          action={<span className="text-xs font-semibold text-text-muted dark:text-text-muted">6 tháng gần nhất</span>}
+          title={t("customerHome.spending.title")}
+          description={t("customerHome.spending.description")}
+          action={<span className="text-xs font-semibold text-text-muted dark:text-text-muted">{t("customerHome.spending.last6Months")}</span>}
           contentClassName="pt-6"
         >
           <div className="h-72 w-full">
-            <svg viewBox="0 0 520 220" className="h-full w-full" role="img" aria-label="Biểu đồ chi tiêu theo tháng">
+            <svg viewBox="0 0 520 220" className="h-full w-full" role="img" aria-label={t("customerHome.spending.chartAria")}>
               <line x1="44" y1="36" x2="500" y2="36" stroke="#e2e8f0" strokeDasharray="5 5" className="dark:stroke-[#3b3348]" />
               <line x1="44" y1="88" x2="500" y2="88" stroke="#e2e8f0" strokeDasharray="5 5" className="dark:stroke-[#3b3348]" />
               <line x1="44" y1="140" x2="500" y2="140" stroke="#e2e8f0" strokeDasharray="5 5" className="dark:stroke-[#3b3348]" />
@@ -205,7 +208,7 @@ export default function CustomerHomePage() {
           </div>
         </SectionPanel>
 
-        <SectionPanel title="Tỉ lệ hoàn thành" description="Tình trạng hoàn tất các chuyến xe của bạn.">
+        <SectionPanel title={t("customerHome.completion.title")} description={t("customerHome.completion.description")}>
           <div className="flex min-h-[272px] flex-col items-center justify-center">
             {bookings.length > 0 ? (
               <>
@@ -226,51 +229,51 @@ export default function CustomerHomePage() {
                   </svg>
                   <div className="text-center">
                     <p className="text-3xl font-semibold tracking-tight text-text-primary dark:text-white">{completionRate}%</p>
-                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted dark:text-text-muted">Hoàn tất</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted dark:text-text-muted">{t("customerHome.completion.rateLabel")}</p>
                   </div>
                 </div>
                 <div className="mt-5 grid w-full gap-2 text-sm">
                   <div className="flex items-center justify-between text-text-secondary dark:text-text-secondary">
-                    <span>Đã hoàn thành</span>
-                    <span className="font-semibold text-text-primary dark:text-white">{stats.completedCount} chuyến</span>
+                    <span>{t("customerHome.completion.completedLabel")}</span>
+                    <span className="font-semibold text-text-primary dark:text-white">{t("customerHome.stats.tripsCount", { count: stats.completedCount })}</span>
                   </div>
                   <div className="flex items-center justify-between text-text-secondary dark:text-text-secondary">
-                    <span>Còn lại</span>
-                    <span className="font-semibold text-text-primary dark:text-white">{bookings.length - stats.completedCount} chuyến</span>
+                    <span>{t("customerHome.completion.remainingLabel")}</span>
+                    <span className="font-semibold text-text-primary dark:text-white">{t("customerHome.stats.tripsCount", { count: bookings.length - stats.completedCount })}</span>
                   </div>
                 </div>
               </>
             ) : (
-              <p className="text-sm text-text-muted dark:text-text-muted">Chưa có dữ liệu chuyến đi.</p>
+              <p className="text-sm text-text-muted dark:text-text-muted">{t("customerHome.completion.noData")}</p>
             )}
           </div>
         </SectionPanel>
       </div>
 
       <SectionPanel
-        title="Lịch sử đặt xe gần đây"
-        description="Theo dõi nhanh những booking mới nhất và mở chi tiết khi cần xử lý."
+        title={t("customerHome.recent.title")}
+        description={t("customerHome.recent.description")}
         action={
           <Link to="/customer/bookings" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200">
-            Xem tất cả
+            {t("customerHome.recent.viewAll")}
             <ArrowRight className="h-4 w-4" />
           </Link>
         }
         contentClassName="p-0"
       >
         {recentTrips.length === 0 ? (
-          <div className="px-5 py-10 text-center text-sm text-text-muted dark:text-text-muted">Chưa có chuyến đi nào được đặt.</div>
+          <div className="px-5 py-10 text-center text-sm text-text-muted dark:text-text-muted">{t("customerHome.recent.empty")}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface-base text-xs font-bold uppercase tracking-[0.12em] text-text-muted dark:bg-surface-elevated dark:text-text-muted">
                 <tr>
-                  <th className="px-5 py-4">Mã booking</th>
-                  <th className="px-5 py-4">Ngày nhận</th>
-                  <th className="px-5 py-4">Ngày trả</th>
-                  <th className="px-5 py-4">Tổng chi phí</th>
-                  <th className="px-5 py-4">Trạng thái</th>
-                  <th className="px-5 py-4 text-center">Thao tác</th>
+                  <th className="px-5 py-4">{t("customerHome.recent.colCode")}</th>
+                  <th className="px-5 py-4">{t("customerHome.recent.colStart")}</th>
+                  <th className="px-5 py-4">{t("customerHome.recent.colEnd")}</th>
+                  <th className="px-5 py-4">{t("customerHome.recent.colTotal")}</th>
+                  <th className="px-5 py-4">{t("customerHome.recent.colStatus")}</th>
+                  <th className="px-5 py-4 text-center">{t("customerHome.recent.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-ui-border">
@@ -287,7 +290,7 @@ export default function CustomerHomePage() {
                       <Link to={`/customer/bookings/${booking.id}`}>
                         <Button variant="ghost" size="sm" className="inline-flex items-center gap-1 dark:text-text-secondary dark:hover:text-white">
                           <Eye className="h-3.5 w-3.5" />
-                          Chi tiết
+                          {t("customerHome.recent.details")}
                         </Button>
                       </Link>
                     </td>

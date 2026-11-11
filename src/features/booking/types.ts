@@ -29,6 +29,9 @@ export interface BookingResponse {
   /** Phương thức đã thanh toán cọc: "PayOS" | "Wallet"; null nếu chưa thanh toán. */
   depositPaymentMethod?: "PayOS" | "Wallet" | null;
   totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  canPayRemaining: boolean;
   escrowAmount: number;
   escrowStatus: string;
   escrowHeldAt?: string;
@@ -56,6 +59,10 @@ export interface BookingResponse {
   promotionId?: number;
   promotionCode?: string;
   promotionDiscount: number;
+  latePickupAcceptedAt?: string | null;
+  latePickupCompensatedAt?: string | null;
+  latePickupCompensationHours: number;
+  latePickupCompensationAmount: number;
   createdAt: string;
   updatedAt: string;
   statusHistory: BookingStatusHistoryDto[];

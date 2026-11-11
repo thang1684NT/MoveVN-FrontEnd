@@ -1,8 +1,11 @@
 import OperationsHero from "@/components/operations/OperationsHero";
 import { ArrowLeft, BadgeCheck, Briefcase, Calendar, CheckCircle, CreditCard, Eye, History, IdCard, Laptop, Mail, Monitor, Phone, Shield, Smartphone, Star, User, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import Alert from "@/components/common/Alert";
+import { getFormatLocale } from "@/i18n/formatLocale";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
@@ -12,13 +15,6 @@ import { getStaffUserById, getStaffUserSessions, getStaffUserAuditLogs, revokeSt
 import type { AdminLoginSession, AdminUserDetail, UserManagementAuditLogItem } from "@/features/admin/types";
 import { formatAuditAction } from "@/features/admin/auditLogLabels";
 import type { UserRole } from "@/features/auth/types";
-
-const roleLabels: Record<string, string> = {
-  Admin: "Quản trị",
-  Staff: "Nhân viên",
-  Owner: "Chủ xe",
-  Customer: "Khách hàng",
-};
 
 const roleIcons: Record<string, typeof Shield> = {
   Admin: Shield,
@@ -36,16 +32,25 @@ const roleColors: Record<string, { bg: string; text: string; border: string; act
 
 const editableRoles = ["Owner", "Customer"];
 
-const statusConfig: Record<string, { dot: string; bg: string; text: string; label: string }> = {
-  Active: { dot: "bg-emerald-500", bg: "bg-emerald-50", text: "text-emerald-700", label: "Hoạt động" },
-  Pending: { dot: "bg-amber-500", bg: "bg-amber-50", text: "text-amber-700", label: "Chờ duyệt" },
-  Suspended: { dot: "bg-red-500", bg: "bg-red-50", text: "text-red-700", label: "Đã khóa" },
-  Deleted: { dot: "bg-slate-400", bg: "bg-surface-subtle", text: "text-text-secondary", label: "Đã xóa" },
-};
-
 export default function StaffUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation("staff");
+
+  const roleLabels: Record<string, string> = {
+    Admin: t("users.detail.roleAdmin"),
+    Staff: t("users.detail.roleStaff"),
+    Owner: t("users.detail.roleOwner"),
+    Customer: t("users.detail.roleCustomer"),
+  };
+
+  const statusConfig: Record<string, { dot: string; bg: string; text: string; label: string }> = {
+    Active: { dot: "bg-emerald-500", bg: "bg-emerald-50", text: "text-emerald-700", label: t("users.list.statusActive") },
+    Pending: { dot: "bg-amber-500", bg: "bg-amber-50", text: "text-amber-700", label: t("users.list.statusPending") },
+    Suspended: { dot: "bg-red-500", bg: "bg-red-50", text: "text-red-700", label: t("users.list.statusSuspended") },
+    Deleted: { dot: "bg-slate-400", bg: "bg-surface-subtle", text: "text-text-secondary", label: t("users.list.statusDeleted") },
+  };
+
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,12 +78,12 @@ export default function StaffUserDetailPage() {
     try {
       const data = await getStaffUserById(Number(id));
       if (!data) {
-        setError("Không tìm thấy người dùng.");
+        setError("users.detail.notFound");
       } else {
         setUser(data);
       }
     } catch {
-      setError("Không thể tải thông tin người dùng.");
+      setError("users.detail.loadError");
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +100,7 @@ export default function StaffUserDetailPage() {
     try {
       setSessions(await getStaffUserSessions(Number(id)));
     } catch {
-      setSessionsError("Không thể tải các phiên đăng nhập.");
+      setSessionsError("users.detail.sessionsLoadError");
     } finally {
       setSessionsLoading(false);
     }
@@ -127,7 +132,7 @@ export default function StaffUserDetailPage() {
 
   async function handleSaveEdit() {
     if (!user || !editName.trim()) {
-      setEditError("Họ tên không được để trống.");
+      setEditError("users.detail.nameRequired");
       return;
     }
     setSaving(true);
@@ -140,7 +145,7 @@ export default function StaffUserDetailPage() {
       setEditModalOpen(false);
       void loadUser();
     } catch {
-      setEditError("Có lỗi xảy ra, vui lòng thử lại.");
+      setEditError("users.detail.saveError");
     } finally {
       setSaving(false);
     }
@@ -160,21 +165,21 @@ export default function StaffUserDetailPage() {
         return { ...current, roles: nextRoles };
       });
     } catch {
-      setError("Không thể cập nhật vai trò.");
+      setError("users.detail.roleUpdateError");
     } finally {
       setRoleUpdating("");
     }
   }
 
   async function handleRevokeSession(sessionId: string) {
-    if (!user || !window.confirm("Đăng xuất phiên này khỏi tài khoản?")) return;
+    if (!user || !window.confirm(t("users.detail.sessionRevokeConfirm"))) return;
     setRevokingSessionId(sessionId);
     setSessionsError("");
     try {
       await revokeStaffUserSession(user.userId, sessionId);
       setSessions((items) => items.map((item) => item.sessionId === sessionId ? { ...item, isActive: false } : item));
     } catch {
-      setSessionsError("Không thể thu hồi phiên đăng nhập.");
+      setSessionsError("users.detail.sessionRevokeError");
     } finally {
       setRevokingSessionId("");
     }
@@ -196,7 +201,7 @@ export default function StaffUserDetailPage() {
       setStatusModal(null);
       void loadUser();
     } catch {
-      setError("Thao tác thất bại, vui lòng thử lại.");
+      setError("users.detail.actionError");
     } finally {
       setStatusLoading(false);
     }
@@ -213,9 +218,9 @@ export default function StaffUserDetailPage() {
   if (error && !user) {
     return (
       <div className="space-y-4">
-        <Alert variant="error">{error}</Alert>
+        <Alert variant="error">{t(error)}</Alert>
         <Button variant="secondary" onClick={() => navigate("/staff/users")}>
-          Quay lại
+          {t("users.detail.back")}
         </Button>
       </div>
     );
@@ -231,7 +236,7 @@ export default function StaffUserDetailPage() {
       {/* Header */}
       <OperationsHero>
 <div className="flex flex-wrap items-center gap-4">
-        <button aria-label="Quay lại"
+        <button aria-label={t("users.detail.back")}
           type="button"
           onClick={() => navigate(-1)}
           className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-ui-border bg-surface-card text-text-muted transition-colors hover:bg-surface-base hover:text-text-secondary"
@@ -239,13 +244,13 @@ export default function StaffUserDetailPage() {
           <ArrowLeft className="h-4 w-4" />
         </button>
         <div className="flex-1">
-          <h1 className="text-xl font-semibold text-text-primary">Chi tiết người dùng</h1>
-          <p className="mt-0.5 text-sm text-text-muted">Quản lý thông tin và vai trò tài khoản.</p>
+          <h1 className="text-xl font-semibold text-text-primary">{t("users.detail.title")}</h1>
+          <p className="mt-0.5 text-sm text-text-muted">{t("users.detail.subtitle")}</p>
         </div>
       </div>
       </OperationsHero>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && <Alert variant="error">{t(error)}</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left column - Profile card + Audit Log */}
@@ -273,7 +278,7 @@ export default function StaffUserDetailPage() {
                 {user.isOnline && (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Online
+                    {t("users.list.online")}
                   </span>
                 )}
               </div>
@@ -286,7 +291,7 @@ export default function StaffUserDetailPage() {
                   <Mail className="h-4 w-4 text-text-muted" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-text-muted">Email</p>
+                  <p className="text-xs text-text-muted">{t("users.detail.email")}</p>
                   <p className="truncate text-text-secondary">{user.email}</p>
                 </div>
                 {user.isEmailVerified ? (
@@ -302,7 +307,7 @@ export default function StaffUserDetailPage() {
                     <Phone className="h-4 w-4 text-text-muted" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs text-text-muted">Điện thoại</p>
+                    <p className="text-xs text-text-muted">{t("users.detail.phone")}</p>
                     <p className="text-text-secondary">{user.phone}</p>
                   </div>
                 </div>
@@ -313,8 +318,8 @@ export default function StaffUserDetailPage() {
                   <Calendar className="h-4 w-4 text-text-muted" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-text-muted">Ngày tạo</p>
-                  <p className="text-text-secondary">{new Date(user.createdAt).toLocaleDateString("vi-VN")}</p>
+                  <p className="text-xs text-text-muted">{t("users.detail.createdAt")}</p>
+                  <p className="text-text-secondary">{new Date(user.createdAt).toLocaleDateString(getFormatLocale())}</p>
                 </div>
               </div>
 
@@ -323,7 +328,7 @@ export default function StaffUserDetailPage() {
                   <User className="h-4 w-4 text-text-muted" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs text-text-muted">ID</p>
+                  <p className="text-xs text-text-muted">{t("users.detail.id")}</p>
                   <p className="text-text-secondary font-mono text-xs">{user.userId}</p>
                 </div>
               </div>
@@ -332,7 +337,7 @@ export default function StaffUserDetailPage() {
             {/* Actions */}
             <div className="border-t border-ui-border px-6 py-4">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs text-text-muted">Trạng thái</span>
+                <span className="text-xs text-text-muted">{t("users.detail.status")}</span>
                 <UserStatusToggle
                   isActive={user.status === "Active"}
                   userName={user.fullName}
@@ -341,26 +346,26 @@ export default function StaffUserDetailPage() {
               </div>
               <div className="mt-3 flex gap-2">
                 <Button variant="secondary" size="sm" className="flex-1" onClick={openEditModal}>
-                  Chỉnh sửa
+                  {t("users.detail.edit")}
                 </Button>
                 {user.status === "Active" && (
                   <Button variant="secondary" size="sm" className="flex-1 text-amber-700 border-amber-300 hover:bg-amber-50" onClick={() => setStatusModal({ action: "suspend" })}>
-                    Khóa
+                    {t("users.detail.lock")}
                   </Button>
                 )}
                 {user.status === "Suspended" && (
                   <Button variant="secondary" size="sm" className="flex-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50" onClick={() => setStatusModal({ action: "activate" })}>
-                    Mở khóa
+                    {t("users.detail.unlock")}
                   </Button>
                 )}
                 {user.status === "Deleted" && (
                   <Button variant="secondary" size="sm" className="flex-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50" onClick={() => setStatusModal({ action: "restore" })}>
-                    Khôi phục
+                    {t("users.detail.restore")}
                   </Button>
                 )}
                 {user.status !== "Deleted" && (
                   <Button variant="secondary" size="sm" className="text-red-600 border-red-300 hover:bg-red-50" onClick={() => setStatusModal({ action: "delete" })}>
-                    Xóa
+                    {t("users.detail.delete")}
                   </Button>
                 )}
               </div>
@@ -375,8 +380,8 @@ export default function StaffUserDetailPage() {
                   <History className="h-4 w-4 text-amber-600" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-text-primary">Lịch sử thay đổi</h3>
-                  <p className="text-xs text-text-muted">Xem ai đã thay đổi tài khoản.</p>
+                  <h3 className="text-sm font-semibold text-text-primary">{t("users.detail.auditLog")}</h3>
+                  <p className="text-xs text-text-muted">{t("users.detail.auditLogHint")}</p>
                 </div>
               </div>
               <Eye className="h-4 w-4 text-text-muted" />
@@ -393,8 +398,8 @@ export default function StaffUserDetailPage() {
                 <Shield className="h-5 w-5 text-brand-600" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-text-primary">Vai trò</h3>
-                <p className="text-sm text-text-muted">Chỉ quản lý được Owner và Customer.</p>
+                <h3 className="text-base font-semibold text-text-primary">{t("users.detail.rolesTitle")}</h3>
+                <p className="text-sm text-text-muted">{t("users.detail.rolesHint")}</p>
               </div>
             </div>
             <div className="mt-5 grid grid-cols-2 gap-3">
@@ -405,7 +410,7 @@ export default function StaffUserDetailPage() {
                   </div>
                   <span className="text-sm font-medium">{roleLabels.Admin}</span>
                   <CheckCircle className="absolute right-2 top-2 h-4 w-4 text-current" />
-                  <span className="text-caption font-medium opacity-80">Do hệ thống quản lý</span>
+                  <span className="text-caption font-medium opacity-80">{t("users.detail.systemManaged")}</span>
                 </div>
               )}
               {user.roles.includes("Staff") && (
@@ -415,7 +420,7 @@ export default function StaffUserDetailPage() {
                   </div>
                   <span className="text-sm font-medium">{roleLabels.Staff}</span>
                   <CheckCircle className="absolute right-2 top-2 h-4 w-4 text-current" />
-                  <span className="text-caption font-medium opacity-80">Nhân viên</span>
+                  <span className="text-caption font-medium opacity-80">{t("users.detail.roleStaff")}</span>
                 </div>
               )}
               {editableRoles.map((role) => {
@@ -445,7 +450,7 @@ export default function StaffUserDetailPage() {
                         <CheckCircle className="h-4 w-4 text-current" />
                       </div>
                     )}
-                    {roleUpdating === role && <span className="absolute inset-x-0 bottom-1 text-caption font-medium">Đang lưu...</span>}
+                    {roleUpdating === role && <span className="absolute inset-x-0 bottom-1 text-caption font-medium">{t("users.detail.saving")}</span>}
                   </button>
                 );
               })}
@@ -460,18 +465,18 @@ export default function StaffUserDetailPage() {
                   <Monitor className="h-5 w-5 text-blue-700" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-text-primary">Phiên đăng nhập</h3>
-                  <p className="text-sm text-text-muted">Thiết bị đã đăng nhập và trạng thái phiên hiện tại.</p>
+                  <h3 className="text-base font-semibold text-text-primary">{t("users.detail.sessionsTitle")}</h3>
+                  <p className="text-sm text-text-muted">{t("users.detail.sessionsHint")}</p>
                 </div>
               </div>
-              <Button disabled={sessionsLoading} onClick={loadSessions} size="sm" variant="ghost">Làm mới</Button>
+              <Button disabled={sessionsLoading} onClick={loadSessions} size="sm" variant="ghost">{t("users.detail.refresh")}</Button>
             </div>
 
-            {sessionsError && <div className="px-6 pt-4"><Alert variant="error">{sessionsError}</Alert></div>}
+            {sessionsError && <div className="px-6 pt-4"><Alert variant="error">{t(sessionsError)}</Alert></div>}
             {sessionsLoading ? (
               <div className="flex justify-center py-10"><LoadingSpinner className="h-5 w-5" /></div>
             ) : sessions.length === 0 ? (
-              <p className="px-6 py-8 text-center text-sm text-text-muted">Chưa có dữ liệu phiên đăng nhập hợp lệ.</p>
+              <p className="px-6 py-8 text-center text-sm text-text-muted">{t("users.detail.sessionsEmpty")}</p>
             ) : (
               <>
                 <div className="divide-y divide-ui-border">
@@ -482,7 +487,7 @@ export default function StaffUserDetailPage() {
                 {sessions.length > 5 && (
                   <div className="border-t border-ui-border px-6 py-3 text-center">
                     <button type="button" onClick={() => setSessionsModalOpen(true)} className="text-sm font-medium text-brand-600 hover:text-brand-700 hover:underline">
-                      Xem thêm ({sessions.length} phiên)
+                      {t("users.detail.showMoreSessions", { count: sessions.length })}
                     </button>
                   </div>
                 )}
@@ -498,8 +503,8 @@ export default function StaffUserDetailPage() {
                   <BadgeCheck className="h-5 w-5 text-brand-600" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-text-primary">Hồ sơ & Xác minh</h3>
-                  <p className="text-sm text-text-muted">Thông tin xác minh danh tính và hồ sơ.</p>
+                  <h3 className="text-base font-semibold text-text-primary">{t("users.detail.profilesTitle")}</h3>
+                  <p className="text-sm text-text-muted">{t("users.detail.profilesHint")}</p>
                 </div>
               </div>
 
@@ -508,28 +513,28 @@ export default function StaffUserDetailPage() {
                   <div className="px-6 py-5">
                     <div className="flex items-center gap-2 mb-4">
                       <User className="h-4 w-4 text-emerald-600" />
-                      <h4 className="text-sm font-semibold text-text-primary">Khách hàng</h4>
+                      <h4 className="text-sm font-semibold text-text-primary">{t("users.detail.customer")}</h4>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <VerificationItem
                         icon={<IdCard className="h-4 w-4" />}
-                        label="CCCD"
+                        label={t("users.detail.cccd")}
                         verified={user.customerProfile.nationalIdVerified}
                         extra={user.customerProfile.nationalIdMasked}
                       />
                       <VerificationItem
                         icon={<CreditCard className="h-4 w-4" />}
-                        label="GPLX"
+                        label={t("users.detail.driverLicense")}
                         verified={user.customerProfile.driverLicenseVerified}
                       />
                       {user.customerProfile.dateOfBirth && (
-                        <InfoItem label="Ngày sinh" value={user.customerProfile.dateOfBirth} />
+                        <InfoItem label={t("users.detail.dateOfBirth")} value={user.customerProfile.dateOfBirth} />
                       )}
                       {user.customerProfile.address && (
-                        <InfoItem label="Địa chỉ" value={user.customerProfile.address} />
+                        <InfoItem label={t("users.detail.address")} value={user.customerProfile.address} />
                       )}
                       {user.customerProfile.preferredVehicleType && (
-                        <InfoItem label="Loại xe ưa thích" value={user.customerProfile.preferredVehicleType} />
+                        <InfoItem label={t("users.detail.preferredVehicle")} value={user.customerProfile.preferredVehicleType} />
                       )}
                     </div>
                   </div>
@@ -539,31 +544,31 @@ export default function StaffUserDetailPage() {
                   <div className="px-6 py-5">
                     <div className="flex items-center gap-2 mb-4">
                       <CreditCard className="h-4 w-4 text-orange-600" />
-                      <h4 className="text-sm font-semibold text-text-primary">Chủ xe</h4>
+                      <h4 className="text-sm font-semibold text-text-primary">{t("users.detail.owner")}</h4>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <VerificationItem
                         icon={<BadgeCheck className="h-4 w-4" />}
-                        label="Xác minh"
+                        label={t("users.detail.verification")}
                         verified={user.ownerProfile.isVerified}
-                        extra={user.ownerProfile.verifiedAt ? new Date(user.ownerProfile.verifiedAt).toLocaleDateString("vi-VN") : undefined}
+                        extra={user.ownerProfile.verifiedAt ? new Date(user.ownerProfile.verifiedAt).toLocaleDateString(getFormatLocale()) : undefined}
                       />
-                      <InfoItem label="Hạng" value={user.ownerProfile.tier} />
-                      <InfoItem label="Số chuyến" value={String(user.ownerProfile.totalTrips)} />
+                      <InfoItem label={t("users.detail.tier")} value={user.ownerProfile.tier} />
+                      <InfoItem label={t("users.detail.totalTrips")} value={String(user.ownerProfile.totalTrips)} />
                       {user.ownerProfile.averageRating != null && (
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-amber-400" />
                           <div>
-                            <p className="text-xs text-text-muted">Đánh giá</p>
+                            <p className="text-xs text-text-muted">{t("users.detail.rating")}</p>
                             <p className="text-sm font-medium text-text-secondary">{user.ownerProfile.averageRating.toFixed(1)} / 5.0</p>
                           </div>
                         </div>
                       )}
                       {user.ownerProfile.bankName && (
-                        <InfoItem label="Ngân hàng" value={user.ownerProfile.bankName} />
+                        <InfoItem label={t("users.detail.bankName")} value={user.ownerProfile.bankName} />
                       )}
                       {user.ownerProfile.bankAccountHolderName && (
-                        <InfoItem label="Chủ tài khoản" value={user.ownerProfile.bankAccountHolderName} />
+                        <InfoItem label={t("users.detail.accountHolder")} value={user.ownerProfile.bankAccountHolderName} />
                       )}
                     </div>
                   </div>
@@ -573,12 +578,12 @@ export default function StaffUserDetailPage() {
                   <div className="px-6 py-5">
                     <div className="flex items-center gap-2 mb-4">
                       <Briefcase className="h-4 w-4 text-blue-600" />
-                      <h4 className="text-sm font-semibold text-text-primary">Nhân viên</h4>
+                      <h4 className="text-sm font-semibold text-text-primary">{t("users.detail.staff")}</h4>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <InfoItem label="Mã nhân viên" value={user.staffProfile.employeeCode} />
+                      <InfoItem label={t("users.detail.employeeCode")} value={user.staffProfile.employeeCode} />
                       {user.staffProfile.department && (
-                        <InfoItem label="Bộ phận" value={user.staffProfile.department} />
+                        <InfoItem label={t("users.detail.department")} value={user.staffProfile.department} />
                       )}
                     </div>
                   </div>
@@ -590,24 +595,24 @@ export default function StaffUserDetailPage() {
       </div>
 
       {/* Edit Modal */}
-      <Modal isOpen={editModalOpen} title="Chỉnh sửa thông tin" onClose={() => setEditModalOpen(false)}>
+      <Modal isOpen={editModalOpen} title={t("users.detail.editTitle")} onClose={() => setEditModalOpen(false)}>
         <div className="space-y-4">
           <FormField
-            label="Họ và tên"
+            label={t("users.detail.fullName")}
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
-            placeholder="Nhập họ tên"
+            placeholder={t("users.detail.fullNamePlaceholder")}
           />
           <FormField
-            label="Số điện thoại"
+            label={t("users.detail.phoneLabel")}
             value={editPhone}
             onChange={(e) => setEditPhone(e.target.value)}
-            placeholder="Nhập số điện thoại"
+            placeholder={t("users.detail.phonePlaceholder")}
           />
-          {editError && <p className="text-xs font-medium text-rose-600">{editError}</p>}
+          {editError && <p className="text-xs font-medium text-rose-600">{t(editError)}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setEditModalOpen(false)}>Hủy</Button>
-            <Button isLoading={saving} onClick={handleSaveEdit}>Lưu</Button>
+            <Button variant="secondary" onClick={() => setEditModalOpen(false)}>{t("users.detail.cancel")}</Button>
+            <Button isLoading={saving} onClick={handleSaveEdit}>{t("users.detail.save")}</Button>
           </div>
         </div>
       </Modal>
@@ -616,38 +621,38 @@ export default function StaffUserDetailPage() {
       <Modal
         isOpen={!!statusModal}
         title={
-          statusModal?.action === "delete" ? "Xác nhận xóa mềm" :
-          statusModal?.action === "restore" ? "Xác nhận khôi phục" :
-          statusModal?.action === "suspend" ? "Xác nhận khóa tài khoản" :
-          "Xác nhận mở khóa"
+          statusModal?.action === "delete" ? t("users.detail.confirmSoftDeleteTitle") :
+          statusModal?.action === "restore" ? t("users.detail.confirmRestoreTitle") :
+          statusModal?.action === "suspend" ? t("users.detail.confirmLockTitle") :
+          t("users.detail.confirmUnlockTitle")
         }
         onClose={() => setStatusModal(null)}
       >
         <div className="space-y-4">
           <p className="text-sm text-text-secondary">
-            {statusModal?.action === "delete" && "Tài khoản sẽ không thể đăng nhập nhưng dữ liệu vẫn được giữ."}
-            {statusModal?.action === "restore" && "Tài khoản sẽ trở lại trạng thái hoạt động."}
-            {statusModal?.action === "suspend" && "Tài khoản sẽ bị khóa và không thể đăng nhập."}
-            {statusModal?.action === "activate" && "Tài khoản sẽ được mở khóa và có thể đăng nhập lại."}
+            {statusModal?.action === "delete" && t("users.detail.softDeleteBody")}
+            {statusModal?.action === "restore" && t("users.detail.restoreBody")}
+            {statusModal?.action === "suspend" && t("users.detail.lockBody")}
+            {statusModal?.action === "activate" && t("users.detail.unlockBody")}
           </p>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setStatusModal(null)}>Hủy</Button>
+            <Button variant="secondary" onClick={() => setStatusModal(null)}>{t("users.detail.cancel")}</Button>
             <Button
               isLoading={statusLoading}
               onClick={handleStatusAction}
               variant={statusModal?.action === "delete" || statusModal?.action === "suspend" ? "danger" : "primary"}
             >
-              {statusModal?.action === "delete" && "Xóa"}
-              {statusModal?.action === "restore" && "Khôi phục"}
-              {statusModal?.action === "suspend" && "Khóa tài khoản"}
-              {statusModal?.action === "activate" && "Mở khóa"}
+              {statusModal?.action === "delete" && t("users.detail.delete")}
+              {statusModal?.action === "restore" && t("users.detail.restore")}
+              {statusModal?.action === "suspend" && t("users.detail.lockAccount")}
+              {statusModal?.action === "activate" && t("users.detail.unlock")}
             </Button>
           </div>
         </div>
       </Modal>
 
       {/* All Sessions Modal */}
-      <Modal isOpen={sessionsModalOpen} title="Tất cả phiên đăng nhập" onClose={() => setSessionsModalOpen(false)} className="max-w-2xl">
+      <Modal isOpen={sessionsModalOpen} title={t("users.detail.allSessions")} onClose={() => setSessionsModalOpen(false)} className="max-w-2xl">
         <div className="divide-y divide-ui-border">
           {sessions.map((session) => (
             <SessionItem key={session.sessionId} session={session} revokingSessionId={revokingSessionId} onRevoke={handleRevokeSession} />
@@ -656,12 +661,12 @@ export default function StaffUserDetailPage() {
       </Modal>
 
       {/* Audit Log Modal */}
-      <Modal isOpen={auditLogsModalOpen} title="Lịch sử thay đổi" onClose={() => setAuditLogsModalOpen(false)} className="max-w-2xl">
+      <Modal isOpen={auditLogsModalOpen} title={t("users.detail.auditLog")} onClose={() => setAuditLogsModalOpen(false)} className="max-w-2xl">
         <div className="space-y-4">
           {auditLogsLoading ? (
             <div className="flex justify-center py-10"><LoadingSpinner className="h-5 w-5" /></div>
           ) : auditLogs.length === 0 ? (
-            <p className="py-8 text-center text-sm text-text-muted">Chưa có lịch sử thay đổi.</p>
+            <p className="py-8 text-center text-sm text-text-muted">{t("users.detail.auditEmpty")}</p>
           ) : (
             <div className="relative space-y-0">
               {auditLogs.map((log, idx) => (
@@ -672,15 +677,15 @@ export default function StaffUserDetailPage() {
                   <div className="absolute left-[5px] top-1.5 h-3.5 w-3.5 rounded-full border-2 border-brand-400 bg-surface-card" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-text-primary">{log.action === "AssignRole" ? `Phân vai trò: ${log.newValue ?? ""}` :
-                        log.action === "RemoveRole" ? `Gỡ vai trò: ${log.newValue ?? ""}` :
-                        log.action === "update_user_info" ? "Cập nhật thông tin" :
-                        log.action === "CreateUser" ? `Tạo tài khoản (${log.newValue ?? ""})` :
-                        log.action === "create_user" ? "Tạo người dùng" : formatAuditAction(log.action)}</span>
+                      <span className="text-sm font-medium text-text-primary">{log.action === "AssignRole" ? t("users.detail.auditAssignRole", { value: log.newValue ?? "" }) :
+                        log.action === "RemoveRole" ? t("users.detail.auditRemoveRole", { value: log.newValue ?? "" }) :
+                        log.action === "update_user_info" ? t("users.detail.auditUpdateInfo") :
+                        log.action === "CreateUser" ? t("users.detail.auditCreateAccount", { value: log.newValue ?? "" }) :
+                        log.action === "create_user" ? t("users.detail.auditCreateUser") : t(`admin:detail.auditActions.${log.action}`, { defaultValue: formatAuditAction(log.action) })}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-text-muted">
-                      Thực hiện bởi <span className="font-medium text-text-secondary">{log.actorName}</span>
-                      {log.actorRole === "Staff" ? " (Nhân viên)" : log.actorRole === "Admin" ? " (Quản trị)" : ""}
+                      {t("users.detail.auditBy")} <span className="font-medium text-text-secondary">{log.actorName}</span>
+                      {log.actorRole === "Staff" ? t("users.detail.auditRoleStaff") : log.actorRole === "Admin" ? t("users.detail.auditRoleAdmin") : ""}
                     </p>
                     {log.oldValue && log.newValue && (
                       <p className="mt-1 text-xs text-text-muted break-words">
@@ -690,7 +695,7 @@ export default function StaffUserDetailPage() {
                       </p>
                     )}
                     <p className="mt-1 text-xs text-text-muted">
-                      {new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.timestamp))}
+                      {new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(log.timestamp))}
                       {log.ipAddress && ` · IP: ${log.ipAddress}`}
                     </p>
                   </div>
@@ -705,6 +710,7 @@ export default function StaffUserDetailPage() {
 }
 
 function VerificationItem({ icon, label, verified, extra }: { icon: React.ReactNode; label: string; verified: boolean; extra?: string }) {
+  const { t } = useTranslation("staff");
   return (
     <div className="flex items-center gap-3">
       <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${verified ? "bg-emerald-100 text-emerald-600" : "bg-surface-subtle text-text-muted"}`}>
@@ -714,7 +720,7 @@ function VerificationItem({ icon, label, verified, extra }: { icon: React.ReactN
         <p className="text-xs text-text-muted">{label}</p>
         <div className="flex items-center gap-1.5">
           <span className={`text-sm font-medium ${verified ? "text-emerald-700" : "text-text-muted"}`}>
-            {verified ? "Đã xác minh" : "Chưa xác minh"}
+            {verified ? t("users.detail.verifiedBadge") : t("users.detail.unverifiedBadge")}
           </span>
           {extra && <span className="text-xs text-text-muted">({extra})</span>}
         </div>
@@ -732,26 +738,27 @@ function InfoItem({ label, value }: { label: string; value: string }) {
   );
 }
 
-function describeSessionDevice(userAgent?: string | null) {
-  if (!userAgent) return { label: "Thiết bị không xác định", mobile: false };
+function describeSessionDevice(userAgent: string | null | undefined, t: TFunction) {
+  if (!userAgent) return { label: t("users.detail.sessionUnknownDevice"), mobile: false };
   const mobile = /Android|iPhone|iPad|Mobile/i.test(userAgent);
   const browser = /Edg\//.test(userAgent) ? "Microsoft Edge"
     : /Chrome\//.test(userAgent) ? "Google Chrome"
       : /Firefox\//.test(userAgent) ? "Mozilla Firefox"
-        : /Safari\//.test(userAgent) ? "Safari" : "Trình duyệt";
+        : /Safari\//.test(userAgent) ? "Safari" : t("users.detail.sessionBrowserFallback");
   const os = /Windows/i.test(userAgent) ? "Windows"
     : /Android/i.test(userAgent) ? "Android"
       : /iPhone|iPad|Mac OS/i.test(userAgent) ? "Apple"
-        : /Linux/i.test(userAgent) ? "Linux" : "thiết bị không xác định";
-  return { label: `${browser} trên ${os}`, mobile };
+        : /Linux/i.test(userAgent) ? "Linux" : t("users.detail.sessionOsFallback");
+  return { label: t("users.detail.sessionDeviceOn", { browser, os }), mobile };
 }
 
 function formatSessionDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function SessionItem({ session, revokingSessionId, onRevoke }: { session: AdminLoginSession; revokingSessionId: string; onRevoke: (id: string) => void }) {
-  const device = describeSessionDevice(session.deviceType);
+  const { t } = useTranslation("staff");
+  const device = describeSessionDevice(session.deviceType, t);
   const DeviceIcon = device.mobile ? Smartphone : Laptop;
   return (
     <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center">
@@ -763,16 +770,16 @@ function SessionItem({ session, revokingSessionId, onRevoke }: { session: AdminL
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-text-primary">{device.label}</p>
             <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${session.isActive ? "bg-emerald-50 text-emerald-700" : "bg-surface-subtle text-text-muted"}`}>
-              {session.isActive ? "Đang hoạt động" : "Đã hết phiên"}
+              {session.isActive ? t("users.detail.sessionActive") : t("users.detail.sessionExpired")}
             </span>
           </div>
-          <p className="mt-1 text-sm text-text-muted">IP: {session.ipAddress || "Không xác định"}</p>
-          <p className="mt-0.5 text-xs text-text-muted">Đăng nhập lúc {formatSessionDate(session.signedInAt)}</p>
+          <p className="mt-1 text-sm text-text-muted">IP: {session.ipAddress || t("users.detail.sessionUnknownIp")}</p>
+          <p className="mt-0.5 text-xs text-text-muted">{t("users.detail.sessionSignedInAt", { time: formatSessionDate(session.signedInAt) })}</p>
         </div>
       </div>
       {session.isActive && (
         <Button isLoading={revokingSessionId === session.sessionId} onClick={() => onRevoke(session.sessionId)} size="sm" variant="secondary">
-          Đăng xuất
+          {t("users.detail.sessionSignOut")}
         </Button>
       )}
     </div>

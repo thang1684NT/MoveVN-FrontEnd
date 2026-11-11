@@ -1,0 +1,26 @@
+{
+  "list": {
+    "eyebrow": "Guides & answers",
+    "title": "A guide for every journey",
+    "description": "MoveVN brings together practical advice on choosing a car, picking it up and preparing your trip so you stay in control from booking to return.",
+    "count": "{{count}} latest articles",
+    "featured": "Featured article",
+    "readTime": "{{count}} min read",
+    "readArticle": "Read article",
+    "discover": "Discover more",
+    "latest": "Latest from MoveVN",
+    "minutes": "{{count}} min",
+    "readMore": "Read more"
+  },
+  "detail": {
+    "back": "Back to guides",
+    "readTime": "{{count}} min read",
+    "intro": "MoveVN gathers practical guidance to help you prepare a clear, safe and proactive journey.",
+    "ctaTitle": "Ready for your next trip?",
+    "ctaDescription": "Choose an area and dates to see the vehicles available on MoveVN.",
+    "ctaButton": "Find a vehicle",
+    "relatedEyebrow": "Keep reading",
+    "relatedTitle": "Related articles",
+    "viewAll": "View all"
+  }
+}

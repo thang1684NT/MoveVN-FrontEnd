@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, BadgeCheck, Landmark, PartyPopper } from "lucide-react";
 import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
@@ -8,6 +9,7 @@ import Button from "@/components/common/Button";
 
 export default function BecomeOwnerPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation("users");
   const { application, wizardStep, isLoading, error, handleSubmit } =
     useOwnerApplication(null);
 
@@ -34,10 +36,10 @@ export default function BecomeOwnerPage() {
           <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
             <PartyPopper className="h-10 w-10 text-green-600" />
           </div>
-          <h2 className="text-2xl font-bold text-text-primary">Chúc mừng bạn đã trở thành chủ xe!</h2>
-          <p className="text-text-muted">Bạn đã đăng ký thành công. Hãy bắt đầu đăng tải xe cho thuê ngay!</p>
+          <h2 className="text-2xl font-bold text-text-primary">{t("becomeOwner.successTitle")}</h2>
+          <p className="text-text-muted">{t("becomeOwner.successMessage")}</p>
           <Button onClick={() => navigate("/account")} className="mt-4">
-            Về trang tài khoản
+            {t("becomeOwner.goToAccount")}
           </Button>
         </div>
       </div>
@@ -65,22 +67,22 @@ export default function BecomeOwnerPage() {
 
   let title: string;
   let message: string;
-  let buttons: { label: string; to?: string; primary?: boolean }[] = [];
+  let buttons: { label: string; kind: "cccd" | "bank"; to?: string; primary?: boolean }[] = [];
 
   if (needCccd && needBank) {
-    title = "Hoàn tất hồ sơ chủ xe";
-    message = "Bạn cần hoàn thành các bước sau để trở thành chủ xe:";
+    title = t("becomeOwner.completeProfileTitle");
+    message = t("becomeOwner.completeProfileMessage");
     buttons = [
-      { label: "Xác thực CCCD", to: "/become-owner/cccd", primary: true },
-      { label: "Cập nhật ngân hàng", to: "/become-owner/bank" },
+      { label: t("becomeOwner.verifyCccd"), kind: "cccd", to: "/become-owner/cccd", primary: true },
+      { label: t("becomeOwner.updateBank"), kind: "bank", to: "/become-owner/bank" },
     ];
   } else {
-    if (needCccd) buttons.push({ label: "Xác thực CCCD", to: "/become-owner/cccd", primary: !needBank });
-    if (needBank) buttons.push({ label: "Cập nhật ngân hàng", to: "/become-owner/bank", primary: !needCccd });
-    title = needCccd ? "Cần xác thực CCCD" : "Cần cập nhật thông tin ngân hàng";
+    if (needCccd) buttons.push({ label: t("becomeOwner.verifyCccd"), kind: "cccd", to: "/become-owner/cccd", primary: !needBank });
+    if (needBank) buttons.push({ label: t("becomeOwner.updateBank"), kind: "bank", to: "/become-owner/bank", primary: !needCccd });
+    title = needCccd ? t("becomeOwner.needCccdTitle") : t("becomeOwner.needBankTitle");
     message = needCccd
-      ? "Bạn cần xác thực căn cước công dân để hoàn tất hồ sơ."
-      : "Bạn cần thêm thông tin ngân hàng để nhận thanh toán.";
+      ? t("becomeOwner.needCccdMessage")
+      : t("becomeOwner.needBankMessage");
   }
 
   return (
@@ -107,9 +109,9 @@ export default function BecomeOwnerPage() {
                   : "border border-zinc-200 text-text-primary hover:bg-zinc-50"
               }`}
             >
-              {btn.label === "Xác thực CCCD" ? (
+              {btn.kind === "cccd" ? (
                 <BadgeCheck className="h-5 w-5" />
-              ) : btn.label === "Cập nhật ngân hàng" ? (
+              ) : btn.kind === "bank" ? (
                 <Landmark className="h-5 w-5" />
               ) : null}
               {btn.label}

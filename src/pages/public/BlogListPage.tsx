@@ -1,30 +1,32 @@
 import { ArrowRight, CalendarDays, Clock3 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { blogPosts } from "@/features/blog/blogPosts";
+import { useTranslation } from "react-i18next";
+import { getBlogPosts } from "@/features/blog/blogPosts";
 
 export default function BlogListPage() {
-  const [featuredPost, ...otherPosts] = blogPosts;
+  const { t, i18n } = useTranslation("blog");
+  const posts = getBlogPosts(i18n.resolvedLanguage);
+  const [featuredPost, ...otherPosts] = posts;
 
   return (
     <main className="min-h-screen bg-surface-base text-text-primary dark:bg-surface-base dark:text-white">
       <section className="border-b border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-base">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
           <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-brand-600 dark:text-brand-400">
-            Góc hỏi đáp & cẩm nang
+            {t("list.eyebrow")}
           </p>
           <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
               <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
-                Cẩm nang đồng hành cùng mọi chuyến đi
+                {t("list.title")}
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-7 text-text-secondary dark:text-text-secondary">
-                Kinh nghiệm chọn xe, nhận xe và chuẩn bị hành trình được MoveVN
-                tổng hợp để bạn chủ động hơn từ lúc đặt xe đến khi trở về.
+                {t("list.description")}
               </p>
             </div>
             <div className="flex items-center gap-2 text-sm font-bold text-text-muted dark:text-text-muted">
               <span className="h-2 w-2 rounded-full bg-brand-500" />
-              {blogPosts.length} bài viết mới nhất
+              {t("list.count", { count: posts.length })}
             </div>
           </div>
         </div>
@@ -44,7 +46,7 @@ export default function BlogListPage() {
           </div>
           <div className="flex flex-col justify-center p-7 sm:p-9 lg:p-10">
             <span className="mb-5 w-fit rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-brand-700 dark:bg-brand-950/60 dark:text-brand-300">
-              Bài viết nổi bật
+              {t("list.featured")}
             </span>
             <h2 className="text-2xl font-bold leading-tight transition-colors group-hover:text-brand-700 dark:group-hover:text-brand-300 sm:text-3xl">
               {featuredPost.title}
@@ -59,11 +61,11 @@ export default function BlogListPage() {
               </span>
               <span className="flex items-center gap-2">
                 <Clock3 className="h-4 w-4" />
-                {featuredPost.readTime} phút đọc
+                {t("list.readTime", { count: featuredPost.readTime })}
               </span>
             </div>
             <span className="mt-8 inline-flex items-center gap-2 font-bold text-brand-700 dark:text-brand-300">
-              Đọc bài viết
+              {t("list.readArticle")}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </span>
           </div>
@@ -72,9 +74,9 @@ export default function BlogListPage() {
         <div className="mb-6 mt-14 flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-400">
-              Khám phá thêm
+              {t("list.discover")}
             </p>
-            <h2 className="mt-2 text-2xl font-bold">Bài viết mới từ MoveVN</h2>
+            <h2 className="mt-2 text-2xl font-bold">{t("list.latest")}</h2>
           </div>
           <div className="hidden h-px flex-1 bg-surface-subtle dark:bg-surface-elevated sm:block" />
         </div>
@@ -108,10 +110,10 @@ export default function BlogListPage() {
                 <div className="mt-auto flex items-center justify-between gap-3 pt-6 text-sm">
                   <span className="flex items-center gap-2 text-text-muted dark:text-text-muted">
                     <Clock3 className="h-4 w-4" />
-                    {post.readTime} phút
+                    {t("list.minutes", { count: post.readTime })}
                   </span>
                   <span className="inline-flex items-center gap-1.5 font-bold text-brand-700 dark:text-brand-300">
-                    Đọc tiếp
+                    {t("list.readMore")}
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>

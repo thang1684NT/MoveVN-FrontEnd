@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ChevronRight, RotateCw, UserRound, UserX } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 import { getApiErrorMessage } from "@/services/apiClient";
 
 export default function PublicProfilePage() {
+  const { t } = useTranslation("users");
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const numericId = Number(id);
@@ -39,10 +41,10 @@ export default function PublicProfilePage() {
         setStatus("notfound");
         return;
       }
-      setErrorMessage(getApiErrorMessage(error, "Không thể tải hồ sơ. Vui lòng thử lại."));
+      setErrorMessage(getApiErrorMessage(error, t("page.loadErrorMessage")));
       setStatus("error");
     }
-  }, [numericId]);
+  }, [numericId, t]);
 
   useEffect(() => {
     void load();
@@ -57,7 +59,7 @@ export default function PublicProfilePage() {
     <div className="min-h-screen bg-surface-base pb-16">
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50/80 via-surface-card to-surface-card p-3 shadow-sm dark:border-ui-border dark:from-brand-950/30 sm:px-4">
-          <nav aria-label="Điều hướng hồ sơ" className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+          <nav aria-label={t("page.navAria")} className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
             <button
               type="button"
               onClick={() => {
@@ -68,12 +70,12 @@ export default function PublicProfilePage() {
               className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 font-semibold text-text-secondary shadow-sm transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
-              Quay lại
+              {t("page.back")}
             </button>
             <ChevronRight className="h-4 w-4 text-text-muted" aria-hidden />
             <span aria-current="page" className="inline-flex items-center gap-2 font-semibold text-brand-700 dark:text-brand-300">
               <UserRound className="h-4 w-4" aria-hidden />
-              Hồ sơ người dùng
+              {t("page.current")}
             </span>
           </nav>
           {status === "ready" && profile ? (
@@ -86,19 +88,19 @@ export default function PublicProfilePage() {
         {status === "notfound" ? (
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
             <UserX className="h-12 w-12 text-slate-300 dark:text-text-disabled" aria-hidden />
-            <h1 className="mt-3 text-lg font-semibold text-text-secondary dark:text-text-primary">Không tìm thấy người dùng</h1>
+            <h1 className="mt-3 text-lg font-semibold text-text-secondary dark:text-text-primary">{t("page.notFoundTitle")}</h1>
             <p className="mt-1 text-sm text-text-muted dark:text-text-secondary">
-              Người dùng không tồn tại hoặc đã bị vô hiệu hoá.
+              {t("page.notFoundDescription")}
             </p>
             <Link to="/" className="mt-4 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
-              Về trang chủ
+              {t("page.backHome")}
             </Link>
           </div>
         ) : null}
 
         {status === "error" ? (
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-            <h1 className="text-lg font-semibold text-text-secondary dark:text-text-primary">Chưa tải được hồ sơ</h1>
+            <h1 className="text-lg font-semibold text-text-secondary dark:text-text-primary">{t("page.loadErrorTitle")}</h1>
             <p className="mt-1 max-w-md text-sm text-text-muted dark:text-text-secondary">{errorMessage}</p>
             <button
               type="button"
@@ -106,7 +108,7 @@ export default function PublicProfilePage() {
               className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
             >
               <RotateCw className="h-4 w-4" />
-              Thử lại
+              {t("page.retry")}
             </button>
           </div>
         ) : null}
@@ -116,9 +118,9 @@ export default function PublicProfilePage() {
             <aside className="min-w-0 lg:col-span-4 lg:sticky lg:top-24 lg:self-start">
               <ProfileSidebar
                 profile={profile}
-                roleLabel={profile.isOwner ? "Chủ xe" : "Khách thuê"}
+                roleLabel={profile.isOwner ? t("page.roleOwner") : t("page.roleRenter")}
                 stats={stats}
-                verifiedNote={profile.isOwner ? "MoveVN đã xác minh hồ sơ của chủ xe này." : undefined}
+                verifiedNote={profile.isOwner ? t("page.verifiedNoteOwner") : undefined}
               />
             </aside>
             <div className="min-w-0 lg:col-span-8">

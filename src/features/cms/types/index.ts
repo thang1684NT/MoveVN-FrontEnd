@@ -22,6 +22,10 @@ export type CmsPageResponse = {
   updatedBy: number;
   createdAt: string;
   updatedAt: string;
+  /** Locale thực tế đã resolve cho Title/Description/Content ("en"|"vi"). Null khi không áp dụng. */
+  resolvedLocale?: "en" | "vi" | string | null;
+  /** Chỉ có ở admin list: trạng thái bản EN ("missing"|"stale"|"ok"). */
+  enState?: "missing" | "stale" | "ok" | null;
 };
 
 export type CmsPageNavigationItem = {
