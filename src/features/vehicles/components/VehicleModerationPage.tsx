@@ -1087,7 +1087,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                     />
                   </th>
                 )}
-                <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">{t("vehicle.list.col.vehicle")}</th>
+                <th className="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-text-muted">{t("vehicle.list.col.vehicle")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">{t("vehicle.type.label")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">{t("vehicle.detail.plate")}</th>
                 <th className="whitespace-nowrap px-4 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-text-muted">{t("vehicle.list.col.stage")}</th>
@@ -1118,8 +1118,8 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                       )}
                     </td>
                   )}
-                  <td className="px-4 py-3.5 text-center">
-                    <div className="flex items-center justify-center gap-2.5">
+                  <td className="px-4 py-3.5 text-left">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       {item.primaryImageUrl ? (
                         <img src={item.primaryImageUrl} alt={`${item.brandName} ${item.modelName}`} className="h-10 w-14 shrink-0 rounded-lg border border-ui-border object-cover" loading="lazy" />
                       ) : (
@@ -1127,7 +1127,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                           <Car className="h-4 w-4 text-text-muted" />
                         </div>
                       )}
-                      <span className="whitespace-nowrap font-medium text-text-primary">{item.brandName} {item.modelName}</span>
+                      <span className="max-w-[240px] truncate font-medium text-text-primary" title={`${item.brandName} ${item.modelName}`}>{item.brandName} {item.modelName}</span>
                     </div>
                   </td>
                   <td className="px-4 py-3.5 text-center">

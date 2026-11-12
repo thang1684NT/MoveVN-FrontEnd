@@ -2,10 +2,14 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { AlertCircle, CheckCircle2, Megaphone, Send, Users } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import Button from "@/components/common/Button";
+import FormDropdown from "@/components/common/FormDropdown";
 import { broadcastNotification, type BroadcastNotificationRequest } from "@/features/notifications/broadcastService";
+import { getEmailAccountOptions } from "@/features/emailAccounts/services/emailAccountService";
+import type { EmailAccountOption } from "@/features/emailAccounts/types";
 import { getApiErrorMessage } from "@/services/apiClient";
 import BroadcastLogPanel from "@/features/notifications/BroadcastLogPanel";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -33,6 +37,7 @@ const defaultForm: BroadcastNotificationRequest = {
   title: "",
   body: "",
   channel: "InApp",
+  emailAccountId: null,
   targetType: "All",
   targetRoles: [],
   targetUserIds: [],
@@ -42,6 +47,8 @@ interface ResultState {
   totalTargeted: number;
   successCount: number;
   failedCount: number;
+  emailQueuedCount: number;
+  fromEmail: string | null;
   errors: string[];
 }
 
@@ -53,7 +60,30 @@ export default function AdminBroadcastNotificationPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ResultState | null>(null);
   const [logRefreshKey, setLogRefreshKey] = useState(0);
+  const [emailAccounts, setEmailAccounts] = useState<EmailAccountOption[]>([]);
   const user = useAuthStore((state) => state.user);
+
+  const sendsEmail = form.channel === "Email" || form.channel === "Both";
+  const selectedAccount = emailAccounts.find((account) => account.id === form.emailAccountId) ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    void getEmailAccountOptions()
+      .then((options) => {
+        if (!cancelled) setEmailAccounts(options);
+      })
+      .catch(() => {
+        if (!cancelled) setEmailAccounts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function quotaText(account: EmailAccountOption) {
+    if (account.dailyQuota <= 0) return t("broadcast.quotaUnlimited");
+    return t("broadcast.quotaRemaining", { remaining: account.remainingQuota, quota: account.dailyQuota });
+  }
 
   function handleRoleToggle(role: string) {
     setForm((prev) => ({
@@ -77,12 +107,18 @@ export default function AdminBroadcastNotificationPage() {
 
     const payload: BroadcastNotificationRequest = {
       ...form,
+      emailAccountId: sendsEmail ? form.emailAccountId ?? null : null,
       targetUserIds: form.targetType === "ByUser" ? parsedIds : [],
       targetRoles: form.targetType === "ByRole" ? form.targetRoles : [],
     };
 
     if (!payload.title.trim() || !payload.body.trim()) {
       setError(t("broadcast.errors.titleBodyRequired"));
+      return;
+    }
+
+    if (sendsEmail && payload.emailAccountId === null) {
+      setError(t("broadcast.errors.emailAccountRequired"));
       return;
     }
 
@@ -99,7 +135,7 @@ export default function AdminBroadcastNotificationPage() {
     setIsLoading(true);
     try {
       const res = await broadcastNotification(payload);
-      setResult(res);
+      setResult({ ...res, fromEmail: selectedAccount?.fromEmail ?? null });
       setLogRefreshKey((value) => value + 1);
       if (res.successCount > 0) {
         setForm(defaultForm);
@@ -177,6 +213,17 @@ export default function AdminBroadcastNotificationPage() {
               </ul>
             </details>
           )}
+          {result.fromEmail && result.emailQueuedCount > 0 ? (
+            <p className="mt-3 text-sm text-text-secondary">
+              {t("broadcast.result.emailQueued", {
+                count: result.emailQueuedCount,
+                email: result.fromEmail,
+              })}{" "}
+              <Link to="/admin/notification-logs" className="font-semibold text-brand-700 underline dark:text-brand-300">
+                {t("broadcast.result.viewLogs")}
+              </Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -253,6 +300,48 @@ export default function AdminBroadcastNotificationPage() {
             ))}
           </div>
         </div>
+
+        {/* Mail gửi */}
+        {sendsEmail ? (
+          <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
+            <h2 className="mb-4 text-sm font-semibold text-text-primary">
+              {t("broadcast.emailAccountLabel")} <span className="text-red-500">*</span>
+            </h2>
+            {emailAccounts.length === 0 ? (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{t("broadcast.noActiveEmailAccounts")}</span>
+                <Link to="/admin/email-accounts" className="font-semibold underline">
+                  {t("broadcast.addEmailAccount")}
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <FormDropdown
+                  value={form.emailAccountId ? String(form.emailAccountId) : ""}
+                  onChange={(value) =>
+                    setForm((prev) => ({ ...prev, emailAccountId: value ? Number(value) : null }))
+                  }
+                  options={[
+                    { value: "", label: t("broadcast.emailAccountPlaceholder") },
+                    ...emailAccounts.map((account) => ({
+                      value: String(account.id),
+                      label: `${account.displayName} <${account.fromEmail}> · ${quotaText(account)}`,
+                    })),
+                  ]}
+                />
+                {selectedAccount ? (
+                  <p className="text-sm text-text-secondary">
+                    {t("broadcast.emailAccountHint")}{" "}
+                    <span className="font-semibold text-brand-700 dark:text-brand-300">
+                      {selectedAccount.displayName} &lt;{selectedAccount.fromEmail}&gt;
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+            )}
+          </div>
+        ) : null}
 
         {/* Đối tượng nhận */}
         <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">

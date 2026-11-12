@@ -7,6 +7,8 @@ export interface BroadcastNotificationRequest {
   body: string;
   /** "InApp" | "Email" | "Both" */
   channel: string;
+  /** Required when the channel includes email. */
+  emailAccountId?: number | null;
   /** "All" | "ByRole" | "ByUser" */
   targetType: string;
   targetRoles: string[];
@@ -17,6 +19,7 @@ export interface BroadcastNotificationResponse {
   totalTargeted: number;
   successCount: number;
   failedCount: number;
+  emailQueuedCount: number;
   errors: string[];
 }
 
@@ -28,6 +31,9 @@ export interface BroadcastNotificationLog {
   title: string;
   body: string;
   channel: string;
+  emailAccountId: number | null;
+  emailAccountCode: string | null;
+  fromEmail: string | null;
   targetType: string;
   targetRoles: string[];
   targetUserIds: number[];

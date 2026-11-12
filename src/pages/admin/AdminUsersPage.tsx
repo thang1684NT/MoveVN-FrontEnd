@@ -327,7 +327,7 @@ export default function AdminUsersPage() {
         </div>
 
         <div className="ops-table-scroll overflow-x-auto">
-          <table className="min-w-[640px] ops-data-table min-w-full divide-y divide-ui-border text-sm">
+          <table className="min-w-[640px] ops-data-table ops-data-table--compact min-w-full divide-y divide-ui-border text-sm">
             <thead className="bg-surface-base text-left text-xs font-semibold uppercase text-text-muted">
               <tr>
                 <th className="px-4 py-3">{t("users.user")}</th>

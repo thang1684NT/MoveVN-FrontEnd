@@ -19,6 +19,8 @@ import {
   type EmailNotificationLogDetail,
   type InAppNotificationLog,
 } from "@/features/admin/services/notificationLogService";
+import { getEmailAccounts } from "@/features/emailAccounts/services/emailAccountService";
+import type { EmailAccountResponse } from "@/features/emailAccounts/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import { getApiErrorMessage } from "@/services/apiClient";
 
@@ -35,7 +37,7 @@ const emailStatusTones: Record<string, string> = {
   Skipped: "bg-surface-subtle text-text-secondary dark:bg-surface-elevated dark:text-text-secondary",
 };
 
-const EMAIL_TYPE_CODES = ["Otp", "Notification", "DepositRequest"];
+const EMAIL_TYPE_CODES = ["Otp", "Notification", "DepositRequest", "BookingReminder", "Broadcast"];
 
 const pageSize = 10;
 
@@ -65,6 +67,8 @@ export default function AdminNotificationLogPage() {
   const [keyword, setKeyword] = useState("");
   const [emailStatus, setEmailStatus] = useState("");
   const [emailType, setEmailType] = useState("");
+  const [emailAccountId, setEmailAccountId] = useState("");
+  const [emailAccounts, setEmailAccounts] = useState<EmailAccountResponse[]>([]);
   const [inAppType, setInAppType] = useState("");
   const [inAppChannel, setInAppChannel] = useState("");
   const [readFilter, setReadFilter] = useState("");
@@ -99,6 +103,7 @@ export default function AdminNotificationLogPage() {
           keyword: keyword || undefined,
           status: emailStatus || undefined,
           emailType: emailType || undefined,
+          emailAccountId: emailAccountId ? Number(emailAccountId) : undefined,
           fromDate: fromDate || undefined,
           toDate: toDate || undefined,
           page,
@@ -131,11 +136,25 @@ export default function AdminNotificationLogPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [tab, keyword, emailStatus, emailType, inAppType, inAppChannel, readFilter, fromDate, toDate, page, t]);
+  }, [tab, keyword, emailStatus, emailType, emailAccountId, inAppType, inAppChannel, readFilter, fromDate, toDate, page, t]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getEmailAccounts({ page: 1, pageSize: 100 })
+      .then((result) => {
+        if (!cancelled) setEmailAccounts(result.items);
+      })
+      .catch(() => {
+        if (!cancelled) setEmailAccounts([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setSelectedEmail(null);
@@ -210,6 +229,7 @@ export default function AdminNotificationLogPage() {
     setToDate("");
     setEmailStatus("");
     setEmailType("");
+    setEmailAccountId("");
     setInAppType("");
     setInAppChannel("");
     setReadFilter("");
@@ -266,7 +286,7 @@ export default function AdminNotificationLogPage() {
           </span>
         </div>
 
-        <form onSubmit={applyFilters} className="grid items-end gap-3 border-b border-ui-border p-4 dark:border-ui-border md:grid-cols-2 xl:grid-cols-6">
+        <form onSubmit={applyFilters} className="grid items-end gap-3 border-b border-ui-border p-4 dark:border-ui-border md:grid-cols-2 xl:grid-cols-4">
           <OperationsFilterField className="xl:col-span-2" label={t("ui.keyword")}><div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
@@ -298,6 +318,19 @@ export default function AdminNotificationLogPage() {
                 options={[
                   { value: "", label: t("notificationLog.allEmailTypes") },
                   ...EMAIL_TYPE_CODES.map((value) => ({ value, label: emailTypeLabel(value) })),
+                ]}
+              /></OperationsFilterField>
+              <OperationsFilterField label={t("notificationLog.mailAccountLabel")}><FormDropdown
+                value={emailAccountId}
+                onChange={(value) => { setEmailAccountId(value); setPage(1); }}
+                className="!mt-0 min-w-0"
+                triggerClassName="h-11 !min-h-11"
+                options={[
+                  { value: "", label: t("notificationLog.allMailAccounts") },
+                  ...emailAccounts.map((account) => ({
+                    value: String(account.id),
+                    label: `${account.displayName} <${account.fromEmail}>`,
+                  })),
                 ]}
               /></OperationsFilterField>
             </>
@@ -356,7 +389,7 @@ export default function AdminNotificationLogPage() {
             /></OperationsFilterField>
           )}
 
-          <Button type="submit" variant="primary" size="sm" className="h-11 min-w-24 md:col-start-2 md:justify-self-end md:px-6 xl:col-start-6" isLoading={isLoading}>
+          <Button type="submit" variant="primary" size="sm" className="h-11 min-w-24 justify-self-end md:px-6" isLoading={isLoading}>
             <Search className="h-4 w-4" />
             {t("notificationLog.filterAction")}
           </Button>
@@ -371,13 +404,14 @@ export default function AdminNotificationLogPage() {
         ) : (
           <div className={`overflow-x-auto ${isLoading ? "opacity-60" : ""}`} aria-busy={isLoading}>
             {tab === "email" ? (
-              <table className="ops-data-table w-full min-w-[900px] text-left text-sm dark:text-text-secondary">
+              <table className="ops-data-table w-full min-w-[1080px] text-left text-sm dark:text-text-secondary">
                 <caption className="sr-only">{t("notificationLog.emailCaption")}</caption>
                 <thead className="bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:bg-surface-elevated dark:text-text-secondary">
                   <tr>
                     <th className="px-4 py-3">{t("notificationLog.time")}</th>
                     <th className="px-4 py-3">{t("notificationLog.recipient")}</th>
                     <th className="px-4 py-3">{t("notificationLog.email")}</th>
+                    <th className="px-4 py-3">{t("notificationLog.mailAccountLabel")}</th>
                     <th className="px-4 py-3">{t("ui.status")}</th>
                     <th className="px-4 py-3">{t("notificationLog.attempts")}</th>
                     <th className="px-4 py-3 text-center">{t("ui.actions")}</th>
@@ -394,6 +428,12 @@ export default function AdminNotificationLogPage() {
                       <td className="px-4 py-3 align-top">
                         <p className="font-medium text-text-primary dark:text-text-primary">{item.subject}</p>
                         <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">{emailTypeLabel(item.emailType)}</p>
+                      </td>
+                      <td className="px-4 py-3 align-top">
+                        <p className="break-all text-xs font-medium text-text-secondary dark:text-text-secondary">{item.fromEmail || "—"}</p>
+                        {item.emailAccountCode ? (
+                          <p className="mt-0.5 text-xs text-text-muted dark:text-text-muted">{item.emailAccountCode}</p>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 align-top">
                         <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${emailStatusTones[item.status] ?? emailStatusTones.Pending}`}>
@@ -476,7 +516,7 @@ export default function AdminNotificationLogPage() {
               <button type="button" onClick={() => setSelectedEmail(null)} className="text-sm font-semibold text-text-muted hover:text-text-primary dark:text-text-muted dark:hover:text-white">{t("ui.close")}</button>
             </div>
 
-            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
                 <p className="text-xs text-text-muted dark:text-text-muted">{t("ui.status")}</p>
                 <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{emailStatusLabel(selectedEmail.status)}</p>
@@ -484,6 +524,18 @@ export default function AdminNotificationLogPage() {
               <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
                 <p className="text-xs text-text-muted dark:text-text-muted">{t("notificationLog.attempts")}</p>
                 <p className="mt-1 font-semibold tabular-nums text-text-primary dark:text-text-primary">{selectedEmail.attemptCount}/{selectedEmail.maxAttempts}</p>
+              </div>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">{t("notificationLog.detailFromEmail")}</p>
+                <p className="mt-1 break-all font-semibold text-text-primary dark:text-text-primary">{selectedEmail.fromEmail || "—"}</p>
+              </div>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">{t("notificationLog.detailAccount")}</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{selectedEmail.emailAccountCode || "—"}</p>
+              </div>
+              <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
+                <p className="text-xs text-text-muted dark:text-text-muted">{t("notificationLog.queuedAt")}</p>
+                <p className="mt-1 font-semibold text-text-primary dark:text-text-primary">{formatDateTime(selectedEmail.createdAt)}</p>
               </div>
               <div className="rounded-lg bg-surface-base p-3 dark:bg-surface-card/[0.04]">
                 <p className="text-xs text-text-muted dark:text-text-muted">{t("notificationLog.sentAt")}</p>

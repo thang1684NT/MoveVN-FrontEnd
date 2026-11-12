@@ -100,6 +100,11 @@
   .booking-list-compact .ops-data-table th { font-size: .6875rem; padding-block: .5rem; }
   .booking-list-compact .ops-data-table td { font-size: .75rem; padding-block: .5rem; }
   .booking-list-compact nav p, .booking-list-compact nav button { font-size: .75rem; }
+  .ops-data-table.ops-data-table--compact { font-size: .8125rem; }
+  .ops-data-table--compact th { font-size: .6875rem; padding-block: .625rem; }
+  .ops-data-table--compact td { font-size: .8125rem; padding-block: .625rem; }
+  .ops-data-table--compact td :is(.text-xs, .text-caption) { font-size: .6875rem; }
+  .ops-data-table--compact td :is(.text-sm, .text-body) { font-size: .8125rem; }
   @media (max-width: 639px) {
     .booking-detail-compact .ops-hero h1 { font-size: 1.125rem; }
   }
