@@ -1,4 +1,4 @@
-import { BadgeDollarSign, BarChart3, Bike, Bot, Building2, CalendarCheck, Car, ClipboardList, FileBadge, FileText, Flag, FolderTree, IdCard, KeyRound, Landmark, Layers, LayoutDashboard, ListChecks, Mail, Map, MapPinned, Megaphone, MessageSquare, Percent, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, TicketPercent, UserCog, UserRound } from "lucide-react";
+import { AtSign, BadgeDollarSign, BarChart3, Bike, Bot, Building2, CalendarCheck, Car, ClipboardList, FileBadge, FileText, Flag, FolderTree, IdCard, KeyRound, Landmark, Layers, LayoutDashboard, ListChecks, Mail, Map, MapPinned, Megaphone, MessageSquare, Percent, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, TicketPercent, UserCog, UserRound } from "lucide-react";
 import type { ComponentType } from "react";
 import i18n from "@/i18n";
 import { reportSections } from "@/features/reporting/reportNavigation";
@@ -61,6 +61,7 @@ export function operationsSections(role: "Admin" | "Staff", pathname: string, se
   const adminCommItems = [
     { to: "/admin/support-tickets", label: t("support"), icon: MessageSquare },
     { to: "/admin/broadcast", label: t("broadcast"), icon: Megaphone },
+    { to: "/admin/email-accounts", label: t("emailAccounts"), icon: AtSign },
     { to: "/admin/notification-logs", label: t("notificationLogs"), icon: Mail },
   ];
 

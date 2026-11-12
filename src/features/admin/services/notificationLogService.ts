@@ -18,6 +18,9 @@ export interface EmailNotificationLog {
   maxAttempts: number;
   hasContent: boolean;
   lastError: string | null;
+  emailAccountId: number | null;
+  emailAccountCode: string | null;
+  fromEmail: string | null;
   createdAt: string;
   sentAt: string | null;
 }
@@ -55,6 +58,7 @@ export interface NotificationLogFilters {
 export interface EmailNotificationLogFilters extends NotificationLogFilters {
   status?: string;
   emailType?: string;
+  emailAccountId?: number;
 }
 
 export interface InAppNotificationLogFilters extends NotificationLogFilters {
