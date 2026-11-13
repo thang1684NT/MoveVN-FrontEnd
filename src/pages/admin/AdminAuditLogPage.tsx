@@ -1,13 +1,11 @@
-import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsField from "@/components/operations/OperationsField";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowUpRight, CalendarDays, Eye, FileText, History, Scale, Search, UserRound, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Eye, FileText, History, Scale, Search, UserRound, Wallet, X } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Alert from "@/components/common/Alert";
-import Card from "@/components/ui/Card";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { getAuditLogs, type AuditLogItem } from "@/features/admin/services/auditLogService";
 import { auditActionCodes, formatAuditAction, formatAuditEntity, formatAuditRole, getAuditActionFilter } from "@/features/admin/auditLogLabels";
@@ -40,42 +38,46 @@ const roleTones: Record<string, string> = {
 };
 
 const skeletonBar = "animate-pulse rounded bg-surface-subtle dark:bg-surface-elevated";
+const inputClass =
+  "h-9 rounded-lg border border-ui-border bg-surface-card px-2.5 text-[13px] text-text-primary outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100";
 
 function AuditLogSkeleton() {
   const { t } = useTranslation("admin");
   return (
     <div className="max-h-[560px] overflow-hidden" role="status" aria-label={t("auditLog.skeletonAria")}>
       <span className="sr-only">{t("auditLog.skeletonText")}</span>
-      <div className="ops-table-scroll" role="region" aria-label={t("auditLog.dataTable")} tabIndex={0}><table className="ops-data-table w-full min-w-[840px] table-fixed text-left text-sm">
-        <caption className="sr-only">{t("auditLog.caption")}</caption>
-        <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
-        <thead className="border-b border-ui-border bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
-          <tr>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.time")}</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.actor")}</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.action")}</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.entity")}</th>
-            <th scope="col" className="whitespace-nowrap px-3 py-3 text-center">{t("ui.actions")}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <tr key={i}>
-              <td className="px-3 py-3 align-top">
-                <div className={`${skeletonBar} h-4 w-20`} />
-                <div className={`${skeletonBar} mt-1.5 h-3 w-16`} />
-              </td>
-              <td className="px-3 py-3 align-top">
-                <div className={`${skeletonBar} h-4 w-28`} />
-                <div className={`${skeletonBar} mt-1.5 h-5 w-16 rounded-full`} />
-              </td>
-              <td className="px-3 py-3 align-top"><div className={`${skeletonBar} h-4 w-36`} /></td>
-              <td className="px-3 py-3 align-top"><div className={`${skeletonBar} h-7 w-28 rounded-lg`} /></td>
-              <td className="px-3 py-3 align-middle text-center"><div className={`${skeletonBar} mx-auto h-8 w-8 rounded-md`} /></td>
+      <div className="ops-table-scroll" role="region" aria-label={t("auditLog.dataTable")} tabIndex={0}>
+        <table className="ops-data-table ops-data-table--compact w-full min-w-[820px] table-fixed text-left">
+          <caption className="sr-only">{t("auditLog.caption")}</caption>
+          <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
+          <thead className="border-b border-ui-border bg-surface-base text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
+            <tr>
+              <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.time")}</th>
+              <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.actor")}</th>
+              <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.action")}</th>
+              <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.entity")}</th>
+              <th scope="col" className="whitespace-nowrap px-3 text-center">{t("ui.actions")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table></div>
+          </thead>
+          <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <tr key={i}>
+                <td className="px-3 align-top">
+                  <div className={`${skeletonBar} h-3.5 w-20`} />
+                  <div className={`${skeletonBar} mt-1.5 h-3 w-16`} />
+                </td>
+                <td className="px-3 align-top">
+                  <div className={`${skeletonBar} h-3.5 w-28`} />
+                  <div className={`${skeletonBar} mt-1.5 h-4 w-16 rounded-full`} />
+                </td>
+                <td className="px-3 align-top"><div className={`${skeletonBar} h-3.5 w-36`} /></td>
+                <td className="px-3 align-top"><div className={`${skeletonBar} h-6 w-28 rounded-md`} /></td>
+                <td className="px-3 align-middle text-center"><div className={`${skeletonBar} mx-auto h-7 w-7 rounded-md`} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -123,6 +125,7 @@ export default function AdminAuditLogPage() {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   // Lần đầu chưa có dữ liệu thì hiện skeleton; chuyển trang/lọc lại thì giữ bảng cũ + làm mờ.
   const isFirstLoad = isLoading && items.length === 0;
+  const hasFilters = Boolean(entityType || actionKeyword || fromDate || toDate);
 
   function applyFilters(e: React.FormEvent) {
     e.preventDefault();
@@ -130,8 +133,16 @@ export default function AdminAuditLogPage() {
     void load();
   }
 
+  function resetFilters() {
+    setEntityType("");
+    setActionKeyword("");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
+  }
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4">
+    <div className="mx-auto w-full max-w-7xl space-y-3">
       <DashboardHeader
         compact
         eyebrow={t("auditLog.eyebrow")}
@@ -139,34 +150,42 @@ export default function AdminAuditLogPage() {
         description={t("auditLog.description")}
       />
 
-      <OperationsFilterPanel title={t("auditLog.filtersTitle")}>
-        <div className="mb-4 flex flex-wrap gap-2 border-b border-ui-border pb-3 dark:border-[#30283d]">
+      <section className="rounded-xl border border-ui-border bg-surface-card p-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("auditLog.entity")}>
+          <span className="mr-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+            {t("auditLog.entity")}
+          </span>
           {entityTabs.map((tab) => (
             <button
               key={tab.value}
               type="button"
+              aria-pressed={entityType === tab.value}
               onClick={() => { setEntityType(tab.value); setPage(1); }}
-              className={`rounded-lg px-3.5 py-1.5 text-sm font-bold transition-colors ${
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                 entityType === tab.value
                   ? "bg-brand-600 text-white shadow-sm"
-                  : "bg-surface-subtle text-text-secondary hover:bg-surface-subtle dark:bg-surface-elevated dark:text-text-secondary dark:hover:bg-surface-elevated"
+                  : "bg-surface-subtle text-text-secondary hover:bg-surface-base hover:text-text-primary dark:bg-surface-elevated dark:text-text-secondary dark:hover:text-text-primary"
               }`}
             >
               {t(tab.labelKey)}
             </button>
           ))}
         </div>
-        <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3">
+
+        <form onSubmit={applyFilters} className="mt-2.5 flex flex-wrap items-end gap-2 border-t border-ui-border pt-2.5">
           <OperationsField className="space-y-1">
-            <label htmlFor="audit-action" className="block text-xs font-semibold text-text-muted">{t("auditLog.actionLabel")}</label>
-            <input
-              id="audit-action"
-              list="audit-action-options"
-              value={actionKeyword}
-              onChange={(e) => setActionKeyword(e.target.value)}
-              placeholder={t("auditLog.actionPlaceholder")}
-              className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
-            />
+            <label htmlFor="audit-action" className="block text-[11px] font-medium text-text-muted">{t("auditLog.actionLabel")}</label>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+              <input
+                id="audit-action"
+                list="audit-action-options"
+                value={actionKeyword}
+                onChange={(e) => setActionKeyword(e.target.value)}
+                placeholder={t("auditLog.actionPlaceholder")}
+                className={`${inputClass} w-52 pl-8`}
+              />
+            </div>
             <datalist id="audit-action-options">
               {auditActionCodes.map((code) => (
                 <option key={code} value={formatAuditAction(code)} />
@@ -174,60 +193,73 @@ export default function AdminAuditLogPage() {
             </datalist>
           </OperationsField>
           <OperationsField className="space-y-1">
-            <label htmlFor="audit-from" className="block text-xs font-semibold text-text-muted">{t("auditLog.fromDate")}</label>
+            <label htmlFor="audit-from" className="block text-[11px] font-medium text-text-muted">{t("auditLog.fromDate")}</label>
             <input
               id="audit-from"
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
+              className={inputClass}
             />
           </OperationsField>
           <OperationsField className="space-y-1">
-            <label htmlFor="audit-to" className="block text-xs font-semibold text-text-muted">{t("auditLog.toDate")}</label>
+            <label htmlFor="audit-to" className="block text-[11px] font-medium text-text-muted">{t("auditLog.toDate")}</label>
             <input
               id="audit-to"
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="h-10 rounded-md border border-ui-border bg-surface-card px-3 text-sm text-text-primary outline-none focus:border-brand-500 dark:border-ui-border dark:bg-surface-card dark:text-text-primary"
+              className={inputClass}
             />
           </OperationsField>
-          <Button type="submit" variant="primary" size="sm" className="h-10" isLoading={isLoading}>
-            <Search className="h-4 w-4" />
+          <Button type="submit" size="sm" className="h-9 text-xs" isLoading={isLoading}>
+            <Search className="h-3.5 w-3.5" />
             {t("auditLog.filterAction")}
           </Button>
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex h-9 items-center gap-1 px-1.5 text-xs font-medium text-text-muted transition-colors hover:text-text-primary"
+            >
+              <X className="h-3.5 w-3.5" />
+              {t("auditLog.clearFilters")}
+            </button>
+          ) : null}
         </form>
-      </OperationsFilterPanel>
+      </section>
 
       {error && <Alert variant="error" title={t("auditLog.errorTitle")}>{t(error)}</Alert>}
       {!isLoading && !error && pendingAuditCount > 0 && <Alert variant="warning" title={t("auditLog.syncTitle")}>
         {t("auditLog.syncBody", { value: pendingAuditCount.toLocaleString(getFormatLocale()) })}
       </Alert>}
 
-      <Card className="overflow-hidden !p-0">
-        <div className="flex items-center justify-between gap-3 border-b border-ui-border px-4 py-3 dark:border-ui-border">
-          <div className="flex items-center gap-2 text-sm font-semibold text-text-primary dark:text-text-primary"><History aria-hidden="true" className="h-4 w-4 text-text-muted" />{t("auditLog.historyTitle")}</div>
+      <div className="ops-card overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-ui-border px-3 py-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-text-primary">
+            <History aria-hidden="true" className="h-3.5 w-3.5 text-text-muted" />
+            {t("auditLog.historyTitle")}
+          </div>
           {isLoading && items.length > 0
-            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />{t("auditLog.loading")}</span>
-            : <span className="rounded-full bg-surface-subtle px-3 py-1 text-xs font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{t("auditLog.recordCount", { value: totalCount.toLocaleString(getFormatLocale()) })}</span>}
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />{t("auditLog.loading")}</span>
+            : <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{t("auditLog.recordCount", { value: totalCount.toLocaleString(getFormatLocale()) })}</span>}
         </div>
         {isFirstLoad ? (
           <AuditLogSkeleton />
         ) : items.length === 0 ? (
-          <p className="py-10 text-center text-sm text-text-muted dark:text-text-muted">{t("auditLog.empty")}</p>
+          <p className="py-9 text-center text-xs text-text-muted">{t("auditLog.empty")}</p>
         ) : (
           <div className="max-h-[560px] overflow-auto" tabIndex={0} role="region" aria-label={t("auditLog.tableAria")} aria-busy={isLoading}>
-            <table className={`w-full min-w-[840px] table-fixed text-left text-sm dark:text-text-secondary ${isLoading ? "opacity-60" : ""}`}>
+            <table className={`ops-data-table ops-data-table--compact w-full min-w-[820px] table-fixed text-left ${isLoading ? "opacity-60" : ""}`}>
               <caption className="sr-only">{t("auditLog.caption")}</caption>
               <colgroup><col className="w-[124px]" /><col className="w-[210px]" /><col className="w-[240px]" /><col className="w-[180px]" /><col className="w-[64px]" /></colgroup>
-              <thead className="sticky top-0 z-10 border-b border-ui-border bg-surface-base text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
+              <thead className="sticky top-0 z-10 border-b border-ui-border bg-surface-base text-text-muted dark:border-ui-border dark:bg-surface-elevated dark:text-text-secondary">
                 <tr>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.time")}</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.actor")}</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.actionColumn")}</th>
-                  <th scope="col" className="whitespace-nowrap px-3 py-3">{t("auditLog.entity")}</th>
-                  <th scope="col" className="sticky right-0 whitespace-nowrap bg-surface-base px-3 py-3 text-center dark:bg-surface-elevated">{t("ui.actions")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.time")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.actor")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.actionColumn")}</th>
+                  <th scope="col" className="whitespace-nowrap px-3">{t("auditLog.entity")}</th>
+                  <th scope="col" className="sticky right-0 whitespace-nowrap bg-surface-base px-3 text-center dark:bg-surface-elevated">{t("ui.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
@@ -241,36 +273,36 @@ export default function AdminAuditLogPage() {
                     : item.actorRole && item.actorRole !== "System" ? t("auditLog.unknownActor") : t("auditLog.systemActor"));
                   return (
                   <tr key={item.id} className="hover:bg-brand-50/40 dark:hover:bg-surface-card/[0.04]">
-                    <td className="px-3 py-3 align-top"><TableTimestamp value={item.createdAt} /></td>
-                    <td className="px-3 py-3 align-top">
-                      <div className="flex flex-col items-start gap-1.5">
+                    <td className="px-3 align-top"><TableTimestamp value={item.createdAt} /></td>
+                    <td className="px-3 align-top">
+                      <div className="flex flex-col items-start gap-1">
                         {hasActor ? <Link to={`/admin/users/${item.actorId}`} className={`${linkClass} break-words font-semibold leading-5`} title={t("auditLog.openProfile", { name: actorName })}>{actorName}</Link>
                           : <span className="font-semibold leading-5 text-text-secondary dark:text-text-secondary">{actorName}</span>}
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${roleTones[item.actorRole ?? ""] ?? roleTones.System}`}>
-                            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{formatAuditRole(item.actorRole)}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleTones[item.actorRole ?? ""] ?? roleTones.System}`}>
+                            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-current" />{formatAuditRole(item.actorRole)}
                           </span>
-                          {hasActor && <span className="text-xs tabular-nums text-text-muted dark:text-text-muted">#{item.actorId}</span>}
+                          {hasActor && <span className="text-[11px] tabular-nums text-text-muted dark:text-text-muted">#{item.actorId}</span>}
                         </div>
                       </div>
                     </td>
-                    <td className="break-words px-3 py-3 align-top font-semibold leading-5 text-text-primary dark:text-text-primary">
+                    <td className="break-words px-3 align-top font-semibold leading-5 text-text-primary dark:text-text-primary">
                       {targetUrl ? <Link to={targetUrl} className={linkClass} title={t("auditLog.openEntity", { name: entityLabel })}>{formatAuditAction(item.action)}</Link> : formatAuditAction(item.action)}
                     </td>
-                    <td className="px-3 py-3 align-top text-text-secondary dark:text-text-secondary">
-                      {targetUrl ? <Link to={targetUrl} className={`${linkClass} inline-flex max-w-full items-center gap-1.5 rounded-lg border border-ui-border bg-surface-card px-2 py-1.5 text-xs font-medium hover:border-brand-200 dark:border-ui-border dark:bg-surface-card/[0.03]`} title={t("auditLog.openEntity", { name: entityLabel })}>
-                        <EntityIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-muted" /><span className="truncate">{entityLabel}</span><ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0 text-text-muted" />
-                      </Link> : <span className="text-xs leading-5">{entityLabel}</span>}
+                    <td className="px-3 align-top text-text-secondary dark:text-text-secondary">
+                      {targetUrl ? <Link to={targetUrl} className={`${linkClass} inline-flex max-w-full items-center gap-1 rounded-md border border-ui-border bg-surface-card px-1.5 py-1 text-[11px] font-medium hover:border-brand-200 dark:border-ui-border dark:bg-surface-card/[0.03]`} title={t("auditLog.openEntity", { name: entityLabel })}>
+                        <EntityIcon aria-hidden="true" className="h-3 w-3 shrink-0 text-text-muted" /><span className="truncate">{entityLabel}</span><ArrowUpRight aria-hidden="true" className="h-3 w-3 shrink-0 text-text-muted" />
+                      </Link> : <span className="text-[11px] leading-5">{entityLabel}</span>}
                     </td>
-                    <td className="sticky right-0 bg-inherit px-3 py-3 text-center align-middle">
+                    <td className="sticky right-0 bg-inherit px-3 text-center align-middle">
                       <button
                         type="button"
                         onClick={() => setSelectedLog(item)}
                         title={t("auditLog.openDetail", { id: item.id })}
                         aria-label={t("auditLog.openDetail", { id: item.id })}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-ui-border dark:bg-surface-card/[0.03] dark:text-text-secondary dark:hover:border-brand-700 dark:hover:text-brand-300"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-ui-border bg-surface-card text-text-muted hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 dark:border-ui-border dark:bg-surface-card/[0.03] dark:text-text-secondary dark:hover:border-brand-700 dark:hover:text-brand-300"
                       >
-                        <Eye aria-hidden="true" className="h-4 w-4" />
+                        <Eye aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -286,10 +318,10 @@ export default function AdminAuditLogPage() {
           onPageChange={(p) => { if (!isLoading) setPage(p); }}
           label={t("auditLog.pagination", { page, total: totalPages, value: totalCount.toLocaleString(getFormatLocale()) })}
         />
-      </Card>
+      </div>
 
-      <p className="flex items-center gap-1.5 text-xs text-text-muted">
-        <History className="h-3.5 w-3.5" />
+      <p className="flex items-center gap-1.5 text-[11px] text-text-muted">
+        <History className="h-3 w-3" />
         {t("auditLog.footerHint")}
       </p>
 
