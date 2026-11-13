@@ -1,11 +1,11 @@
 ﻿import { Bell, CheckCheck } from "lucide-react";
-import { ArrowRight, BellOff, CalendarCheck, ChevronLeft, ChevronRight, Clock3, Headphones, Loader2, RefreshCw, Scale, Wallet, X } from "lucide-react";
+import { ArrowRight, BellOff, Clock3, Loader2, RefreshCw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
-import { ticketNotificationTarget } from "@/features/supportTickets/supportTicketNavigation";
+import { formatNotificationTime, notificationPresentation, getNotificationTargetPath } from "@/features/notifications/notificationPresentation";
 import { getNotificationUnreadCount, getNotifications, markAllNotificationsAsRead, markNotificationAsRead } from "@/features/notifications/services/notificationService";
 import type { NotificationItem } from "@/features/notifications/types";
 import { useNotificationConnection } from "@/features/notifications/useNotificationConnection";
@@ -21,51 +21,6 @@ type NotificationMenuProps = {
 
 function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
-}
-
-function formatNotificationTime(value: string, t: (key: string, options?: Record<string, unknown>) => string, locale: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const diffMinutes = Math.floor((Date.now() - date.getTime()) / 60_000);
-  if (diffMinutes < 1) return t("notifications.justNow");
-  if (diffMinutes < 60) return t("notifications.minutesAgo", { total: diffMinutes });
-
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return t("notifications.hoursAgo", { total: diffHours });
-
-  return date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
-function notificationPresentation(notification: NotificationItem) {
-  const text = `${notification.type} ${notification.title}`.toLocaleLowerCase("vi-VN");
-  const category = /ticket|support|hỗ trợ/.test(text) ? { icon: Headphones, tone: "amber", labelKey: "notifications.categories.support" }
-    : /vehicleavailability/.test(text) ? { icon: CalendarCheck, tone: "violet", labelKey: "notifications.categories.availability" }
-    : /dispute|tranh chấp|vi phạm/.test(text) ? { icon: Scale, tone: "rose", labelKey: "notifications.categories.dispute" }
-    : /wallet|payment|withdraw|thanh toán|rút tiền|ví tiền|hoàn tiền/.test(text) ? { icon: Wallet, tone: "emerald", labelKey: "notifications.categories.payment" }
-    : /booking|contract|nhận xe|trả xe|đặt xe|chuyến thuê|hợp đồng/.test(text) ? { icon: CalendarCheck, tone: "sky", labelKey: "notifications.categories.booking" }
-    : { icon: Bell, tone: "violet", labelKey: "notifications.categories.system" };
-  const reference = notification.body.match(/^((?:BK|TK)\d{6,})\s*[:·–-]\s*/i);
-  return { ...category, overdue: /quá hạn|trễ hạn|overdue/.test(text), reference: reference?.[1], body: reference ? notification.body.slice(reference[0].length) : notification.body };
-}
-
-function getNotificationTargetPath(notification: NotificationItem, roles: string[], activeRole?: string | null) {
-  if (!notification.dataJson) return null;
-
-  try {
-    const data = JSON.parse(notification.dataJson) as {
-      targetPath?: unknown;
-      ticketId?: unknown;
-    };
-    if (!data || typeof data !== "object") return null;
-    const ticketPath = ticketNotificationTarget(data, roles, activeRole);
-    if (ticketPath) return ticketPath;
-    if (typeof data.targetPath === "string" && /^\/(?!\/)/.test(data.targetPath) && !data.targetPath.includes("\\")) return data.targetPath;
-
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 export default function NotificationMenu({ variant = "dashboard" }: NotificationMenuProps) {
@@ -85,9 +40,6 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationError, setNotificationError] = useState<string | null>(null);
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [queryItems, setQueryItems] = useState<NotificationItem[]>([]);
   const [markingAll, setMarkingAll] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -98,6 +50,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   const triggerRef = useRef<HTMLButtonElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const invalidateRequests = useCallback(() => { requestVersion.current++; }, []);
 
   useNotificationConnection();
   useClickOutside(notificationRef, () => setNotificationsOpen(false));
@@ -109,15 +62,12 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
     setNotificationError(null);
     try {
       const [list, unread] = await Promise.all([
-        getNotifications({ page, pageSize: showHistory ? 20 : 10, unreadOnly: unreadOnly || undefined }),
+        getNotifications({ page: 1, pageSize: 10, unreadOnly: unreadOnly || undefined }),
         getNotificationUnreadCount(),
       ]);
       if (version !== requestVersion.current) return;
-      const pages = Math.max(1, list.totalPages ?? Math.ceil(list.totalCount / (showHistory ? 20 : 10)));
-      setTotalPages(pages);
-      if (page > pages) { setPage(pages); return; }
       setQueryItems(list.items);
-      if (!unreadOnly && !showHistory) setNotifications(list.items);
+      if (!unreadOnly) setNotifications(list.items);
       setNotificationUnreadCount(unread.unreadCount);
     } catch {
       if (version !== requestVersion.current) return;
@@ -125,13 +75,13 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
     } finally {
       if (version === requestVersion.current) setNotificationsLoading(false);
     }
-  }, [page, showHistory, unreadOnly, setNotificationUnreadCount, setNotifications, token, user, t]);
+  }, [unreadOnly, setNotificationUnreadCount, setNotifications, token, user, t]);
 
   useEffect(() => {
     if (!notificationsOpen) return;
     void loadNotificationSummary();
-    return () => { requestVersion.current++; };
-  }, [notificationsOpen, loadNotificationSummary]);
+    return invalidateRequests;
+  }, [notificationsOpen, loadNotificationSummary, invalidateRequests]);
 
   useEffect(() => {
     if (notificationsOpen) panelRef.current?.focus();
@@ -149,7 +99,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   }
 
   function toggleNotifications() {
-    if (!notificationsOpen) { setPage(1); setShowHistory(false); setUnreadOnly(false); setExpandedId(null); }
+    if (!notificationsOpen) { setUnreadOnly(false); setExpandedId(null); }
     setNotificationsOpen(prev => !prev);
   }
 
@@ -189,7 +139,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   }
 
   const isPublic = variant === "public";
-  const visibleItems = (showHistory || unreadOnly ? queryItems : notifications).filter(item => !unreadOnly || !item.isRead);
+  const visibleItems = (unreadOnly ? queryItems : notifications).filter(item => !unreadOnly || !item.isRead);
 
   return (
     <div className="relative" ref={notificationRef}
@@ -207,7 +157,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
         <div id={panelId} ref={panelRef} tabIndex={-1} role="dialog" aria-labelledby={headingId} className="notification-panel">
           <div className="notification-panel-header">
             <div className="min-w-0">
-              <h2 id={headingId} className="text-base font-bold text-text-primary">{showHistory ? t("notifications.titleAll") : t("notifications.title")}</h2>
+              <h2 id={headingId} className="text-base font-bold text-text-primary">{t("notifications.title")}</h2>
               <p className="mt-1 text-xs text-text-muted" aria-live="polite">{notificationUnreadCount > 0 ? t("notifications.unreadSummary", { total: notificationUnreadCount }) : t("notifications.allRead")}</p>
             </div>
             <button type="button" className="notification-close" aria-label={t("notifications.closeAria")} onClick={() => { setNotificationsOpen(false); triggerRef.current?.focus(); }}><X className="h-4 w-4" /></button>
@@ -217,7 +167,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
             <div className="notification-filters" role="group" aria-label={t("notifications.filterGroup")}>
               {[{ value: false, label: t("notifications.filter.all") }, { value: true, label: t("notifications.filter.unread") }].map(filter => (
                 <button key={filter.label} type="button" aria-pressed={unreadOnly === filter.value}
-                  onClick={() => { if (unreadOnly === filter.value) return; setNotificationsLoading(true); setUnreadOnly(filter.value); setPage(1); setExpandedId(null); }}>{filter.label}</button>
+                  onClick={() => { if (unreadOnly === filter.value) return; setNotificationsLoading(true); setUnreadOnly(filter.value); setExpandedId(null); }}>{filter.label}</button>
               ))}
             </div>
             <button type="button" onClick={() => void handleMarkAllRead()} disabled={notificationUnreadCount === 0 || markingAll || notificationsLoading} className="notification-read-all">
@@ -254,16 +204,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
           </div>
 
           <div className="notification-panel-footer">
-            {!showHistory ? <button type="button" className="notification-view-all" onClick={() => { setNotificationsLoading(true); setShowHistory(true); setPage(1); setExpandedId(null); }}>{t("notifications.viewAll")}<ArrowRight className="h-4 w-4" /></button> : (
-              <div className="flex w-full items-center justify-between gap-2">
-                <button type="button" className="notification-read-all" onClick={() => { setNotificationsLoading(true); setShowHistory(false); setPage(1); }}>{t("notifications.collapse")}</button>
-                <div className="flex items-center gap-2" aria-label={t("notifications.paginationGroup")}>
-                  <span className="text-xs text-text-muted">{t("notifications.page", { page, total: totalPages })}</span>
-                  <button type="button" className="notification-close" aria-label={t("notifications.prevPage")} disabled={page <= 1 || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value - 1); }}><ChevronLeft className="h-4 w-4" /></button>
-                  <button type="button" className="notification-close" aria-label={t("notifications.nextPage")} disabled={page >= totalPages || notificationsLoading} onClick={() => { setNotificationsLoading(true); setPage(value => value + 1); }}><ChevronRight className="h-4 w-4" /></button>
-                </div>
-              </div>
-            )}
+            <button type="button" className="notification-view-all" onClick={() => { setNotificationsOpen(false); navigate("/notifications"); }}>{t("notifications.viewAll")}<ArrowRight className="h-4 w-4" /></button>
           </div>
         </div>
       )}

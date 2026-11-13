@@ -41,6 +41,7 @@
   "support": "Support",
   "broadcast": "Broadcast",
   "notificationLogs": "Notification logs",
+  "emailAccounts": "Email accounts",
   "systemConfig": "System configuration",
   "auditLogs": "Audit logs",
   "authActivities": "Login activity",

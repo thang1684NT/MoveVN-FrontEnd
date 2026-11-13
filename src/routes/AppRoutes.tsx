@@ -17,6 +17,7 @@ const ViolationListPage = lazy(() => import("@/features/violations/ViolationList
 const ViolationDetailPage = lazy(() => import("@/features/violations/ViolationDetailPage"));
 const SupportQualityPage = lazy(() => import("@/pages/support/SupportQualityPage"));
 const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
+const NotificationsPage = lazy(() => import("@/pages/account/NotificationsPage"));
 const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
 const VerificationOverviewPage = lazy(() => import("@/pages/account/VerificationOverviewPage"));
 const ChangePasswordPage = lazy(() => import("@/pages/account/ChangePasswordPage"));
@@ -62,6 +63,7 @@ const AdminOwnerVehiclesPage = lazy(() => import("@/pages/admin/AdminOwnerVehicl
 const AdminOwnerVehicleListPage = lazy(() => import("@/pages/admin/AdminOwnerVehicleListPage"));
 const AdminBroadcastNotificationPage = lazy(() => import("@/pages/admin/AdminBroadcastNotificationPage"));
 const AdminNotificationLogPage = lazy(() => import("@/pages/admin/AdminNotificationLogPage"));
+const AdminEmailAccountsPage = lazy(() => import("@/pages/admin/AdminEmailAccountsPage"));
 const ForgotPasswordPage = lazy(() => import("@/pages/auth/ForgotPasswordPage"));
 const LoginPage = lazy(() => import("@/pages/auth/LoginPage"));
 const OwnerRegisterPage = lazy(() => import("@/pages/auth/OwnerRegisterPage"));
@@ -190,6 +192,7 @@ export default function AppRoutes() {
         <Route element={<MainLayout />}>
           {/* Account - all roles */}
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/my-violations" element={<ViolationListPage />} />
           <Route path="/my-violations/:id" element={<ViolationDetailPage />} />
           <Route path="/account/profile" element={<ProfilePage />} />
@@ -347,6 +350,7 @@ export default function AppRoutes() {
             <Route path="/admin/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/admin/broadcast" element={<AdminBroadcastNotificationPage />} />
             <Route path="/admin/notification-logs" element={<AdminNotificationLogPage />} />
+            <Route path="/admin/email-accounts" element={<AdminEmailAccountsPage />} />
           </Route>
         </Route>
 
