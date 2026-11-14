@@ -97,6 +97,7 @@ const OwnerCalendarPage = lazy(() => import("@/features/ownerCalendar/OwnerCalen
 const OwnerSupportTicketDetailPage = lazy(() => import("@/pages/owner/OwnerSupportTicketDetailPage"));
 const OwnerVehicleListPage = lazy(() => import("@/pages/owner/OwnerVehicleListPage"));
 const OwnerBookingTrackingPage = lazy(() => import("@/pages/owner/OwnerBookingTrackingPage"));
+const OwnerFleetTrackingPage = lazy(() => import("@/pages/owner/OwnerFleetTrackingPage"));
 const OwnerBookingPlaybackPage = lazy(() => import("@/pages/owner/OwnerBookingPlaybackPage"));
 const OwnerVehicleDetailPage = lazy(() => import("@/pages/owner/OwnerVehicleDetailPage"));
 const OwnerVehicleAddPage = lazy(() => import("@/pages/owner/OwnerVehicleAddPage"));
@@ -241,6 +242,7 @@ export default function AppRoutes() {
             <Route path="/owner" element={<OwnerHomePage />} />
             <Route path="/owner/statistics" element={<OwnerAnalyticsPage />} />
             <Route path="/owner/calendar" element={<OwnerCalendarPage />} />
+            <Route path="/owner/tracking" element={<OwnerFleetTrackingPage />} />
             <Route path="/owner/bookings" element={<OwnerBookingListPage />} />
             <Route path="/owner/bookings/:id" element={<BookingDetailPage />} />
             <Route path="/owner/bookings/:id/tracking" element={<OwnerBookingTrackingPage />} />
