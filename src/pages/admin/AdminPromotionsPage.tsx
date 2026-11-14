@@ -506,9 +506,9 @@ export default function AdminPromotionsPage() {
 
 
         <div className="ops-table-scroll overflow-x-auto">
-          <table className="min-w-[1320px] ops-data-table w-full table-fixed divide-y divide-ui-border text-center text-sm">
+          <table className="min-w-[1460px] ops-data-table w-full table-fixed divide-y divide-ui-border text-center text-sm">
             <caption className="sr-only">Danh sách khuyến mãi, phạm vi áp dụng, mức giảm và trạng thái phê duyệt</caption>
-            <colgroup><col className="w-[10%]" /><col className="w-[17%]" /><col className="w-[9%]" /><col className="w-[16%]" /><col className="w-[11%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[7%]" /><col className="w-[8%]" /><col className="w-[8%]" /></colgroup>
+            <colgroup><col className="w-[9%]" /><col className="w-[15%]" /><col className="w-[8%]" /><col className="w-[14%]" /><col className="w-[10%]" /><col className="w-[7%]" /><col className="w-[6%]" /><col className="w-[7%]" /><col className="w-[14%]" /><col className="w-[10%]" /></colgroup>
             <thead className="bg-surface-base text-xs font-semibold text-text-muted">
               <tr>
                 <th scope="col" className="px-3 py-3 text-left">Mã</th>
@@ -546,35 +546,41 @@ export default function AdminPromotionsPage() {
                   <td className="px-3 py-3">
                     <div className="flex justify-center"><ActiveToggle isActive={item.isActive} itemName={item.name} onToggle={() => handleToggle(item)} /></div>
                   </td>
-                  <td className="px-3 py-3">
-                    {item.approvalStatus === "Approved" && <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"><CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Đã duyệt</span>}
-                    {item.approvalStatus === "PendingAdmin" && (
-                      currentUserId != null && currentUserId === item.createdByUserId ? (
-                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300" title="Bạn đã tạo voucher này — cần một admin khác duyệt.">
-                          Chờ admin khác duyệt
-                        </span>
-                      ) : (
-                        <div className="flex flex-wrap items-center justify-center gap-1.5">
-                          <span className="inline-flex items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">Chờ duyệt (bước 2)</span>
-                          <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
-                          <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
-                        </div>
-                      )
-                    )}
-                    {item.approvalStatus === "Pending" && item.createdByRole === "Owner" && (
-                      <div className="flex flex-wrap items-center justify-center gap-1.5">
-                        <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ duyệt</span>
-                        <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
-                        <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
-                      </div>
-                    )}
-                    {item.approvalStatus === "Pending" && item.createdByRole !== "Owner" && (
-                      <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ chủ xe duyệt</span>
-                    )}
-                    {item.approvalStatus === "Rejected" && <span className="inline-flex items-center whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300">Từ chối</span>}
+                  <td className="min-w-0 px-3 py-3 align-middle">
+                    <div className="flex min-w-0 flex-col items-center gap-1.5">
+                      {item.approvalStatus === "Approved" && <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"><CheckCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Đã duyệt</span>}
+                      {item.approvalStatus === "PendingAdmin" && (
+                        currentUserId != null && currentUserId === item.createdByUserId ? (
+                          <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300" title="Bạn đã tạo voucher này — cần một admin khác duyệt.">
+                            Chờ admin khác duyệt
+                          </span>
+                        ) : (
+                          <>
+                            <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">Chờ duyệt (bước 2)</span>
+                            <div className="flex items-center gap-1.5">
+                              <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
+                              <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
+                            </div>
+                          </>
+                        )
+                      )}
+                      {item.approvalStatus === "Pending" && item.createdByRole === "Owner" && (
+                        <>
+                          <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ duyệt</span>
+                          <div className="flex items-center gap-1.5">
+                            <button type="button" onClick={() => handleAdminApprove(item)} title="Duyệt" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-green-600 hover:bg-green-50"><CheckCircle className="h-3.5 w-3.5" /></button>
+                            <button type="button" onClick={() => handleAdminReject(item)} title="Từ chối" className="inline-flex h-6 w-6 items-center justify-center rounded-md text-red-600 hover:bg-red-50"><XCircle className="h-3.5 w-3.5" /></button>
+                          </div>
+                        </>
+                      )}
+                      {item.approvalStatus === "Pending" && item.createdByRole !== "Owner" && (
+                        <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Chờ chủ xe duyệt</span>
+                      )}
+                      {item.approvalStatus === "Rejected" && <span className="inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-300">Từ chối</span>}
+                    </div>
                   </td>
-                  <td className="px-3 py-3 text-center">
-                    <div className="flex items-center gap-1 justify-center">
+                  <td className="px-3 py-3 text-center align-middle">
+                    <div className="flex items-center justify-center gap-1">
                       <button aria-label="Chỉnh sửa"
                         type="button"
                         onClick={() => openEdit(item)}

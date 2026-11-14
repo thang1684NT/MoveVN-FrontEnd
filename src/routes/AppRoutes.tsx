@@ -79,9 +79,9 @@ const ChatPage = lazy(() => import("@/pages/chat/ChatPage"));
 const CustomerHomePage = lazy(() => import("@/pages/customer/CustomerHomePage"));
 const CustomerBookingListPage = lazy(() => import("@/pages/customer/CustomerBookingListPage"));
 const CustomerCreateBookingPage = lazy(() => import("@/pages/customer/CustomerCreateBookingPage"));
-const CustomerPromotionsPage = lazy(() => import("@/pages/customer/CustomerPromotionsPage"));
 const CustomerVoucherHuntPage = lazy(() => import("@/pages/customer/CustomerVoucherHuntPage"));
 const CustomerVoucherWalletPage = lazy(() => import("@/pages/customer/CustomerVoucherWalletPage"));
+const CustomerVoucherHistoryPage = lazy(() => import("@/pages/customer/CustomerVoucherHistoryPage"));
 const CustomerSupportTicketDetailPage = lazy(() => import("@/pages/customer/CustomerSupportTicketDetailPage"));
 const CustomerSupportTicketListPage = lazy(() => import("@/pages/customer/CustomerSupportTicketListPage"));
 const CustomerFavoriteVehiclesPage = lazy(() => import("@/pages/customer/CustomerFavoriteVehiclesPage"));
@@ -227,9 +227,10 @@ export default function AppRoutes() {
             <Route path="/customer/disputes" element={<DisputePage />} />
             <Route path="/customer/support-tickets" element={<CustomerSupportTicketListPage />} />
             <Route path="/customer/support-tickets/:id" element={<CustomerSupportTicketDetailPage />} />
-            <Route path="/customer/promotions" element={<CustomerPromotionsPage />} />
+            <Route path="/customer/promotions" element={<Navigate to="/customer/voucher-hunt" replace />} />
             <Route path="/customer/voucher-hunt" element={<CustomerVoucherHuntPage />} />
             <Route path="/customer/voucher-wallet" element={<CustomerVoucherWalletPage />} />
+            <Route path="/customer/voucher-history" element={<CustomerVoucherHistoryPage />} />
             <Route path="/become-owner" element={<BecomeOwnerPage />} />
             <Route path="/become-owner/cccd" element={<CccdVerificationPage />} />
             <Route path="/become-owner/bank" element={<BankInfoPage />} />

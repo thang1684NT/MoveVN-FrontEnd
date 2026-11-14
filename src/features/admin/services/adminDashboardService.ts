@@ -46,6 +46,11 @@ export interface DashboardStats {
     revenue: number;
     bookingValue: number;
   }>;
+  promotionUsageTrend: Array<{
+    date: string;
+    usageCount: number;
+    discountAmount: number;
+  }>;
   recentBookings: Array<{
     id: number;
     bookingCode: string;

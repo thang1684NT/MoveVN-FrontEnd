@@ -106,7 +106,6 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     mainItems.push({ to: "/customer/bookings", label: t("dashboard.main.bookingHistory"), icon: CalendarCheck });
     mainItems.push({ to: "/customer/voucher-hunt", label: t("dashboard.main.voucherHunt"), icon: TicketPercent });
     mainItems.push({ to: "/customer/voucher-wallet", label: t("dashboard.main.voucherWallet"), icon: Wallet });
-    mainItems.push({ to: "/customer/promotions", label: t("dashboard.main.promotions"), icon: TicketPercent });
     mainItems.push({ to: "/customer/favorites", label: t("dashboard.main.favorites"), icon: Heart });
     mainItems.push({ to: "/availability-alerts", label: t("dashboard.main.availabilityAlerts"), icon: BellRing });
     mainItems.push({ to: "/chat", label: t("dashboard.main.messages"), icon: MessageSquare });

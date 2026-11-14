@@ -1,0 +1,15 @@
+{
+  "promotions": {
+    "usageTitle": "Lượt sử dụng khuyến mãi",
+    "usageDescription": "Số lượt áp dụng còn hiệu lực theo ngày trong khoảng đang xem; mặc định là 14 ngày gần nhất.",
+    "discountTitle": "Giá trị giảm từ khuyến mãi",
+    "discountDescription": "Tổng tiền giảm được ghi nhận từ các lượt áp dụng còn hiệu lực theo ngày.",
+    "totalUses": "Tổng lượt sử dụng:",
+    "totalDiscount": "Tổng tiền giảm:",
+    "uses": "Lượt sử dụng",
+    "discount": "Tiền giảm",
+    "date": "Ngày",
+    "empty": "Chưa có dữ liệu sử dụng khuyến mãi trong khoảng này.",
+    "noDiscount": "Không phát sinh tiền giảm trong khoảng này."
+  }
+}

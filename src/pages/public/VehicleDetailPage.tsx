@@ -1016,7 +1016,7 @@ export default function VehicleDetailPage() {
                     <Wallet className="h-3 w-3" /> {t("booking.chooseFromWallet")}
                   </button>
                   <Link
-                    to={`/customer/promotions?vehicleId=${vehicle.id}`}
+                    to="/customer/voucher-hunt"
                     className="flex items-center gap-1 text-caption font-medium text-brand-600 hover:text-brand-700"
                   >
                     <TicketPercent className="h-3 w-3" /> {t("booking.viewPromotions")}
