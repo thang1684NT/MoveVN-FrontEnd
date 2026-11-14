@@ -17,8 +17,8 @@ const STATE_COLORS: Record<GpsLiveState, string> = {
   none: "#64748b",
 };
 
-function vehicleIcon(state: GpsLiveState) {
-  const color = STATE_COLORS[state] ?? STATE_COLORS.none;
+export function vehicleIcon(state: GpsLiveState, historical = false) {
+  const color = historical ? "#f59e0b" : STATE_COLORS[state] ?? STATE_COLORS.none;
   return L.divIcon({
     className: "",
     html: `
@@ -72,12 +72,15 @@ export default function VehicleTrackingMap({
   position,
   state,
   path,
+  historical = false,
   className = "",
 }: {
   position: { latitude: number; longitude: number } | null;
   state: GpsLiveState;
   /** Polyline lộ trình phát lại (tùy chọn) — dùng cho trang playback. */
   path?: [number, number][];
+  /** Đang xem lại một mốc trong quá khứ: ghim màu hổ phách thay vì màu trạng thái. */
+  historical?: boolean;
   className?: string;
 }) {
   const center = useMemo<[number, number]>(
@@ -105,7 +108,7 @@ export default function VehicleTrackingMap({
       />
       <FollowVehicle position={markerPosition} state={state} />
       {path && path.length >= 2 && <RouteLine path={path} />}
-      {markerPosition && <Marker position={markerPosition} icon={vehicleIcon(state)} />}
+      {markerPosition && <Marker position={markerPosition} icon={vehicleIcon(state, historical)} />}
     </MapContainer>
   );
 }

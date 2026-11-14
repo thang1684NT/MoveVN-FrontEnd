@@ -19,7 +19,6 @@ import CheckoutReportHistory from "@/features/booking/components/CheckoutReportH
 import {
   ArrowLeft,
   CalendarDays,
-  Camera,
   Check,
   ClipboardCheck,
   Clock,
@@ -73,7 +72,9 @@ import StarRatingInput from "@/features/review/components/StarRatingInput";
 import SponsorStatementPanel from "@/features/promotions/components/SponsorStatementPanel";
 import { usePendingAutoCancelHours } from "@/features/systemConfig/configService";
 import { useGpsPublishStore } from "@/features/tracking/gpsPublishStore";
+import { clearStoredConsent } from "@/features/tracking/gpsConsentStorage";
 import GpsPublishBanner from "@/features/tracking/components/GpsPublishBanner";
+import GpsConsentDialog from "@/features/tracking/components/GpsConsentDialog";
 
 function BookingDetailSkeleton() {
   return (
@@ -646,6 +647,14 @@ export default function BookingDetailPage() {
     if (!isCustomerHere) return;
     if (booking!.status === "InProgress" || booking!.status === "Returning") {
       useGpsPublishStore.getState().setActivePublishBooking(booking!.id);
+    } else {
+      // Chuyến đã kết thúc: dọn lựa chọn đã lưu để lần thuê sau hỏi lại từ đầu.
+      clearStoredConsent(booking!.id);
+      const store = useGpsPublishStore.getState();
+      if (store.activePublishBookingId === booking!.id) {
+        store.setActivePublishBooking(null);
+        store.setSharingState("ended");
+      }
     }
   }, [booking, user]);
 
@@ -1204,7 +1213,10 @@ export default function BookingDetailPage() {
               </div>
 
               {isCustomer && ["InProgress", "Returning"].includes(booking.status) && (
-                <GpsPublishBanner bookingId={booking.id} />
+                <>
+                  <GpsConsentDialog bookingId={booking.id} />
+                  <GpsPublishBanner bookingId={booking.id} />
+                </>
               )}
 
               {isOwner && ["InProgress", "Returning"].includes(booking.status) && (

@@ -3,7 +3,10 @@
     "live": "Live updates",
     "stale": "Signal lost",
     "ended": "Ended",
-    "none": "No data yet"
+    "none": "No data yet",
+    "sharingPaused": "Sharing stopped",
+    "sharingDeclined": "Not sharing",
+    "notShared": "Not shared"
   },
   "live": {
     "title": "Vehicle location · {{name}}",
@@ -20,6 +23,10 @@
     "coordinates": "Coordinates: {{lat}}, {{lng}}",
     "staleMessage": "No new location received for a while. The renter may have turned off GPS or lost connection — the map is showing the last known point.",
     "noData": "No location points received from the renter for this trip.",
+    "sharingPaused": "The renter stopped sharing their location. The map shows the last received point.",
+    "sharingDeclined": "The renter chose not to share their location for this trip.",
+    "sharingNotShared": "The renter hasn't shared their location for this trip yet.",
+    "mockWarning": "Location may be inaccurate: the renter's device reported a mock location.",
     "requestGps": "Ask renter to enable GPS",
     "invalidBooking": "Invalid booking.",
     "vehicleFallback": "Vehicle #{{id}}",
@@ -55,15 +62,80 @@
     "toastErrorTitle": "Error",
     "toastErrorMessage": "Couldn't load the trip route."
   },
+  "consent": {
+    "title": "Share your location with the owner?",
+    "description": "When enabled, the owner can see the vehicle's location during your rental to help when needed. You can stop at any time.",
+    "privacy": "Location is only used for this trip and stops automatically when the trip ends.",
+    "agree": "Agree to share",
+    "decline": "Don't share",
+    "saveErrorTitle": "Couldn't save your choice",
+    "saveErrorMessage": "Saved on this device and will sync when you're back online."
+  },
   "banner": {
     "permissionDenied": "You haven't allowed location sharing in your browser. The owner can't track this trip.",
-    "ownerFollowing": "The owner can track this trip",
-    "updated": "updated {{time}}"
+    "sharingTitle": "Sharing your location",
+    "updated": "updated {{time}}",
+    "stop": "Stop sharing",
+    "pausedTitle": "You stopped sharing your location",
+    "pausedHint": "The owner can't see your location until you turn it back on.",
+    "declinedTitle": "You chose not to share your location",
+    "declinedHint": "You can turn it back on at any time during the trip.",
+    "notSharedTitle": "You haven't shared your location",
+    "notSharedHint": "Turn it on so the owner can help when needed during the trip.",
+    "resume": "Resume sharing",
+    "enable": "Enable sharing",
+    "updateErrorTitle": "Couldn't update",
+    "updateErrorMessage": "Please try again later."
   },
   "publisher": {
     "sendFailed": "Couldn't send your location. Will retry.",
     "geolocationUnsupported": "Your browser doesn't support GPS location.",
     "permissionDenied": "You haven't granted location permission to the browser. The owner can't track this trip.",
     "positionFailed": "Couldn't get your current location. Will retry."
+  },
+  "log": {
+    "title": "Coordinate log",
+    "count": "{{count}} points received",
+    "empty": "No coordinates have been sent for this trip yet.",
+    "showAll": "Show all ({{count}})",
+    "collapse": "Collapse",
+    "mock": "Mock",
+    "speed": "{{speed}} km/h",
+    "selectHint": "Click a row to rewind the map to that moment.",
+    "viewing": "Viewing {{time}}",
+    "backToLive": "Back to live",
+    "columns": {
+      "time": "Time",
+      "coordinates": "Coordinates",
+      "speed": "Speed"
+    }
+  },
+  "fleet": {
+    "title": "Active rental fleet map",
+    "subtitle": "{{count}} vehicles on rent",
+    "loading": "Loading fleet...",
+    "empty": "No vehicles are currently on rent.",
+    "error": "Couldn't load the fleet map.",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "updatedAt": "Updated {{time}}",
+    "openDetail": "Open details",
+    "viewTracking": "View location",
+    "licensePlateUnknown": "Unknown plate",
+    "vehicleFallback": "Vehicle #{{id}}",
+    "bookingCode": "Booking {{code}}",
+    "sharing": {
+      "sharing": "Sharing",
+      "paused": "Renter stopped sharing",
+      "declined": "Renter not sharing",
+      "notShared": "Not shared",
+      "ended": "Ended"
+    },
+    "state": {
+      "live": "Live",
+      "stale": "Signal lost",
+      "none": "No data",
+      "ended": "Ended"
+    }
   }
 }
