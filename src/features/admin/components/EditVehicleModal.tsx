@@ -8,7 +8,7 @@ import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/
 import { getCatalogBrands, getCatalogModels, getCatalogVariants, getCatalogFeatures, getCatalogAreas, getPricingSuggestion, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import { getAdminVehicleDetail, updateAdminVehicle } from "@/features/admin/services/adminPostManagementService";
 import type { UpdateAdminVehicleRequest } from "@/features/admin/types";
-import type { CatalogArea, PricingSuggestionResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
+import type { CatalogArea, CatalogVariant, PricingSuggestionResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import PricingModeHelp from "@/features/vehicles/components/PricingModeHelp";
 import VehicleDescriptionField from "@/features/vehicles/components/VehicleDescriptionField";
 import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDescriptionEnField";
@@ -18,6 +18,17 @@ import { getFormatLocale } from "@/i18n/formatLocale";
 type Props = { vehicleId: number; onClose: () => void; onUpdated: () => void; };
 
 const stepKeys = ["editVehicle.steps.info", "editVehicle.steps.location", "editVehicle.steps.images", "editVehicle.steps.confirm"];
+
+type BrandOption = { id: number; name: string; vehicleType: string };
+type ModelOption = { id: number; brandId: number; name: string };
+type VariantOption = { id: number; modelId: number; name: string };
+type VariantSeed = VariantOption & Partial<CatalogVariant>;
+
+/** Catalog chỉ trả bản ghi đang active, nên giữ lại lựa chọn hiện tại của xe nếu nó không còn trong list. */
+function withSelectedSeed<T extends { id: number }>(list: T[], selectedId: number | null, seed: T | null | undefined) {
+  if (selectedId == null || !seed || seed.id !== selectedId || list.some((item) => item.id === selectedId)) return list;
+  return [seed, ...list];
+}
 
 function isRegistrationDocument(docType: string) {
   const normalized = docType.trim().toLowerCase();
@@ -35,7 +46,7 @@ function findRegistrationDocument(documents: VehicleResponse["documents"]) {
 
 export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Props) {
   const { t } = useTranslation("admin");
-  const hydratingInitialVehicleRef = useRef(false);
+  const selectedSeedRef = useRef<{ brand: BrandOption | null; model: ModelOption | null; variant: VariantSeed | null }>({ brand: null, model: null, variant: null });
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -78,9 +89,9 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [featuredImageIndex, setFeaturedImageIndex] = useState(0);
 
-  const [brands, setBrands] = useState<{ id: number; name: string; vehicleType: string }[]>([]);
-  const [models, setModels] = useState<{ id: number; name: string; brandId: number }[]>([]);
-  const [variants, setVariants] = useState<{ id: number; name: string; modelId: number }[]>([]);
+  const [brands, setBrands] = useState<BrandOption[]>([]);
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [variants, setVariants] = useState<VariantOption[]>([]);
   const [features, setFeatures] = useState<{ id: number; name: string }[]>([]);
   const [areas, setAreas] = useState<CatalogArea[]>([]);
   const [selectedProvince, setSelectedProvince] = useState("");
@@ -136,25 +147,33 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
 
   useEffect(() => {
     if (!vehicleType) return;
-    if (hydratingInitialVehicleRef.current) return;
-    setBrandId(null); setModelId(null); setVariantId(null);
-    getCatalogBrands(vehicleType).then(setBrands).catch(() => {});
-    getCatalogFeatures(vehicleType).then(setFeatures).catch(() => {});
-  }, [vehicleType]);
+    let cancelled = false;
+    getCatalogBrands(vehicleType)
+      .then((list) => { if (!cancelled) setBrands(withSelectedSeed(list, brandId, selectedSeedRef.current.brand)); })
+      .catch(() => {});
+    getCatalogFeatures(vehicleType)
+      .then((list) => { if (!cancelled) setFeatures(list); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [vehicleType, brandId]);
 
   useEffect(() => {
     if (!brandId) return;
-    if (hydratingInitialVehicleRef.current) return;
-    setModelId(null); setVariantId(null);
-    getCatalogModels(brandId).then(setModels).catch(() => {});
-  }, [brandId]);
+    let cancelled = false;
+    getCatalogModels(brandId)
+      .then((list) => { if (!cancelled) setModels(withSelectedSeed(list, modelId, selectedSeedRef.current.model)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [brandId, modelId]);
 
   useEffect(() => {
     if (!modelId) return;
-    if (hydratingInitialVehicleRef.current) return;
-    setVariantId(null);
-    getCatalogVariants(modelId, vehicleType || undefined).then(setVariants).catch(() => {});
-  }, [modelId, vehicleType]);
+    let cancelled = false;
+    getCatalogVariants(modelId, vehicleType || undefined)
+      .then((list) => { if (!cancelled) setVariants(withSelectedSeed<VariantSeed>(list, variantId, selectedSeedRef.current.variant)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [modelId, vehicleType, variantId]);
 
   useEffect(() => {
     setPricingSuggestion(null);
@@ -207,7 +226,13 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   }, [cavetFile]);
 
   function populateFromVehicle(v: VehicleResponse) {
-    hydratingInitialVehicleRef.current = true;
+    selectedSeedRef.current = {
+      brand: { id: v.brandId, name: v.brandName || `#${v.brandId}`, vehicleType: v.vehicleType },
+      model: { id: v.modelId, name: v.modelName || `#${v.modelId}`, brandId: v.brandId },
+      variant: v.variantId
+        ? { id: v.variantId, modelId: v.modelId, name: v.variantName || `#${v.variantId}` }
+        : null,
+    };
     setVehicleType(v.vehicleType);
     setBrands([{ id: v.brandId, name: v.brandName, vehicleType: v.vehicleType }]);
     setModels([{ id: v.modelId, name: v.modelName, brandId: v.brandId }]);
@@ -252,24 +277,6 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       setPricingMode("Fixed");
       setPricePerDay(String(v.fixedPricePerDay ?? v.pricePerDay));
     }
-
-    void Promise.all([
-      getCatalogBrands(v.vehicleType),
-      getCatalogModels(v.brandId),
-      getCatalogVariants(v.modelId, v.vehicleType),
-      getCatalogFeatures(v.vehicleType),
-    ])
-      .then(([brandList, modelList, varList, featureList]) => {
-        setBrands(brandList);
-        setModels(modelList);
-        setVariants(varList);
-        setFeatures(featureList);
-      })
-      .catch(() => {});
-
-    window.setTimeout(() => {
-      hydratingInitialVehicleRef.current = false;
-    }, 0);
   }
 
   function isPriceInSuggestion(value: number) {
@@ -322,6 +329,25 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   function handleAreaChange(val: string) {
     setAreaId(val ? Number(val) : null);
     setPricingSuggestion(null);
+  }
+
+  function handleVehicleTypeChange(next: string) {
+    if (next === vehicleType) return;
+    setVehicleType(next);
+    setBrandId(null); setModelId(null); setVariantId(null);
+    setBrands([]); setModels([]); setVariants([]); setFeatures([]);
+  }
+
+  function handleBrandChange(value: string) {
+    setBrandId(value ? Number(value) : null);
+    setModelId(null); setVariantId(null);
+    setModels([]); setVariants([]);
+  }
+
+  function handleModelChange(value: string) {
+    setModelId(value ? Number(value) : null);
+    setVariantId(null);
+    setVariants([]);
   }
 
   function handlePricingModeChange(mode: "Fixed" | "Auto") {
@@ -514,7 +540,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                 <label className="mb-1.5 block text-sm font-semibold text-text-primary">{t("editVehicle.fields.vehicleType")} *</label>
                 <div className="flex gap-3">
                   {[{ v: "Car", l: t("ui.vehicleTypeCar") }, { v: "Motorbike", l: t("ui.vehicleTypeMotorbike") }].map(({ v, l }) => (
-                    <button key={v} type="button" onClick={() => setVehicleType(v)}
+                    <button key={v} type="button" onClick={() => handleVehicleTypeChange(v)}
                       className={`flex-1 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${vehicleType === v ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ui-border text-text-secondary hover:bg-surface-base"}`}>
                       {l}
                     </button>
@@ -526,11 +552,11 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
               <div className="grid grid-cols-3 gap-3">
                 <OperationsField>
                   <label className="mb-1.5 block text-sm font-semibold text-text-primary">{t("editVehicle.fields.brand")} *</label>
-                  <FormDropdown value={brandId ? String(brandId) : ""} options={brandOptions} onChange={(val) => setBrandId(val ? Number(val) : null)} placeholder={t("editVehicle.fields.brandPlaceholder")} />
+                  <FormDropdown value={brandId ? String(brandId) : ""} options={brandOptions} onChange={handleBrandChange} placeholder={t("editVehicle.fields.brandPlaceholder")} />
                 </OperationsField>
                 <OperationsField>
                   <label className="mb-1.5 block text-sm font-semibold text-text-primary">{t("editVehicle.fields.model")} *</label>
-                  <FormDropdown value={modelId ? String(modelId) : ""} options={modelOptions} onChange={(val) => setModelId(val ? Number(val) : null)} placeholder={t("editVehicle.fields.modelPlaceholder")} disabled={!brandId} />
+                  <FormDropdown value={modelId ? String(modelId) : ""} options={modelOptions} onChange={handleModelChange} placeholder={t("editVehicle.fields.modelPlaceholder")} disabled={!brandId} />
                 </OperationsField>
                 <OperationsField>
                   <label className="mb-1.5 block text-sm font-semibold text-text-primary">{t("editVehicle.fields.variant")}</label>

@@ -1,13 +1,13 @@
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
+import OperationsFilterDropdown from "@/components/operations/OperationsFilterDropdown";
 import OperationsHero from "@/components/operations/OperationsHero";
-import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import Alert from "@/components/common/Alert";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import useClickOutside from "@/hooks/useClickOutside";
 import { getVehicleBrands } from "@/features/vehicleBrands/services/vehicleBrandService";
 import { getVehicleModelsByBrand } from "@/features/vehicleModels/services/vehicleModelService";
 import { getVehicleModelVariants } from "@/features/vehicleModelVariants/services/vehicleModelVariantService";
@@ -42,31 +42,6 @@ function licenseLabel(item: VehicleModelVariantResponse, t: TFunction<"admin">) 
     : item.requiredLicenseClassCode;
 }
 
-function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
-  const { t } = useTranslation("admin");
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useClickOutside(ref, () => setOpen(false));
-  const current = options.find((o) => o.value === value);
-  return (
-    <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
-        <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? t("ui.all")}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-52 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
-          {options.map((opt) => (
-            <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function AdminVehicleCatalogPage() {
   const { t } = useTranslation("admin");
   const [items, setItems] = useState<VehicleModelVariantResponse[]>([]);
@@ -74,6 +49,7 @@ export default function AdminVehicleCatalogPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [keyword, setKeyword] = useState("");
+  const [appliedKeyword, setAppliedKeyword] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [vehicleType, setVehicleType] = useState("");
   const [brandId, setBrandId] = useState("");
@@ -111,6 +87,11 @@ export default function AdminVehicleCatalogPage() {
     }).catch(() => setModels([]));
   }, [brandId]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAppliedKeyword(keyword.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+
   const visibleBrands = brands.filter((brand) => !vehicleType || normalizeVehicleType(brand.vehicleType) === vehicleType);
   const visibleLicenses = licenseClasses.filter((license) => !licenseSystemVersion || license.systemVersion === licenseSystemVersion);
   const hasActiveFilters = sortBy || vehicleType || brandId || modelId || bodyType || seatCount || fuelType || bikeType || requiredLicenseClassId || licenseSystemVersion || isActiveFilter;
@@ -122,7 +103,7 @@ export default function AdminVehicleCatalogPage() {
       const result = await getVehicleModelVariants({
         page: nextPage,
         pageSize: PAGE_SIZE,
-        keyword: keyword || undefined,
+        keyword: appliedKeyword || undefined,
         sortBy: sortBy || undefined,
         vehicleType: vehicleType || undefined,
         brandId: brandId || undefined,
@@ -144,12 +125,13 @@ export default function AdminVehicleCatalogPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [keyword, sortBy, vehicleType, brandId, modelId, bodyType, seatCount, fuelType, bikeType, requiredLicenseClassId, licenseSystemVersion, isActiveFilter]);
+  }, [appliedKeyword, sortBy, vehicleType, brandId, modelId, bodyType, seatCount, fuelType, bikeType, requiredLicenseClassId, licenseSystemVersion, isActiveFilter]);
 
   useEffect(() => { void load(1); }, [load]);
 
   function resetFilters() {
     setKeyword("");
+    setAppliedKeyword("");
     setSortBy("");
     setVehicleType("");
     setBrandId("");
@@ -210,23 +192,23 @@ export default function AdminVehicleCatalogPage() {
 
         {showFilters && (
           <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
-            <FilterDropdown label={t("catalog.sortLabel")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); }} options={[{ value: "", label: t("catalog.sort.newest") }, { value: "name_asc", label: t("catalog.sort.nameAsc") }, { value: "name_desc", label: t("catalog.sort.nameDesc") }]} />
-            <FilterDropdown label={t("catalog.vehicleType")} value={vehicleType} onChange={(v) => { setVehicleType(v); setBrandId(""); setModelId(""); setBodyType(""); setSeatCount(""); setBikeType(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "Car", label: t("ui.vehicleTypeCar") }, { value: "Motorbike", label: t("ui.vehicleTypeMotorbike") }]} />
-            <FilterDropdown label={t("catalog.brand")} value={brandId} onChange={(v) => { setBrandId(v); setModelId(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...visibleBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))]} />
-            <FilterDropdown label={t("catalog.model")} value={modelId} onChange={(v) => { setModelId(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...models.map((model) => ({ value: String(model.id), label: model.name }))]} />
-            <FilterDropdown label={t("catalog.fuel")} value={fuelType} onChange={(v) => { setFuelType(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...fuelTypeOptions]} />
+            <OperationsFilterDropdown label={t("catalog.sortLabel")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); }} options={[{ value: "", label: t("catalog.sort.newest") }, { value: "name_asc", label: t("catalog.sort.nameAsc") }, { value: "name_desc", label: t("catalog.sort.nameDesc") }]} />
+            <OperationsFilterDropdown label={t("catalog.vehicleType")} value={vehicleType} onChange={(v) => { setVehicleType(v); setBrandId(""); setModelId(""); setBodyType(""); setSeatCount(""); setBikeType(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "Car", label: t("ui.vehicleTypeCar") }, { value: "Motorbike", label: t("ui.vehicleTypeMotorbike") }]} />
+            <OperationsFilterDropdown label={t("catalog.brand")} value={brandId} onChange={(v) => { setBrandId(v); setModelId(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...visibleBrands.map((brand) => ({ value: String(brand.id), label: brand.name }))]} />
+            <OperationsFilterDropdown label={t("catalog.model")} value={modelId} onChange={(v) => { setModelId(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...models.map((model) => ({ value: String(model.id), label: model.name }))]} />
+            <OperationsFilterDropdown label={t("catalog.fuel")} value={fuelType} onChange={(v) => { setFuelType(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...fuelTypeOptions]} />
             {(vehicleType === "" || vehicleType === "Car") && (
               <>
-                <FilterDropdown label={t("catalog.bodyType")} value={bodyType} onChange={(v) => { setBodyType(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...carBodyTypes.map((item) => ({ value: item, label: bodyTypeLabelKeys[item] ? t(bodyTypeLabelKeys[item]) : item }))]} />
-                <FilterDropdown label={t("catalog.seatCount")} value={seatCount} onChange={(v) => { setSeatCount(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...seatCounts.map((item) => ({ value: item, label: item }))]} />
+                <OperationsFilterDropdown label={t("catalog.bodyType")} value={bodyType} onChange={(v) => { setBodyType(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...carBodyTypes.map((item) => ({ value: item, label: bodyTypeLabelKeys[item] ? t(bodyTypeLabelKeys[item]) : item }))]} />
+                <OperationsFilterDropdown label={t("catalog.seatCount")} value={seatCount} onChange={(v) => { setSeatCount(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...seatCounts.map((item) => ({ value: item, label: item }))]} />
               </>
             )}
             {(vehicleType === "" || vehicleType === "Motorbike") && (
-              <FilterDropdown label={t("catalog.bikeType")} value={bikeType} onChange={(v) => { setBikeType(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...motorbikeTypeOptions]} />
+              <OperationsFilterDropdown label={t("catalog.bikeType")} value={bikeType} onChange={(v) => { setBikeType(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...motorbikeTypeOptions]} />
             )}
-            <FilterDropdown label={t("catalog.licenseSystem")} value={licenseSystemVersion} onChange={(v) => { setLicenseSystemVersion(v); setRequiredLicenseClassId(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "Current", label: t("catalog.licenseSystemCurrent") }, { value: "LegacyBefore2025", label: t("catalog.licenseSystemLegacy") }]} />
-            <FilterDropdown label={t("catalog.license")} value={requiredLicenseClassId} onChange={(v) => { setRequiredLicenseClassId(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...visibleLicenses.map((license) => ({ value: String(license.id), label: `${license.code} - ${license.displayName}` }))]} />
-            <FilterDropdown label={t("ui.status")} value={isActiveFilter} onChange={(v) => { setIsActiveFilter(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "true", label: t("ui.active") }, { value: "false", label: t("ui.inactive") }]} />
+            <OperationsFilterDropdown label={t("catalog.licenseSystem")} value={licenseSystemVersion} onChange={(v) => { setLicenseSystemVersion(v); setRequiredLicenseClassId(""); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "Current", label: t("catalog.licenseSystemCurrent") }, { value: "LegacyBefore2025", label: t("catalog.licenseSystemLegacy") }]} />
+            <OperationsFilterDropdown label={t("catalog.license")} value={requiredLicenseClassId} onChange={(v) => { setRequiredLicenseClassId(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, ...visibleLicenses.map((license) => ({ value: String(license.id), label: `${license.code} - ${license.displayName}` }))]} />
+            <OperationsFilterDropdown label={t("ui.status")} value={isActiveFilter} onChange={(v) => { setIsActiveFilter(v); setPage(1); }} options={[{ value: "", label: t("ui.all") }, { value: "true", label: t("ui.active") }, { value: "false", label: t("ui.inactive") }]} />
             {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">{t("ui.clearFilters")}</button>}
           </div>
         )}
