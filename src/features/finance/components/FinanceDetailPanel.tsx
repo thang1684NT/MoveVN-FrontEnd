@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, Landmark, Wallet } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Download, Landmark, Wallet } from "lucide-react";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
@@ -12,6 +12,8 @@ import TableTimestamp from "@/components/common/TableTimestamp";
 import TableNote from "@/components/common/TableNote";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import { getFinanceDetails, type FinanceDetails, type FinanceDetailKind } from "../services/financeService";
+import { HeldReleaseCountdown, useHeldBookingInfo } from "./HeldReleaseCountdown";
+import { csvDateTime, downloadCsv } from "../csv";
 
 const financeDetailKinds: FinanceDetailKind[] = ["fees", "held", "payouts", "transactions", "cancellations", "owner-earnings", "refunds"];
 const financeTransactionTypes = [
@@ -36,15 +38,18 @@ export default function FinanceDetailPanel({ kind, from, to, basePath, onSelect 
   const [data, setData] = useState<FinanceDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [draftKeyword, setDraftKeyword] = useState("");
   const [keyword, setKeyword] = useState("");
   const [type, setType] = useState("");
   const bookingList = kind === "held" || kind === "cancellations";
   const cancelled = kind === "cancellations";
+  const heldBookingInfo = useHeldBookingInfo(kind === "held" ? (data?.items ?? []).map((item) => item.bookingId) : []);
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(null);
+    setLoading(true); setError(null); setExportError(null);
     void getFinanceDetails({ kind, from, to, page, pageSize: 20, keyword: keyword || undefined, transactionType: type || undefined })
       .then(result => { if (active) setData(result); })
       .catch(err => { if (active) { setData(null); setError(getApiErrorMessage(err, t("errors.details"))); } })
@@ -52,11 +57,51 @@ export default function FinanceDetailPanel({ kind, from, to, basePath, onSelect 
     return () => { active = false; };
   }, [kind, from, to, page, keyword, type, t]);
 
+  async function exportCsv() {
+    setExporting(true); setExportError(null);
+    try {
+      const labels = (prefix: string, value?: string | null) => value ? t(`${prefix}.${value}`, { defaultValue: value }) : "";
+      const rows: (string | number | null)[][] = [[
+        t("detail.exportHeaders.time"), t("detail.exportHeaders.kind"), t("detail.exportHeaders.reference"),
+        t("detail.exportHeaders.customer"), t("detail.exportHeaders.owner"), t("detail.exportHeaders.recipient"),
+        t("detail.exportHeaders.type"), t("detail.exportHeaders.source"), t("detail.exportHeaders.amount"),
+        t("detail.exportHeaders.platformFee"), t("detail.exportHeaders.ownerAmount"), t("detail.exportHeaders.refundAmount"),
+        t("detail.exportHeaders.status"), t("detail.exportHeaders.note"),
+      ]];
+      for (let exportPage = 1; exportPage <= 20; exportPage += 1) {
+        const batch = await getFinanceDetails({
+          kind, from, to, page: exportPage, pageSize: 100,
+          keyword: keyword || undefined, transactionType: type || undefined,
+        });
+        rows.push(...batch.items.map(item => [
+          csvDateTime(item.occurredAt),
+          t(`detail.labels.${kind}`),
+          item.bookingCode || (item.bookingId ? `Booking #${item.bookingId}` : item.withdrawalId ? `#${item.withdrawalId}` : item.walletId ? `Wallet #${item.walletId}` : `#${item.id}`),
+          item.customerName ?? "", item.ownerName ?? "", item.userName ?? "",
+          item.transactionType ? labels("transactionTypes", item.transactionType) : kind === "held" ? t("detail.deposit") : t("detail.bankTransfer"),
+          labels("detail.sources", item.source),
+          item.amount, item.platformFee, item.ownerAmount, item.refundAmount,
+          labels("detail.statuses", item.status), item.note ?? "",
+        ]));
+        if (batch.items.length < 100 || rows.length - 1 >= batch.totalCount) break;
+      }
+      downloadCsv(`tai-chinh-${kind}-${from}-${to}.csv`, rows);
+    } catch (err) {
+      setExportError(getApiErrorMessage(err, t("detail.exportError")));
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const userLink = (id?: number | null, name?: string | null) => id
     ? <Link className={`${linkClass} block truncate`} title={name?.trim() || t("detail.user", { id })} to={`${basePath}/users/${id}`}>{name?.trim() || t("detail.user", { id })}</Link> : "—";
 
   return (
-    <SectionPanel title={t("detail.title")} description={t(`detail.descriptions.${kind}`)} contentClassName="space-y-4">
+    <SectionPanel title={t("detail.title")} description={t(`detail.descriptions.${kind}`)} contentClassName="space-y-4"
+      action={<Button variant="secondary" size="sm" isLoading={exporting} disabled={loading || !data}
+        title={t("detail.exportHint")} onClick={() => void exportCsv()}>
+        <Download className="h-4 w-4" />{t("detail.export")}
+      </Button>}>
       <div className="flex flex-wrap gap-2" aria-label={t("detail.typeAria")}>
         {financeDetailKinds.map(value => (
           <button key={value} type="button" aria-pressed={kind === value} onClick={() => onSelect(value)}
@@ -75,6 +120,7 @@ export default function FinanceDetailPanel({ kind, from, to, basePath, onSelect 
         <Button type="submit" variant="secondary">{t("detail.search")}</Button>
       </form>
       {error && <Alert variant="error" title={t("detail.loadErrorTitle")}>{error}</Alert>}
+      {exportError && <Alert variant="error" title={t("detail.exportErrorTitle")}>{exportError}</Alert>}
       {loading ? <div className="flex min-h-40 items-center justify-center"><LoadingSpinner /></div> : data && <>
         <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary dark:text-text-secondary">
           <span className="rounded-lg bg-surface-subtle px-3 py-2 font-medium dark:bg-surface-elevated">{t("detail.records", { count: data.totalCount })}</span>
@@ -85,23 +131,23 @@ export default function FinanceDetailPanel({ kind, from, to, basePath, onSelect 
             <span className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">{t("detail.ownerReceived")}: <strong className="tabular-nums">{money(data.totalOwnerAmount)}</strong></span>
           </>}
         </div>
-        <div className="isolate max-h-[560px] overflow-auto rounded-xl border border-ui-border dark:border-ui-border" tabIndex={0} role="region" aria-label={t("detail.tableAria")}>
-          <table className={`w-full table-fixed text-left text-sm dark:text-text-secondary ${cancelled ? "min-w-[1696px]" : bookingList ? "min-w-[1340px]" : "min-w-[1140px]"}`}>
+        <div className="isolate overflow-x-auto rounded-xl border border-ui-border dark:border-ui-border" tabIndex={0} role="region" aria-label={t("detail.tableAria")}>
+          <table className={`w-full table-fixed text-left text-sm dark:text-text-secondary ${cancelled ? "min-w-[1696px]" : kind === "held" ? "min-w-[1490px]" : bookingList ? "min-w-[1340px]" : "min-w-[1140px]"}`}>
             <caption className="sr-only">{t(`detail.labels.${kind}`)}</caption>
             <colgroup><col className="w-[136px]" /><col className="w-[232px]" /><col className="w-[192px]" />
               {bookingList && <col className="w-[192px]" />}<col className="w-[152px]" /><col className="w-[116px]" />
               {cancelled && <><col className="w-[116px]" /><col className="w-[116px]" /><col className="w-[116px]" /></>}
-              <col className="w-[136px]" /><col /></colgroup>
-            <thead className="sticky top-0 z-10 border-b border-ui-border bg-surface-base/95 text-caption font-semibold uppercase tracking-[0.06em] text-text-muted backdrop-blur dark:border-ui-border dark:bg-surface-elevated"><tr>
+              <col className="w-[136px]" />{kind === "held" && <col className="w-[150px]" />}<col /></colgroup>
+            <thead className="border-b border-ui-border bg-surface-base/95 text-caption font-semibold uppercase tracking-[0.06em] text-text-muted dark:border-ui-border dark:bg-surface-elevated"><tr>
               <th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.time")}</th><th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.subject")}</th>
               {bookingList ? <><th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.customer")}</th><th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.owner")}</th></> : <th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.recipient")}</th>}
               <th scope="col" className="whitespace-nowrap px-4 py-3.5">{cancelled ? t("detail.cancelSource") : t("detail.typeSource")}</th>
               <th scope="col" className="whitespace-nowrap px-4 py-3.5 text-right">{cancelled ? t("detail.depositCollected") : t("detail.amount")}</th>
               {cancelled && <><th scope="col" className="whitespace-nowrap px-4 py-3.5 text-right">{t("detail.customerRefund")}</th><th scope="col" className="whitespace-nowrap px-4 py-3.5 text-right">{t("detail.platformReceived")}</th><th scope="col" className="whitespace-nowrap px-4 py-3.5 text-right">{t("detail.ownerReceived")}</th></>}
-              <th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.status")}</th><th scope="col" className="px-4 py-3.5">{t("detail.note")}</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.status")}</th>{kind === "held" && <th scope="col" className="whitespace-nowrap px-4 py-3.5">{t("detail.releaseDue")}</th>}<th scope="col" className="px-4 py-3.5">{t("detail.note")}</th>
             </tr></thead>
             <tbody className="divide-y divide-ui-border dark:divide-ui-border">
-              {data.items.length === 0 ? <tr><td colSpan={cancelled ? 11 : bookingList ? 8 : 7} className="py-10 text-center text-text-muted">{t("detail.empty")}</td></tr> : data.items.map(item => <tr key={item.id} className="group transition-colors even:bg-surface-base/40 hover:bg-brand-50/40 dark:even:bg-surface-card/[0.015] dark:hover:bg-surface-card/[0.04]">
+              {data.items.length === 0 ? <tr><td colSpan={kind === "held" ? 9 : cancelled ? 11 : bookingList ? 8 : 7} className="py-10 text-center text-text-muted">{t("detail.empty")}</td></tr> : data.items.map(item => <tr key={item.id} className="group transition-colors even:bg-surface-base/40 hover:bg-brand-50/40 dark:even:bg-surface-card/[0.015] dark:hover:bg-surface-card/[0.04]">
                 <td className="px-4 py-4 align-top"><TableTimestamp value={item.occurredAt} /></td>
                 <td className="px-4 py-4 align-top">
                   <div className="flex items-start gap-2">
@@ -124,6 +170,7 @@ export default function FinanceDetailPanel({ kind, from, to, basePath, onSelect 
                 <td className={`whitespace-nowrap px-4 py-4 text-right align-top font-semibold tabular-nums ${item.amount < 0 ? "text-rose-600" : "text-text-primary dark:text-text-primary"}`}>{money(item.amount)}</td>
                 {cancelled && <><td className="whitespace-nowrap px-4 py-4 text-right align-top font-medium tabular-nums text-sky-700 dark:text-sky-300">{money(item.refundAmount)}</td><td className="whitespace-nowrap px-4 py-4 text-right align-top font-medium tabular-nums text-violet-700 dark:text-violet-300">{money(item.platformFee)}</td><td className="whitespace-nowrap px-4 py-4 text-right align-top font-medium tabular-nums text-emerald-700 dark:text-emerald-300">{money(item.ownerAmount)}</td></>}
                 <td className="px-4 py-4 align-top"><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ring-1 ring-inset ${statusTones[item.status] || statusTones.None}`}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{t(`detail.statuses.${item.status}`, { defaultValue: item.status })}</span></td>
+                {kind === "held" && <td className="px-4 py-4 align-top"><HeldReleaseCountdown info={item.bookingId ? heldBookingInfo[item.bookingId] : undefined} /></td>}
                 <td className="px-4 py-4 align-top"><TableNote text={item.note} /></td>
               </tr>)}
             </tbody>

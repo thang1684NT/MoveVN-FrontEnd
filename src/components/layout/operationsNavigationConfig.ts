@@ -1,4 +1,4 @@
-import { AtSign, BadgeDollarSign, BarChart3, Bike, Bot, Building2, CalendarCheck, Car, ClipboardList, FileBadge, FileText, Flag, FolderTree, IdCard, KeyRound, Landmark, Layers, LayoutDashboard, ListChecks, Mail, Map, MapPinned, Megaphone, MessageSquare, Percent, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, TicketPercent, UserCog, UserRound } from "lucide-react";
+import { AtSign, BadgeDollarSign, BarChart3, Bike, BookOpenText, Bot, Building2, CalendarCheck, Car, ClipboardList, FileBadge, FileText, Flag, FolderTree, IdCard, KeyRound, Landmark, Layers, LayoutDashboard, ListChecks, Mail, Map, MapPinned, Megaphone, MessageSquare, Percent, ReceiptText, Scale, ScrollText, Settings, ShieldCheck, TicketPercent, UserCog, UserRound } from "lucide-react";
 import type { ComponentType } from "react";
 import i18n from "@/i18n";
 import { reportSections } from "@/features/reporting/reportNavigation";
@@ -9,6 +9,7 @@ export type OperationsNavItem = {
   icon: ComponentType<{ className?: string }>;
   end?: boolean;
   activePath?: string;
+  activeQuery?: "overview" | "ledger" | "escrow";
   tone?: "violet" | "sky" | "emerald" | "teal" | "orange" | "rose" | "blue" | "fuchsia" | "slate";
   children?: OperationsNavItem[];
 };
@@ -87,13 +88,17 @@ export function operationsSections(role: "Admin" | "Staff", pathname: string, se
   ];
 
   const adminWalletItems = [
-    { to: "/admin/finance", label: t("financeOverview"), icon: LayoutDashboard },
+    { to: "/admin/finance", label: t("financeOverview"), icon: LayoutDashboard, activeQuery: "overview" as const },
+    { to: "/admin/finance?tab=ledger", label: t("financeLedger"), icon: BookOpenText, activeQuery: "ledger" as const },
+    { to: "/admin/finance?tab=escrow", label: t("financeEscrow"), icon: ShieldCheck, activeQuery: "escrow" as const },
     { to: "/admin/wallets", label: t("wallets"), icon: ReceiptText },
     { to: "/admin/withdrawals", label: t("withdrawals"), icon: Landmark },
   ];
 
   const staffWalletItems = [
-    { to: "/staff/finance", label: t("financeOverview"), icon: LayoutDashboard },
+    { to: "/staff/finance", label: t("financeOverview"), icon: LayoutDashboard, activeQuery: "overview" as const },
+    { to: "/staff/finance?tab=ledger", label: t("financeLedger"), icon: BookOpenText, activeQuery: "ledger" as const },
+    { to: "/staff/finance?tab=escrow", label: t("financeEscrow"), icon: ShieldCheck, activeQuery: "escrow" as const },
     { to: "/staff/wallets", label: t("wallets"), icon: ReceiptText },
     { to: "/staff/withdrawals", label: t("withdrawals"), icon: Landmark },
   ];
