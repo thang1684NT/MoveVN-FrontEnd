@@ -432,6 +432,58 @@
       "value": "Value"
     }
   },
+  "bookingsWorkspace": {
+    "tabs": {
+      "overview": "Overview",
+      "list": "List",
+      "aria": "Booking view"
+    },
+    "overview": {
+      "note": "Metrics use bookings created in the period and their current status.",
+      "trendTitle": "Booking activity",
+      "statusTitle": "Status breakdown",
+      "statusDescription": "Current status of bookings created in the period. Select a status to filter the list.",
+      "donutAria": "Status breakdown of {{total}} bookings",
+      "donutCenterLabel": "bookings",
+      "donutTotal": "Total bookings",
+      "donutTotalValue": "{{total}} bookings",
+      "donutItemAria": "{{label}}: {{count}} bookings, {{percent}}%. Select to view the list.",
+      "emptyChart": "No bookings in the selected period.",
+      "stagesTitle": "Booking lifecycle",
+      "stagesDescription": "Current status groups across bookings created in the period.",
+      "stages": {
+        "waiting": "Awaiting review / preparation",
+        "inProgress": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled / rejected"
+      },
+      "stageAria": "{{label}}: {{count}} bookings, {{percent}}%",
+      "stagesTotal": "{{total}} bookings created in the period",
+      "pendingTitle": "Latest pending bookings",
+      "pendingDescription": "System-wide, independent of the report period.",
+      "openList": "View list",
+      "pendingLoading": "Loading pending bookings…",
+      "pendingError": "Unable to load pending bookings.",
+      "pendingEmpty": "No pending bookings.",
+      "pendingCustomerFallback": "Customer #{{id}}",
+      "pendingOpen": "Open booking {{code}}",
+      "pendingHeaders": {
+        "code": "Booking",
+        "customer": "Customer",
+        "period": "Rental period",
+        "total": "Total",
+        "actions": "Actions"
+      }
+    },
+    "list": {
+      "title": "Booking list",
+      "description": "Live data across all rental requests.",
+      "scopeNote": "The list filters by rentals overlapping the selected dates; Overview metrics use the booking creation date.",
+      "chipsAria": "Quick status filter",
+      "chipsNote": "Label counts are bookings created in the period.",
+      "all": "All"
+    }
+  },
   "bookingDetail": {
     "aria": "Booking detail",
     "back": "Back to booking history",
@@ -670,7 +722,8 @@
       "bookingsCreated": "New bookings",
       "recordedRevenue": "Recorded revenue",
       "ticketsCreated": "New tickets",
-      "newUsers": "New users"
+      "newUsers": "New users",
+      "completionEvents": "Completed bookings"
     },
     "description": "Hover or touch the chart to view figures. Use Tab and arrow keys to select a period.",
     "metricAria": "{{title}} metric",
