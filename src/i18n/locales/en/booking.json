@@ -109,6 +109,8 @@
     "checkCodeError": "Could not validate the code.",
     "chooseFromWallet": "Choose from voucher wallet",
     "walletEmpty": "Your voucher wallet is empty.",
+    "pickerBlockVehicle": "Not valid for this vehicle type",
+    "pickerBlockUpcoming": "Not usable yet",
     "voucherHunt": "Hunt for codes!",
     "walletLoadError": "Could not load your voucher wallet.",
     "priceEstimate": "Estimated cost",

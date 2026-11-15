@@ -31,3 +31,37 @@ export function isInvalidVoucher(voucher: VoucherClaimResponse): boolean {
 export function isWalletVisibleVoucher(voucher: VoucherClaimResponse): boolean {
   return !isUsedVoucher(voucher) && !isInvalidVoucher(voucher);
 }
+
+/**
+ * Bộ chọn voucher lúc đặt xe: chỉ hiện voucher dùng được ngay hoặc chưa đến ngày,
+ * và không bị chặn cấp chiến dịch (tạm dừng / chưa duyệt / chưa chủ xe nào tham
+ * gia). Voucher bị chặn cấp chiến dịch vẫn hiện ở trang ví, chỉ ẩn khỏi đây.
+ */
+export function isBookingPickerVisibleVoucher(voucher: VoucherClaimResponse): boolean {
+  return isWalletVisibleVoucher(voucher) && !voucher.availabilityReasonCode;
+}
+
+/** Voucher đã nhận nhưng chưa đến ngày hiệu lực (chưa dùng được). */
+export function isUpcomingVoucher(voucher: VoucherClaimResponse): boolean {
+  if (!voucher.startAt) return false;
+  const start = new Date(voucher.startAt).getTime();
+  return !Number.isNaN(start) && start > Date.now();
+}
+
+export type VoucherPickerBlockReason = "vehicle" | "upcoming";
+
+/**
+ * Lý do voucher chưa áp dụng được cho đơn hiện tại (null = dùng được). Dùng để
+ * làm xám lựa chọn trong ví lúc đặt xe. Voucher hết hạn / hết lượt / đã dùng bị
+ * ẩn hẳn khỏi ví đặt xe (xem isWalletVisibleVoucher), không nằm trong số này.
+ */
+export function voucherPickerBlockReason(
+  voucher: VoucherClaimResponse,
+  vehicleType: string | null | undefined,
+): VoucherPickerBlockReason | null {
+  if (vehicleType && voucher.vehicleType !== "All" && voucher.vehicleType !== vehicleType) {
+    return "vehicle";
+  }
+  if (isUpcomingVoucher(voucher)) return "upcoming";
+  return null;
+}

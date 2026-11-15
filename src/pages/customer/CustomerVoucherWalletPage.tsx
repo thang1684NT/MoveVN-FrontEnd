@@ -116,6 +116,10 @@ export default function CustomerVoucherWalletPage() {
     });
 
     return result.sort((first, second) => {
+      // Usable-now first, upcoming after; the chosen sort orders within each group.
+      const firstUpcoming = isUpcoming(first);
+      const secondUpcoming = isUpcoming(second);
+      if (firstUpcoming !== secondUpcoming) return firstUpcoming ? 1 : -1;
       if (sort === "value") return second.discountValue - first.discountValue;
       if (sort === "ending") {
         const firstEnd = first.endAt ? new Date(first.endAt).getTime() : Number.MAX_SAFE_INTEGER;

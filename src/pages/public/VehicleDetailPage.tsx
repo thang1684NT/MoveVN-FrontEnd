@@ -26,6 +26,7 @@ import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } fro
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import { validatePromotion } from "@/features/promotions/services/promotionService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
+import { isBookingPickerVisibleVoucher, voucherPickerBlockReason } from "@/features/voucherClaims/utils/voucherWalletStatus";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
@@ -421,7 +422,7 @@ export default function VehicleDetailPage() {
     setWalletLoading(true);
     try {
       const data = await getVoucherWallet();
-      setWalletVouchers(data.filter(v => !v.usedAt));
+      setWalletVouchers(data.filter(isBookingPickerVisibleVoucher));
     } catch {
       showToast({ type: "error", title: t("booking.errors.walletLoadTitle"), message: t("booking.errors.walletLoadMessage") });
     } finally {
@@ -1028,23 +1029,41 @@ export default function VehicleDetailPage() {
                       ) : walletVouchers.length === 0 ? (
                         <p className="text-caption text-text-muted text-center py-1">{t("booking.walletEmpty")} <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">{t("booking.huntVouchers")}</Link></p>
                       ) : (
-                        walletVouchers.map(v => (
-                          <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => handleSelectVoucher(v)}
-                            className="w-full flex items-center justify-between rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-left text-caption hover:border-brand-300 hover:bg-brand-50 transition-colors"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <TicketPercent className="h-3 w-3 text-brand-600" />
-                              <span className="font-bold text-text-primary">{v.code}</span>
-                              <span className="text-text-muted">{v.name}</span>
-                            </div>
-                            <span className="font-bold text-brand-700">
-                              {v.discountType === "Fixed" ? money(v.discountValue) : `-${v.discountValue}%`}
-                            </span>
-                          </button>
-                        ))
+                        walletVouchers.map(v => {
+                          const blockReason = voucherPickerBlockReason(v, vehicle?.vehicleType);
+                          const blocked = blockReason !== null;
+                          return (
+                            <button
+                              key={v.id}
+                              type="button"
+                              disabled={blocked}
+                              onClick={() => handleSelectVoucher(v)}
+                              className={
+                                blocked
+                                  ? "w-full flex items-center justify-between rounded-lg border border-ui-border bg-surface-subtle px-2.5 py-1.5 text-left text-caption opacity-60 cursor-not-allowed"
+                                  : "w-full flex items-center justify-between rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-left text-caption hover:border-brand-300 hover:bg-brand-50 transition-colors"
+                              }
+                            >
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <TicketPercent className={blocked ? "h-3 w-3 shrink-0 text-text-muted" : "h-3 w-3 shrink-0 text-brand-600"} />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="font-bold text-text-primary">{v.code}</span>
+                                    <span className="text-text-muted truncate">{v.name}</span>
+                                  </div>
+                                  {blocked && (
+                                    <span className="block text-[11px] text-red-500">
+                                      {blockReason === "vehicle" ? t("booking.pickerBlockVehicle") : t("booking.pickerBlockUpcoming")}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <span className={blocked ? "font-bold text-text-muted shrink-0" : "font-bold text-brand-700 shrink-0"}>
+                                {v.discountType === "Fixed" ? money(v.discountValue) : `-${v.discountValue}%`}
+                              </span>
+                            </button>
+                          );
+                        })
                       )}
                     </div>
                   )}

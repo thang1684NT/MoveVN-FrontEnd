@@ -109,6 +109,8 @@
     "checkCodeError": "Không thể kiểm tra mã.",
     "chooseFromWallet": "Chọn từ ví voucher",
     "walletEmpty": "Ví voucher trống.",
+    "pickerBlockVehicle": "Không áp dụng cho loại xe này",
+    "pickerBlockUpcoming": "Chưa đến ngày sử dụng",
     "voucherHunt": "Đi săn mã!",
     "walletLoadError": "Không thể tải ví voucher.",
     "priceEstimate": "Dự kiến chi phí",
