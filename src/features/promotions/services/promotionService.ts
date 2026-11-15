@@ -44,14 +44,32 @@ export async function validatePromotion(
   vehicleId: number,
   startDate: string,
   endDate: string,
-) {
-  const res = await apiClient.post<any>(`${BASE}/validate`, {
+): Promise<ApplyPromotionResponse> {
+  const res = await apiClient.post<ApiResponse<ApplyPromotionResponse>>(`${BASE}/validate`, {
     code,
     vehicleId,
     startDate,
     endDate,
   });
-  return res.data.data as ApplyPromotionResponse;
+  const envelope = res.data;
+  if (envelope.status && envelope.data) {
+    return envelope.data;
+  }
+  // Backend rejects with HTTP 200 + status:false and data:null; the real reason
+  // lives in envelope.message. Return it as a failed result so callers show that
+  // reason instead of crashing on null or falling back to a generic message.
+  return {
+    success: false,
+    message: envelope.message || undefined,
+    promotionId: 0,
+    code,
+    discountAmount: 0,
+    systemPaidAmount: 0,
+    ownerPaidAmount: 0,
+    finalAmount: 0,
+    rentalAmount: 0,
+    pricedByServer: false,
+  };
 }
 
 export async function approvePromotion(id: number) {

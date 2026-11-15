@@ -24,6 +24,8 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
+import AdminPromotionCharts from "@/features/admin/components/AdminPromotionCharts";
+import TrendBars from "@/features/admin/components/TrendBars";
 import {
   getDashboardStats,
   type DashboardDateFilter,
@@ -46,44 +48,7 @@ function formatNumber(value: number) {
   return new Intl.NumberFormat("vi-VN").format(value);
 }
 
-function formatShortDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit" }).format(new Date(value));
-}
 
-function TrendBars({
-  items,
-  maxValue,
-  valueKey,
-}: {
-  items: Array<Record<string, number | string>>;
-  maxValue: number;
-  valueKey: string;
-}) {
-  return (
-    <div className="flex h-40 items-end gap-2">
-      {items.map((item) => {
-        const value = Number(item[valueKey] ?? 0);
-        const height = maxValue === 0 ? 4 : Math.max(4, Math.round((value / maxValue) * 100));
-        const label = String(item.date ?? item.month ?? "");
-
-        return (
-          <div key={label} className="group flex min-w-0 flex-1 flex-col items-center gap-2">
-            <div className="flex h-28 w-full items-end rounded-md bg-surface-base px-1">
-              <div
-                className="w-full rounded-t-md bg-gradient-to-t from-brand-700 via-violet-500 to-fuchsia-400 shadow-sm transition group-hover:from-brand-800"
-                style={{ height: `${height}%` }}
-                title={`${label}: ${formatNumber(value)}`}
-              />
-            </div>
-            <span className="max-w-full truncate text-caption font-medium text-text-muted">
-              {label.includes("-") ? formatShortDate(label) : label}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function AdminHomePage() {
   const { t } = useTranslation("admin");
@@ -358,6 +323,8 @@ export default function AdminHomePage() {
               <TrendBars items={stats.revenueTrend} maxValue={maxRevenueTrend} valueKey="revenue" />
             </SectionPanel>
           </div>
+
+          <AdminPromotionCharts points={stats.promotionUsageTrend ?? []} />
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
             <SectionPanel

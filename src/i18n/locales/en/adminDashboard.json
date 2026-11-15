@@ -1,0 +1,15 @@
+{
+  "promotions": {
+    "usageTitle": "Promotion uses",
+    "usageDescription": "Valid applications per day in the selected period; defaults to the most recent 14 days.",
+    "discountTitle": "Promotion discount value",
+    "discountDescription": "Total discount recorded from valid applications per day.",
+    "totalUses": "Total uses:",
+    "totalDiscount": "Total discount:",
+    "uses": "Uses",
+    "discount": "Discount",
+    "date": "Date",
+    "empty": "No promotion usage data for this period.",
+    "noDiscount": "No discount was recorded in this period."
+  }
+}
