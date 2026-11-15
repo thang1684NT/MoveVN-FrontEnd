@@ -11,6 +11,7 @@ import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurcha
 import { completeVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import { getVehicleErrorMessage, isVehicleOcrFailure } from "@/features/vehicles/vehicleDisplay";
+import { toApiError } from "@/features/auth/services/authService";
 
 const steps = ["vehicles.steps.type", "vehicles.steps.brandModel", "vehicles.steps.info", "vehicles.steps.pricingAddress", "vehicles.steps.features", "vehicles.steps.images", "vehicles.steps.confirm"];
 
@@ -382,7 +383,10 @@ export default function OwnerVehicleAddPage() {
       navigate("/owner/vehicles");
     } catch (error) {
       setVerificationResult(null);
-      setSubmitError(getVehicleErrorMessage(error));
+      const message = getVehicleErrorMessage(error);
+      setSubmitError(message);
+      // Duplicate plate is a data issue in the details step: send the user back there.
+      if (toApiError(error).code === "VEHICLE_9021") setStep(2);
     } finally {
       setIsSubmitting(false);
     }
@@ -486,6 +490,9 @@ export default function OwnerVehicleAddPage() {
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.licensePlate")}</label>
                   <input value={licensePlate} onChange={(e) => setLicensePlate(e.target.value)} placeholder={t("vehicles.fields.licensePlatePlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong px-3 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+                  {submitError && step === 2 && (
+                    <p className="flex items-start gap-1.5 pt-1 text-xs text-red-600"><AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {submitError}</p>
+                  )}
                 </div>
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.odometer")}</label>
