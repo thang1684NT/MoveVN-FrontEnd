@@ -14,12 +14,13 @@ export interface PromoDiscountLike {
 export function formatPromoDiscount(
   card: PromoDiscountLike,
   money: (amount: number) => string,
+  locale: "vi" | "en" = "vi",
 ): string {
   if (card.discountType === "Percentage") {
     const cap = card.maxDiscountAmount
-      ? ` (tối đa ${money(card.maxDiscountAmount)})`
+      ? ` (${locale === "en" ? "up to" : "tối đa"} ${money(card.maxDiscountAmount)})`
       : "";
-    return `Giảm ${card.discountValue ?? 0}%${cap}`;
+    return `${locale === "en" ? "Discount" : "Giảm"} ${card.discountValue ?? 0}%${cap}`;
   }
-  return `Giảm ${money(card.discountValue ?? 0)}`;
+  return `${locale === "en" ? "Discount" : "Giảm"} ${money(card.discountValue ?? 0)}`;
 }
