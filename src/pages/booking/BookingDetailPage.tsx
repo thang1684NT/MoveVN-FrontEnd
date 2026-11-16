@@ -1239,6 +1239,16 @@ export default function BookingDetailPage() {
                 </Link>
               )}
 
+              {isCustomer && booking.status === "Completed" && (
+                <Link
+                  to={`/customer/bookings/${booking.id}/playback`}
+                  className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition-colors hover:text-brand-800 hover:underline"
+                >
+                  <MapPin className="h-4 w-4" />
+                  {t("detail.viewTripPlayback")}
+                </Link>
+              )}
+
               {booking.customerNote && (
                 <div className="rounded-lg border border-ui-border bg-surface-base/50 p-4">
                   <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-text-muted tracking-wider mb-1">
