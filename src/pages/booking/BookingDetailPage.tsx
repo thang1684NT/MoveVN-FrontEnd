@@ -15,6 +15,7 @@ import type { CheckoutSurchargeSelection } from "@/features/booking/types";
 import { deviceHandoverTime } from "@/features/booking/handoverTime";
 import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import BookingFlowGuide from "@/features/booking/components/BookingFlowGuide";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import {
   ArrowLeft,
@@ -1130,6 +1131,11 @@ export default function BookingDetailPage() {
 
         {/* Left Column - Main Content (lg:col-span-2) */}
         <div className="lg:col-span-2 space-y-6">
+
+          {/* Hướng dẫn bước tiếp theo (chỉ cho 2 bên trong đơn) */}
+          {isOwner || isCustomer ? (
+            <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} />
+          ) : null}
 
           {/* Vehicle Information */}
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
