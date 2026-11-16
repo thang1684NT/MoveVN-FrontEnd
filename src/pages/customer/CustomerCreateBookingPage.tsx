@@ -263,7 +263,7 @@ export default function CustomerCreateBookingPage() {
       const data = err?.response?.data;
       const nextAvail = data?.data?.nextAvailable;
       var msg = data?.errors?.length ? data.errors.join(", ") : data?.message || err?.message || t("create.validationCreateError");
-      if (nextAvail && !msg.includes("ngày")) {
+      if (nextAvail && data?.code === "BOOK_10003") {
         const fmtStart = new Date(startDate).toLocaleDateString(getFormatLocale());
         const fmtEnd = new Date(endDate).toLocaleDateString(getFormatLocale());
         msg = t("create.validationRangeUnavailable", { start: fmtStart, end: fmtEnd });
