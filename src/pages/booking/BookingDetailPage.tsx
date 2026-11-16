@@ -15,6 +15,7 @@ import type { CheckoutSurchargeSelection } from "@/features/booking/types";
 import { deviceHandoverTime } from "@/features/booking/handoverTime";
 import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
+import BookingFlowGuide from "@/features/booking/components/BookingFlowGuide";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import {
   ArrowLeft,
@@ -42,14 +43,14 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import { Skeleton } from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
 import { getBookingById, approveBooking, rejectBooking, requestSettlement, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
-import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp, createRemainingPaymentLink, payRemainingWithWallet } from "@/features/payments/services/paymentService";
+import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -198,8 +199,6 @@ export default function BookingDetailPage() {
   const [isConfirmingCheckOut, setIsConfirmingCheckOut] = useState(false);
   const [isReportingReturn, setIsReportingReturn] = useState(false);
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
-  const [isPayingRemaining, setIsPayingRemaining] = useState(false);
-  const [isPayingRemainingWithWallet, setIsPayingRemainingWithWallet] = useState(false);
   const [showOwnerCancelModal, setShowOwnerCancelModal] = useState(false);
   const [ownerCancelReason, setOwnerCancelReason] = useState("");
   const [showStaffCheckInModal, setShowStaffCheckInModal] = useState(false);
@@ -494,38 +493,6 @@ export default function BookingDetailPage() {
       showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.depositWalletError")) });
     } finally {
       setIsPayingWithWallet(false);
-    }
-  }
-
-  async function handlePayRemaining() {
-    if (!booking || isPayingRemaining) return;
-    setIsPayingRemaining(true);
-    try {
-      const result = await createRemainingPaymentLink(booking.id, window.location.href);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-      } else {
-        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.remainingPaidMessage") });
-        void load();
-      }
-    } catch (err) {
-      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.remainingLinkError")) });
-    } finally {
-      setIsPayingRemaining(false);
-    }
-  }
-
-  async function handlePayRemainingWithWallet() {
-    if (!booking || isPayingRemainingWithWallet) return;
-    setIsPayingRemainingWithWallet(true);
-    try {
-      await payRemainingWithWallet(booking.id);
-      void load();
-      showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.remainingWalletPaidMessage") });
-    } catch (err) {
-      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.remainingWalletError")) });
-    } finally {
-      setIsPayingRemainingWithWallet(false);
     }
   }
 
@@ -1131,6 +1098,11 @@ export default function BookingDetailPage() {
         {/* Left Column - Main Content (lg:col-span-2) */}
         <div className="lg:col-span-2 space-y-6">
 
+          {/* Hướng dẫn bước tiếp theo (chỉ cho 2 bên trong đơn) */}
+          {isOwner || isCustomer ? (
+            <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} />
+          ) : null}
+
           {/* Vehicle Information */}
           <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
             <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
@@ -1588,47 +1560,6 @@ export default function BookingDetailPage() {
                 </div>
                 );
               })()}
-
-              {/* Remaining balance: the customer can settle online instead of an
-                  untracked cash handover. The amount is always server-computed. */}
-              {isCustomer && booking.canPayRemaining && booking.remainingAmount > 0 && (
-                <div className="space-y-3 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
-                  <div className="flex items-start gap-2">
-                    <Wallet className="h-5 w-5 shrink-0 text-brand-600 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-bold text-text-primary">{t("detail.remainingPaymentTitle")}</p>
-                      <p className="text-xs text-text-secondary leading-relaxed mt-0.5">
-                        <Trans
-                          ns="booking"
-                          i18nKey="detail.remainingPaymentBody"
-                          values={{ amount: formatCurrency(booking.remainingAmount) }}
-                          components={{ bold: <span className="font-bold text-brand-700" /> }}
-                        />
-                      </p>
-                    </div>
-                  </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <Button
-                      variant="primary"
-                      onClick={handlePayRemainingWithWallet}
-                      isLoading={isPayingRemainingWithWallet}
-                      disabled={isPayingRemaining}
-                      className="w-full font-bold shadow-sm"
-                    >
-                      <Wallet className="h-4 w-4 mr-1.5" /> {t("detail.payRemainingWallet")}
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={handlePayRemaining}
-                      isLoading={isPayingRemaining}
-                      disabled={isPayingRemainingWithWallet}
-                      className="w-full font-bold"
-                    >
-                      <ExternalLink className="h-4 w-4 mr-1.5" /> {t("detail.payViaPayOS")}
-                    </Button>
-                  </div>
-                </div>
-              )}
 
               {/* Owner Confirm Receipt */}
               {actions.confirmReceipt && (

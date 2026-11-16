@@ -203,9 +203,8 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
       await loadContracts();
     } catch (err) {
       const message = getApiErrorMessage(err, t("toast.createFailed"));
-      const alreadyExists = message.includes("đang soạn")
-        || message.includes("chờ ký")
-        || message.includes("đang hiệu lực");
+      const code = (err as { response?: { data?: { code?: string } } })?.response?.data?.code;
+      const alreadyExists = code === "CONTRACT_ALREADY_EXISTS";
       showToast({
         type: alreadyExists ? "info" : "error",
         title: alreadyExists ? t("toast.alreadyExistsTitle") : t("toast.errorTitle"),

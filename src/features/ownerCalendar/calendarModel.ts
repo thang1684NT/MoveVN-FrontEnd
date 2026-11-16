@@ -9,24 +9,31 @@ export type CalendarVehicle = { vehicleId: number; name: string; licensePlate: s
 export type CalendarFilters = { fromDate: string; toDate: string; keyword: string; vehicleType: string; state: string; page: number; pageSize: number };
 export type FleetCalendar = { fromDate: string; toDate: string; generatedAt: string; timeZone: string; turnaroundMinutes: number; summary: { vehicles: number; available: number; rented: number; blocked: number; overdue: number; pickupsNext24Hours: number; returnsNext24Hours: number }; vehicles: { items: CalendarVehicle[]; page: number; pageSize: number; totalCount: number; totalPages: number } };
 
-export const stateLabels: Record<CalendarState, string> = {
-  Available: t("calendar.states.Available", "Đang trống"),
-  Rented: t("calendar.states.Rented", "Đã bàn giao"),
-  Reserved: t("calendar.states.Reserved", "Đến giờ giao"),
-  Pending: t("calendar.states.Pending", "Chờ duyệt"),
-  Preparing: t("calendar.states.Preparing", "Đang chuẩn bị"),
-  Blocked: t("calendar.states.Blocked", "Đã chặn"),
-  Unavailable: t("calendar.states.Unavailable", "Chưa mở cho thuê"),
-  Overdue: t("calendar.states.Overdue", "Quá giờ trả"),
+const lazyLabels = <K extends string>(entries: [K, string, string][]): Record<K, string> => {
+  const record = {} as Record<K, string>;
+  for (const [code, key, defaultValue] of entries)
+    Object.defineProperty(record, code, { get: () => t(key, defaultValue), enumerable: true });
+  return record;
 };
-export const eventLabels: Record<CalendarEvent["kind"], string> = {
-  Pending: t("calendar.events.Pending", "Chờ duyệt"),
-  Booking: t("calendar.events.Booking", "Lịch thuê"),
-  Finished: t("calendar.events.Finished", "Đã kết thúc chuyến"),
-  Preparation: t("calendar.events.Preparation", "Chuẩn bị xe"),
-  Blocked: t("calendar.events.Blocked", "Ngày chặn"),
-  Overdue: t("calendar.events.Overdue", "Quá giờ trả"),
-};
+
+export const stateLabels: Record<CalendarState, string> = lazyLabels([
+  ["Available", "calendar.states.Available", "Đang trống"],
+  ["Rented", "calendar.states.Rented", "Đã bàn giao"],
+  ["Reserved", "calendar.states.Reserved", "Đến giờ giao"],
+  ["Pending", "calendar.states.Pending", "Chờ duyệt"],
+  ["Preparing", "calendar.states.Preparing", "Đang chuẩn bị"],
+  ["Blocked", "calendar.states.Blocked", "Đã chặn"],
+  ["Unavailable", "calendar.states.Unavailable", "Chưa mở cho thuê"],
+  ["Overdue", "calendar.states.Overdue", "Quá giờ trả"],
+]);
+export const eventLabels: Record<CalendarEvent["kind"], string> = lazyLabels([
+  ["Pending", "calendar.events.Pending", "Chờ duyệt"],
+  ["Booking", "calendar.events.Booking", "Lịch thuê"],
+  ["Finished", "calendar.events.Finished", "Đã kết thúc chuyến"],
+  ["Preparation", "calendar.events.Preparation", "Chuẩn bị xe"],
+  ["Blocked", "calendar.events.Blocked", "Ngày chặn"],
+  ["Overdue", "calendar.events.Overdue", "Quá giờ trả"],
+]);
 export const eventColors: Record<CalendarEvent["kind"], string> = {
   Pending: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200",
   Booking: "border-violet-200 bg-violet-50 text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200",

@@ -1,5 +1,4 @@
 import { apiClient } from "@/services/apiClient";
-import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
 
 export interface CreatePaymentLinkResponse {
@@ -56,19 +55,6 @@ export async function createBookingTopUpLink(bookingId: number, returnUrl?: stri
 export async function getPendingTopUp(bookingId: number): Promise<BookingTopUpPendingResponse | null> {
   const res = await apiClient.get<ApiResponse<BookingTopUpPendingResponse | null>>(`/api/payments/booking/${bookingId}/pending-topup`);
   return res.data.data ?? null;
-}
-
-export async function createRemainingPaymentLink(bookingId: number, returnUrl?: string): Promise<CreatePaymentLinkResponse> {
-  const url = returnUrl
-    ? `/api/payments/booking/${bookingId}/remaining?returnUrl=${encodeURIComponent(returnUrl)}`
-    : `/api/payments/booking/${bookingId}/remaining`;
-  const res = await apiClient.post<ApiResponse<CreatePaymentLinkResponse>>(url);
-  return res.data.data!;
-}
-
-export async function payRemainingWithWallet(bookingId: number): Promise<WalletDepositPaymentResponse> {
-  const res = await apiClient.post<ApiResponse<WalletDepositPaymentResponse>>(`/api/payments/wallet/remaining/${bookingId}`);
-  return res.data.data!;
 }
 
 export interface PaymentStatusResponse {
