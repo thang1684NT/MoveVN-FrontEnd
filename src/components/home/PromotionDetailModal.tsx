@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CalendarDays, Car, Check, Clock3, Copy, Expand, TicketPercent, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, Car, Check, Clock3, Copy, Expand, Info, Lock, TicketPercent, X } from "lucide-react";
 import { cn } from "@/utils/cn";
 import ImageLightbox from "@/components/common/ImageLightbox";
+import { showToast } from "@/components/common/toastStore";
 import type { PromotionSlide } from "@/components/home/PromotionCarousel";
 
 /** Điểm đến dùng chung của CTA popup: trang nhận voucher. */
@@ -18,6 +19,10 @@ export type PromotionDetailSlide = Omit<PromotionSlide, "image"> & {
   maxDiscountAmount?: number | null;
   usageCount?: number | null;
   maxUsageCount?: number | null;
+  /** Campaign-level warning shown in the detail body (never a per-owner rejection). */
+  warning?: string | null;
+  /** Campaign scope and owner participation summary for the detail body. */
+  scopeNote?: string | null;
 };
 
 function formatDiscount(slide: PromotionDetailSlide, locale: string, symbol: string) {
@@ -42,19 +47,25 @@ function formatStubDiscount(slide: PromotionDetailSlide, symbol: string) {
   return `${value}${symbol}`;
 }
 
-function formatDate(value: string | null | undefined, locale: string) {
+function formatDateTime(value: string | null | undefined, locale: string) {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
+  return date.toLocaleString(locale, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 interface PromotionDetailModalProps {
   slide: PromotionDetailSlide | null;
   onClose: () => void;
+  /** Ghi đè điểm đến của CTA (ví voucher đã nhận điều hướng tới trang đặt xe). */
+  ctaTo?: string;
+  /** Ẩn CTA khi chỉ dùng modal để xem thông tin (vd. trang Lịch sử). */
+  hideCta?: boolean;
+  /** Chặn CTA (vd. voucher chưa tới ngày hiệu lực) và hiện lý do khi bấm. */
+  ctaBlockedReason?: string | null;
 }
 
-export default function PromotionDetailModal({ slide, onClose }: PromotionDetailModalProps) {
+export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = false, ctaBlockedReason = null }: PromotionDetailModalProps) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("home");
   const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
@@ -73,8 +84,8 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
         : slide.vehicleType === "All"
           ? t("promos.modal.allVehicles")
           : null;
-  const startLabel = formatDate(slide?.startAt, locale);
-  const endLabel = formatDate(slide?.endAt, locale);
+  const startLabel = formatDateTime(slide?.startAt, locale);
+  const endLabel = formatDateTime(slide?.endAt, locale);
   const code = slide?.code || null;
   const usagePercent = slide?.maxUsageCount && slide.maxUsageCount > 0 && slide.usageCount != null
     ? Math.min(100, Math.max(0, (slide.usageCount / slide.maxUsageCount) * 100))
@@ -85,7 +96,7 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
   // Tiêu đề campaign của banner chỉ hiện ở thẻ mini khi khác tên ưu đãi để tránh lặp.
   const bannerHeadline = slide?.title && slide.title !== effectiveTitle ? slide.title : null;
   const hasPromotion = slide?.promotionId != null && (slide.code != null || slide.promotionName != null);
-  const ctaTo = hasPromotion ? `${VOUCHER_HUNT_URL}?promotionId=${slide!.promotionId}` : VOUCHER_HUNT_URL;
+  const ctaDestination = ctaTo ?? (hasPromotion ? `${VOUCHER_HUNT_URL}?promotionId=${slide!.promotionId}` : VOUCHER_HUNT_URL);
 
   useEffect(() => {
     setClaimed(false);
@@ -117,7 +128,7 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
     event.preventDefault();
     if (claimed || !slide) return;
     setClaimed(true);
-    timer.current = window.setTimeout(() => navigate(ctaTo), 380);
+    timer.current = window.setTimeout(() => navigate(ctaDestination), 380);
   }
 
   async function copyCode() {
@@ -179,13 +190,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
         className="relative my-auto flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-2xl dark:border-ui-border dark:bg-surface-modal"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start gap-3 border-b border-ui-border bg-gradient-to-b from-brand-50/70 to-white px-4 py-3.5 dark:border-ui-border dark:from-neutral-900 dark:to-surface-modal">
+        <div className="flex items-start gap-3 border-b border-ui-border bg-surface-base px-4 py-3.5 dark:border-ui-border dark:bg-surface-modal">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
             <TicketPercent className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-caption font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-400">{t("promos.modal.eyebrow")}</p>
-            <h2 className="mt-0.5 line-clamp-2 text-sm font-bold leading-snug text-text-primary dark:text-white">{effectiveTitle}</h2>
+            <h2 className="mt-0.5 break-words text-sm font-bold leading-snug text-text-primary dark:text-white">{effectiveTitle}</h2>
           </div>
           <button
             type="button"
@@ -198,13 +209,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
         </div>
 
         <div className="promotion-popup-scrollbar min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-          <div className="relative overflow-hidden rounded-xl p-3.5 ui-primary">
+          <div className="relative overflow-hidden rounded-lg border border-brand-100 bg-brand-50/70 p-3.5 text-text-primary dark:border-brand-500/20 dark:bg-brand-950/25 dark:text-white">
             <div className="relative">
               <div className="flex items-start justify-between gap-3">
                 {bannerHeadline ? (
-                  <p className="text-sm font-bold leading-snug text-white">{bannerHeadline}</p>
+                  <p className="break-words text-sm font-bold leading-snug text-text-primary dark:text-white">{bannerHeadline}</p>
                 ) : (
-                  <span className="text-caption font-bold uppercase tracking-[0.16em] text-amber-300">{t("promos.modal.movevnBadge")}</span>
+                  <span className="text-caption font-bold uppercase tracking-[0.16em] text-brand-700 dark:text-brand-300">{t("promos.modal.movevnBadge")}</span>
                 )}
                 {slide.image && (
                   <button
@@ -222,17 +233,17 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
               </div>
 
               <div className="mt-2.5 flex items-start gap-2.5">
-                <div className="flex w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-lg border border-white/20 bg-white/15 px-1 py-1.5">
-                  <span className="text-caption font-bold uppercase leading-none text-amber-300">{t("promos.modal.discountLabel")}</span>
-                  <span className="mt-0.5 max-w-full truncate text-sm font-bold leading-none">{formatStubDiscount(slide, currencySymbol)}</span>
+                <div className="flex w-[4.25rem] shrink-0 flex-col items-center justify-center rounded-md border border-brand-100 bg-surface-card px-1 py-1.5 text-brand-700 dark:border-brand-500/20 dark:bg-surface-elevated dark:text-brand-300">
+                  <span className="text-caption font-bold uppercase leading-none">{t("promos.modal.discountLabel")}</span>
+                  <span className="mt-0.5 max-w-full break-words text-sm font-bold leading-none">{formatStubDiscount(slide, currencySymbol)}</span>
                 </div>
                 <div className="min-w-0 flex-1">
                   {slide.popupDescription ? (
-                    <p className="line-clamp-3 text-caption leading-4 text-white/85">{slide.popupDescription}</p>
+                    <p className="whitespace-pre-wrap break-words text-caption leading-5 text-text-secondary dark:text-text-secondary">{slide.popupDescription}</p>
                   ) : (
-                    <p className="text-caption leading-4 text-white/85">{t("promos.modal.fallbackDescription")}</p>
+                    <p className="break-words text-caption leading-5 text-text-secondary dark:text-text-secondary">{t("promos.modal.fallbackDescription")}</p>
                   )}
-                  <p className="mt-1 text-caption font-semibold text-white/70">
+                  <p className="mt-1 break-words text-caption font-semibold text-brand-700 dark:text-brand-300">
                     {t("promos.modal.applicableTo", {
                       vehicle: vehicleLabel ? vehicleLabel.toLocaleLowerCase(locale) : t("promos.modal.allVehiclesLower"),
                     })}
@@ -242,11 +253,18 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
             </div>
           </div>
 
+          {slide.warning && (
+            <p className="flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-caption leading-4 text-amber-800 dark:border-amber-700/50 dark:bg-amber-500/10 dark:text-amber-300">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{slide.warning}</span>
+            </p>
+          )}
+
           {code && (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50/70 px-3 py-2 dark:border-brand-500/30 dark:bg-brand-500/10">
               <div className="min-w-0">
                 <p className="text-caption font-bold uppercase tracking-wider text-brand-700 dark:text-brand-300">{t("promos.modal.codeLabel")}</p>
-                <p className="truncate font-mono text-sm font-bold tracking-[0.12em] text-text-primary dark:text-white">{code}</p>
+                <p className="break-all font-mono text-sm font-bold tracking-[0.12em] text-text-primary dark:text-white">{code}</p>
               </div>
               <button
                 type="button"
@@ -282,11 +300,9 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
                 <CalendarDays className="h-3 w-3" /> {t("promos.modal.validityLabel")}
               </span>
               <span className="mt-0.5 block text-caption font-bold leading-4 text-text-primary dark:text-text-primary">
-                {endLabel
-                  ? t("promos.modal.untilDate", { date: endLabel })
-                  : startLabel
-                    ? t("promos.modal.fromDate", { date: startLabel })
-                    : t("promos.modal.unlimited")}
+                {startLabel && <span className="block">{t("promos.modal.fromDate", { date: startLabel })}</span>}
+                {endLabel && <span className="block">{t("promos.modal.untilDate", { date: endLabel })}</span>}
+                {!startLabel && !endLabel && t("promos.modal.unlimited")}
               </span>
             </div>
             <div className="rounded-lg border border-ui-border bg-surface-base p-2.5">
@@ -312,6 +328,13 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
               ))}
             </ul>
           </div>
+
+          {slide.scopeNote && (
+            <p className="flex items-start gap-1.5 rounded-lg border border-ui-border bg-surface-base px-3 py-2 text-caption leading-4 text-text-secondary dark:bg-surface-elevated">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+              <span>{slide.scopeNote}</span>
+            </p>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-ui-border bg-surface-base px-4 py-3 dark:border-ui-border dark:bg-surface-modal">
@@ -322,18 +345,34 @@ export default function PromotionDetailModal({ slide, onClose }: PromotionDetail
           >
             {t("promos.modal.close")}
           </button>
-          {hasPromotion && (
+          {hasPromotion && !hideCta && (
             <button
               type="button"
-              onClick={handleCtaClick}
+              onClick={(event) => {
+                if (claimed) return;
+                if (ctaBlockedReason) {
+                  showToast({
+                    type: "info",
+                    title: slide.popupCtaLabel || t("promos.modal.ctaDefault"),
+                    message: ctaBlockedReason,
+                  });
+                  return;
+                }
+                handleCtaClick(event);
+              }}
               disabled={claimed}
+              aria-disabled={claimed || Boolean(ctaBlockedReason) || undefined}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-sm transition active:scale-[0.99]",
-                claimed ? "bg-emerald-600" : "bg-brand-600 hover:bg-brand-700",
+                ctaBlockedReason
+                  ? "cursor-not-allowed bg-slate-400 hover:bg-slate-400"
+                  : claimed ? "bg-emerald-600" : "bg-brand-600 hover:bg-brand-700",
               )}
             >
               {claimed ? (
                 <>{t("promos.modal.opening")} <Check className="h-3.5 w-3.5 animate-pulse" /></>
+              ) : ctaBlockedReason ? (
+                <><Lock className="h-3.5 w-3.5" /> {slide.popupCtaLabel || t("promos.modal.ctaDefault")}</>
               ) : (
                 <><Clock3 className="h-3.5 w-3.5" /> {slide.popupCtaLabel || t("promos.modal.ctaDefault")}</>
               )}

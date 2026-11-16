@@ -8,8 +8,8 @@ import type { ReportTrendPoint } from "../types";
 import useReportChartInteraction from "../useReportChartInteraction";
 import ReportChartTooltip from "./ReportChartTooltip";
 
-type Metric = "bookingsCreated" | "recordedRevenue" | "ticketsCreated" | "newUsers";
-const metricNameKeys: Record<Metric, string> = { bookingsCreated: "trendChart.metricNames.bookingsCreated", recordedRevenue: "trendChart.metricNames.recordedRevenue", ticketsCreated: "trendChart.metricNames.ticketsCreated", newUsers: "trendChart.metricNames.newUsers" };
+type Metric = "bookingsCreated" | "recordedRevenue" | "ticketsCreated" | "newUsers" | "completionEvents";
+const metricNameKeys: Record<Metric, string> = { bookingsCreated: "trendChart.metricNames.bookingsCreated", recordedRevenue: "trendChart.metricNames.recordedRevenue", ticketsCreated: "trendChart.metricNames.ticketsCreated", newUsers: "trendChart.metricNames.newUsers", completionEvents: "trendChart.metricNames.completionEvents" };
 export default function ReportTrendChart({ points, title, metrics = ["bookingsCreated", "recordedRevenue", "newUsers"] }: { points: ReportTrendPoint[]; title: string; metrics?: Metric[] }) {
   const { t } = useTranslation("reporting");
   const [metric, setMetric] = useState<Metric>(metrics[0]);

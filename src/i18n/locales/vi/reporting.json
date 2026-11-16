@@ -432,6 +432,58 @@
       "value": "Giá trị"
     }
   },
+  "bookingsWorkspace": {
+    "tabs": {
+      "overview": "Tổng quan",
+      "list": "Danh sách",
+      "aria": "Chế độ xem booking"
+    },
+    "overview": {
+      "note": "Chỉ số tính theo đơn tạo trong kỳ và trạng thái hiện tại.",
+      "trendTitle": "Diễn biến đơn đặt xe",
+      "statusTitle": "Cơ cấu trạng thái",
+      "statusDescription": "Trạng thái hiện tại của các đơn tạo trong kỳ. Bấm một trạng thái để lọc danh sách.",
+      "donutAria": "Cơ cấu trạng thái của {{total}} đơn",
+      "donutCenterLabel": "đơn",
+      "donutTotal": "Tổng đơn",
+      "donutTotalValue": "{{total}} đơn",
+      "donutItemAria": "{{label}}: {{count}} đơn, {{percent}}%. Bấm để xem danh sách.",
+      "emptyChart": "Không có đơn nào trong kỳ đã chọn.",
+      "stagesTitle": "Tiến trình xử lý đơn",
+      "stagesDescription": "Nhóm trạng thái hiện tại trên tổng đơn tạo trong kỳ.",
+      "stages": {
+        "waiting": "Chờ duyệt / chuẩn bị",
+        "inProgress": "Đang thuê",
+        "completed": "Hoàn thành",
+        "cancelled": "Đã hủy / từ chối"
+      },
+      "stageAria": "{{label}}: {{count}} đơn, {{percent}}%",
+      "stagesTotal": "Tổng {{total}} đơn tạo trong kỳ",
+      "pendingTitle": "Đơn chờ duyệt mới nhất",
+      "pendingDescription": "Toàn hệ thống, không phụ thuộc kỳ báo cáo.",
+      "openList": "Xem danh sách",
+      "pendingLoading": "Đang tải đơn chờ duyệt…",
+      "pendingError": "Không tải được đơn chờ duyệt.",
+      "pendingEmpty": "Không có đơn đang chờ duyệt.",
+      "pendingCustomerFallback": "Khách hàng #{{id}}",
+      "pendingOpen": "Mở đơn {{code}}",
+      "pendingHeaders": {
+        "code": "Mã đơn",
+        "customer": "Khách hàng",
+        "period": "Thời gian thuê",
+        "total": "Tổng tiền",
+        "actions": "Thao tác"
+      }
+    },
+    "list": {
+      "title": "Danh sách booking",
+      "description": "Dữ liệu thời gian thực từ toàn bộ yêu cầu thuê xe.",
+      "scopeNote": "Danh sách lọc theo lịch thuê giao với khoảng ngày đã chọn; các chỉ số ở tab Tổng quan tính theo ngày tạo đơn.",
+      "chipsAria": "Lọc nhanh theo trạng thái",
+      "chipsNote": "Số trên nhãn là đơn tạo trong kỳ.",
+      "all": "Tất cả"
+    }
+  },
   "bookingDetail": {
     "aria": "Chi tiết booking",
     "back": "Quay lại lịch sử booking",
@@ -670,7 +722,8 @@
       "bookingsCreated": "Đơn tạo mới",
       "recordedRevenue": "Doanh thu ghi nhận",
       "ticketsCreated": "Ticket tạo mới",
-      "newUsers": "Người dùng mới"
+      "newUsers": "Người dùng mới",
+      "completionEvents": "Đơn hoàn thành"
     },
     "description": "Rê chuột hoặc chạm biểu đồ để xem số liệu. Dùng Tab và phím mũi tên để chọn từng kỳ.",
     "metricAria": "Chỉ số {{title}}",

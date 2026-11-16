@@ -11,7 +11,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { downloadStatisticalReport, getStatisticalReport } from "@/features/reporting/reportService";
 import ReportBreakdownPanel from "@/features/reporting/components/ReportBreakdownPanel";
 import ReportTrendChart from "@/features/reporting/components/ReportTrendChart";
-import BookingReportTab from "@/features/reporting/components/BookingReportTab";
+import BookingsWorkspace from "@/features/reporting/components/BookingsWorkspace";
 import VehicleReportTab from "@/features/reporting/components/VehicleReportTab";
 import UserReportTab from "@/features/reporting/components/UserReportTab";
 import { formatDate, moneyFormat, numberFormat, reportLabels, shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
@@ -37,11 +37,13 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
   const reportsPath = location.pathname.startsWith("/staff/") ? "/staff/reports" : "/admin/reports";
   const currentSection = reportSections.find(item => item.id === section)!;
   const [searchParams, setSearchParams] = useSearchParams();
+  const fromDateParam = searchParams.get("fromDate");
+  const toDateParam = searchParams.get("toDate");
+  const granularityParam = searchParams.get("granularity");
   const filters = useMemo<ReportFilters>(() => {
     const today = vietnamToday();
-    const mode = searchParams.get("granularity");
-    return { fromDate: searchParams.get("fromDate") ?? shiftDate(today, -29), toDate: searchParams.get("toDate") ?? today, granularity: mode === "week" || mode === "month" ? mode : "day" };
-  }, [searchParams]);
+    return { fromDate: fromDateParam ?? shiftDate(today, -29), toDate: toDateParam ?? today, granularity: granularityParam === "week" || granularityParam === "month" ? granularityParam : "day" };
+  }, [fromDateParam, toDateParam, granularityParam]);
   const [draft, setDraft] = useState(filters);
   const [report, setReport] = useState<StatisticalReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -74,7 +76,13 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
     setFilterError(invalid);
     if (invalid) return;
     setDraft(next);
-    setSearchParams({ fromDate: next.fromDate, toDate: next.toDate, granularity: next.granularity }, { replace: true });
+    setSearchParams(previous => {
+      const params = new URLSearchParams(previous);
+      params.set("fromDate", next.fromDate);
+      params.set("toDate", next.toDate);
+      params.set("granularity", next.granularity);
+      return params;
+    }, { replace: true });
   }
   function preset(key: "7" | "30" | "month" | "previousMonth") {
     const today = vietnamToday(); const monthStart = `${today.slice(0, 7)}-01`;
@@ -95,7 +103,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
   const hasActivity = s && (s.bookingsCreated + s.revenueTransactions + s.newUsers + s.newVehicles + s.ticketsCreated + s.ticketsResolved + s.disputesCreated + s.disputesResolved + s.completionEvents > 0);
 
   // Keep wide report tables from imposing their intrinsic width on the shared flex layout.
-  return <div className="min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
+  return <div className="reports-compact min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardHeader className="[&>div:first-child]:md:grid-cols-1 [&>div:first-child]:lg:grid-cols-[minmax(0,1fr)_auto] [&>div:first-child>div:last-child]:md:justify-start [&>div:first-child>div:last-child]:lg:justify-end" eyebrow={t("statistical.eyebrow")} title={currentSection.label} description={currentSection.description} actions={<>
       <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("statistical.refresh")}</Button>
       {!isExplorerSection && <ReportExportLink kind={section === "operations" ? "operations" : "overview"} filters={filters} />}
@@ -167,7 +175,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{[t("statistical.operations.headers.staff"), t("statistical.operations.headers.assigned"), t("statistical.operations.headers.open"), t("statistical.operations.headers.resolved"), t("statistical.operations.headers.average")].map(label => <th key={label} scope="col" className={reportHeaderClass(label)}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{visibleStaff.map(staff => <tr key={staff.staffId}><td className={tdClass}><strong>{staff.staffName}</strong><p className="mt-1 text-xs text-text-secondary">#{staff.staffId}</p></td><td className={tdClass}>{staff.assignedTickets}</td><td className={tdClass}>{staff.openTickets}</td><td className={`${tdClass} font-semibold text-emerald-600`}>{staff.resolvedInPeriod}</td><td className={`${tdClass} whitespace-nowrap`}>{staff.averageResolutionHours === null ? "—" : t("statistical.operations.hours", { value: numberFormat.format(staff.averageResolutionHours) })}</td></tr>)}{!visibleStaff.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">{t("statistical.operations.empty")}</td></tr>}</tbody></table></div>
             <ExplorerPagination page={staffPage} pageSize={10} totalCount={sortedStaff.length} onPage={setStaffPage} />
           </SectionPanel>
-        </> : section === "bookings" ? <BookingReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : section === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
+        </> : section === "bookings" ? <BookingsWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} report={report} filters={filters} /> : section === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
       </div>
       <SectionPanel title={t("statistical.snapshot.title")} description={t("statistical.snapshot.description")}>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[

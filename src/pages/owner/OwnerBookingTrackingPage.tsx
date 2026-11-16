@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Loader2, MapPin, Navigation } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Crosshair, Loader2, MapPin, Navigation } from "lucide-react";
 import Button from "@/components/common/Button";
 import Card from "@/components/ui/Card";
 import { showToast } from "@/components/common/toastStore";
@@ -11,6 +11,8 @@ import { getGpsAddress, getGpsLivePosition, getGpsRoute, requestGpsEnable } from
 import { useTrackingStore } from "@/features/tracking/trackingStore";
 import { useTrackingConnection } from "@/features/tracking/useTrackingConnection";
 import VehicleTrackingMap from "@/features/tracking/components/VehicleTrackingMap";
+import GpsCoordinateLog from "@/features/tracking/components/GpsCoordinateLog";
+import { mergeLogPoints, rewindPath, type GpsLogPoint } from "@/features/tracking/gpsLogPoints";
 import type { GpsLiveState, GpsRoutePointResponse } from "@/features/tracking/types";
 
 const STATE_BADGE: Record<GpsLiveState, { labelKey: string; className: string }> = {
@@ -18,6 +20,13 @@ const STATE_BADGE: Record<GpsLiveState, { labelKey: string; className: string }>
   stale: { labelKey: "badge.stale", className: "border-red-200 bg-red-50 text-red-700" },
   ended: { labelKey: "badge.ended", className: "border-slate-200 bg-slate-100 text-slate-600" },
   none: { labelKey: "badge.none", className: "border-slate-200 bg-slate-100 text-slate-600" },
+};
+
+const SHARING_BADGE: Partial<Record<string, { labelKey: string; className: string }>> = {
+  paused: { labelKey: "badge.sharingPaused", className: "border-amber-200 bg-amber-50 text-amber-700" },
+  declined: { labelKey: "badge.sharingDeclined", className: "border-slate-200 bg-slate-100 text-slate-600" },
+  notShared: { labelKey: "badge.notShared", className: "border-slate-200 bg-slate-100 text-slate-600" },
+  ended: { labelKey: "badge.ended", className: "border-slate-200 bg-slate-100 text-slate-600" },
 };
 
 export default function OwnerBookingTrackingPage() {
@@ -30,10 +39,18 @@ export default function OwnerBookingTrackingPage() {
   const [trackingActive, setTrackingActive] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [trail, setTrail] = useState<[number, number][]>([]);
+  const [logPoints, setLogPoints] = useState<GpsLogPoint[]>([]);
+  // Mốc đang xem lại (null = đang theo dõi trực tiếp).
+  const [inspectedPoint, setInspectedPoint] = useState<GpsLogPoint | null>(null);
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
   // Vị trí + trạng thái realtime qua SignalR; REST chỉ dùng cho lần đầu và fallback.
-  const { position, status, connectionStatus } = useTrackingConnection(Number.isFinite(bookingId) ? bookingId : null);
+  const { position, status, sharingState, connectionStatus } = useTrackingConnection(Number.isFinite(bookingId) ? bookingId : null);
+
+  // Đổi booking thì bỏ chế độ xem lại để không giữ mốc của chuyến trước.
+  useEffect(() => {
+    setInspectedPoint(null);
+  }, [bookingId]);
 
   useEffect(() => {
     if (!Number.isFinite(bookingId)) return;
@@ -48,12 +65,24 @@ export default function OwnerBookingTrackingPage() {
         if (!active) return;
         setBookingName(booking.vehicleName || t("live.vehicleFallback", { id: booking.vehicleId }));
         setTrail(routePoints.map((point) => [point.latitude, point.longitude] as [number, number]));
+        // Nhật ký toạ độ: gộp với điểm realtime đã về trước khi REST trả lời (dedupe theo mốc thời gian).
+        setLogPoints((current) => mergeLogPoints(
+          routePoints.map((point) => ({
+            timestamp: point.timestamp,
+            latitude: point.latitude,
+            longitude: point.longitude,
+            speedKmh: point.speedKmh ?? null,
+          })),
+          current,
+        ));
         if (live) {
           setTrackingActive(live.trackingActive);
           const store = useTrackingStore.getState();
-          // SignalR chưa đẩy điểm nào thì seed trạng thái/vị trí ban đầu từ REST.
+          // Trạng thái chia sẻ luôn có (kể cả chưa từng có toạ độ).
+          store.setSharingState(bookingId, live.sharingState);
+          store.setStatus(bookingId, live.state);
+          // SignalR chưa đẩy điểm nào thì seed vị trí ban đầu từ REST.
           if (!store.positions[bookingId] && live.lastUpdatedAt) {
-            store.setStatus(bookingId, live.state);
             if (live.latitude != null && live.longitude != null) {
               store.setPosition(bookingId, {
                 latitude: live.latitude,
@@ -93,10 +122,58 @@ export default function OwnerBookingTrackingPage() {
     });
   }, [historyLoaded, position?.latitude, position?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Nhật ký toạ độ: thêm điểm mới ngay khi SignalR/REST cập nhật (bỏ qua trùng lặp).
+  useEffect(() => {
+    if (!position?.lastUpdatedAt) return;
+    const next: GpsLogPoint = {
+      timestamp: position.lastUpdatedAt,
+      latitude: position.latitude,
+      longitude: position.longitude,
+      speedKmh: position.speedKmh ?? null,
+      isMock: position.isMock,
+    };
+    setLogPoints((previous) => {
+      const first = previous[0];
+      if (first
+        && Math.abs(Date.parse(first.timestamp) - Date.parse(next.timestamp)) < 1_000
+        && Math.abs(first.latitude - next.latitude) < 1e-5
+        && Math.abs(first.longitude - next.longitude) < 1e-5) {
+        return previous;
+      }
+      return mergeLogPoints([next], previous);
+    });
+  }, [position?.lastUpdatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const state: GpsLiveState = status ?? (position ? "live" : "none");
-  const badge = STATE_BADGE[state];
+  const badge = (sharingState ? SHARING_BADGE[sharingState] : undefined) ?? STATE_BADGE[state];
+  // Ưu tiên lý do do khách chủ động (dừng/từ chối) hơn "mất tín hiệu" chung chung.
+  const sharingMessage = sharingState === "paused"
+    ? t("live.sharingPaused")
+    : sharingState === "declined"
+      ? t("live.sharingDeclined")
+      : sharingState === "notShared" && state === "none"
+        ? t("live.sharingNotShared")
+        : null;
   const lastUpdated = position?.lastUpdatedAt
     ? new Date(position.lastUpdatedAt).toLocaleTimeString("vi-VN")
+    : null;
+
+  // "Tua ngược": khi chọn một dòng log, bản đồ dừng ở mốc đó và vệt đường bị cắt tại thời điểm ấy.
+  const mapPosition = inspectedPoint
+    ? { latitude: inspectedPoint.latitude, longitude: inspectedPoint.longitude }
+    : position
+      ? { latitude: position.latitude, longitude: position.longitude }
+      : null;
+  const mapPath = useMemo(
+    () => (inspectedPoint ? rewindPath(logPoints, inspectedPoint.timestamp) : trail),
+    [inspectedPoint, logPoints, trail],
+  );
+  const handleSelectPoint = useCallback((point: GpsLogPoint) => {
+    // Bấm lại đúng dòng đang chọn để quay về trực tiếp.
+    setInspectedPoint((current) => (current?.timestamp === point.timestamp ? null : point));
+  }, []);
+  const inspectedTime = inspectedPoint
+    ? new Date(inspectedPoint.timestamp).toLocaleTimeString("vi-VN")
     : null;
 
   // Địa chỉ chi tiết: chỉ gọi lại Goong khi xe di chuyển >~55m hoặc sau 60s (cache phía server).
@@ -155,9 +232,10 @@ export default function OwnerBookingTrackingPage() {
       <Card className="overflow-hidden p-0">
         <div className="relative h-[60vh] min-h-[380px] w-full">
           <VehicleTrackingMap
-            position={position ? { latitude: position.latitude, longitude: position.longitude } : null}
+            position={mapPosition}
             state={state}
-            path={trail}
+            historical={inspectedPoint != null}
+            path={mapPath}
             className="h-full w-full"
           />
           {loading && (
@@ -167,6 +245,28 @@ export default function OwnerBookingTrackingPage() {
             </div>
           )}
         </div>
+
+        {inspectedPoint && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-semibold">{t("log.viewing", { time: inspectedTime })}</span>
+              <span className="truncate font-mono text-xs">
+                {inspectedPoint.latitude.toFixed(5)}, {inspectedPoint.longitude.toFixed(5)}
+              </span>
+              {inspectedPoint.speedKmh != null && (
+                <span className="text-xs">{t("log.speed", { speed: Math.round(inspectedPoint.speedKmh) })}</span>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => setInspectedPoint(null)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-amber-900 ring-1 ring-inset ring-amber-300 transition-colors hover:bg-amber-100"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              {t("log.backToLive")}
+            </button>
+          </div>
+        )}
 
         <div className="space-y-3 border-t border-slate-200 p-4">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -186,18 +286,30 @@ export default function OwnerBookingTrackingPage() {
             </div>
           )}
 
-          {state === "stale" && (
+          {sharingMessage && (
+            <p className={`rounded-lg px-3 py-2 text-sm ${sharingState === "paused" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-700"}`}>
+              {sharingMessage}
+            </p>
+          )}
+          {!sharingMessage && state === "stale" && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {t("live.staleMessage")}
             </p>
           )}
-          {state === "none" && (
+          {!sharingMessage && state === "none" && (
             <p className="text-sm text-slate-500">
               {t("live.noData")}
             </p>
           )}
 
-          {state === "stale" && trackingActive && (
+          {position?.isMock && (
+            <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              {t("live.mockWarning")}
+            </p>
+          )}
+
+          {trackingActive && state !== "live" && state !== "ended" && (
             <Button variant="primary" onClick={() => void handleRequestGps()} isLoading={requesting} className="font-bold">
               <Navigation className="mr-1.5 h-4 w-4" />
               {t("live.requestGps")}
@@ -205,6 +317,12 @@ export default function OwnerBookingTrackingPage() {
           )}
         </div>
       </Card>
+
+      <GpsCoordinateLog
+        points={logPoints}
+        selectedTimestamp={inspectedPoint?.timestamp ?? null}
+        onSelectPoint={handleSelectPoint}
+      />
     </div>
   );
 }

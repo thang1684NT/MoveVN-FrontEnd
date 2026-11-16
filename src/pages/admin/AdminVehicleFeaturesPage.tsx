@@ -2,7 +2,8 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
-import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
+import OperationsFilterDropdown from "@/components/operations/OperationsFilterDropdown";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
@@ -11,40 +12,12 @@ import FormDropdown from "@/components/common/FormDropdown";
 import ActiveToggle from "@/components/common/ActiveToggle";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
-import useClickOutside from "@/hooks/useClickOutside";
 import { getVehicleFeatures, createVehicleFeature, updateVehicleFeature, deleteVehicleFeature } from "@/features/vehicleFeatures/services/vehicleFeatureService";
 import type { VehicleFeatureResponse } from "@/features/vehicleFeatures/types";
 
 const PAGE_SIZE = 10;
 
 const vehicleTypeOptions = ["Car", "Motorbike"];
-
-function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
-  const { t } = useTranslation("admin");
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useClickOutside(ref, () => setOpen(false));
-  const current = options.find((o) => o.value === value);
-  return (
-    <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
-        <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? t("ui.all")}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
-          {options.map((opt) => (
-            <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 text-brand-700 font-medium" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>
-              {opt.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function AdminVehicleFeaturesPage() {
   const { t, i18n } = useTranslation("admin");
@@ -157,9 +130,9 @@ export default function AdminVehicleFeaturesPage() {
 
         {showFilters && (
           <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
-            <FilterDropdown label={t("features.sortLabel")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, vehicleType); }}
+            <OperationsFilterDropdown label={t("features.sortLabel")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, vehicleType); }}
               options={[{ value: "", label: t("features.sort.newest") }, { value: "name_asc", label: t("features.sort.nameAsc") }, { value: "name_desc", label: t("features.sort.nameDesc") }]} />
-            <FilterDropdown label={t("features.vehicleType")} value={vehicleType} onChange={(v) => { setVehicleType(v); setPage(1); void load(1, keyword, sortBy, v); }}
+            <OperationsFilterDropdown label={t("features.vehicleType")} value={vehicleType} onChange={(v) => { setVehicleType(v); setPage(1); void load(1, keyword, sortBy, v); }}
               options={[{ value: "", label: t("ui.all") }, { value: "Car", label: t("ui.vehicleTypeCar") }, { value: "Motorbike", label: t("ui.vehicleTypeMotorbike") }]} />
             {hasActiveFilters && <button type="button" onClick={() => { setKeyword(""); setSortBy(""); setVehicleType(""); setPage(1); if (searchRef.current) searchRef.current.value = ""; void load(1, "", "", ""); }} className="text-xs font-medium text-brand-700 hover:text-brand-800">{t("ui.clearFilters")}</button>}
           </div>
@@ -227,7 +200,7 @@ export default function AdminVehicleFeaturesPage() {
       </div>
       </>
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? t("features.editTitle") : t("features.createTitle")}>
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} backdropBlur={false} title={editItem ? t("features.editTitle") : t("features.createTitle")}>
         <div className="space-y-4">
           <OperationsField>
             <label className="block text-sm font-medium text-text-secondary">{t("features.form.name")}</label>

@@ -15,6 +15,7 @@ import type { PricingQuoteResponse, BusyPeriod } from "@/features/vehicles/types
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import { validatePromotion } from "@/features/promotions/services/promotionService";
 import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
+import { isBookingPickerVisibleVoucher, voucherPickerBlockReason } from "@/features/voucherClaims/utils/voucherWalletStatus";
 import { showToast } from "@/components/common/toastStore";
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
 import { getDeliveryConfig } from "@/features/systemConfig/configService";
@@ -31,7 +32,7 @@ export default function CustomerCreateBookingPage() {
   const navigate = useNavigate();
   const vehicleId = Number(searchParams.get("vehicleId"));
 
-  const [vehicle, setVehicle] = useState<{ pricePerDay: number; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number; latitude: number | null; longitude: number | null; address: string; deliveryFreeRadiusKm: number | null; deliveryFeePerKm: number | null; deliveryMaxRadiusKm: number | null } | null>(null);
+  const [vehicle, setVehicle] = useState<{ pricePerDay: number; vehicleType: string; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number; latitude: number | null; longitude: number | null; address: string; deliveryFreeRadiusKm: number | null; deliveryFeePerKm: number | null; deliveryMaxRadiusKm: number | null } | null>(null);
   const [vehicleName, setVehicleName] = useState("");
   const [loadingVehicle, setLoadingVehicle] = useState(true);
   const [pricingQuote, setPricingQuote] = useState<PricingQuoteResponse | null>(null);
@@ -94,7 +95,7 @@ export default function CustomerCreateBookingPage() {
     if (!vehicleId) { setLoadingVehicle(false); return; }
     getPublicVehicleById(vehicleId)
       .then((v) => {
-        setVehicle({ pricePerDay: v.currentPricePerDay ?? v.pricePerDay, depositPercent: v.depositPercent, platformFeeType: v.platformFeeType, platformFeeValue: v.platformFeeValue, platformFeeMinFee: v.platformFeeMinFee, platformFeeMaxFee: v.platformFeeMaxFee, securityRequiresDeposit: v.securityRequiresDeposit, securityDepositAmount: v.securityDepositAmount, latitude: v.latitude ?? null, longitude: v.longitude ?? null, address: v.address ?? "", deliveryFreeRadiusKm: v.deliveryFreeRadiusKm ?? null, deliveryFeePerKm: v.deliveryFeePerKm ?? null, deliveryMaxRadiusKm: v.deliveryMaxRadiusKm ?? null });
+        setVehicle({ pricePerDay: v.currentPricePerDay ?? v.pricePerDay, vehicleType: v.vehicleType, depositPercent: v.depositPercent, platformFeeType: v.platformFeeType, platformFeeValue: v.platformFeeValue, platformFeeMinFee: v.platformFeeMinFee, platformFeeMaxFee: v.platformFeeMaxFee, securityRequiresDeposit: v.securityRequiresDeposit, securityDepositAmount: v.securityDepositAmount, latitude: v.latitude ?? null, longitude: v.longitude ?? null, address: v.address ?? "", deliveryFreeRadiusKm: v.deliveryFreeRadiusKm ?? null, deliveryFeePerKm: v.deliveryFeePerKm ?? null, deliveryMaxRadiusKm: v.deliveryMaxRadiusKm ?? null });
         setVehicleName(`${v.brandName} ${v.modelName}`);
       })
       .catch(() => setError(t("create.vehicleLoadError")))
@@ -176,7 +177,7 @@ export default function CustomerCreateBookingPage() {
     setWalletLoading(true);
     try {
       const data = await getVoucherWallet();
-      setWalletVouchers(data.filter(v => !v.usedAt));
+      setWalletVouchers(data.filter(isBookingPickerVisibleVoucher));
     } catch {
       showToast({ type: "error", title: t("create.errorTitle"), message: t("create.walletLoadError") });
     } finally {
@@ -437,25 +438,41 @@ export default function CustomerCreateBookingPage() {
               ) : walletVouchers.length === 0 ? (
                 <p className="text-xs text-text-muted text-center py-2">{t("create.walletEmpty")} <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">{t("create.voucherHunt")}</Link></p>
               ) : (
-                walletVouchers.map(v => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => handleSelectVoucher(v)}
-                    className="w-full flex items-center justify-between rounded-md border border-ui-border bg-surface-card px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <TicketPercent className="h-4 w-4 text-brand-600" />
-                      <div>
-                        <span className="text-xs font-bold text-text-primary">{v.code}</span>
-                        <span className="ml-2 text-xs text-text-muted">{v.name}</span>
+                walletVouchers.map(v => {
+                  const blockReason = voucherPickerBlockReason(v, vehicle?.vehicleType);
+                  const blocked = blockReason !== null;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      disabled={blocked}
+                      onClick={() => handleSelectVoucher(v)}
+                      className={
+                        blocked
+                          ? "w-full flex items-center justify-between rounded-md border border-ui-border bg-surface-subtle px-3 py-2 text-left opacity-60 cursor-not-allowed"
+                          : "w-full flex items-center justify-between rounded-md border border-ui-border bg-surface-card px-3 py-2 text-left hover:border-brand-300 hover:bg-brand-50 transition-colors"
+                      }
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <TicketPercent className={blocked ? "h-4 w-4 shrink-0 text-text-muted" : "h-4 w-4 shrink-0 text-brand-600"} />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-text-primary">{v.code}</span>
+                            <span className="text-xs text-text-muted truncate">{v.name}</span>
+                          </div>
+                          {blocked && (
+                            <span className="block text-[11px] text-red-500">
+                              {blockReason === "vehicle" ? t("create.pickerBlockVehicle") : t("create.pickerBlockUpcoming")}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <span className="text-xs font-bold text-brand-700">
-                      {v.discountType === "Fixed" ? formatCurrency(v.discountValue) : `-${v.discountValue}%`}
-                    </span>
-                  </button>
-                ))
+                      <span className={blocked ? "text-xs font-bold text-text-muted shrink-0" : "text-xs font-bold text-brand-700 shrink-0"}>
+                        {v.discountType === "Fixed" ? formatCurrency(v.discountValue) : `-${v.discountValue}%`}
+                      </span>
+                    </button>
+                  );
+                })
               )}
             </div>
           )}

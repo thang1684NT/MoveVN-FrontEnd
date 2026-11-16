@@ -16,6 +16,7 @@ import {
   Landmark,
   LayoutDashboard,
   LogOut,
+  MapPinned,
   MessageSquare,
   Monitor,
   ReceiptText,
@@ -106,7 +107,6 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
     mainItems.push({ to: "/customer/bookings", label: t("dashboard.main.bookingHistory"), icon: CalendarCheck });
     mainItems.push({ to: "/customer/voucher-hunt", label: t("dashboard.main.voucherHunt"), icon: TicketPercent });
     mainItems.push({ to: "/customer/voucher-wallet", label: t("dashboard.main.voucherWallet"), icon: Wallet });
-    mainItems.push({ to: "/customer/promotions", label: t("dashboard.main.promotions"), icon: TicketPercent });
     mainItems.push({ to: "/customer/favorites", label: t("dashboard.main.favorites"), icon: Heart });
     mainItems.push({ to: "/availability-alerts", label: t("dashboard.main.availabilityAlerts"), icon: BellRing });
     mainItems.push({ to: "/chat", label: t("dashboard.main.messages"), icon: MessageSquare });
@@ -122,6 +122,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
   if (primaryRole === "Owner") {
     mainItems.push({ to: "/owner/statistics", label: t("dashboard.main.fleetStatistics"), icon: BarChart3 });
     mainItems.push({ to: "/owner/calendar", label: t("dashboard.main.fleetCalendar"), icon: CalendarCheck });
+    mainItems.push({ to: "/owner/tracking", label: t("dashboard.main.fleetTracking"), icon: MapPinned });
     mainItems.push({ to: "/my-violations", label: t("dashboard.main.violations"), icon: Flag });
     mainItems.push({ to: "/owner/bookings", label: t("dashboard.main.rentalRequests"), icon: CalendarCheck });
     mainItems.push({ to: "/chat", label: t("dashboard.main.messages"), icon: MessageSquare });

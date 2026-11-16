@@ -30,3 +30,39 @@
   .member-workspace .member-page-banner h1 { font-size: 1.25rem; }
   .member-workspace .ops-panel-heading, .member-workspace .ops-panel-body { padding: 16px; }
 }
+
+/* Compact type scale shared with the admin/staff booking list. */
+.member-workspace.member-dense {
+  --font-size-caption: .6875rem;
+  --font-size-small: .75rem;
+  --font-size-body: .75rem;
+  --font-size-body-lg: .8125rem;
+  --font-size-section: .875rem;
+  --font-size-h3: 1rem;
+  --font-size-h2: 1.125rem;
+  --font-size-h1: 1.25rem;
+  --font-size-display: 1.75rem;
+  font-size: var(--font-size-body);
+}
+.member-workspace.member-dense .ops-hero h1 { font-size: 1.25rem; line-height: 1.3; }
+.member-workspace.member-dense .ops-hero h1 + p { font-size: .75rem; line-height: 1.5; }
+.member-workspace.member-dense .ops-panel-heading h2 { font-size: .875rem; }
+.member-workspace.member-dense .ops-panel-heading p { font-size: .75rem; }
+.member-workspace.member-dense .member-page-banner h1 { font-size: 1.25rem; line-height: 1.3; }
+.member-workspace.member-dense .member-page-banner p { font-size: .75rem; }
+.member-workspace.member-dense .member-section-title { font-size: .875rem; }
+.member-workspace.member-dense .ui-kpi-value { font-size: 1.125rem; }
+.member-workspace.member-dense :is(input, select, textarea) { font-size: .75rem; }
+.member-workspace.member-dense table { font-size: .75rem; }
+.member-workspace.member-dense th { font-size: .6875rem; }
+.member-workspace.member-dense td { font-size: .75rem; }
+.member-workspace.member-dense .text-lg { font-size: .875rem; }
+.member-workspace.member-dense .text-base { font-size: .8125rem; }
+.member-workspace.member-dense :is(.text-sm, .text-body) { font-size: .75rem; }
+.member-workspace.member-dense :is(.text-xs, .text-caption) { font-size: .6875rem; }
+.member-workspace.member-dense .text-xl { font-size: 1rem; }
+.member-workspace.member-dense .text-2xl { font-size: 1.125rem; }
+.member-workspace.member-dense .text-3xl { font-size: 1.125rem; }
+.member-workspace.member-dense .text-4xl { font-size: 1.5rem; }
+.member-workspace.member-dense .text-\[13px\] { font-size: .75rem; }
+.member-workspace.member-dense .text-\[15px\] { font-size: .8125rem; }

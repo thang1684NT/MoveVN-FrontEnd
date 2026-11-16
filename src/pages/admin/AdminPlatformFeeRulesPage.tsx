@@ -383,7 +383,7 @@ export default function AdminPlatformFeeRulesPage() {
   const feeTypeLabel = (v: string) => t(`rules.feeTypes.${v}`, { defaultValue: v });
 
   return (
-    <div className="space-y-5">
+    <div className="reports-compact space-y-5">
       <OperationsHero>
 <div className="flex flex-wrap items-center gap-4">
         <div>

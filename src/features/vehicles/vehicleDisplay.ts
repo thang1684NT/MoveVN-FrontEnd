@@ -47,5 +47,9 @@ export function getVehicleErrorMessage(error: unknown) {
     return t("vehicles.cavetErrors.sessionExpired", "Phiên xác thực cà vẹt đã hết hạn hoặc thông tin đã thay đổi. Vui lòng xác thực lại.");
   }
 
+  if (apiError.code === "VEHICLE_9021") {
+    return t("vehicles.cavetErrors.licensePlateDuplicated", "Biển số xe này đã được đăng ký trên hệ thống. Vui lòng kiểm tra lại biển số.");
+  }
+
   return apiError.message || t("vehicles.cavetErrors.generic", "Không thể xử lý cà vẹt xe. Vui lòng thử lại.");
 }

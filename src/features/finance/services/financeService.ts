@@ -14,6 +14,13 @@ export interface FinanceOverview {
   paidOutAmount: number;
   transactionCount: number;
   transactionVolume: number;
+  releasedAmount: number;
+  releasedCount: number;
+  refundedAmount: number;
+  refundedCount: number;
+  pendingWithdrawalAmount: number;
+  pendingWithdrawalCount: number;
+  reconciliationNote: string;
 }
 
 export type FinanceGranularity = "day" | "week" | "month" | "quarter" | "year";
@@ -83,6 +90,12 @@ export interface FinanceAlerts {
   messages: string[];
 }
 
+export interface FinanceDetailsBatch {
+  items: FinanceEntry[];
+  totalCount: number;
+  truncated: boolean;
+}
+
 export interface WithdrawalAuditLogItem {
   withdrawalId: number;
   actorId: number;
@@ -120,6 +133,24 @@ export async function getFinanceDetails(params: {
   const res = await apiClient.get<ApiResponse<FinanceDetails>>(`${BASE_URL}/details`, { params });
   if (!res.data.status) throw new Error(res.data.message || i18n.t("errors.details", { ns: "finance" }));
   return res.data.data!;
+}
+
+export async function getAllFinanceDetails(
+  params: { kind: FinanceDetailKind; from: string; to: string; keyword?: string; transactionType?: string },
+  maxPages = 5,
+): Promise<FinanceDetailsBatch> {
+  const first = await getFinanceDetails({ ...params, page: 1, pageSize: 100 });
+  const items = [...first.items];
+  const pages = Math.min(maxPages, Math.ceil(first.totalCount / 100));
+  for (let page = 2; page <= pages; page += 1) {
+    try {
+      const next = await getFinanceDetails({ ...params, page, pageSize: 100 });
+      items.push(...next.items);
+    } catch {
+      break;
+    }
+  }
+  return { items, totalCount: first.totalCount, truncated: first.totalCount > items.length };
 }
 
 export async function getWithdrawalAuditLog(withdrawalId: number): Promise<WithdrawalAuditLogItem[]> {

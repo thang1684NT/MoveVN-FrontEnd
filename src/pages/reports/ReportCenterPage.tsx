@@ -182,7 +182,7 @@ export default function ReportCenterPage() {
   const visibleTemplatePage = Math.min(templatePage, Math.max(1, Math.ceil(templates.length / 8)));
   const visibleTemplates = templates.slice((visibleTemplatePage - 1) * 8, visibleTemplatePage * 8);
 
-  return <div className="min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
+  return <div className="reports-compact min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardHeader eyebrow={t("center.eyebrow")} title={t("center.title")} description={t("center.description")} actions={<Button variant="secondary" disabled={busy || metadataLoading} onClick={() => setRefresh(value => value + 1)}><RefreshCw className="h-4 w-4" />{t("center.refresh")}</Button>} />
     <details className="rounded-md border border-ui-border bg-surface-card p-3 md:hidden"><summary className="cursor-pointer text-sm font-semibold">{t("center.mobileNavSummary", { section: t("center.title") })}</summary><nav aria-label={t("navigation.sectionsAria")} className="mt-3 space-y-1">{reportSections.map(section => <NavLink end key={section.id} to={reportsPath + section.path} className={({ isActive }) => `flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-sm ${isActive ? "bg-brand-50 font-semibold text-brand-700 dark:bg-brand-950/40 dark:text-brand-300" : "text-text-secondary"}`}><section.icon className="h-4 w-4" />{section.label}</NavLink>)}</nav></details>
     <div className="grid gap-3 sm:grid-cols-3">{[

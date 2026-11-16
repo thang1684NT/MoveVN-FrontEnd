@@ -5,16 +5,20 @@ import { NavLink, useLocation } from "react-router-dom";
 import { operationsSections, type OperationsNavItem, type OperationsNavSection } from "./operationsNavigationConfig";
 import "./operationsNavigation.css";
 
-function matchesPath(pathname: string, item: OperationsNavItem): boolean {
+function matchesPath(pathname: string, search: string, item: OperationsNavItem): boolean {
   const path = item.to.split("?")[0];
-  return pathname === path || (!item.end && pathname.startsWith(`${path}/`));
+  const pathMatch = pathname === path || (!item.end && pathname.startsWith(`${path}/`));
+  if (!pathMatch) return false;
+  if (!item.activeQuery) return true;
+  const currentTab = new URLSearchParams(search).get("tab");
+  return item.activeQuery === "overview" ? !currentTab || currentTab === "overview" : currentTab === item.activeQuery;
 }
 
 function NavigationItem({ item, collapsed, nested = false }: { item: OperationsNavItem; collapsed: boolean; nested?: boolean }) {
   const { t } = useTranslation("layout");
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const submenuId = useId();
-  const active = matchesPath(pathname, item) || Boolean(item.activePath && (pathname === item.activePath || pathname.startsWith(`${item.activePath}/`))) || Boolean(item.children?.some(child => matchesPath(pathname, child)));
+  const active = matchesPath(pathname, search, item) || Boolean(item.activePath && (pathname === item.activePath || pathname.startsWith(`${item.activePath}/`))) || Boolean(item.children?.some(child => matchesPath(pathname, search, child)));
   const [disclosure, setDisclosure] = useState({ pathname, open: active });
   const open = disclosure.pathname === pathname ? disclosure.open : active;
   const Icon = item.icon;

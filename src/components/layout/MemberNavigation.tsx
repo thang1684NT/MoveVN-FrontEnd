@@ -9,7 +9,7 @@ const tones: Record<string, OperationsNavItem["tone"]> = {
   "/customer/bookings": "sky", "/owner/bookings": "sky",
   "/customer/favorites": "rose", "/owner/statistics": "emerald",
   "/owner/calendar": "violet", "/customer/voucher-hunt": "orange",
-  "/customer/voucher-wallet": "emerald", "/customer/promotions": "fuchsia",
+  "/customer/voucher-wallet": "emerald",
   "/owner/promotions": "fuchsia", "/chat": "blue",
   "/my-violations": "orange", "/customer/disputes": "rose",
   "/owner/disputes": "rose", "/customer/support-tickets": "teal",
@@ -39,7 +39,7 @@ export default function MemberNavigation({ role, items, collapsed }: { role: "Cu
     { label: t("dashboard.memberNav.offers"), items: select("/availability-alerts", "/owner/promotions", "/") },
   ] : [
     { label: t("dashboard.memberNav.trips"), items: select(root, "/customer/bookings", "/customer/favorites", "/availability-alerts") },
-    { label: t("dashboard.memberNav.vouchers"), items: select("/customer/voucher-hunt", "/customer/voucher-wallet", "/customer/promotions") },
+    { label: t("dashboard.memberNav.vouchers"), items: select("/customer/voucher-hunt", "/customer/voucher-wallet") },
     connections,
     { label: t("dashboard.memberNav.explore"), items: select("/become-owner", "/") },
   ];

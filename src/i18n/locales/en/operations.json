@@ -51,6 +51,8 @@
   "staffLicenseReview": "License review",
   "staffIdReview": "ID review",
   "financeOverview": "Overview",
+  "financeLedger": "Ledger",
+  "financeEscrow": "Deposits & escrow",
   "wallets": "Accounts & transactions",
   "withdrawals": "Withdrawal requests",
   "customers": "Customers",

@@ -2,7 +2,8 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
-import { ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
+import OperationsFilterDropdown from "@/components/operations/OperationsFilterDropdown";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
@@ -11,7 +12,6 @@ import FormDropdown from "@/components/common/FormDropdown";
 import ActiveToggle from "@/components/common/ActiveToggle";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
-import useClickOutside from "@/hooks/useClickOutside";
 import { getVehicleBrands } from "@/features/vehicleBrands/services/vehicleBrandService";
 import { getVehicleModelsByBrand } from "@/features/vehicleModels/services/vehicleModelService";
 import { getVehicleModelVariants, createVehicleModelVariant, updateVehicleModelVariant } from "@/features/vehicleModelVariants/services/vehicleModelVariantService";
@@ -23,29 +23,116 @@ import type { VehicleModelResponse } from "@/features/vehicleModels/types";
 import type { DriverLicenseClassResponse } from "@/features/driverLicenseClasses/types";
 
 const PAGE_SIZE = 10;
+const motorbikeBrands = (brands: VehicleBrandResponse[]) => brands.filter((b) => b.vehicleType === "Motorbike" || b.vehicleType === "Motorcycle");
+const motorbikeFuelOptions = fuelTypeOptions.filter((option) => option.value !== "Diesel" && option.value !== "Plug-in Hybrid");
 
-function FilterDropdown({ value, label, options, onChange }: { value: string; label: string; options: { value: string; label: string }[]; onChange: (v: string) => void }) {
+type MotorbikeVariantFormModalProps = {
+  isOpen: boolean;
+  item: VehicleModelVariantResponse | null;
+  brands: VehicleBrandResponse[];
+  licenseClasses: DriverLicenseClassResponse[];
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+function MotorbikeVariantFormModal({ isOpen, item, brands, licenseClasses, onClose, onSaved }: MotorbikeVariantFormModalProps) {
   const { t } = useTranslation("admin");
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useClickOutside(ref, () => setOpen(false));
-  const current = options.find((o) => o.value === value);
+  const [brandId, setBrandId] = useState("");
+  const [models, setModels] = useState<VehicleModelResponse[]>([]);
+  const [modelId, setModelId] = useState("");
+  const [name, setName] = useState("");
+  const [bikeType, setBikeType] = useState("");
+  const [engineCapacity, setEngineCapacity] = useState("");
+  const [fuelType, setFuelType] = useState("");
+  const [requiredLicenseClassId, setRequiredLicenseClassId] = useState("");
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setBrandId(item ? String(item.brandId) : "");
+    setModelId(item ? String(item.modelId) : "");
+    setName(item?.name ?? "");
+    setBikeType(item?.bikeType ?? "");
+    setEngineCapacity(item?.engineCapacity ?? "");
+    setFuelType(item?.fuelType ?? "");
+    setRequiredLicenseClassId(item?.requiredLicenseClassId != null ? String(item.requiredLicenseClassId) : "");
+    setFormError("");
+    setModels([]);
+    if (!item) return;
+    let cancelled = false;
+    getVehicleModelsByBrand(item.brandId).then((data) => { if (!cancelled) setModels(data); }).catch(() => { if (!cancelled) setModels([]); });
+    return () => { cancelled = true; };
+  }, [isOpen, item]);
+
+  async function handleBrandChange(value: string) {
+    setBrandId(value);
+    setModelId("");
+    if (!value) { setModels([]); return; }
+    try { setModels(await getVehicleModelsByBrand(Number(value))); } catch { setModels([]); }
+  }
+
+  async function handleSave() {
+    if (!name.trim() || !modelId) { setFormError("ui.required"); return; }
+    setSaving(true); setFormError("");
+    try {
+      const data = {
+        modelId: Number(modelId), name: name.trim(), vehicleType: "Motorbike",
+        seatCount: 2, transmission: null, fuelType: fuelType || null, bodyType: null, drivetrain: null,
+        bikeType: bikeType || null, engineCapacity: engineCapacity || null,
+        requiredLicenseClassId: requiredLicenseClassId ? Number(requiredLicenseClassId) : null,
+      };
+      if (item) { await updateVehicleModelVariant(item.id, { ...data, isActive: item.isActive }); }
+      else { await createVehicleModelVariant(data); }
+      onSaved();
+    } catch { setFormError("motorbikeVariants.saveError"); } finally { setSaving(false); }
+  }
+
   return (
-    <div className="relative" ref={ref}>
-      <button type="button" onClick={() => setOpen((prev) => !prev)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm text-text-secondary transition-colors hover:bg-surface-base">
-        <span className="text-xs text-text-muted">{label}:</span>
-        <span className="font-medium">{current?.label ?? t("ui.all")}</span>
-        <ChevronDown className={`h-3.5 w-3.5 text-text-muted transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="ops-card dropdown-scrollbar absolute left-0 top-full z-20 mt-1 max-h-72 w-44 overflow-auto rounded-md border border-ui-border bg-surface-card py-1 shadow-lg">
-          {options.map((opt) => (
-            <button key={opt.value} type="button" onClick={() => { onChange(opt.value); setOpen(false); }}
-              className={`flex w-full items-center px-3 py-1.5 text-left text-sm transition-colors ${opt.value === value ? "bg-brand-100 font-medium text-brand-700" : "text-text-secondary hover:bg-brand-50 hover:text-brand-700"}`}>{opt.label}</button>
-          ))}
+    <Modal isOpen={isOpen} onClose={onClose} backdropBlur={false} title={item ? t("motorbikeVariants.editTitle") : t("motorbikeVariants.add")}>
+      <div className="space-y-4">
+        <OperationsField>
+          <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.brandLabel")}</label>
+          <FormDropdown value={brandId} onChange={(v) => void handleBrandChange(v)} placeholder={t("motorbikeVariants.selectPlaceholder")}
+            options={motorbikeBrands(brands).map((b) => ({ value: String(b.id), label: b.name }))} />
+        </OperationsField>
+        <OperationsField>
+          <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.modelLabel")}</label>
+          <FormDropdown value={modelId} onChange={setModelId} placeholder={t("motorbikeVariants.selectPlaceholder")}
+            options={models.map((m) => ({ value: String(m.id), label: m.name }))} />
+        </OperationsField>
+        <OperationsField>
+          <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.nameLabel")}</label>
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+        </OperationsField>
+        <div className="grid grid-cols-2 gap-4">
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.bikeTypeLabel")}</label>
+            <FormDropdown value={bikeType} onChange={setBikeType} placeholder={t("motorbikeVariants.selectPlaceholder")}
+              options={motorbikeTypeOptions} />
+          </OperationsField>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.engineCapacityLabel")}</label>
+            <input type="text" value={engineCapacity} onChange={(e) => setEngineCapacity(e.target.value)} placeholder={t("motorbikeVariants.engineCapacityPlaceholder")} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+          </OperationsField>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.fuel")}</label>
+            <FormDropdown value={fuelType} onChange={setFuelType} placeholder={t("motorbikeVariants.selectPlaceholder")}
+              options={motorbikeFuelOptions} />
+          </OperationsField>
+          <OperationsField>
+            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.licenseRequired")}</label>
+            <FormDropdown value={requiredLicenseClassId} onChange={setRequiredLicenseClassId} placeholder={t("motorbikeVariants.noLicense")}
+              options={licenseClasses.map((l) => ({ value: String(l.id), label: l.systemVersion === "LegacyBefore2025" ? t("motorbikeVariants.licenseOptionLegacy", { code: l.code, name: l.displayName }) : `${l.code} - ${l.displayName}` }))} />
+          </OperationsField>
         </div>
-      )}
-    </div>
+        {formError && <p className="text-sm text-red-600">{t(formError)}</p>}
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>{t("ui.cancel")}</Button>
+          <Button onClick={handleSave} isLoading={saving}>{item ? t("motorbikeVariants.update") : t("ui.create")}</Button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -61,12 +148,8 @@ export default function AdminMotorbikeVariantsPage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editItem, setEditItem] = useState<VehicleModelVariantResponse | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState("");
   const [brands, setBrands] = useState<VehicleBrandResponse[]>([]);
   const [licenseClasses, setLicenseClasses] = useState<DriverLicenseClassResponse[]>([]);
-  const [models, setModels] = useState<VehicleModelResponse[]>([]);
-  const [selectedBrandId, setSelectedBrandId] = useState("");
   const [filterModels, setFilterModels] = useState<VehicleModelResponse[]>([]);
   const [filterBrandId, setFilterBrandId] = useState("");
   const [filterModelId, setFilterModelId] = useState("");
@@ -76,12 +159,6 @@ export default function AdminMotorbikeVariantsPage() {
   const [filterRequiredLicenseClassId, setFilterRequiredLicenseClassId] = useState("");
   const [filterIsActive, setFilterIsActive] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [formModelId, setFormModelId] = useState("");
-  const [formName, setFormName] = useState("");
-  const [formBikeType, setFormBikeType] = useState("");
-  const [formEngineCapacity, setFormEngineCapacity] = useState("");
-  const [formFuelType, setFormFuelType] = useState("");
-  const [formRequiredLicenseClassId, setFormRequiredLicenseClassId] = useState("");
 
   useEffect(() => { getVehicleBrands({ pageSize: 100 }).then((r) => setBrands(r.items)).catch(() => {}); }, []);
   useEffect(() => { getAllDriverLicenseClasses().then(setLicenseClasses).catch(() => {}); }, []);
@@ -98,14 +175,6 @@ export default function AdminMotorbikeVariantsPage() {
       setFilterModelId((current) => data.some((model) => String(model.id) === current) ? current : "");
     }).catch(() => setFilterModels([]));
   }, [filterBrandId]);
-
-  async function loadModelsByBrand(brandId: string, nextModelId = "") {
-    setSelectedBrandId(brandId);
-    if (!brandId) { setModels([]); setFormModelId(""); return; }
-    const data = await getVehicleModelsByBrand(Number(brandId));
-    setModels(data);
-    setFormModelId(nextModelId);
-  }
 
   const load = useCallback(async (p: number, kw = keyword) => {
     setIsLoading(true); setError(null);
@@ -144,27 +213,10 @@ export default function AdminMotorbikeVariantsPage() {
   }
 
   function openCreate() {
-    setEditItem(null); setSelectedBrandId(""); setModels([]); setFormModelId(""); setFormName(""); setFormBikeType(""); setFormEngineCapacity(""); setFormFuelType(""); setFormRequiredLicenseClassId(""); setFormError(""); setModalOpen(true);
+    setEditItem(null); setModalOpen(true);
   }
   function openEdit(item: VehicleModelVariantResponse) {
-    setEditItem(item); setFormModelId(String(item.modelId)); setFormName(item.name); setFormBikeType(item.bikeType ?? ""); setFormEngineCapacity(item.engineCapacity ?? ""); setFormFuelType(item.fuelType ?? ""); setFormRequiredLicenseClassId(item.requiredLicenseClassId != null ? String(item.requiredLicenseClassId) : ""); setFormError(""); setModalOpen(true);
-    void loadModelsByBrand(String(item.brandId), String(item.modelId));
-  }
-
-  async function handleSave() {
-    if (!formName.trim() || !formModelId) { setFormError("ui.required"); return; }
-    setSaving(true); setFormError("");
-    try {
-      const data = {
-        modelId: Number(formModelId), name: formName.trim(), vehicleType: "Motorbike",
-        seatCount: 2, transmission: null, fuelType: formFuelType || null, bodyType: null, drivetrain: null,
-        bikeType: formBikeType || null, engineCapacity: formEngineCapacity || null,
-        requiredLicenseClassId: formRequiredLicenseClassId ? Number(formRequiredLicenseClassId) : null,
-      };
-      if (editItem) { await updateVehicleModelVariant(editItem.id, { ...data, isActive: editItem.isActive }); }
-      else { await createVehicleModelVariant(data); }
-      setModalOpen(false); void load(page, keyword);
-    } catch { setFormError("motorbikeVariants.saveError"); } finally { setSaving(false); }
+    setEditItem(item); setModalOpen(true);
   }
 
   async function handleToggleActive(item: VehicleModelVariantResponse) {
@@ -214,18 +266,18 @@ export default function AdminMotorbikeVariantsPage() {
         </div>
         {showFilters && (
           <div className="flex flex-wrap items-center gap-3  bg-surface-base ">
-            <FilterDropdown label={t("motorbikeVariants.brand")} value={filterBrandId} onChange={(v) => { setFilterBrandId(v); setFilterModelId(""); setPage(1); }}
+            <OperationsFilterDropdown label={t("motorbikeVariants.brand")} value={filterBrandId} onChange={(v) => { setFilterBrandId(v); setFilterModelId(""); setPage(1); }}
               options={[{ value: "", label: t("motorbikeVariants.allBrands") }, ...brands.filter((b) => b.vehicleType === "Motorbike" || b.vehicleType === "Motorcycle").map((b) => ({ value: String(b.id), label: b.name }))]} />
-            <FilterDropdown label={t("motorbikeVariants.model")} value={filterModelId} onChange={(v) => { setFilterModelId(v); setPage(1); }}
+            <OperationsFilterDropdown label={t("motorbikeVariants.model")} value={filterModelId} onChange={(v) => { setFilterModelId(v); setPage(1); }}
               options={[{ value: "", label: !filterBrandId ? t("motorbikeVariants.selectBrandFirst") : t("motorbikeVariants.allModels") }, ...filterModels.map((m) => ({ value: String(m.id), label: m.name }))]} />
-            <FilterDropdown label={t("motorbikeVariants.bikeType")} value={filterBikeType} onChange={(v) => { setFilterBikeType(v); setPage(1); }}
+            <OperationsFilterDropdown label={t("motorbikeVariants.bikeType")} value={filterBikeType} onChange={(v) => { setFilterBikeType(v); setPage(1); }}
               options={[{ value: "", label: t("motorbikeVariants.allBikeTypes") }, ...motorbikeTypeOptions]} />
-            <FilterDropdown label={t("motorbikeVariants.fuel")} value={filterFuelType} onChange={(v) => { setFilterFuelType(v); setPage(1); }}
+            <OperationsFilterDropdown label={t("motorbikeVariants.fuel")} value={filterFuelType} onChange={(v) => { setFilterFuelType(v); setPage(1); }}
               options={[{ value: "", label: t("motorbikeVariants.fuel") }, ...fuelTypeOptions.filter((option) => option.value !== "Diesel" && option.value !== "Plug-in Hybrid")]} />
             <OperationsFilterField label={t("motorbikeVariants.engineCapacity")}><input type="text" value={filterEngineCapacity} onChange={(e) => { setFilterEngineCapacity(e.target.value); setPage(1); }} placeholder={t("motorbikeVariants.engineCapacity")} className="h-8 w-32 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm outline-none placeholder:text-text-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500" /></OperationsFilterField>
-            <FilterDropdown label={t("motorbikeVariants.license")} value={filterRequiredLicenseClassId} onChange={(v) => { setFilterRequiredLicenseClassId(v); setPage(1); }}
+            <OperationsFilterDropdown label={t("motorbikeVariants.license")} value={filterRequiredLicenseClassId} onChange={(v) => { setFilterRequiredLicenseClassId(v); setPage(1); }}
               options={[{ value: "", label: t("motorbikeVariants.license") }, ...licenseClasses.map((l) => ({ value: String(l.id), label: `${l.code} - ${l.displayName}` }))]} />
-            <FilterDropdown label={t("ui.status")} value={filterIsActive} onChange={(v) => { setFilterIsActive(v); setPage(1); }}
+            <OperationsFilterDropdown label={t("ui.status")} value={filterIsActive} onChange={(v) => { setFilterIsActive(v); setPage(1); }}
               options={[{ value: "", label: t("ui.all") }, { value: "true", label: t("ui.active") }, { value: "false", label: t("ui.inactive") }]} />
             {hasActiveFilters && <button type="button" onClick={resetFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">{t("ui.clearFilters")}</button>}
           </div>
@@ -286,50 +338,14 @@ export default function AdminMotorbikeVariantsPage() {
       </div>
       </>
 
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editItem ? t("motorbikeVariants.editTitle") : t("motorbikeVariants.add")}>
-        <div className="hide-scrollbar max-h-[70vh] space-y-4 overflow-y-auto">
-          <OperationsField>
-            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.brandLabel")}</label>
-            <FormDropdown value={selectedBrandId} onChange={(v) => void loadModelsByBrand(v)} placeholder={t("motorbikeVariants.selectPlaceholder")}
-              options={brands.filter((b) => b.vehicleType === "Motorbike" || b.vehicleType === "Motorcycle").map((b) => ({value: String(b.id), label: b.name}))} />
-          </OperationsField>
-          <OperationsField>
-            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.modelLabel")}</label>
-            <FormDropdown value={formModelId} onChange={setFormModelId} placeholder={t("motorbikeVariants.selectPlaceholder")}
-              options={models.map((m) => ({value: String(m.id), label: m.name}))} />
-          </OperationsField>
-          <OperationsField>
-            <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.nameLabel")}</label>
-            <input type="text" value={formName} onChange={(e) => setFormName(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-          </OperationsField>
-          <div className="grid grid-cols-2 gap-4">
-            <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.bikeTypeLabel")}</label>
-              <FormDropdown value={formBikeType} onChange={setFormBikeType} placeholder={t("motorbikeVariants.selectPlaceholder")}
-                options={motorbikeTypeOptions} />
-            </OperationsField>
-            <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.engineCapacityLabel")}</label>
-              <input type="text" value={formEngineCapacity} onChange={(e) => setFormEngineCapacity(e.target.value)} placeholder={t("motorbikeVariants.engineCapacityPlaceholder")} className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
-            </OperationsField>
-            <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.fuel")}</label>
-              <FormDropdown value={formFuelType} onChange={setFormFuelType} placeholder={t("motorbikeVariants.selectPlaceholder")}
-                options={fuelTypeOptions.filter((option) => option.value !== "Diesel" && option.value !== "Plug-in Hybrid")} />
-            </OperationsField>
-            <OperationsField>
-              <label className="block text-sm font-medium text-text-secondary">{t("motorbikeVariants.licenseRequired")}</label>
-              <FormDropdown value={formRequiredLicenseClassId} onChange={setFormRequiredLicenseClassId} placeholder={t("motorbikeVariants.noLicense")}
-                options={licenseClasses.map((l) => ({value: String(l.id), label: l.systemVersion === "LegacyBefore2025" ? t("motorbikeVariants.licenseOptionLegacy", { code: l.code, name: l.displayName }) : `${l.code} - ${l.displayName}`}))} />
-            </OperationsField>
-          </div>
-          {formError && <p className="text-sm text-red-600">{t(formError)}</p>}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>{t("ui.cancel")}</Button>
-            <Button onClick={handleSave} isLoading={saving}>{editItem ? t("motorbikeVariants.update") : t("ui.create")}</Button>
-          </div>
-        </div>
-      </Modal>
+      <MotorbikeVariantFormModal
+        isOpen={modalOpen}
+        item={editItem}
+        brands={brands}
+        licenseClasses={licenseClasses}
+        onClose={() => setModalOpen(false)}
+        onSaved={() => { setModalOpen(false); void load(page, keyword); }}
+      />
     </div>
   );
 }
