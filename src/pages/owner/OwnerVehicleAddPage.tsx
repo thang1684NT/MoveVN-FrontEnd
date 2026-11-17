@@ -11,6 +11,9 @@ import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurcha
 import { completeVehicle, getCatalogAreas, getCatalogBrands, getCatalogFeatures, getCatalogModels, getCatalogVariants, getPricingSuggestion, previewVehicleDocument, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogBrand, CatalogFeature, CatalogModel, CatalogVariant, PricingSuggestionResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
 import { getVehicleErrorMessage, isVehicleOcrFailure } from "@/features/vehicles/vehicleDisplay";
+import { formatTransmission } from "@/features/vehicles/transmission";
+import { formatFuelType } from "@/features/vehicles/fuel";
+import VehicleVariantFacts from "@/features/vehicles/components/VehicleVariantFacts";
 import { toApiError } from "@/features/auth/services/authService";
 
 const steps = ["vehicles.steps.type", "vehicles.steps.brandModel", "vehicles.steps.info", "vehicles.steps.pricingAddress", "vehicles.steps.features", "vehicles.steps.images", "vehicles.steps.confirm"];
@@ -470,7 +473,22 @@ export default function OwnerVehicleAddPage() {
               {modelId && variants.length > 0 && (
                 <div className="space-y-1">
                   <label className="block text-sm font-medium text-text-secondary">{t("vehicles.fields.variant")}</label>
-                  <FormDropdown value={variantId != null ? String(variantId) : ""} onChange={(v) => setVariantId(Number(v))} placeholder={t("vehicles.fields.variantPlaceholder")} options={variants.map((v) => ({ value: String(v.id), label: v.name }))} />
+                  <FormDropdown value={variantId != null ? String(variantId) : ""} onChange={(v) => setVariantId(Number(v))} placeholder={t("vehicles.fields.variantPlaceholder")} options={variants.map((v) => ({ value: String(v.id), label: [v.name, vehicleType === "Car" ? formatTransmission(v.transmission) : null, formatFuelType(v.fuelType)].filter(Boolean).join(" · ") }))} />
+                  {vehicleType === "Car" && variantId != null && (
+                    <p className="mt-2 text-sm text-text-secondary">
+                      {t("common:transmission.label")}: <span className="font-medium text-text-primary">{formatTransmission(variants.find((v) => v.id === variantId)?.transmission)}</span>
+                    </p>
+                  )}
+                  {variantId != null && (
+                    <p className="mt-2 text-sm text-text-secondary">
+                      {t("common:fuel.label")}: <span className="font-medium text-text-primary">{formatFuelType(variants.find((v) => v.id === variantId)?.fuelType)}</span>
+                    </p>
+                  )}
+                  {variants.filter((variant) => variant.id === variantId).map((variant) => (
+                    <div key={variant.id} className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                      <VehicleVariantFacts vehicle={{ ...variant, vehicleType }} />
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

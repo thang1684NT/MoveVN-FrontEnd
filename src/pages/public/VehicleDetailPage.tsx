@@ -30,6 +30,9 @@ import { isBookingPickerVisibleVoucher, voucherPickerBlockReason } from "@/featu
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
+import { formatTransmission } from "@/features/vehicles/transmission";
+import { formatFuelType } from "@/features/vehicles/fuel";
+import VehicleVariantFacts from "@/features/vehicles/components/VehicleVariantFacts";
 
 const MONTHS_VI = ["Thg 1", "Thg 2", "Thg 3", "Thg 4", "Thg 5", "Thg 6", "Thg 7", "Thg 8", "Thg 9", "Thg 10", "Thg 11", "Thg 12"];
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -161,10 +164,10 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
         {weekDays.map((d) => <div key={d} className="text-xs font-medium text-text-muted dark:text-text-muted py-1">{d}</div>)}
         {days}
       </div>
-      <div className="mt-3 flex items-center gap-4 text-xs text-text-muted dark:text-text-muted">
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> {t("calendar.selectedDay")}</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100" /> {t("calendar.inRange")}</span>
-        <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-red-100" /> {t("calendar.busy")}</span>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-ui-border pt-3 text-xs leading-5 text-text-secondary">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-600" />{t("calendar.selectedDay")}</span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-brand-200 bg-brand-100 dark:border-brand-700 dark:bg-brand-900/40" />{t("calendar.inRange")}</span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-red-200 bg-red-100 dark:border-red-700 dark:bg-red-900/40" />{t("calendar.busy")}</span>
       </div>
     </div>
   );
@@ -620,6 +623,17 @@ export default function VehicleDetailPage() {
                   <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{vehicle.odometerKm.toLocaleString(locale)} km</p>
                 </div>
               )}
+              {vehicle.vehicleType === "Car" && (
+                <div>
+                  <span className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("common:transmission.label")}</span>
+                  <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{formatTransmission(vehicle.transmission)}</p>
+                </div>
+              )}
+              <div>
+                <span className="block text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300">{t("common:fuel.label")}</span>
+                <p className="mt-1 font-medium text-text-primary dark:text-text-secondary">{formatFuelType(vehicle.fuelType)}</p>
+              </div>
+              <VehicleVariantFacts vehicle={vehicle} publicView />
               <div>
                 <label className="flex items-center gap-1 text-xs font-semibold text-[color:var(--color-primary-hover)] dark:text-brand-300"><User className="h-3 w-3" /> {t("info.owner")}</label>
                 <button type="button" onClick={() => navigate(`/users/${vehicle.ownerId}`)} className="mt-1 font-medium text-brand-700 hover:text-brand-800 hover:underline">{vehicle.ownerName || t("info.ownerFallback", { id: vehicle.ownerId })}</button>
