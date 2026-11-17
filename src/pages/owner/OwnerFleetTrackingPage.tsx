@@ -5,6 +5,7 @@ import { AlertTriangle, Clock3, ExternalLink, Loader2, MapPin, Navigation, Refre
 import Button from "@/components/common/Button";
 import Card from "@/components/ui/Card";
 import FleetTrackingMap from "@/features/tracking/components/FleetTrackingMap";
+import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
 import { useFleetTracking } from "@/features/tracking/useFleetTracking";
 import { useTrackingStore } from "@/features/tracking/trackingStore";
 import type { GpsLiveState, GpsSharingState } from "@/features/tracking/types";
@@ -96,10 +97,13 @@ export default function OwnerFleetTrackingPage() {
             </p>
           )}
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void refresh()} isLoading={loading && rows.length > 0} className="font-semibold">
-          <RefreshCw className="h-4 w-4" />
-          {t("fleet.refresh")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <TrackingInfoButton />
+          <Button variant="secondary" size="sm" onClick={() => void refresh()} isLoading={loading && rows.length > 0} className="font-semibold">
+            <RefreshCw className="h-4 w-4" />
+            {t("fleet.refresh")}
+          </Button>
+        </div>
       </div>
 
       {loading && rows.length === 0 ? (

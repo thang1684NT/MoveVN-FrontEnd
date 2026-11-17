@@ -24,6 +24,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { getBookingById } from "@/features/booking/bookingService";
 import { getGpsRoadPath, getGpsRoute, getGpsSummary } from "@/features/tracking/trackingService";
 import PlaybackMap, { type PlaybackBasemap } from "@/features/tracking/components/PlaybackMap";
+import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
 import {
   GAP_BREAK_M,
   haversineMeters,
@@ -78,38 +79,68 @@ function formatTimeShort(ms: number) {
 }
 
 /**
- * Chiếu chuỗi GPS lên tuyến theo CỬA SỔ TUẦN TỰ thay vì tìm đỉnh gần nhất toàn cục.
- * Tuyến đi-về/khứ hồi đi lại trên cùng cung phố nên có nhiều đỉnh trùng toạ độ; tìm
- * gần nhất toàn cục dễ bắt nhầm lượt (marker đứng rồi nhảy). Cửa sổ tiến về trước giữ
- * đúng thứ tự thời gian và chỉ cho lùi rất ít.
+ * Chiếu chuỗi GPS lên tuyến trong CỬA SỔ THEO QUÃNG ĐƯỜNG đã đi.
+ * <para>
+ * Tuyến đi–về/khứ hồi chạy lại trên cùng cung phố nên có nhiều đoạn trùng toạ độ: nếu cho
+ * tìm "điểm gần nhất" toàn cục (hoặc theo số đỉnh), cụm điểm dừng giữa chuyến rất dễ bị khớp
+ * nhầm sang lượt về/điểm cuối → marker nhảy thẳng tới đích rồi đứng im. Cửa sổ dọc tuyến chỉ
+ * rộng bằng quãng GPS vừa đi (cộng dung sai nhiễu) nên khi xe dừng, cửa sổ gần như đứng yên.
+ * </para>
+ * Chiếu lên ĐOẠN (không phải đỉnh) để vị trí chạy liên tục thay vì nhảy từng đỉnh.
  */
 function projectFractions(
   points: Array<{ latitude: number; longitude: number }>,
+  gpsCum: number[],
   coords: [number, number][],
   cum: number[],
   totalM: number,
 ): number[] {
   if (coords.length < 2 || totalM <= 0) return points.map(() => 0);
-  const forward = Math.max(24, Math.round(coords.length * 0.02));
-  const backward = 4;
   const out: number[] = [];
-  let cursor = 0;
-  for (const point of points) {
-    const lo = Math.max(0, cursor - backward);
-    const hi = Math.min(coords.length - 1, cursor + forward);
-    let best = Infinity;
-    let bestIndex = cursor;
-    for (let i = lo; i <= hi; i++) {
-      const dd = (coords[i][0] - point.latitude) ** 2 + (coords[i][1] - point.longitude) ** 2;
-      if (dd < best) {
-        best = dd;
-        bestIndex = i;
+  let cursorM = 0;
+  for (let k = 0; k < points.length; k++) {
+    const advanced = k > 0 ? Math.max(0, gpsCum[k] - gpsCum[k - 1]) : 0;
+    // Cửa sổ = quãng vừa đi + dung sai; đi bộ/đứng yên thì cửa sổ chỉ vài chục mét.
+    const lo = Math.max(0, cursorM - 25);
+    const hi = Math.min(totalM, cursorM + Math.max(60, advanced * 1.8 + 40));
+    let bestDist = Infinity;
+    let bestM = cursorM;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const segStart = cum[i];
+      const segEnd = cum[i + 1];
+      if (segEnd < lo || segStart > hi) continue;
+      const t = projectRatio(points[k], coords[i], coords[i + 1]);
+      const m = segStart + (segEnd - segStart) * t;
+      if (m < lo || m > hi) continue;
+      const lat = coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t;
+      const lng = coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t;
+      const dd = (lat - points[k].latitude) ** 2 + (lng - points[k].longitude) ** 2;
+      if (dd < bestDist) {
+        bestDist = dd;
+        bestM = m;
       }
     }
-    cursor = bestIndex;
-    out.push(cum[bestIndex] / totalM);
+    // Giữ đơn điệu (khử nhiễu lùi vài mét) — engine cần quãng đường không giảm để nội suy.
+    cursorM = Math.max(cursorM, bestM);
+    out.push(cursorM / totalM);
   }
   return out;
+}
+
+/** Tỉ lệ chiếu vuông góc của một điểm lên đoạn a→b (0..1), có bù cos(vĩ độ). */
+function projectRatio(
+  point: { latitude: number; longitude: number },
+  a: [number, number],
+  b: [number, number],
+): number {
+  const k = Math.cos((a[0] * Math.PI) / 180);
+  const px = (point.longitude - a[1]) * k;
+  const py = point.latitude - a[0];
+  const ex = (b[1] - a[1]) * k;
+  const ey = b[0] - a[0];
+  const len2 = ex * ex + ey * ey;
+  if (len2 <= 0) return 0;
+  return Math.max(0, Math.min(1, (px * ex + py * ey) / len2));
 }
 
 /**
@@ -126,6 +157,7 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
   const bookingId = id ? Number(id) : NaN;
 
   const [bookingName, setBookingName] = useState<string>(`Booking #${bookingId}`);
+  const [bookingStatus, setBookingStatus] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [road, setRoad] = useState<GpsRoadPathResponse | null>(null);
   const [routePoints, setRoutePoints] = useState<GpsRoutePointResponse[]>([]);
@@ -163,6 +195,7 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
         ]);
         if (!active) return;
         setBookingName(booking.vehicleName || t("playback.vehicleFallback", { id: booking.vehicleId }));
+        setBookingStatus(booking.status);
         setRoad(roadPath);
         setRoutePoints(points);
         setSummary(tripSummary);
@@ -221,18 +254,23 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
     let gps: PlaybackGpsPoint[];
     if (routePoints.length >= 2) {
       const times = routePoints.map((point) => Date.parse(point.timestamp));
-      // Quỹ đạo GPS thật dài bao nhiêu? Nếu geometry map matching dài hơn nhiều (Geoapify
-      // dựng route vòng cho dữ liệu không sát đường) thì chiếu GPS lên đường sẽ bị đứng
-      // rồi nhảy → phát đều theo thời gian để luôn mượt.
-      const trackM = routePoints.reduce(
-        (sum, point, k) =>
-          k === 0 ? 0 : sum + haversineMeters([routePoints[k - 1].latitude, routePoints[k - 1].longitude], [point.latitude, point.longitude]),
-        0,
-      );
+      // Quãng đường tích luỹ theo quỹ đạo GPS: dùng làm cửa sổ chiếu và để kiểm tra
+      // tuyến vẽ ra có bám đúng vệt xe chạy không.
+      const gpsCum: number[] = [0];
+      for (let k = 1; k < routePoints.length; k++) {
+        gpsCum.push(
+          gpsCum[k - 1] +
+            haversineMeters(
+              [routePoints[k - 1].latitude, routePoints[k - 1].longitude],
+              [routePoints[k].latitude, routePoints[k].longitude],
+            ),
+        );
+      }
+      const trackM = gpsCum[gpsCum.length - 1] ?? 0;
       const timeSpan = Math.max(1, times[times.length - 1] - times[0]);
       const followsTrack = trackM > 0 && totalM > 0 && totalM / trackM <= MAX_PATH_DETOUR_RATIO;
       const fractions = followsTrack
-        ? projectFractions(routePoints, coords, cum, totalM)
+        ? projectFractions(routePoints, gpsCum, coords, cum, totalM)
         : times.map((time) => (time - times[0]) / timeSpan);
       gps = routePoints.map((point, k) => ({
         t: times[k],
@@ -380,6 +418,8 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
   }
 
   const matched = (road?.matched ?? false) && (road?.path?.length ?? 0) >= 2;
+  // Chuyến đang thuê: backend không map matching (chỉ trả vị trí thật) → nhãn riêng.
+  const liveTracking = bookingStatus === "InProgress" || bookingStatus === "Returning";
   const gpsTotal = trip?.gps.length ?? 0;
   const canPlay = !!trip && gpsTotal >= 2;
   const atEnd = progress.p >= 0.999;
@@ -596,8 +636,11 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base font-bold text-slate-900 sm:text-lg dark:text-slate-100">{t("playback.title", { name: bookingName })}</h1>
-          <p className="truncate text-xs text-slate-500 dark:text-slate-400">{matched ? t("playback.routeMatched") : t("playback.routeUnmatched")}</p>
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+            {liveTracking ? t("playback.liveTracking") : matched ? t("playback.routeMatched") : t("playback.routeUnmatched")}
+          </p>
         </div>
+        <TrackingInfoButton />
       </header>
 
       <div
