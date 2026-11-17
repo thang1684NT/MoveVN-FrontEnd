@@ -11,6 +11,9 @@ import VehicleDescriptionEnField from "@/features/vehicles/components/VehicleDes
 import VehicleSurchargePolicyEditor, { isSurchargePoliciesValid, normalizeSurchargePolicies } from "@/features/vehicles/components/VehicleSurchargePolicyEditor";
 import { getCatalogAreas, getCatalogFeatures, getVehicleById, getVehiclePricing, updateVehicle, updateVehiclePricing } from "@/features/vehicles/services/vehicleService";
 import type { CatalogArea, CatalogFeature, VehiclePricingResponse, VehicleResponse, VehicleSurchargePolicy } from "@/features/vehicles/types";
+import { formatTransmission } from "@/features/vehicles/transmission";
+import { formatFuelType } from "@/features/vehicles/fuel";
+import VehicleVariantFacts from "@/features/vehicles/components/VehicleVariantFacts";
 
 const steps = ["vehicles.steps.type", "vehicles.steps.brandModel", "vehicles.steps.info", "vehicles.steps.pricingAddress", "vehicles.steps.features"];
 
@@ -424,6 +427,17 @@ export default function OwnerVehicleEditPage() {
                   <label className="block text-sm font-medium text-text-muted">{t("vehicles.edit.brandStep.variant")}</label>
                   <p className="text-sm font-semibold text-text-primary">{vehicle?.variantName ?? "-"}</p>
                 </div>
+                {vehicle?.vehicleType === "Car" && (
+                  <div className="space-y-1">
+                    <span className="block text-sm font-medium text-text-muted">{t("common:transmission.label")}</span>
+                    <p className="text-sm font-semibold text-text-primary">{formatTransmission(vehicle.transmission)}</p>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <span className="block text-sm font-medium text-text-muted">{t("common:fuel.label")}</span>
+                  <p className="text-sm font-semibold text-text-primary">{formatFuelType(vehicle?.fuelType)}</p>
+                </div>
+                {vehicle && <VehicleVariantFacts vehicle={vehicle} />}
               </div>
             </div>
           )}
