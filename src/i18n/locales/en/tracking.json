@@ -41,6 +41,7 @@
     "loading": "Loading route...",
     "routeMatched": "Route matched to real streets (map matching)",
     "routeUnmatched": "Route connects the GPS points (street matching unavailable)",
+    "liveTracking": "Rental in progress · route shows live GPS positions",
     "play": "Play",
     "pause": "Pause",
     "replay": "Replay",
@@ -120,6 +121,14 @@
       "coordinates": "Coordinates",
       "speed": "Speed"
     }
+  },
+  "info": {
+    "aria": "How GPS positions are read",
+    "title": "How we read GPS",
+    "point": "The phone sends a position about every 8 seconds, each with its GPS accuracy (usually 5–20 m on open roads).",
+    "stationary": "The vehicle counts as stopped when its speed is below 3 km/h and it stays within the accuracy radius of the parked point; the position is pinned to that point so the line does not zigzag.",
+    "accuracy": "Points with accuracy above 50 m (tunnels, tall buildings) are not drawn on the route but still keep the connection alive.",
+    "signal": "While sharing, the renter's app runs a background service with a persistent notification, so positions keep flowing with the screen locked; force-closing the app or losing signal for over 2 minutes shows as \"signal lost\"."
   },
   "fleet": {
     "title": "Active rental fleet map",
