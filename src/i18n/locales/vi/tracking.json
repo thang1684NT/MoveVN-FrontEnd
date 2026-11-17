@@ -41,6 +41,7 @@
     "loading": "Đang tải hành trình...",
     "routeMatched": "Lộ trình đã khớp theo đường phố thật (map matching)",
     "routeUnmatched": "Lộ trình nối giữa các điểm GPS (chưa khớp được đường phố)",
+    "liveTracking": "Đang thuê · lộ trình hiển thị theo vị trí GPS trực tiếp",
     "play": "Phát",
     "pause": "Tạm dừng",
     "replay": "Phát lại",
@@ -120,6 +121,14 @@
       "coordinates": "Toạ độ",
       "speed": "Tốc độ"
     }
+  },
+  "info": {
+    "aria": "Cách hệ thống đọc vị trí GPS",
+    "title": "Cách hệ thống đọc GPS",
+    "point": "Điện thoại gửi vị trí khoảng 8 giây/lần; mỗi điểm kèm sai số GPS thực tế (ngoài đường thường 5–20 m).",
+    "stationary": "Xe được tính là đứng yên khi tốc độ dưới 3 km/h và còn trong bán kính sai số quanh mốc đỗ; vị trí được ghim về mốc để đường không ngoằn ngoèo.",
+    "accuracy": "Điểm có sai số trên 50 m (trong hầm, nhà cao tầng) không được vẽ vào lộ trình nhưng vẫn giữ kết nối.",
+    "signal": "Trong lúc chia sẻ, app khách chạy dịch vụ nền kèm thông báo thường trực nên vẫn gửi vị trí khi khoá màn hình; tắt hẳn app hoặc mất sóng quá 2 phút sẽ hiện \"mất tín hiệu\"."
   },
   "fleet": {
     "title": "Bản đồ đội xe đang cho thuê",

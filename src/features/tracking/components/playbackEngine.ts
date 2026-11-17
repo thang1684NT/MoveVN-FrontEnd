@@ -50,8 +50,12 @@ const TIME_SCALE = 60;
 const FALLBACK_SPEED_KMH = 30;
 /** Hệ số làm mượt góc quay (EMA) chống giật marker. */
 const HEADING_EMA = 0.12;
-/** Nhìn trước mấy đỉnh khi tính góc quay. */
-const BEARING_LOOKAHEAD = 5;
+/** Nhìn trước chừng này mét dọc tuyến khi tính góc quay (đủ êm, không vượt khúc quẹo). */
+const BEARING_LOOKAHEAD_M = 8;
+/** Cửa sổ (giờ chuyến) để coi là "đang chạy thật" khi cập nhật hướng mũi tên. */
+const HEADING_STILL_WINDOW_MS = 1500;
+/** Nhích chưa tới ngưỡng này trong cửa sổ trên = đang đỗ → giữ nguyên hướng. */
+const HEADING_STILL_MIN_M = 1.5;
 /** Chu kỳ đẩy tiến trình sang React. */
 const PUBLISH_MS = 200;
 /** Vượt ngưỡng này giữa 2 đỉnh kề nhau → tách polyline (khe hở map matching). */
@@ -171,6 +175,8 @@ export class PlaybackEngine {
   private routeVisible = true;
   private p = 0;
   private heading: number | null = null;
+  /** Hướng đích gần nhất — giữ lại để mũi tên quay nốt khi xe đứng yên. */
+  private headingTarget: number | null = null;
 
   constructor(map: L.Map, hooks: PlaybackEngineHooks) {
     this.map = map;
@@ -213,6 +219,7 @@ export class PlaybackEngine {
     this.clearLayers();
     this.p = 0;
     this.heading = null;
+    this.headingTarget = null;
     if (this.playing) {
       this.playing = false;
       this.hooks.onPlayingChange(false);
@@ -280,6 +287,7 @@ export class PlaybackEngine {
       this.p = 0;
       this.timeMs = this.timeStart;
       this.heading = null;
+      this.headingTarget = null;
       this.dirty = true;
     }
     if (this.playing === value) return;
@@ -301,6 +309,7 @@ export class PlaybackEngine {
     this.p = clamp01(p);
     this.timeMs = this.timeAtP(this.p);
     this.heading = null;
+    this.headingTarget = null;
     this.resetAnchor();
     this.dirty = true;
     this.publish(true);
@@ -315,6 +324,7 @@ export class PlaybackEngine {
     this.timeMs = point.t;
     this.p = this.pFromTime(point.t);
     this.heading = null;
+    this.headingTarget = null;
     this.resetAnchor();
     this.dirty = true;
     this.publish(true);
@@ -543,13 +553,27 @@ export class PlaybackEngine {
     return { lat: a[0] + (b[0] - a[0]) * t, lng: a[1] + (b[1] - a[1]) * t, i };
   }
 
-  private bearingAt(index: number, fallback: number) {
-    const j = Math.min(index + BEARING_LOOKAHEAD, this.coords.length - 1);
-    if (j <= index) return fallback;
-    const a = this.coords[index];
-    const b = this.coords[j];
-    if (a[0] === b[0] && a[1] === b[1]) return fallback;
-    return (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+  /**
+   * Hướng chạy tại quãng đường d: lấy mẫu điểm hiện tại và điểm trước 8 m dọc polyline.
+   * <para>
+   * Không được "nhìn N đỉnh phía trước": với tuyến đi–về trên cùng cung phố, đỉnh
+   * thứ 5 phía trước có thể rơi vào LƯỢT VỀ → mũi tên quay ngược 180° dù xe vẫn
+   * đang chạy tới. Lấy mẫu theo mét bám đúng đoạn đang đi.
+   * </para>
+   */
+  private bearingAtDist(d: number, fallback: number) {
+    const ahead = Math.min(this.totalM, d + BEARING_LOOKAHEAD_M);
+    if (ahead - d < 0.5) return fallback;
+    const a = this.posAtDist(d);
+    const b = this.posAtDist(ahead);
+    if (Math.abs(a.lat - b.lat) < 1e-9 && Math.abs(a.lng - b.lng) < 1e-9) return fallback;
+    return (Math.atan2(b.lng - a.lng, b.lat - a.lat) * 180) / Math.PI;
+  }
+
+  /** Xe có thực sự nhích đi trong ~1,5 giây (giờ chuyến) vừa rồi không? */
+  private isTraveling(d: number) {
+    const back = this.distAtTime(this.timeMs - HEADING_STILL_WINDOW_MS);
+    return d - back >= HEADING_STILL_MIN_M;
   }
 
   private panToCursor(animate: boolean) {
@@ -583,8 +607,12 @@ export class PlaybackEngine {
     const d = this.p * this.totalM;
     const pos = this.posAtDist(d);
     const kmh = this.speedAt(this.p);
-    const target = this.bearingAt(pos.i, this.heading ?? 0);
-    this.heading = this.heading == null ? target : lerpAngle(this.heading, target, HEADING_EMA);
+    // Đang đỗ thì GIỮ NGUYÊN hướng: nếu cập nhật liên tục, khi cursor bò qua khúc
+    // quay đầu mũi tên sẽ tự xoay 180° ngay lúc xe không di chuyển.
+    if (this.heading == null || this.isTraveling(d)) {
+      const target = this.bearingAtDist(d, this.heading ?? 0);
+      this.heading = this.heading == null ? target : lerpAngle(this.heading, target, HEADING_EMA);
+    }
 
     this.marker.setLatLng([pos.lat, pos.lng]);
     const el = this.marker.getElement();

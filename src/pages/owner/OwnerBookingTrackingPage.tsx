@@ -11,6 +11,7 @@ import { getGpsAddress, getGpsLivePosition, getGpsRoute, requestGpsEnable } from
 import { useTrackingStore } from "@/features/tracking/trackingStore";
 import { useTrackingConnection } from "@/features/tracking/useTrackingConnection";
 import VehicleTrackingMap from "@/features/tracking/components/VehicleTrackingMap";
+import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
 import GpsCoordinateLog from "@/features/tracking/components/GpsCoordinateLog";
 import { mergeLogPoints, rewindPath, type GpsLogPoint } from "@/features/tracking/gpsLogPoints";
 import type { GpsLiveState, GpsRoutePointResponse } from "@/features/tracking/types";
@@ -227,6 +228,7 @@ export default function OwnerBookingTrackingPage() {
           <span className="h-2 w-2 rounded-full bg-current" />
           {t(badge.labelKey)}
         </span>
+        <TrackingInfoButton />
       </div>
 
       <Card className="overflow-hidden p-0">
