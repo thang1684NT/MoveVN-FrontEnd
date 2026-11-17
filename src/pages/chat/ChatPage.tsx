@@ -156,7 +156,9 @@ function ChatWorkspace({ userId }: { userId: number }) {
       if (!element) return;
       const viewport = window.visualViewport;
       const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
-      element.style.height = `${Math.max(240, bottom - element.getBoundingClientRect().top - 24)}px`;
+      const main = element.closest("main");
+      const bottomPadding = main ? Number.parseFloat(window.getComputedStyle(main).paddingBottom) || 0 : 24;
+      element.style.height = `${Math.max(240, bottom - element.getBoundingClientRect().top - bottomPadding)}px`;
     };
     fit();
     window.addEventListener("resize", fit);

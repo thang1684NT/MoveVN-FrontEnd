@@ -80,12 +80,14 @@ function HomeChatPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const [favorites, setFavorites] = useState<VehicleListItemResponse[]>([]);
   const [favoritesLoading, setFavoritesLoading] = useState(false);
   const [favoritesError, setFavoritesError] = useState<string | null>(null);
+  const overlays = useRef({ isOpen, favoritesOpen });
+  overlays.current = { isOpen, favoritesOpen };
   const canChat = Boolean(user?.roles.some((role) => role === "Customer" || role === "Owner"));
 
   useEffect(() => {
     const close = () => { setIsOpen(false); setFavoritesOpen(false); };
     const closeFavorites = () => setFavoritesOpen(false);
-    const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    const onEscape = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented && (overlays.current.isOpen || overlays.current.favoritesOpen)) close(); };
     window.addEventListener("movevn:assistant-open", close);
     window.addEventListener("keydown", onEscape);
     window.addEventListener("movevn:conversation-dock-open", closeFavorites);

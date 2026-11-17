@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 
+test.use({ locale: "vi-VN" });
+
 test("admin selects chatbot model and key, saves priority and sees model test result", async ({ page }, testInfo) => {
   await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "test-only", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },

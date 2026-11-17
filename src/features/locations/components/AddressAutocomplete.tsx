@@ -22,6 +22,7 @@ type AddressAutocompleteProps = {
   placeholder?: string;
   disabled?: boolean;
   resolveCoordinates?: boolean;
+  language?: "vi" | "en";
 };
 
 export default function AddressAutocomplete({
@@ -33,8 +34,9 @@ export default function AddressAutocomplete({
   placeholder,
   disabled = false,
   resolveCoordinates = true,
+  language,
 }: AddressAutocompleteProps) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(undefined, { lng: language });
   const resolvedLabel = label ?? t("addressLabel");
   const resolvedPlaceholder = placeholder ?? t("addressPlaceholder");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export default function AddressAutocomplete({
     return () => {
       ignore = true;
     };
-  }, [debouncedValue, disabled, isSearchActive]);
+  }, [debouncedValue, disabled, isSearchActive, t]);
 
   const handleSelect = useCallback(async (prediction: GoongPlacePrediction) => {
     const sequence = ++selectionSequence.current;
