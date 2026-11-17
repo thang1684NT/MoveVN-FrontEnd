@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import type { Page, WebSocketRoute } from "@playwright/test";
 import type { ChatMessage, ChatRoom } from "../../src/features/chat/types";
 
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
+test.use({ channel: process.env.PLAYWRIGHT_CHANNEL, locale: "vi-VN" });
 const time = "2026-10-07T08:00:00Z";
 const room = (id: string, customerId: number, customerName: string, overrides: Partial<ChatRoom> = {}): ChatRoom => ({
   id, bookingId: customerId + 100, bookingCode: `BK2026100${customerId}`, customerId, customerName, ownerId: 2, ownerName: "Chủ xe kiểm thử",
@@ -334,8 +334,9 @@ test("empty accounts show an understandable state", async ({ page }) => {
 test("home chat uses the same identities and keeps delayed messages and drafts in their room", async ({ page }) => {
   const state = await setup(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Mở tin nhắn", exact: true }).click();
-  const panel = page.locator("section").filter({ has: page.getByLabel("Đóng cửa sổ tin nhắn") });
+  await page.getByRole("button", { name: "Mở trò chuyện MoveVN", exact: true }).click();
+  await page.getByRole("button", { name: "Mở tin nhắn MoveVN", exact: true }).click();
+  const panel = page.getByRole("dialog", { name: "Tin nhắn MoveVN", exact: true });
   const back = panel.getByLabel("Quay lại danh sách trò chuyện");
   const input = panel.getByPlaceholder("Nhập tin nhắn...");
   await panel.getByRole("button", { name: "Nguyễn An", exact: false }).click();
@@ -475,7 +476,8 @@ test("rich chat layout is usable with image and reply drafts in both themes", as
 
 test("homepage widget displays a link for image-only messages instead of an empty bubble", async ({ page }) => {
   const state = await setup(page, { images: true }); await page.goto("/");
-  await page.getByRole("button", { name: "Mở tin nhắn", exact: true }).click();
+  await page.getByRole("button", { name: "Mở trò chuyện MoveVN", exact: true }).click();
+  await page.getByRole("button", { name: "Mở tin nhắn MoveVN", exact: true }).click();
   await page.getByRole("button", { name: "Nguyễn An", exact: false }).click();
   await expect(page.getByRole("link", { name: "Xem 1 ảnh trong chat booking" })).toHaveAttribute("href", "/chat/booking/101");
   expect(state.errors).toEqual([]);

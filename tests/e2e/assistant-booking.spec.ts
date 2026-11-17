@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { BookingDraft, DraftSlots } from "../../src/features/assistant/assistantService";
 
-test.use({ timezoneId: "Asia/Ho_Chi_Minh" });
+test.use({ timezoneId: "Asia/Ho_Chi_Minh", locale: "vi-VN" });
 
 async function setupBooking(page: Page, scenario: "success" | "price-change" | "expired" | "payment-retry" | "chat-confirm" | "native-dates" | "partial-date" | "draft-missing-dates" | "date-edit-after-results" | "detail-after-date" | "realtime-date-only" | "vf9-selected-trip" = "success", selectedVehicle = 12) {
   await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
@@ -485,4 +485,123 @@ test("promotion outage offers retry and an empty list still allows booking", asy
   await expect(state.dialog.getByText("Hiện chưa có khuyến mãi.", { exact: false })).toBeVisible();
   await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
   await expect(state.dialog.getByLabel("Cách nhận xe")).toBeVisible();
+});
+
+test("a failed draft save preserves edited pickup time when recovery returns the same version", async ({ page }) => {
+  const state = await setupBooking(page);
+  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await state.dialog.getByRole("button", { name: "Quay lại", exact: true }).click();
+  await state.dialog.getByLabel("Giờ nhận", { exact: true }).fill("09:45");
+  const attempts: { key: string | undefined; body: { version: number; patch: DraftSlots } }[] = [];
+  const reads = state.draftReads();
+  await page.route("**/api/assistant/conversations/*/draft", async route => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    attempts.push({ key: route.request().headers()["idempotency-key"], body: route.request().postDataJSON() });
+    return attempts.length === 1 ? route.fulfill({ status: 503, json: { message: "Unavailable" } }) : route.fallback();
+  });
+  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await expect(state.dialog.getByRole("alert")).toBeVisible();
+  await expect.poll(state.draftReads).toBeGreaterThan(reads);
+  await expect(state.dialog.getByLabel("Giờ nhận", { exact: true })).toHaveValue("09:45");
+  expect(state.prepared()).toBe(0);
+  expect(state.confirmations()).toBe(0);
+  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await expect(state.dialog.getByLabel("Mã khuyến mãi (nếu có)")).toBeVisible();
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0].key).toBeTruthy();
+  expect(attempts[1]).toEqual(attempts[0]);
+  expect(attempts[1].body.patch.startAt).toContain("T02:45:");
+});
+
+test("a lost draft response reconciles a newer committed version without repeating the save", async ({ page }) => {
+  const state = await setupBooking(page);
+  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  const original = state.requests.find(request => request.path.endsWith("/draft"))!.body as { patch: DraftSlots };
+  await state.dialog.getByRole("button", { name: "Quay lại", exact: true }).click();
+  await state.dialog.getByLabel("Giờ nhận", { exact: true }).fill("10:15");
+  let committed: BookingDraft | undefined;
+  let saves = 0;
+  await page.route("**/api/assistant/conversations/*/draft", async route => {
+    if (route.request().method() === "PATCH") {
+      saves++;
+      const input = route.request().postDataJSON();
+      committed = { draftId: "draft-test", version: input.version + 1, status: "Collecting", slots: { ...original.patch, ...input.patch }, missing: [], quote: null, previousTotal: null, confirmToken: null, bookingId: null, expiresAt: original.patch.endAt! };
+      return route.abort("failed");
+    }
+    return committed ? route.fulfill({ json: { data: committed } }) : route.fallback();
+  });
+  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await expect(state.dialog.getByRole("alert")).toBeVisible();
+  await expect(state.dialog.getByLabel("Giờ nhận", { exact: true })).toHaveValue("10:15");
+  await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await expect(state.dialog.getByLabel("Mã khuyến mãi (nếu có)")).toBeVisible();
+  expect(saves).toBe(1);
+  expect(state.prepared()).toBe(0);
+  expect(state.confirmations()).toBe(0);
+});
+
+for (const status of [409, 422, 503]) {
+  test(`quote preparation HTTP ${status} stays recoverable and cannot confirm automatically`, async ({ page }) => {
+    const state = await setupBooking(page);
+    await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await state.dialog.getByLabel("Cách nhận xe").selectOption("self_pickup");
+    let attempts = 0;
+    await page.route("**/api/assistant/conversations/*/draft/prepare", route => {
+      attempts++;
+      return attempts === 1 ? route.fulfill({ status, json: { message: "Rejected test request" } }) : route.fallback();
+    });
+    await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await expect(state.dialog.getByRole("alert")).toBeVisible();
+    await expect(state.dialog.getByLabel("Cách nhận xe")).toHaveValue("self_pickup");
+    await expect(state.dialog.getByRole("button", { name: "Xác nhận đặt xe", exact: true })).toHaveCount(0);
+    expect(state.confirmations()).toBe(0);
+    await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+    await expect(state.dialog.getByText("Báo giá chuyến đi", { exact: true })).toBeVisible();
+    expect(attempts).toBe(2);
+    expect(state.confirmations()).toBe(0);
+  });
+}
+
+test("a failed initial draft load blocks continuation and reopening can retry safely", async ({ page }) => {
+  const state = await setupBooking(page);
+  await state.dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  let reads = 0;
+  await page.route("**/api/assistant/conversations/*/draft", route => {
+    if (route.request().method() !== "GET") return route.fallback();
+    reads++;
+    return reads === 1 ? route.fulfill({ status: 503, json: { message: "Unavailable" } }) : route.fallback();
+  });
+  const open = page.getByRole("article", { name: "Xe Toyota Vios", exact: true }).getByRole("button", { name: "Đặt xe nhanh", exact: true });
+  await open.click();
+  await expect(state.dialog.getByRole("alert")).toBeVisible();
+  await expect(state.dialog.getByRole("button", { name: "Tiếp tục", exact: true })).toHaveCount(0);
+  expect(state.prepared()).toBe(0);
+  expect(state.confirmations()).toBe(0);
+  await state.dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  await open.click();
+  await expect(state.dialog.getByLabel("Ngày nhận", { exact: true })).not.toHaveValue("");
+  await expect(state.dialog.getByRole("button", { name: "Tiếp tục", exact: true })).toBeEnabled();
+});
+
+test("rapid Next clicks send only one save and advance only one step", async ({ page }) => {
+  const state = await setupBooking(page);
+  let saves = 0;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/assistant/conversations/*/draft", async route => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    saves++;
+    await held;
+    return route.fallback();
+  });
+  try {
+    await state.dialog.getByRole("button", { name: "Tiếp tục", exact: true }).dblclick();
+    await expect.poll(() => saves).toBe(1);
+    release();
+    await expect(state.dialog.getByLabel("Mã khuyến mãi (nếu có)")).toBeVisible();
+    expect(saves).toBe(1);
+    expect(state.prepared()).toBe(0);
+    expect(state.confirmations()).toBe(0);
+  } finally { release(); }
 });

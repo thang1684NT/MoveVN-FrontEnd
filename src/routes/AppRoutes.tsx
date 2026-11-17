@@ -80,6 +80,7 @@ const BookingDetailPage = lazy(() => import("@/pages/booking/BookingDetailPage")
 const ChatPage = lazy(() => import("@/pages/chat/ChatPage"));
 const CustomerHomePage = lazy(() => import("@/pages/customer/CustomerHomePage"));
 const CustomerBookingListPage = lazy(() => import("@/pages/customer/CustomerBookingListPage"));
+const CustomerBookingPlaybackPage = lazy(() => import("@/pages/customer/CustomerBookingPlaybackPage"));
 const CustomerCreateBookingPage = lazy(() => import("@/pages/customer/CustomerCreateBookingPage"));
 const CustomerVoucherHuntPage = lazy(() => import("@/pages/customer/CustomerVoucherHuntPage"));
 const CustomerVoucherWalletPage = lazy(() => import("@/pages/customer/CustomerVoucherWalletPage"));
@@ -225,6 +226,7 @@ export default function AppRoutes() {
             <Route path="/customer/bookings" element={<CustomerBookingListPage />} />
             <Route path="/customer/bookings/new" element={<CustomerCreateBookingPage />} />
             <Route path="/customer/bookings/:id" element={<BookingDetailPage />} />
+            <Route path="/customer/bookings/:id/playback" element={<CustomerBookingPlaybackPage />} />
             <Route path="/customer/bookings/:id/check-in" element={<BookingDetailPage />} />
             <Route path="/customer/bookings/:id/check-out" element={<BookingDetailPage />} />
             <Route path="/customer/favorites" element={<CustomerFavoriteVehiclesPage />} />

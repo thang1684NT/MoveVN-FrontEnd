@@ -1,0 +1,105 @@
+/* Marker + pin của playback (dùng bởi playbackEngine qua L.divIcon). */
+
+.playback-veh {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.playback-veh-speed {
+  background: #fff;
+  border-radius: 9999px;
+  padding: 3px 9px;
+  font: 800 11px/1 system-ui, sans-serif;
+  color: #0f172a;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+
+.playback-veh-speed i {
+  color: #7c3aed;
+  font-style: normal;
+  margin-right: 3px;
+}
+
+.playback-veh-arrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.4));
+}
+
+.playback-pin {
+  display: grid;
+  place-items: center;
+  font: 800 11px/1 system-ui, sans-serif;
+  color: #fff;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px 9999px 9999px 4px;
+  transform: rotate(-45deg);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+}
+
+.playback-pin > span {
+  transform: rotate(45deg);
+}
+
+.playback-pin.start {
+  background: #10b981;
+}
+
+.playback-pin.end {
+  background: #f43f5e;
+}
+
+/* Thanh tiến trình phát lại: phần đã phát tô màu, phần còn lại theo theme. */
+.playback-range {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  cursor: pointer;
+  accent-color: #7c3aed;
+  background: linear-gradient(
+    90deg,
+    #7c3aed 0%,
+    #7c3aed var(--playback-progress, 0%),
+    rgb(var(--border-rgb)) var(--playback-progress, 0%),
+    rgb(var(--border-rgb)) 100%
+  );
+}
+
+.playback-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.playback-range::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  background: #7c3aed;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.25);
+}
+
+.playback-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 9999px;
+  background: #7c3aed;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.25);
+}
+
+/* Phóng to: cụm tiêu đề nổi ở góc trên-trái → hạ nút zoom +/- xuống dưới để không bị che. */
+.playback-expanded .leaflet-top.leaflet-left {
+  top: 76px;
+}
