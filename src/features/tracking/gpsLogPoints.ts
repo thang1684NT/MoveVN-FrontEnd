@@ -34,3 +34,27 @@ export function rewindPath(points: GpsLogPoint[], timestamp: string): [number, n
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
     .map((point) => [point.latitude, point.longitude] as [number, number]);
 }
+
+const GAP_BREAK_M = 250;
+
+function haversineMeters(a: [number, number], b: [number, number]) {
+  const rad = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * rad;
+  const dLng = (b[1] - a[1]) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * rad) * Math.cos(b[0] * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+
+/** Tách polyline tại khe hở mất tín hiệu; bỏ đoạn 1 điểm vì không vẽ được. */
+export function splitPathAtGaps(
+  points: [number, number][],
+  maxGapMeters = GAP_BREAK_M,
+): [number, number][][] {
+  if (points.length < 2) return [];
+  const out: [number, number][][] = [[points[0]]];
+  for (let i = 1; i < points.length; i++) {
+    if (haversineMeters(points[i - 1], points[i]) > maxGapMeters) out.push([points[i]]);
+    else out[out.length - 1].push(points[i]);
+  }
+  return out.filter((segment) => segment.length >= 2);
+}
