@@ -1,4 +1,4 @@
-﻿import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { ArrowRight, BellOff, Clock3, Loader2, RefreshCw, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -142,7 +142,7 @@ export default function NotificationMenu({ variant = "dashboard" }: Notification
   const visibleItems = (unreadOnly ? queryItems : notifications).filter(item => !unreadOnly || !item.isRead);
 
   return (
-    <div className="relative" ref={notificationRef}
+    <div className="notification-menu" data-variant={variant} ref={notificationRef}
       onBlur={event => { if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) setNotificationsOpen(false); }}
       onKeyDown={event => { if (event.key === "Escape" && notificationsOpen) { event.preventDefault(); event.stopPropagation(); setNotificationsOpen(false); triggerRef.current?.focus(); } }}
     >

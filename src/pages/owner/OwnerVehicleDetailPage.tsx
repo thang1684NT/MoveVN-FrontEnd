@@ -14,6 +14,9 @@ import Button from "@/components/common/Button";
 import { showToast } from "@/components/common/toastStore";
 import { Skeleton } from "@/components/common/Skeleton";
 import { getVehicleErrorMessage } from "@/features/vehicles/vehicleDisplay";
+import { formatTransmission } from "@/features/vehicles/transmission";
+import { formatFuelType } from "@/features/vehicles/fuel";
+import VehicleVariantFacts from "@/features/vehicles/components/VehicleVariantFacts";
 import VehicleLocationMap from "@/features/locations/components/VehicleLocationMap";
 import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
 
@@ -377,6 +380,17 @@ export default function OwnerVehicleDetailPage() {
                 <p className="mt-1 font-medium text-text-primary">{vehicle.brandName} {vehicle.modelName}</p>
                 {vehicle.variantName && <p className="text-xs text-text-muted">{vehicle.variantName}</p>}
               </div>
+              {vehicle.vehicleType === "Car" && (
+                <div>
+                  <span className="block text-xs font-medium text-text-muted">{t("common:transmission.label")}</span>
+                  <p className="mt-1 font-medium text-text-primary">{formatTransmission(vehicle.transmission)}</p>
+                </div>
+              )}
+              <div>
+                <span className="block text-xs font-medium text-text-muted">{t("common:fuel.label")}</span>
+                <p className="mt-1 font-medium text-text-primary">{formatFuelType(vehicle.fuelType)}</p>
+              </div>
+              <VehicleVariantFacts vehicle={vehicle} />
               <div>
                 <label className="block text-xs font-medium text-text-muted">{t("vehicles.detail.info.year")}</label>
                 <p className="mt-1 font-medium text-text-primary">{vehicle.year}</p>

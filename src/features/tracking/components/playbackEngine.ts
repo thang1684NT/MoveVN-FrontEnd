@@ -6,7 +6,8 @@ import L from "leaflet";
  * nhận tiến trình đã throttle (~5Hz) để vẽ slider/history — không lag, không chớp.
  *
  * - Lộ trình được tách theo TỪNG ĐOẠN LIÊN TIẾP (khe hở của map matching > GAP_BREAK_M
- *   không được nối bằng đường thẳng giả); marker vẫn chạy mượt qua khe nhờ nội suy.
+ *   không được nối bằng đường thẳng giả); quãng đường nối gap không cộng vào tổng,
+ *   marker nhảy qua khe thay vì chạy chậm dọc một đoạn đường không có thật.
  * - Camera "theo xe" pan từng frame bằng setView(animate:false) thay vì flyTo liên tục;
  *   kéo/zoom bản đồ sẽ tự tắt theo dõi.
  */
@@ -237,9 +238,13 @@ export class PlaybackEngine {
     this.coords = trip.coords;
     this.segments = trip.segments.length ? trip.segments : [[0, trip.coords.length - 1]];
     this.gps = trip.gps;
+    // Quãng đường chỉ cộng trong từng đoạn; bước nối hai đoạn (gap) dài 0 m nên
+    // không làm tổng km ảo và marker không bò dọc khoảng không có GPS.
+    const segmentStarts = new Set(this.segments.map(([start]) => start));
     this.cum = [0];
     for (let i = 1; i < this.coords.length; i++) {
-      this.cum.push(this.cum[i - 1] + haversineMeters(this.coords[i - 1], this.coords[i]));
+      const step = segmentStarts.has(i) ? 0 : haversineMeters(this.coords[i - 1], this.coords[i]);
+      this.cum.push(this.cum[i - 1] + step);
     }
     this.totalM = this.cum[this.cum.length - 1] || 0;
 
@@ -538,11 +543,14 @@ export class PlaybackEngine {
   private posAtDist(d: number) {
     const cum = this.cum;
     const coords = this.coords;
+    // Tìm đỉnh cuối cùng có cum < d (không phải <=): tại ranh giới đoạn, cum
+    // của đỉnh cuối đoạn trước và đỉnh đầu đoạn sau bằng nhau; lấy "trước" để
+    // marker đứng ở cuối đoạn cũ trong suốt gap rồi mới nhảy sang đoạn mới.
     let lo = 0;
     let hi = cum.length - 1;
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if (cum[mid] <= d) lo = mid;
+      if (cum[mid] < d) lo = mid;
       else hi = mid - 1;
     }
     const i = Math.min(lo, coords.length - 2);

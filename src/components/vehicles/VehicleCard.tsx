@@ -1,7 +1,10 @@
-import { Bike, Car, Heart, MapPin, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { BatteryCharging, Bike, Car, Fuel, Heart, MapPin, Settings2, ShieldCheck, Sparkles, Star, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { VehicleListItemResponse } from "@/features/vehicles/types";
+import { formatFuelType } from "@/features/vehicles/fuel";
+import { formatTransmission } from "@/features/vehicles/transmission";
+import { getVehicleVariantFacts } from "@/features/vehicles/variantSpecifications";
 
 type VehicleCardProps = {
   vehicle: VehicleListItemResponse;
@@ -90,6 +93,39 @@ export default function VehicleCard({
   const locationLabel = formatLocation(vehicle.areaName, t("areaUpdating"));
   const totalPriceLabel = formatCurrency(totalPrice, t("contact"), locale, currencySymbol);
   const avgPriceLabel = formatCurrency(avgPrice, t("contact"), locale, currencySymbol);
+  const isCar = vehicle.vehicleType === "Car";
+  const variantFacts = getVehicleVariantFacts(vehicle);
+  const specifications = [
+    {
+      key: "fuel",
+      label: t("common:fuel.label"),
+      value: vehicle.fuelType?.trim() ? formatFuelType(vehicle.fuelType) : null,
+      icon: vehicle.fuelType?.trim().toLowerCase() === "electric" ? BatteryCharging : Fuel,
+    },
+    ...(isCar ? [
+      {
+        key: "seats",
+        label: t("common:vehicleSpecs.seatCount"),
+        value: vehicle.seatCount != null && vehicle.seatCount > 0
+          ? t("common:vehicleSpecs.seats", { count: vehicle.seatCount }) : null,
+        icon: UsersRound,
+      },
+      {
+        key: "transmission",
+        label: t("common:transmission.label"),
+        value: vehicle.transmission?.trim() ? formatTransmission(vehicle.transmission) : null,
+        icon: Settings2,
+      },
+    ] : vehicle.vehicleType === "Motorbike" ? [
+      {
+        key: "bikeType",
+        label: t("common:vehicleSpecs.bikeType"),
+        value: vehicle.bikeType?.trim()
+          ? variantFacts.find((fact) => fact.key === "bikeType")?.value : null,
+        icon: Bike,
+      },
+    ] : []),
+  ];
 
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-ui-border bg-surface-card shadow-sm [contain-intrinsic-size:auto_340px] [content-visibility:auto] hover:border-brand-200 hover:shadow-md dark:border-ui-border dark:bg-surface-card dark:hover:border-brand-500/40">
@@ -132,18 +168,15 @@ export default function VehicleCard({
             {statusLabel}
           </span>
         ) : null}
+        {!vehicle.securityRequiresDeposit ? (
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 shadow-sm dark:border-emerald-500/20 dark:bg-surface-card dark:text-emerald-300">
+            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+            {t("noDeposit")}
+          </span>
+        ) : null}
       </button>
 
-      <div className="flex flex-1 flex-col p-3.5">
-        <div className="mb-2.5 min-h-7">
-          {!vehicle.securityRequiresDeposit ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {t("noDeposit")}
-            </span>
-          ) : null}
-        </div>
-
+      <div className="flex flex-1 flex-col p-3">
         <button
           type="button"
           onClick={onOpen}
@@ -153,11 +186,11 @@ export default function VehicleCard({
           {title}
         </button>
 
-        <div className="mt-1.5 flex min-h-6 flex-wrap items-center gap-2 text-xs text-text-muted dark:text-text-muted">
+        <div className="mt-1 flex min-h-5 min-w-0 items-center gap-2 text-xs text-text-muted dark:text-text-muted">
           {vehicle.variantName ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-subtle px-2 py-1 dark:bg-surface-card/[0.06]">
-              <VehicleIcon className="h-3.5 w-3.5" />
-              {vehicle.variantName}
+            <span className="inline-flex min-w-0 items-center gap-1.5" title={vehicle.variantName}>
+              <VehicleIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{vehicle.variantName}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-subtle px-2 py-1 dark:bg-surface-card/[0.06]">
@@ -167,41 +200,60 @@ export default function VehicleCard({
           )}
         </div>
 
-        <p className="mt-2.5 flex items-center gap-2 text-sm text-text-muted dark:text-text-muted" title={locationLabel}>
+        <dl className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface-subtle/60 px-2 py-1.5 text-[11px] text-text-secondary">
+          {specifications.map(({ key, label, value, icon: Icon }) => (
+            <div key={key} className="min-w-0" title={`${label}: ${value || t("common:vehicleSpecs.unknown")}`}>
+              <dt className="sr-only">{label}</dt>
+              <dd className="flex min-w-0 items-center gap-1 whitespace-nowrap">
+                <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-brand-500" />
+                <span className="truncate font-medium" aria-label={value ? undefined : t("common:vehicleSpecs.unknown")}>{value || "—"}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <p className="mb-2 mt-2 flex items-center gap-1.5 text-xs leading-5 text-text-secondary" title={locationLabel}>
           <MapPin className="h-4 w-4 shrink-0 text-brand-500" />
           <span className="truncate">{distanceLabel ? `${distanceLabel} - ${locationLabel}` : locationLabel}</span>
         </p>
 
-        <div className="mt-auto border-t border-ui-border pt-3 dark:border-ui-border">
-          <div className="flex items-end justify-between gap-3">
-            <div className="min-w-0 text-xs text-text-muted dark:text-text-muted">
+        <div className="mt-auto border-t border-ui-border pt-2 dark:border-ui-border">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5">
+            <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs text-text-secondary">
               {hasRating ? (
-                <span className="flex items-center gap-1.5">
-                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                  <strong className="font-semibold text-text-primary dark:text-text-primary">
-                    {vehicle.averageRating.toFixed(1)}
-                  </strong>
-                  <span>({t("reviewsCount", { count: vehicle.reviewCount })})</span>
-                </span>
+                <>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-1.5 py-1 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                    <Star aria-hidden="true" className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-500" />
+                    <strong className="font-semibold tabular-nums">
+                      {vehicle.averageRating.toFixed(1)}
+                    </strong>
+                  </span>
+                  <span className="truncate" title={t("reviewsCount", { count: vehicle.reviewCount })} aria-label={t("reviewsCount", { count: vehicle.reviewCount })}>
+                    ({vehicle.reviewCount})
+                  </span>
+                </>
               ) : (
-                <span>{t("noReviews")}</span>
+                <>
+                  <Star aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-muted" />
+                  <span className="truncate text-text-muted">{t("noReviews")}</span>
+                </>
               )}
             </div>
 
-            <p className="shrink-0 text-right text-lg font-bold leading-tight tabular-nums text-[color:var(--color-action)] dark:text-brand-300">
+            <p className="whitespace-nowrap text-right text-base font-semibold leading-tight tabular-nums text-[color:var(--color-action)] dark:text-brand-300">
               {totalPriceLabel}
-              {totalPrice && totalPrice > 0 ? (
-                <span className="block text-xs font-medium text-text-muted dark:text-text-muted">
-                  {t("rentalDaysSummary", { days, price: avgPriceLabel })}
-                </span>
-              ) : null}
             </p>
+            {totalPrice && totalPrice > 0 ? (
+              <span className="col-span-2 text-right text-[11px] leading-5 text-text-muted dark:text-text-muted">
+                {t("rentalDaysSummary", { days, price: avgPriceLabel })}
+              </span>
+            ) : null}
           </div>
 
           <button
             type="button"
             onClick={onBook}
-            className="ui-primary mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 !rounded-xl px-4 py-2 text-sm font-semibold transition-[background-color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="ui-primary mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 !rounded-lg px-3 py-2 text-sm font-semibold transition-[background-color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             aria-label={`${bookLabel} ${title}`}
           >
             {bookLabel}

@@ -13,7 +13,7 @@ import { useTrackingConnection } from "@/features/tracking/useTrackingConnection
 import VehicleTrackingMap from "@/features/tracking/components/VehicleTrackingMap";
 import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
 import GpsCoordinateLog from "@/features/tracking/components/GpsCoordinateLog";
-import { mergeLogPoints, rewindPath, type GpsLogPoint } from "@/features/tracking/gpsLogPoints";
+import { mergeLogPoints, rewindPath, splitPathAtGaps, type GpsLogPoint } from "@/features/tracking/gpsLogPoints";
 import type { GpsLiveState, GpsRoutePointResponse } from "@/features/tracking/types";
 
 const STATE_BADGE: Record<GpsLiveState, { labelKey: string; className: string }> = {
@@ -39,11 +39,9 @@ export default function OwnerBookingTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [trackingActive, setTrackingActive] = useState(false);
   const [requesting, setRequesting] = useState(false);
-  const [trail, setTrail] = useState<[number, number][]>([]);
   const [logPoints, setLogPoints] = useState<GpsLogPoint[]>([]);
   // Mốc đang xem lại (null = đang theo dõi trực tiếp).
   const [inspectedPoint, setInspectedPoint] = useState<GpsLogPoint | null>(null);
-  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   // Vị trí + trạng thái realtime qua SignalR; REST chỉ dùng cho lần đầu và fallback.
   const { position, status, sharingState, connectionStatus } = useTrackingConnection(Number.isFinite(bookingId) ? bookingId : null);
@@ -65,7 +63,6 @@ export default function OwnerBookingTrackingPage() {
         ]);
         if (!active) return;
         setBookingName(booking.vehicleName || t("live.vehicleFallback", { id: booking.vehicleId }));
-        setTrail(routePoints.map((point) => [point.latitude, point.longitude] as [number, number]));
         // Nhật ký toạ độ: gộp với điểm realtime đã về trước khi REST trả lời (dedupe theo mốc thời gian).
         setLogPoints((current) => mergeLogPoints(
           routePoints.map((point) => ({
@@ -100,28 +97,13 @@ export default function OwnerBookingTrackingPage() {
       } catch {
         // Booking load lỗi: vẫn để map hiển thị trạng thái none.
       } finally {
-        if (active) {
-          setLoading(false);
-          setHistoryLoaded(true);
-        }
+        if (active) setLoading(false);
       }
     })();
     return () => {
       active = false;
     };
   }, [bookingId, t]);
-
-  // Nối điểm realtime vào vệt lịch sử; chờ history xong để điểm đến sớm không bị ghi đè.
-  useEffect(() => {
-    if (!historyLoaded || !position) return;
-    setTrail((previous) => {
-      const last = previous[previous.length - 1];
-      if (last && Math.abs(last[0] - position.latitude) < 1e-6 && Math.abs(last[1] - position.longitude) < 1e-6) {
-        return previous;
-      }
-      return [...previous, [position.latitude, position.longitude] as [number, number]];
-    });
-  }, [historyLoaded, position?.latitude, position?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Nhật ký toạ độ: thêm điểm mới ngay khi SignalR/REST cập nhật (bỏ qua trùng lặp).
   useEffect(() => {
@@ -165,9 +147,11 @@ export default function OwnerBookingTrackingPage() {
     : position
       ? { latitude: position.latitude, longitude: position.longitude }
       : null;
-  const mapPath = useMemo(
-    () => (inspectedPoint ? rewindPath(logPoints, inspectedPoint.timestamp) : trail),
-    [inspectedPoint, logPoints, trail],
+  // Live tracking: chỉ ghim vị trí hiện tại, không vẽ vệt đường. Khi "tua ngược"
+  // mới hiện lại vệt đã đi (tách đoạn tại chỗ mất tín hiệu để không nối đường giả).
+  const mapPaths = useMemo(
+    () => (inspectedPoint ? splitPathAtGaps(rewindPath(logPoints, inspectedPoint.timestamp)) : undefined),
+    [inspectedPoint, logPoints],
   );
   const handleSelectPoint = useCallback((point: GpsLogPoint) => {
     // Bấm lại đúng dòng đang chọn để quay về trực tiếp.
@@ -237,7 +221,7 @@ export default function OwnerBookingTrackingPage() {
             position={mapPosition}
             state={state}
             historical={inspectedPoint != null}
-            path={mapPath}
+            paths={mapPaths}
             className="h-full w-full"
           />
           {loading && (

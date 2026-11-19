@@ -25,6 +25,7 @@ import { getBookingById } from "@/features/booking/bookingService";
 import { getGpsRoadPath, getGpsRoute, getGpsSummary } from "@/features/tracking/trackingService";
 import PlaybackMap, { type PlaybackBasemap } from "@/features/tracking/components/PlaybackMap";
 import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
+import { splitPathAtGaps } from "@/features/tracking/gpsLogPoints";
 import {
   GAP_BREAK_M,
   haversineMeters,
@@ -39,8 +40,6 @@ import type { GpsRoadPathResponse, GpsRoutePointResponse, GpsTripSummaryResponse
 const SPEED_STEPS = [1, 2, 4, 8] as const;
 const BASEMAPS: PlaybackBasemap[] = ["voyager", "positron", "dark"];
 const BASEMAP_LABELS: Record<PlaybackBasemap, string> = { voyager: "Voyager", positron: "Positron", dark: "Dark" };
-/** Bước nội suy điểm nối qua khe hở map matching (giữ lộ trình liền nét như đường thật). */
-const GAP_FILL_STEP_M = 50;
 /**
  * Geometry map matching dài hơn quỹ đạo GPS quá ngưỡng này → dữ liệu không bám đường
  * (router phải vòng xa). Khi đó phát đều theo thời gian thay vì chiếu GPS lên đường.
@@ -147,7 +146,8 @@ function projectRatio(
  * Phát lại hành trình chuyến đi dùng chung cho chủ xe và khách thuê.
  * - Layout "vừa": giữ sidebar + header của app, map dạng thẻ + cột phải (tổng hợp + lịch sử).
  * - Nút ⤢ mới chuyển toàn màn hình (header thu thành thanh mảnh trên map, panel nổi bên phải).
- * - Lộ trình liền nét: khe hở map matching được nối bằng điểm nội suy (không đứt đoạn).
+ * - Lộ trình tách theo đoạn liền mạch: gap mất tín hiệu không bị nối bằng đường thẳng
+ *   và không cộng vào quãng đường phát lại.
  * - Marker là mũi tên chỉ hướng + chip tốc độ; camera theo xe pan từng frame.
  * backTo = tiền tố trang chi tiết booking, ví dụ "/owner/bookings" hay "/customer/bookings".
  */
@@ -212,42 +212,36 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId]);
 
-  /** Lộ trình liền nét (khe hở > 250m nối bằng điểm nội suy 50m) + chuỗi GPS có tỉ lệ dọc tuyến. */
+  /** Các đoạn liền mạch (backend đã cắt gap) + chuỗi GPS có tỉ lệ dọc tuyến. */
   const trip = useMemo<PlaybackTrip | null>(() => {
-    const roadPath = road?.path ?? [];
-    const raw: [number, number][] =
-      roadPath.length >= 2
-        ? roadPath.map((point) => [point.latitude, point.longitude])
-        : routePoints.map((point) => [point.latitude, point.longitude]);
-    if (raw.length < 2) return null;
+    const backendSegments = (road?.segments ?? [])
+      .map((segment) => segment.points.map((point) => [point.latitude, point.longitude] as [number, number]))
+      .filter((segment) => segment.length >= 2);
+    let rawSegments = backendSegments;
+    if (rawSegments.length === 0) {
+      // Backend cũ chưa trả segments: dùng path phẳng và tự cắt tại khe hở.
+      const raw: [number, number][] =
+        (road?.path?.length ?? 0) >= 2
+          ? road!.path.map((point) => [point.latitude, point.longitude] as [number, number])
+          : routePoints.map((point) => [point.latitude, point.longitude] as [number, number]);
+      rawSegments = splitPathAtGaps(raw);
+    }
+    const coords = rawSegments.flat();
+    if (coords.length < 2) return null;
 
-    // Dựng tuyến + tách đoạn: tại khe hở, nối bằng điểm nội suy để polyline liền mạch
-    // (marker vẫn chạy đúng tốc độ thật qua khoảng không có GPS).
-    const coords: [number, number][] = [raw[0]];
+    // Khe giữa hai đoạn không phải đường xe chạy: không vẽ, không cộng km.
     const segments: Array<[number, number]> = [];
     let segStart = 0;
-    for (let i = 1; i < raw.length; i++) {
-      const a = raw[i - 1];
-      const b = raw[i];
-      const d = haversineMeters(a, b);
-      if (d > GAP_BREAK_M) {
-        segments.push([segStart, coords.length - 1]);
-        segStart = coords.length;
-        const n = Math.max(2, Math.ceil(d / GAP_FILL_STEP_M));
-        for (let k = 1; k < n; k++) {
-          const ratio = k / n;
-          coords.push([a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio]);
-        }
-        coords.push(b);
-      } else if (d > 1e-9) {
-        coords.push(b);
-      }
+    for (const segment of rawSegments) {
+      segments.push([segStart, segStart + segment.length - 1]);
+      segStart += segment.length;
     }
-    segments.push([segStart, coords.length - 1]);
 
+    const segmentStarts = new Set(segments.map(([start]) => start));
     const cum: number[] = [0];
     for (let i = 1; i < coords.length; i++) {
-      cum.push(cum[i - 1] + haversineMeters(coords[i - 1], coords[i]));
+      const step = segmentStarts.has(i) ? 0 : haversineMeters(coords[i - 1], coords[i]);
+      cum.push(cum[i - 1] + step);
     }
     const totalM = cum[cum.length - 1] || 0;
 
@@ -255,16 +249,14 @@ export default function BookingPlaybackView({ backTo }: { backTo: string }) {
     if (routePoints.length >= 2) {
       const times = routePoints.map((point) => Date.parse(point.timestamp));
       // Quãng đường tích luỹ theo quỹ đạo GPS: dùng làm cửa sổ chiếu và để kiểm tra
-      // tuyến vẽ ra có bám đúng vệt xe chạy không.
+      // tuyến vẽ ra có bám đúng vệt xe chạy không. Bước nhảy qua gap không tính.
       const gpsCum: number[] = [0];
       for (let k = 1; k < routePoints.length; k++) {
-        gpsCum.push(
-          gpsCum[k - 1] +
-            haversineMeters(
-              [routePoints[k - 1].latitude, routePoints[k - 1].longitude],
-              [routePoints[k].latitude, routePoints[k].longitude],
-            ),
+        const step = haversineMeters(
+          [routePoints[k - 1].latitude, routePoints[k - 1].longitude],
+          [routePoints[k].latitude, routePoints[k].longitude],
         );
+        gpsCum.push(gpsCum[k - 1] + (step > GAP_BREAK_M ? 0 : step));
       }
       const trackM = gpsCum[gpsCum.length - 1] ?? 0;
       const timeSpan = Math.max(1, times[times.length - 1] - times[0]);
