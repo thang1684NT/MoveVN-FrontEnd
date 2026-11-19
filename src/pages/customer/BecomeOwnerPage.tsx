@@ -1,124 +1,111 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { AlertTriangle, BadgeCheck, Landmark, PartyPopper } from "lucide-react";
-import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
-import OwnerReviewSubmit from "@/features/owner/components/OwnerReviewSubmit";
-import LoadingSpinner from "@/components/common/LoadingSpinner";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, CheckCircle2, CreditCard, FileBadge, IdCard } from "lucide-react";
 import Button from "@/components/common/Button";
+import PageLoader from "@/components/common/PageLoader";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import StatusBadge from "@/components/dashboard/StatusBadge";
+import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
 
 export default function BecomeOwnerPage() {
   const navigate = useNavigate();
   const { t } = useTranslation("users");
-  const { application, wizardStep, isLoading, error, handleSubmit } =
-    useOwnerApplication(null);
+  const { application, wizardStep, isLoading, error, handleSubmit } = useOwnerApplication(null);
 
   useEffect(() => {
-    if (wizardStep === "already-owner") {
+    if (application?.isOwner || wizardStep === "already-owner" || wizardStep === "owner-success") {
       navigate("/account", { replace: true });
-    } else if (wizardStep === "manual-review" || wizardStep === "pending") {
-      navigate("/become-owner/pending", { replace: true });
     }
-  }, [wizardStep, navigate]);
+  }, [application?.isOwner, navigate, wizardStep]);
 
-  if (isLoading && !application) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <LoadingSpinner className="h-8 w-8" />
-      </div>
-    );
-  }
+  if (isLoading && !application) return <PageLoader label={t("becomeOwner.verificationLoading")} />;
 
-  if (wizardStep === "owner-success") {
-    return (
-      <div className="mx-auto max-w-3xl py-8">
-        <div className="flex flex-col items-center gap-6 text-center">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-            <PartyPopper className="h-10 w-10 text-green-600" />
-          </div>
-          <h2 className="text-2xl font-bold text-text-primary">{t("becomeOwner.successTitle")}</h2>
-          <p className="text-text-muted">{t("becomeOwner.successMessage")}</p>
-          <Button onClick={() => navigate("/account")} className="mt-4">
-            {t("becomeOwner.goToAccount")}
-          </Button>
-        </div>
-      </div>
-    );
-  }
+  const cccdComplete = application?.nationalIdVerified ?? false;
+  const driverLicenseComplete = application?.driverLicenseVerified ?? false;
+  const bankComplete = application?.bankInfoCompleted ?? false;
+  const readyToUpgrade = cccdComplete && driverLicenseComplete && bankComplete;
+  const emailVerified = application?.emailVerified ?? false;
 
-  // Show review/submit when both are done
-  if (wizardStep === "review-submit" && application) {
-    return (
-      <div className="mx-auto max-w-3xl py-8">
-        {error && (
-          <div className="mb-4 rounded-md bg-rose-50 p-3 text-sm text-rose-700">{error}</div>
-        )}
-        <OwnerReviewSubmit
-          application={application}
-          onSubmit={handleSubmit}
-          isLoading={isLoading}
-        />
-      </div>
-    );
-  }
-
-  const needCccd = !application?.nationalIdVerified;
-  const needBank = !application?.bankInfoCompleted;
-
-  let title: string;
-  let message: string;
-  let buttons: { label: string; kind: "cccd" | "bank"; to?: string; primary?: boolean }[] = [];
-
-  if (needCccd && needBank) {
-    title = t("becomeOwner.completeProfileTitle");
-    message = t("becomeOwner.completeProfileMessage");
-    buttons = [
-      { label: t("becomeOwner.verifyCccd"), kind: "cccd", to: "/become-owner/cccd", primary: true },
-      { label: t("becomeOwner.updateBank"), kind: "bank", to: "/become-owner/bank" },
-    ];
-  } else {
-    if (needCccd) buttons.push({ label: t("becomeOwner.verifyCccd"), kind: "cccd", to: "/become-owner/cccd", primary: !needBank });
-    if (needBank) buttons.push({ label: t("becomeOwner.updateBank"), kind: "bank", to: "/become-owner/bank", primary: !needCccd });
-    title = needCccd ? t("becomeOwner.needCccdTitle") : t("becomeOwner.needBankTitle");
-    message = needCccd
-      ? t("becomeOwner.needCccdMessage")
-      : t("becomeOwner.needBankMessage");
-  }
+  const cards = [
+    {
+      title: t("becomeOwner.cccdStatus"),
+      complete: cccdComplete,
+      icon: IdCard,
+      action: t(cccdComplete ? "becomeOwner.viewCccd" : "becomeOwner.verifyCccd"),
+      to: "/become-owner/cccd",
+    },
+    {
+      title: t("becomeOwner.driverLicenseStatus"),
+      complete: driverLicenseComplete,
+      icon: FileBadge,
+      action: t(driverLicenseComplete ? "becomeOwner.viewDriverLicense" : "becomeOwner.verifyDriverLicense"),
+      to: "/account/verification/drivers-license",
+    },
+    {
+      title: t("becomeOwner.bankStatus"),
+      complete: bankComplete,
+      icon: CreditCard,
+      action: t(bankComplete ? "becomeOwner.viewBank" : "becomeOwner.updateBank"),
+      to: "/become-owner/bank",
+    },
+  ];
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-4">
-      {error && (
-        <div className="mb-4 rounded-md bg-rose-50 p-3 text-sm text-rose-700">{error}</div>
-      )}
-      <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-surface-card p-6 shadow-sm text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-amber-100">
-          <AlertTriangle className="h-6 w-6 text-amber-600" />
-        </div>
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <DashboardHeader
+        eyebrow={t("becomeOwner.verificationEyebrow")}
+        title={t("becomeOwner.verificationTitle")}
+        description={t("becomeOwner.verificationDescription")}
+      />
 
-        <h2 className="mb-2 text-lg font-semibold text-text-primary">{title}</h2>
-        <p className="mb-6 text-sm text-text-secondary">{message}</p>
+      <section aria-label={t("becomeOwner.verificationTitle")} className="space-y-3">
+        {cards.map((card) => (
+          <Link
+            key={card.title}
+            to={card.to}
+            className="group flex min-h-28 items-center justify-between gap-4 rounded-md border border-ui-border bg-surface-card p-4 shadow-sm shadow-slate-950/5 transition-colors hover:border-brand-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          >
+            <div className="flex min-w-0 items-center gap-3">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md ring-1 ${card.complete ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-surface-base text-brand-700 ring-ui-border"}`}>
+                <card.icon aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-text-primary">{card.title}</p>
+                <div className="mt-2">
+                  <StatusBadge tone={card.complete ? "emerald" : "amber"}>
+                    {card.complete ? t("becomeOwner.complete") : t("becomeOwner.incomplete")}
+                  </StatusBadge>
+                </div>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-brand-700">
+              <span className="hidden sm:inline">{card.action}</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
+      </section>
 
-        <div className="flex flex-col gap-3">
-          {buttons.map((btn) => (
-            <button
-              key={btn.label}
-              onClick={() => btn.to && navigate(btn.to)}
-              className={`flex items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-semibold transition ${
-                btn.primary
-                  ? "bg-purple-700 text-white shadow hover:bg-purple-800"
-                  : "border border-zinc-200 text-text-primary hover:bg-zinc-50"
-              }`}
-            >
-              {btn.kind === "cccd" ? (
-                <BadgeCheck className="h-5 w-5" />
-              ) : btn.kind === "bank" ? (
-                <Landmark className="h-5 w-5" />
-              ) : null}
-              {btn.label}
-            </button>
-          ))}
+      {error ? (
+        <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>
+      ) : null}
+
+      {readyToUpgrade ? (
+        <div className="space-y-3">
+          {!emailVerified ? <p className="text-sm text-text-secondary">{t("becomeOwner.emailRequired")}</p> : null}
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={!emailVerified}
+            isLoading={isLoading}
+            onClick={() => { void handleSubmit().catch(() => undefined); }}
+          >
+            {!isLoading ? <CheckCircle2 aria-hidden="true" className="h-5 w-5" /> : null}
+            {t("becomeOwner.upgradeOwner")}
+          </Button>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

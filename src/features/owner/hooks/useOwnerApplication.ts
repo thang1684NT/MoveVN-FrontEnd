@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { getMyApplication, createApplication, uploadNationalId, updateBankInfo, submitApplication } from "@/features/owner/services/ownerService";
 import { refreshSession } from "@/features/auth/services/authService";
-import { getRefreshToken } from "@/features/auth/hooks/useAuth";
+import { getAuthUser, getRefreshToken, setSession } from "@/features/auth/hooks/useAuth";
 import type { OwnerApplicationDto, OwnerWizardStep, NationalIdOcrResult } from "@/features/owner/types";
 
 function nextStepToWizardStep(nextStep: string): OwnerWizardStep {
@@ -53,6 +53,15 @@ export function useOwnerApplication(stepParam?: string | null) {
       }
 
       if (app.isOwner) {
+        const refreshToken = getRefreshToken();
+        if (refreshToken && !getAuthUser()?.roles.includes("Owner")) {
+          try {
+            const refreshed = await refreshSession(refreshToken);
+            setSession({ token: refreshed.token, user: refreshed.user });
+          } catch {
+            // Owner access is already active on the server; refresh on the next request if needed.
+          }
+        }
         setWizardStep("already-owner");
         return;
       }
@@ -99,10 +108,19 @@ export function useOwnerApplication(stepParam?: string | null) {
           setWizardStep("pending");
         } else if (result.status === "Verified") {
           setWizardStep("success");
+          const refreshToken = getRefreshToken();
+          if (refreshToken) {
+            try {
+              const refreshed = await refreshSession(refreshToken);
+              setSession({ token: refreshed.token, user: refreshed.user });
+            } catch {
+              // The verification result remains successful if role refresh is temporarily unavailable.
+            }
+          }
         }
         return result;
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : t("becomeOwner.errors.uploadFailed");
+        const msg = t("accountVerification:cccd.submitErrorMessage");
         setError(msg);
         throw err;
       } finally {
@@ -120,6 +138,7 @@ export function useOwnerApplication(stepParam?: string | null) {
         const result = await updateBankInfo({ bankName, bankAccountNumber, bankAccountHolderName });
         setApplication(result);
         setWizardStep(nextStepToWizardStep(result.nextStep));
+        return result;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : t("becomeOwner.errors.bankUpdateFailed");
         setError(msg);
@@ -140,7 +159,8 @@ export function useOwnerApplication(stepParam?: string | null) {
         const rt = getRefreshToken();
         if (rt) {
           try {
-            await refreshSession(rt);
+            const refreshed = await refreshSession(rt);
+            setSession({ token: refreshed.token, user: refreshed.user });
           } catch {
             // refresh silently fails — user can still see success, logout later
           }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   BadgeCheck,
@@ -20,14 +20,15 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
-import { toApiError } from "@/features/auth/services/authService";
 import MaskedDocumentValue from "@/features/pin/components/MaskedDocumentValue";
 import { getFormatLocale } from "@/i18n/formatLocale";
 
 export default function CccdVerificationPage() {
   const { t } = useTranslation("accountVerification");
   const navigate = useNavigate();
-  const { application, isLoading, error, handleOcrVerification } = useOwnerApplication("upload");
+  const location = useLocation();
+  const isOwnerWizard = location.pathname.startsWith("/become-owner/");
+  const { application, isLoading, error, handleOcrVerification, refetch } = useOwnerApplication("upload");
   const [verified, setVerified] = useState(false);
   const [frontPreview, setFrontPreview] = useState<string | null>(null);
   const [frontFile, setFrontFile] = useState<File | null>(null);
@@ -37,11 +38,19 @@ export default function CccdVerificationPage() {
 
   useEffect(() => {
     if (!application) return;
+    if (application.nationalIdVerified && isOwnerWizard) {
+      navigate("/become-owner", { replace: true });
+      return;
+    }
+    if (application.nationalIdVerified && !application.isOwner && !application.bankInfoCompleted) {
+      navigate("/become-owner/bank", { replace: true });
+      return;
+    }
     setVerified(Boolean(application.nationalIdVerified));
     setPendingReview(
       application.nationalIdRequestStatus === "Pending" || application.nationalIdRequestStatus === "Processing",
     );
-  }, [application]);
+  }, [application, isOwnerWizard, navigate]);
 
   useEffect(() => {
     if (error) setRejected(true);
@@ -71,15 +80,23 @@ export default function CccdVerificationPage() {
         return;
       }
       if (result.status === "Verified") {
-        navigate("/become-owner");
+        if (isOwnerWizard) {
+          navigate("/become-owner", { replace: true });
+          return;
+        }
+        const updatedApplication = await refetch();
+        if (updatedApplication?.nationalIdVerified && !updatedApplication.bankInfoCompleted) {
+          navigate("/become-owner/bank", { replace: true });
+          return;
+        }
+        setVerified(Boolean(updatedApplication?.nationalIdVerified));
         return;
       }
       setRejected(true);
       showToast({ type: "error", title: t("cccd.toastErrorTitle"), message: t("cccd.toastErrorMessage") });
-    } catch (err) {
+    } catch {
       setRejected(true);
-      const apiError = toApiError(err);
-      showToast({ type: "error", title: t("cccd.toastErrorTitle"), message: apiError.message });
+      showToast({ type: "error", title: t("cccd.toastErrorTitle"), message: t("cccd.submitErrorMessage") });
     }
   }
 

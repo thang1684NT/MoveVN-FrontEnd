@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Building, CheckCircle, CreditCard, Landmark, Mail, ShieldCheck, User } from "lucide-react";
 import Button from "@/components/common/Button";
@@ -8,7 +8,8 @@ import { Skeleton } from "@/components/common/Skeleton";
 import { showToast } from "@/components/common/toastStore";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
-import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { getRefreshToken, setSession, useAuthStore } from "@/features/auth/hooks/useAuth";
+import { refreshSession } from "@/features/auth/services/authService";
 import { VIETNAM_BANKS } from "@/features/owner/data/banks";
 import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
 import {
@@ -37,6 +38,8 @@ const inputClassName =
 export default function BankInfoPage() {
   const { t } = useTranslation("accountVerification");
   const navigate = useNavigate();
+  const location = useLocation();
+  const isOwnerWizard = location.pathname.startsWith("/become-owner/");
   const user = useAuthStore((state) => state.user);
   const isOwner = user?.roles?.includes("Owner") ?? false;
 
@@ -142,8 +145,25 @@ export default function BankInfoPage() {
       setIsSaving(true);
       setLocalError(null);
       setSuccess(false);
-      await handleBankUpdate(selectedBank, accountNumber.trim(), accountHolderName.trim());
+      const updated = await handleBankUpdate(selectedBank, accountNumber.trim(), accountHolderName.trim());
       await refetch();
+      if (updated?.isOwner) {
+        const refreshToken = getRefreshToken();
+        if (refreshToken) {
+          try {
+            const refreshed = await refreshSession(refreshToken);
+            setSession({ token: refreshed.token, user: refreshed.user });
+          } catch {
+            // The owner role is active on the server; the next sign-in refreshes the local session.
+          }
+        }
+        navigate("/account", { replace: true });
+        return;
+      }
+      if (isOwnerWizard) {
+        navigate("/become-owner", { replace: true });
+        return;
+      }
       setSuccess(true);
       showToast({ type: "success", title: t("bank.toastSavedTitle"), message: t("bank.toastSavedCustomerMessage") });
       setTimeout(() => setSuccess(false), 3000);
