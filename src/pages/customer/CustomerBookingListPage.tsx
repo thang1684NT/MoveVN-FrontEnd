@@ -1,6 +1,8 @@
 import { CalendarCheck, Eye } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getFormatLocale } from "@/i18n/formatLocale";
+import { useBookingUpdateListener, type BookingUpdateDetail } from "@/features/notifications/realtimeBookings";
 import { Link } from "react-router-dom";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -47,9 +49,14 @@ export default function CustomerBookingListPage() {
   const [draftFilters, setDraftFilters] = useState<BookingFilters>(emptyFilters);
   const [appliedFilters, setAppliedFilters] = useState<BookingFilters>(emptyFilters);
   const [isLoading, setIsLoading] = useState(true);
+  const [updated, setUpdated] = useState<{ id: number; at: number } | null>(null);
+  const updatedTimer = useRef(0);
+  const requestVersion = useRef(0);
 
-  const load = useCallback(async (nextPage: number, filters: BookingFilters) => {
-    setIsLoading(true);
+  const load = useCallback(async (nextPage: number, filters: BookingFilters, options?: { silent?: boolean }) => {
+    // Silent reloads never invalidate a foreground request; a newer foreground load always wins.
+    const version = options?.silent ? requestVersion.current : ++requestVersion.current;
+    if (!options?.silent) setIsLoading(true);
     try {
       const params: BookingListRequest = { page: nextPage, pageSize: PAGE_SIZE };
       if (filters.status) params.status = filters.status;
@@ -57,22 +64,35 @@ export default function CustomerBookingListPage() {
       if (filters.fromDate) params.fromDate = filters.fromDate;
       if (filters.toDate) params.toDate = filters.toDate;
       const result = await getMyBookings(params);
+      if (version !== requestVersion.current) return;
       setItems(result.items);
       setTotalCount(result.totalCount);
       setPage(result.page);
       setTotalPages(Math.ceil(result.totalCount / PAGE_SIZE));
     } catch {
+      if (options?.silent || version !== requestVersion.current) return;
       setItems([]);
       setTotalCount(0);
       setTotalPages(0);
     } finally {
-      setIsLoading(false);
+      if (version === requestVersion.current) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load(1, appliedFilters);
+    return () => { requestVersion.current += 1; };
   }, [load, appliedFilters]);
+
+  const handleBookingUpdate = useCallback((detail: BookingUpdateDetail) => {
+    if (!detail.bookingId) return;
+    void load(page, appliedFilters, { silent: true });
+    setUpdated({ id: detail.bookingId, at: detail.receivedAt });
+    window.clearTimeout(updatedTimer.current);
+    updatedTimer.current = window.setTimeout(() => setUpdated(null), 4000);
+  }, [load, page, appliedFilters]);
+  useBookingUpdateListener(handleBookingUpdate);
+  useEffect(() => () => window.clearTimeout(updatedTimer.current), []);
 
   function goToPage(nextPage: number) {
     if (nextPage < 1 || nextPage > totalPages) return;
@@ -133,8 +153,21 @@ export default function CustomerBookingListPage() {
               </thead>
               <tbody className="divide-y divide-ui-border dark:divide-[#30283d]">
                 {items.map((item) => (
-                  <tr key={item.id} className="transition hover:bg-surface-base/70 dark:hover:bg-surface-card/[0.04]">
-                    <td className="px-5 py-4 font-mono text-xs font-bold text-text-primary dark:text-text-primary">{item.bookingCode}</td>
+                  <tr
+                    key={item.id}
+                    className={`transition hover:bg-surface-base/70 dark:hover:bg-surface-card/[0.04] ${
+                      updated?.id === item.id ? "bg-brand-50/70 shadow-[inset_3px_0_0_#9333ea] dark:bg-brand-950/20" : ""
+                    }`}
+                  >
+                    <td className="px-5 py-4">
+                      <span className="block font-mono text-xs font-bold text-text-primary dark:text-text-primary">{item.bookingCode}</span>
+                      {updated?.id === item.id && (
+                        <span className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-bold text-brand-700 dark:text-brand-300">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
+                          {t("list.updatedAt", { time: new Date(updated.at).toLocaleTimeString(getFormatLocale(), { hour: "2-digit", minute: "2-digit" }) })}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         {item.vehicleImage ? (

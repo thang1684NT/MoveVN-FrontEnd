@@ -69,6 +69,7 @@
     "colStatus": "Status",
     "colActions": "Actions",
     "viewDetail": "Details",
+    "updatedAt": "Just updated · {{time}}",
     "vehicleAlt": "Vehicle",
     "vehicleFallback": "Vehicle #{{id}}",
     "loading": "Loading…",
@@ -159,6 +160,7 @@
   "detail": {
     "notFound": "Booking not found.",
     "back": "Back",
+    "refreshedAt": "Updated {{time}}",
     "roleLabel": "Portal: {{role}}",
     "roleOwner": "Vehicle owner",
     "roleCustomer": "Renter",

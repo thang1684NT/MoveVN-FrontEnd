@@ -69,6 +69,7 @@
     "colStatus": "Trạng thái",
     "colActions": "Thao tác",
     "viewDetail": "Chi tiết",
+    "updatedAt": "Mới cập nhật · {{time}}",
     "vehicleAlt": "Xe",
     "vehicleFallback": "Xe #{{id}}",
     "loading": "Đang tải…",
@@ -159,6 +160,7 @@
   "detail": {
     "notFound": "Không tìm thấy booking.",
     "back": "Quay lại",
+    "refreshedAt": "Đã cập nhật {{time}}",
     "roleLabel": "Phân hệ: {{role}}",
     "roleOwner": "Chủ xe",
     "roleCustomer": "Khách thuê",

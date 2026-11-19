@@ -38,10 +38,12 @@ import {
   Star,
   Wallet,
   Ban,
-  Timer
+  Timer,
+  RefreshCw
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
+import { useBookingUpdateListener, type BookingUpdateDetail } from "@/features/notifications/realtimeBookings";
 import { Trans, useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -217,9 +219,11 @@ export default function BookingDetailPage() {
   const [reviewComment, setReviewComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const bumpContracts = () => setContractRefresh((v) => v + 1);
-  const load = useCallback(async () => {
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const syncedTimer = useRef(0);
+  const load = useCallback(async (options?: { silent?: boolean }) => {
     if (!id) return;
-    setIsLoading(true);
+    if (!options?.silent) setIsLoading(true);
     try {
       const bookingId = Number(id);
       const result = await getBookingById(bookingId);
@@ -236,15 +240,27 @@ export default function BookingDetailPage() {
       }
       setPendingTopUp(await getPendingTopUp(bookingId).catch(() => null));
     } catch {
-      setBooking(null);
-      setInspectionReports([]);
-      setReviews([]);
+      if (!options?.silent) {
+        setBooking(null);
+        setInspectionReports([]);
+        setReviews([]);
+      }
     } finally {
       setIsLoading(false);
     }
   }, [id, user]);
 
   useEffect(() => { void load(); }, [load]);
+
+  const handleBookingUpdate = useCallback((detail: BookingUpdateDetail) => {
+    if (!id || detail.bookingId !== Number(id)) return;
+    void load({ silent: true });
+    setLastSyncedAt(detail.receivedAt);
+    window.clearTimeout(syncedTimer.current);
+    syncedTimer.current = window.setTimeout(() => setLastSyncedAt(null), 5000);
+  }, [id, load]);
+  useBookingUpdateListener(handleBookingUpdate);
+  useEffect(() => () => window.clearTimeout(syncedTimer.current), []);
 
   const checkoutIdentity = inspectionReports.find(report => report.type === "CheckOut");
   useEffect(() => { setCheckoutToConfirm(null); }, [id, checkoutIdentity?.id, checkoutIdentity?.version]);
@@ -1064,9 +1080,20 @@ export default function BookingDetailPage() {
         <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-surface-subtle text-text-secondary font-medium">
           <ArrowLeft className="h-4 w-4 mr-1.5" /> {t("detail.back")}
         </Button>
-        <span className="text-xs font-semibold uppercase tracking-wider text-text-muted bg-surface-subtle border border-ui-border px-3 py-1 rounded-full">
-          {t("detail.roleLabel", { role: primaryRole === "Owner" ? t("detail.roleOwner") : primaryRole === "Customer" ? t("detail.roleCustomer") : t("detail.roleStaff") })}
-        </span>
+        <div className="flex items-center gap-2">
+          {lastSyncedAt !== null && (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:border-brand-800 dark:bg-brand-950/30 dark:text-brand-200"
+            >
+              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              {t("detail.refreshedAt", { time: new Date(lastSyncedAt).toLocaleTimeString(getFormatLocale(), { hour: "2-digit", minute: "2-digit" }) })}
+            </span>
+          )}
+          <span className="text-xs font-semibold uppercase tracking-wider text-text-muted bg-surface-subtle border border-ui-border px-3 py-1 rounded-full">
+            {t("detail.roleLabel", { role: primaryRole === "Owner" ? t("detail.roleOwner") : primaryRole === "Customer" ? t("detail.roleCustomer") : t("detail.roleStaff") })}
+          </span>
+        </div>
       </div>
 
       {handoverView ? <div className="mx-auto max-w-3xl space-y-5">
