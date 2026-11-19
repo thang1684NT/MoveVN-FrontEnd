@@ -57,28 +57,40 @@ function FollowVehicle({ position, state }: { position: [number, number] | null;
   return null;
 }
 
-/** Vẽ polyline lộ trình (phát lại chuyến đi) và fitBounds lần đầu. */
-function RouteLine({ path }: { path: [number, number][] }) {
+/** Vẽ các đoạn polyline lộ trình (đã tách gap) và fitBounds lần đầu. */
+function RouteLines({ paths }: { paths: [number, number][][] }) {
   const map = useMap();
   useEffect(() => {
-    if (path.length < 2) return;
-    map.fitBounds(L.latLngBounds(path), { padding: [32, 32] });
-  }, [map, path.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (path.length < 2) return null;
-  return <Polyline positions={path} pathOptions={{ color: "#7c3aed", weight: 4, opacity: 0.85 }} />;
+    const points = paths.flat();
+    if (points.length < 2) return;
+    map.fitBounds(L.latLngBounds(points), { padding: [32, 32] });
+  }, [map, paths.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      {paths
+        .filter((path) => path.length >= 2)
+        .map((path, index) => (
+          <Polyline
+            key={index}
+            positions={path}
+            pathOptions={{ color: "#7c3aed", weight: 4, opacity: 0.85 }}
+          />
+        ))}
+    </>
+  );
 }
 
 export default function VehicleTrackingMap({
   position,
   state,
-  path,
+  paths,
   historical = false,
   className = "",
 }: {
   position: { latitude: number; longitude: number } | null;
   state: GpsLiveState;
-  /** Polyline lộ trình phát lại (tùy chọn) — dùng cho trang playback. */
-  path?: [number, number][];
+  /** Các đoạn lộ trình (tùy chọn) — dùng khi xem lại; gap không nối thẳng. */
+  paths?: [number, number][][];
   /** Đang xem lại một mốc trong quá khứ: ghim màu hổ phách thay vì màu trạng thái. */
   historical?: boolean;
   className?: string;
@@ -107,7 +119,7 @@ export default function VehicleTrackingMap({
         maxZoom={CARTO_BASEMAP_MAX_ZOOM}
       />
       <FollowVehicle position={markerPosition} state={state} />
-      {path && path.length >= 2 && <RouteLine path={path} />}
+      {paths && paths.length > 0 && <RouteLines paths={paths} />}
       {markerPosition && <Marker position={markerPosition} icon={vehicleIcon(state, historical)} />}
     </MapContainer>
   );

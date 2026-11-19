@@ -108,11 +108,20 @@ export type GpsConnectionStatus = "offline" | "connecting" | "connected";
 
 export type GpsLatLngPoint = { latitude: number; longitude: number };
 
+/** Một đoạn liền mạch; giữa hai đoạn là gap mất tín hiệu — không nối thẳng. */
+export type GpsPathSegment = {
+  /** true nếu đoạn này dùng geometry bám phố từ map matcher. */
+  matched: boolean;
+  points: GpsLatLngPoint[];
+};
+
 export type GpsRoadPathResponse = {
   bookingId: number;
-  /** true: đã map matching theo đường phố (OSRM); false: fallback nối thẳng các điểm. */
+  /** true nếu đã map matching theo đường phố (OSRM) được ít nhất một đoạn. */
   matched: boolean;
+  /** Toàn bộ điểm nối liền (tương thích client cũ); client mới dùng segments. */
   path: GpsLatLngPoint[];
+  segments?: GpsPathSegment[];
 };
 
 export type GpsTripSummaryResponse = {
