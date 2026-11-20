@@ -1901,7 +1901,7 @@ export default function VehicleListPage() {
       </section>
 
       <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mb-6 flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
+        <div data-tour="vehicleList" className="mb-6 flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-600 dark:text-brand-400">
               {viewMode === "map" ? t("results.eyebrowMap") : t("results.eyebrowList")}

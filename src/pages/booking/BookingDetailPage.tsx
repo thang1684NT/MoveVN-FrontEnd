@@ -1100,7 +1100,9 @@ export default function BookingDetailPage() {
 
           {/* Hướng dẫn bước tiếp theo (chỉ cho 2 bên trong đơn) */}
           {isOwner || isCustomer ? (
-            <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} />
+            <div data-tour="tripDetail">
+              <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} />
+            </div>
           ) : null}
 
           {/* Vehicle Information */}
@@ -1543,7 +1545,7 @@ export default function BookingDetailPage() {
                 const dueAt = booking.paymentDueAt ? new Date(booking.paymentDueAt).getTime() : null;
                 const depositExpired = !dueAt || dueAt <= now;
                 return (
-                <div className="space-y-4">
+                <div data-tour="payment" className="space-y-4">
                   <p className="text-sm text-text-secondary leading-relaxed">
                     {t("detail.customerPayBody", { amount: formatCurrency(booking.depositAmount) })}
                   </p>

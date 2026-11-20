@@ -105,6 +105,7 @@ export default function CustomerBookingListPage() {
         onClear={clearFilters}
       />
 
+      <div data-tour="trip">
       <SectionPanel
         title={t("list.sectionTitle")}
         contentClassName="p-0"
@@ -168,6 +169,7 @@ export default function CustomerBookingListPage() {
           </div>
         )}
       </SectionPanel>
+      </div>
 
       <BookingPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
     </div>

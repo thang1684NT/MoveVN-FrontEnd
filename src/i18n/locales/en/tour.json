@@ -1,0 +1,56 @@
+{
+  "badge": "Step {{current}}/{{total}}",
+  "skip": "Skip",
+  "next": "Next",
+  "done": "Done",
+  "hint": "Do the highlighted action to move on to the next step.",
+  "interactive": "The page stays fully usable — you don't need to press Skip.",
+  "replay": "How to book",
+  "replayAria": "Open the booking walkthrough",
+  "steps": {
+    "search": {
+      "title": "Find a suitable vehicle",
+      "body": "Choose a vehicle type, location and rental period in this box, then tap Search to see the available vehicles."
+    },
+    "dates": {
+      "title": "Pick your rental period",
+      "body": "Choose your pick-up and return date & time in these two fields, then tap Search to filter for that period."
+    },
+    "vehicleList": {
+      "title": "Pick a vehicle",
+      "body": "Filter by brand, price and features here. Tap Next, then open a vehicle to see its details."
+    },
+    "vehicleDetail": {
+      "title": "Choose dates and book",
+      "body": "The right column is where you pick dates, check the price and fill in the booking details. Tap Next to go step by step."
+    },
+    "bookingDates": {
+      "title": "Pick pick-up and return dates",
+      "body": "Tap the calendar to choose the dates and adjust the pick-up/return hours below. Tap Next when you're done."
+    },
+    "bookingAddress": {
+      "title": "Enter the pick-up address",
+      "body": "Type or pick where the vehicle gets delivered; the return address is the field below. Tap Next when you're done."
+    },
+    "bookingVoucher": {
+      "title": "Apply a voucher or promo code",
+      "body": "Enter a promo code and tap Apply, or pick one from your voucher wallet. Tap Next when you're done."
+    },
+    "createBooking": {
+      "title": "Create the booking",
+      "body": "Check the total and the deposit amount, then tap Book to create your booking."
+    },
+    "payment": {
+      "title": "Pay the deposit to hold the vehicle",
+      "body": "Your booking is created. When the Deposit button appears, pay with the MoveVN wallet or PayOS — the trip confirms automatically once the full deposit arrives."
+    },
+    "tripDetail": {
+      "title": "Trip details and handover",
+      "body": "This page shows the trip status and the next step to take. Scroll down to the Handover section to review the check-in/check-out reports."
+    },
+    "trip": {
+      "title": "Your trips list",
+      "body": "All your trips live under My trips. Open any trip at any time to check its status and payments."
+    }
+  }
+}

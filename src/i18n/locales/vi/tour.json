@@ -1,0 +1,56 @@
+{
+  "badge": "Bước {{current}}/{{total}}",
+  "skip": "Bỏ qua",
+  "next": "Tiếp tục",
+  "done": "Xong",
+  "hint": "Thực hiện đúng thao tác được chỉ để sang bước tiếp theo.",
+  "interactive": "Trang vẫn bấm và cuộn được bình thường, không cần bấm Bỏ qua.",
+  "replay": "Hướng dẫn đặt xe",
+  "replayAria": "Mở hướng dẫn đặt xe",
+  "steps": {
+    "search": {
+      "title": "Tìm xe phù hợp",
+      "body": "Chọn loại xe, địa điểm và thời gian thuê ở khung này, rồi bấm Tìm xe để xem danh sách xe còn trống."
+    },
+    "dates": {
+      "title": "Chọn thời gian thuê",
+      "body": "Chọn ngày giờ nhận và trả xe ở hai ô này. Xong thì bấm Tìm xe để lọc đúng lịch."
+    },
+    "vehicleList": {
+      "title": "Chọn xe phù hợp",
+      "body": "Lọc theo thương hiệu, giá và tiện ích ở đây. Bấm Tiếp tục rồi mở một xe để xem chi tiết."
+    },
+    "vehicleDetail": {
+      "title": "Chọn lịch và đặt xe",
+      "body": "Cột bên phải là nơi chọn ngày, xem giá và điền thông tin đặt xe. Bấm Tiếp tục để đi từng bước."
+    },
+    "bookingDates": {
+      "title": "Chọn ngày nhận – trả xe",
+      "body": "Bấm vào lịch để chọn ngày, chỉnh giờ nhận – trả ở hai ô bên dưới. Xong thì bấm Tiếp tục."
+    },
+    "bookingAddress": {
+      "title": "Điền điểm nhận xe",
+      "body": "Gõ hoặc chọn địa chỉ nhận xe để xe được giao tới; địa chỉ trả xe nằm ở ô bên dưới. Xong thì bấm Tiếp tục."
+    },
+    "bookingVoucher": {
+      "title": "Áp voucher / mã giảm giá",
+      "body": "Nhập mã rồi bấm Áp dụng, hoặc chọn voucher đang có trong ví. Xong thì bấm Tiếp tục."
+    },
+    "createBooking": {
+      "title": "Tạo đơn giữ xe",
+      "body": "Kiểm tra tổng tiền và tiền cọc, rồi bấm Đặt xe để tạo đơn giữ chỗ."
+    },
+    "payment": {
+      "title": "Đặt cọc để giữ xe",
+      "body": "Đơn đã tạo. Khi nút Đặt cọc hiện ra, chọn Ví MoveVN hoặc PayOS để trả cọc — chuyến tự xác nhận khi nhận đủ tiền."
+    },
+    "tripDetail": {
+      "title": "Chi tiết chuyến và bàn giao xe",
+      "body": "Trang này hiện trạng thái chuyến và bước tiếp theo cần làm. Cuộn xuống mục Bàn giao xe để xem biên bản nhận/trả xe."
+    },
+    "trip": {
+      "title": "Danh sách chuyến đi",
+      "body": "Tất cả chuyến nằm trong mục Chuyến đi của tôi. Mở một chuyến bất cứ lúc nào để xem trạng thái và thanh toán."
+    }
+  }
+}

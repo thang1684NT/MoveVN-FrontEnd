@@ -10,6 +10,7 @@ import {
   Search,
   Calendar,
   CarFront,
+  PlayCircle,
   ShieldCheck,
 } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
@@ -31,6 +32,8 @@ import VehicleCard from "@/components/vehicles/VehicleCard";
 import EmptyState from "@/components/common/EmptyState";
 import PromotionCarousel, { type PromotionSlide } from "@/components/home/PromotionCarousel";
 import { getHomepageBanners } from "@/features/banners/services/bannerService";
+import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { useBookingTour } from "@/features/onboarding/bookingTour";
 
 
 
@@ -206,6 +209,8 @@ export default function HomePage() {
   const [searchStartDate, setSearchStartDate] = useState(() => toDateTimeLocalValue(new Date()));
   const [searchEndDate, setSearchEndDate] = useState(() => toDateTimeLocalValue(new Date(Date.now() + 86_400_000)));
   const [searchError, setSearchError] = useState("");
+  const user = useAuthStore((state) => state.user);
+  const startBookingTour = () => useBookingTour.getState().start(user?.userId ?? 0);
 
   const [vehicles, setVehicles] = useState<VehicleListItemResponse[]>([]);
   const [loadingVehicles, setLoadingVehicles] = useState(true);
@@ -374,30 +379,40 @@ export default function HomePage() {
         id="homepage-vehicle-search"
         className="relative z-20 mx-auto -mt-9 mb-8 w-[calc(100%-2rem)] max-w-5xl scroll-mt-28 sm:-mt-10 sm:w-[90%]"
       >
-        <div className="rounded-2xl border border-ui-border bg-surface-card/95 p-3 text-left shadow-lg backdrop-blur-2xl md:p-4">
-          {/* Type Selector Tabs */}
-          <div className="mx-auto mb-3 flex max-w-[260px] gap-1.5 rounded-xl bg-surface-subtle p-1 shadow-inner dark:bg-surface-elevated sm:mx-0">
+        <div data-tour="search" className="rounded-2xl border border-ui-border bg-surface-card/95 p-3 text-left shadow-lg backdrop-blur-2xl md:p-4">
+          {/* Type Selector Tabs + tour replay */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex w-full max-w-[260px] gap-1.5 rounded-xl bg-surface-subtle p-1 shadow-inner dark:bg-surface-elevated">
+              <button
+                type="button"
+                onClick={() => setSearchTab("car")}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold transition-all sm:text-sm ${
+                  searchTab === "car"
+                    ? "ui-primary"
+                    : "text-text-muted hover:text-text-primary dark:hover:text-white"
+                }`}
+              >
+                <Car className="w-4 h-4" /> {t("common:car")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSearchTab("motorbike")}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold transition-all sm:text-sm ${
+                  searchTab === "motorbike"
+                    ? "ui-primary"
+                    : "text-text-muted hover:text-text-primary dark:hover:text-white"
+                }`}
+              >
+                <Bike className="w-4 h-4" /> {t("common:motorbike")}
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setSearchTab("car")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold transition-all sm:text-sm ${
-                searchTab === "car"
-                  ? "ui-primary"
-                  : "text-text-muted hover:text-text-primary dark:hover:text-white"
-              }`}
+              onClick={startBookingTour}
+              aria-label={t("tour:replayAria")}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-brand-700 transition-colors hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-900/30"
             >
-              <Car className="w-4 h-4" /> {t("common:car")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSearchTab("motorbike")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold transition-all sm:text-sm ${
-                searchTab === "motorbike"
-                  ? "ui-primary"
-                  : "text-text-muted hover:text-text-primary dark:hover:text-white"
-              }`}
-            >
-              <Bike className="w-4 h-4" /> {t("common:motorbike")}
+              <PlayCircle className="h-4 w-4" /> {t("tour:replay")}
             </button>
           </div>
 
@@ -455,7 +470,7 @@ export default function HomePage() {
             </div>
 
             {/* Start Date */}
-            <div className="relative grid min-w-0 gap-1.5 group">
+            <div data-tour="dates" className="relative grid min-w-0 gap-1.5 group">
               <label htmlFor="homepage-search-start" className="block text-caption font-medium text-[color:var(--color-action)] dark:text-brand-300">
                 {t("search.startLabel")}
               </label>
@@ -473,7 +488,7 @@ export default function HomePage() {
             </div>
 
             {/* End Date */}
-            <div className="relative grid min-w-0 gap-1.5 group">
+            <div data-tour="dates" className="relative grid min-w-0 gap-1.5 group">
               <label htmlFor="homepage-search-end" className="block text-caption font-medium text-[color:var(--color-action)] dark:text-brand-300">
                 {t("search.endLabel")}
               </label>

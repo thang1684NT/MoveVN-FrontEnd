@@ -748,7 +748,7 @@ export default function VehicleDetailPage() {
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated p-5 shadow-sm [&_label]:font-semibold [&_label]:text-text-primary">
+          <div data-tour="vehicleDetail" className="rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated p-5 shadow-sm [&_label]:font-semibold [&_label]:text-text-primary">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("pricing.rentPrice")}</h2>
               <p className="text-2xl font-bold text-brand-700 dark:text-brand-400">
@@ -808,15 +808,17 @@ export default function VehicleDetailPage() {
                 </div>
               </div>
             ) : (
-              <AvailabilityCalendar
-                busyPeriods={busyPeriods}
-                month={calendarMonth}
-                year={calendarYear}
-                onPrev={() => { if (calendarMonth === 0) { setCalendarMonth(11); setCalendarYear((y) => y - 1); } else setCalendarMonth((m) => m - 1); }}
-                onNext={() => { if (calendarMonth === 11) { setCalendarMonth(0); setCalendarYear((y) => y + 1); } else setCalendarMonth((m) => m + 1); }}
-                selection={selection}
-                onSelect={handleSelectDate}
-              />
+              <div data-tour="bookingDates">
+                <AvailabilityCalendar
+                  busyPeriods={busyPeriods}
+                  month={calendarMonth}
+                  year={calendarYear}
+                  onPrev={() => { if (calendarMonth === 0) { setCalendarMonth(11); setCalendarYear((y) => y - 1); } else setCalendarMonth((m) => m - 1); }}
+                  onNext={() => { if (calendarMonth === 11) { setCalendarMonth(0); setCalendarYear((y) => y + 1); } else setCalendarMonth((m) => m + 1); }}
+                  selection={selection}
+                  onSelect={handleSelectDate}
+                />
+              </div>
             )}
 
             <hr className="my-4 border-ui-border dark:border-ui-border" />
@@ -893,7 +895,7 @@ export default function VehicleDetailPage() {
             <hr className="my-4 border-ui-border dark:border-ui-border" />
 
             {!token || !user ? (
-              <Button type="button" onClick={() => navigate("/login")} className="w-full">
+              <Button type="button" data-tour="createBooking" onClick={() => navigate("/login")} className="w-full">
                 <Phone className="h-4 w-4" /> {t("booking.loginToBook")}
               </Button>
             ) : !selection.start || !selection.end ? (
@@ -906,7 +908,7 @@ export default function VehicleDetailPage() {
                   <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-xs text-red-700">{bookingError}</div>
                 )}
 
-                <div className="flex gap-3">
+                <div data-tour="bookingDates" className="flex gap-3">
                   <div className="flex-1 space-y-1.5">
                     <label className="text-xs font-semibold text-text-secondary">{t("booking.pickupHour")}</label>
                     <select
@@ -933,7 +935,7 @@ export default function VehicleDetailPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div data-tour="bookingAddress" className="space-y-1.5">
                   <AddressAutocomplete
                     value={pickupAddress}
                     onChange={setPickupAddress}
@@ -970,7 +972,7 @@ export default function VehicleDetailPage() {
                     )
                   )}
                 </div>
-                <div className="space-y-1.5">
+                <div data-tour="bookingAddress" className="space-y-1.5">
                   <AddressAutocomplete
                     value={returnAddress}
                     onChange={setReturnAddress}
@@ -984,7 +986,7 @@ export default function VehicleDetailPage() {
                   />
                 </div>
 
-                <div className="space-y-1.5">
+                <div data-tour="bookingVoucher" className="space-y-1.5">
                   <label className="text-xs font-semibold text-text-secondary">{t("booking.promoCode")}</label>
                   <div className="flex gap-2">
                     <div className="relative flex-1">
@@ -1122,6 +1124,7 @@ export default function VehicleDetailPage() {
 
                 <Button
                   type="submit"
+                  data-tour="createBooking"
                   disabled={availabilityLoading || !!dateError || !pickupAddress.trim() || !pickupCoords || deliveryPreview?.overMax === true}
                   isLoading={isSubmitting}
                   variant="primary"

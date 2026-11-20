@@ -5,6 +5,7 @@ import ToastViewport from "@/components/common/ToastViewport";
 import AppRoutes from "@/routes/AppRoutes";
 import AssistantWidget from "@/components/chat/AssistantWidget";
 import PublicChatDock from "@/components/chat/PublicChatDock";
+import BookingTourOverlay from "@/features/onboarding/BookingTourOverlay";
 import { useGpsPublisher } from "@/features/tracking/useGpsPublisher";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -20,6 +21,7 @@ export default function App() {
       <ToastViewport />
       <PublicChatDock />
       <AssistantWidget />
+      <BookingTourOverlay />
     </BrowserRouter>
   );
 
