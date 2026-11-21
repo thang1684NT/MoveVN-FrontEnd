@@ -59,6 +59,7 @@ const AdminFinancePage = lazy(() => import("@/pages/admin/AdminFinancePage"));
 const AdminAuditLogPage = lazy(() => import("@/pages/admin/AdminAuditLogPage"));
 const AdminAuthActivityPage = lazy(() => import("@/pages/admin/AdminAuthActivityPage"));
 const AdminPostDashboardPage = lazy(() => import("@/pages/admin/AdminPostDashboardPage"));
+const AdminDashboardAnalyticsPage = lazy(() => import("@/pages/admin/AdminDashboardAnalyticsPage"));
 const AdminOwnerVehiclesPage = lazy(() => import("@/pages/admin/AdminOwnerVehiclesPage"));
 const AdminOwnerVehicleListPage = lazy(() => import("@/pages/admin/AdminOwnerVehicleListPage"));
 const AdminBroadcastNotificationPage = lazy(() => import("@/pages/admin/AdminBroadcastNotificationPage"));
@@ -268,6 +269,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Staff"]} />}>
             <Route path="/staff" element={<StaffHomePage />} />
+            <Route path="/staff/posts" element={<AdminPostDashboardPage role="Staff" />} />
             <Route path="/staff/violations" element={<ViolationListPage staff />} />
             <Route path="/staff/violations/:id" element={<ViolationDetailPage staff />} />
             {reportSections.map(section => <Route key={section.id} path={`/staff/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : section.id === "vehicleDetails" ? <OwnerAnalyticsPage system /> : <StatisticalReportsPage section={section.id} />} />)}
@@ -299,6 +301,7 @@ export default function AppRoutes() {
 
           <Route element={<RoleRoute roles={["Admin"]} />}>
             <Route path="/admin" element={<AdminHomePage />} />
+            <Route path="/admin/dashboard/analytics" element={<AdminDashboardAnalyticsPage />} />
             {reportSections.map(section => <Route key={section.id} path={`/admin/reports${section.path}`} element={section.id === "exports" ? <ReportCenterPage /> : section.id === "vehicleDetails" ? <OwnerAnalyticsPage system /> : <StatisticalReportsPage section={section.id} />} />)}
             <Route path="/admin/support-tickets" element={<StaffSupportTicketListPage />} />
             <Route path="/admin/support-tickets/quality" element={<SupportQualityPage />} />

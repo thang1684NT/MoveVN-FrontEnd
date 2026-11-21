@@ -1,0 +1,31 @@
+.admin-user-stats { --user-stats-series: var(--color-primary); --user-stats-active: #0d9488; min-width: 0; }
+.admin-user-stats-panel { min-width: 0; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface-card); box-shadow: var(--shadow-sm); }
+.admin-user-stats-heading { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 1rem; padding: 1.25rem; border-bottom: 1px solid var(--color-border); }
+.admin-user-stats-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .875rem; padding: 1.25rem; background: color-mix(in srgb, var(--color-surface-base) 55%, transparent); border-radius: 0 0 1rem 1rem; }
+.admin-user-stats-filters > label { flex: 1 1 9.5rem; max-width: 16rem; min-width: 0; gap: .375rem; }
+.admin-user-stats-filters > label input { max-width: 100%; min-width: 0; width: 100%; }
+.admin-user-stats-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: .5rem; min-height: 2.5rem; padding: .5rem .875rem; border: 1px solid var(--color-border); border-radius: .75rem; color: var(--color-text-secondary); background: var(--color-surface-card); font-size: .8125rem; font-weight: 600; }
+.admin-user-stats-button:hover { color: var(--color-primary); border-color: var(--color-primary); }
+.admin-user-stats-button:disabled { opacity: .5; cursor: default; }
+.admin-user-stats-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.admin-user-stats-icon { display: inline-grid; width: 2.5rem; height: 2.5rem; flex-shrink: 0; place-items: center; border-radius: .875rem; color: var(--color-primary); background: var(--color-primary-subtle); }
+.admin-user-stats-metric { min-width: 0; padding: 1.125rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface-card); box-shadow: var(--shadow-sm); }
+.admin-user-stats-metric[data-tone="sky"] .admin-user-stats-icon { color: #0284c7; background: #0ea5e91a; }
+.admin-user-stats-metric[data-tone="teal"] .admin-user-stats-icon { color: var(--user-stats-active); background: #0d94881a; }
+.admin-user-stats-chart-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1.25rem 1.25rem .5rem; }
+.admin-user-stats-series-label { display: inline-flex; align-items: center; gap: .375rem; color: var(--color-text-muted); font-size: .6875rem; font-weight: 500; }
+.admin-user-stats-series-label > span { width: .5rem; height: .5rem; border-radius: 50%; background: var(--color-primary); }
+.admin-user-stats-series-label--active > span { background: var(--user-stats-active); }
+.admin-user-stats-chart { --user-stats-series: var(--color-primary); min-width: 0; padding: .25rem 1rem 1rem; }
+.admin-user-stats-chart--active { --user-stats-series: var(--user-stats-active, #0d9488); }
+.dark .admin-user-stats { --user-stats-active: #2dd4bf; }
+.dark .admin-user-stats-chart--active { --user-stats-series: #2dd4bf; }
+.dark .admin-user-stats-metric[data-tone="sky"] .admin-user-stats-icon { color: #38bdf8; }
+.dark .admin-user-stats-metric[data-tone="teal"] .admin-user-stats-icon { color: #2dd4bf; }
+@media (max-width: 639px) {
+  .admin-user-stats-heading, .admin-user-stats-filters { padding: 1rem; }
+  .admin-user-stats-metric { padding: .875rem; }
+  .admin-user-stats-filters > label { max-width: none; flex-basis: 8rem; }
+  .admin-user-stats-chart-heading { padding: 1rem 1rem .5rem; }
+  .admin-user-stats-chart { padding: .25rem .5rem .75rem; }
+}

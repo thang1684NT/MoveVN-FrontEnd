@@ -205,9 +205,13 @@ export type AdminPostStatsResponse = {
   pendingListings: number;
   approvedListings: number;
   rejectedListings: number;
+  hiddenListings: number;
   totalOwners: number;
+  addedInPeriod: number;
   vehicleTypeChart: { label: string; value: number }[];
+  vehicleTypes: { vehicleType: string; total: number; addedInPeriod: number; pending: number; approved: number }[];
   monthlyPostStats: { month: string; count: number }[];
+  monthlyPostTypes: { month: string; vehicleType: string; count: number }[];
   recentPosts: AdminPostRecentItem[];
 };
 

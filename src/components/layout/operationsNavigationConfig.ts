@@ -53,6 +53,9 @@ export function operationsSections(role: "Admin" | "Staff", pathname: string, se
     { to: "/admin/vehicle-listings", label: t("vehicleListings"), icon: ClipboardList },
     { to: "/admin/posts/owners", label: t("ownerVehicles"), icon: Car },
   ];
+  const staffPostMgmtItems = [
+    { to: "/staff/posts", label: t("postStats"), icon: BarChart3, end: true },
+  ];
 
   const adminMarketingItems = [
     { to: "/admin/banners", label: "Banners", icon: Megaphone },
@@ -127,8 +130,8 @@ export function operationsSections(role: "Admin" | "Staff", pathname: string, se
     ] },
     { label: t("sectionData"), items: [
       { to: root + (admin ? "/users" : "/users/customers"), label: t("users"), icon: UserCog, end: true, activePath: root + "/users", tone: "blue", children: admin ? adminUserManagementItems : staffUserManagementItems },
+      { to: `${root}/posts`, label: t("posts"), icon: ClipboardList, end: true, tone: "violet", children: admin ? adminPostMgmtItems : staffPostMgmtItems },
       ...(admin ? [
-        { to: "/admin/posts", label: t("posts"), icon: ClipboardList, end: true, tone: "violet" as const, children: adminPostMgmtItems },
         { to: "/admin/vehicle-catalog", label: t("vehicles"), icon: FolderTree, tone: "sky" as const, children: vehicleCatalogItems },
         { to: "/admin/pricing-regions", label: t("pricing"), icon: BadgeDollarSign, end: true, tone: "orange" as const, children: vehiclePricingItems },
       ] : []),

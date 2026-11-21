@@ -4,6 +4,7 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AlertCircle, BarChart3, Check, CheckCircle, ChevronDown, Eye, FileText, FlaskConical, RefreshCw, Search, ShieldAlert, X, XCircle } from "lucide-react";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -152,6 +153,8 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 }
 
 export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
+  const [searchParams] = useSearchParams();
+  const requestedId = Number(searchParams.get("requestId"));
   const { t } = useTranslation("moderation");
   const statusOptions = [
     { value: "", label: t("nationalId.statusAll") },
@@ -243,6 +246,12 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       showToast({ type: "error", title: t("nationalId.toastLoadDetailFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
     }
   }
+
+  useEffect(() => {
+    if (Number.isSafeInteger(requestedId) && requestedId > 0) void openDetail(requestedId);
+    // Open a deep-linked verification once for each URL and role.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedId, scope]);
 
   async function runAction(kind: "approve" | "reject" | "more") {
     if (!detail) return;

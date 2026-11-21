@@ -144,6 +144,21 @@
     "licensePlateUnknown": "Unknown plate",
     "vehicleFallback": "Vehicle #{{id}}",
     "bookingCode": "Booking {{code}}",
+    "filter": {
+      "all": "All",
+      "live": "Live",
+      "stale": "Signal lost",
+      "none": "No data"
+    },
+    "searchPlaceholder": "Search by plate / booking code…",
+    "rowsShown": "Showing {{shown}}/{{total}} vehicles",
+    "noMatch": "No vehicles match the filter.",
+    "expandMap": "Expand map",
+    "collapseMap": "Collapse map",
+    "fetchAddress": "Get address",
+    "fetchingAddress": "Loading address…",
+    "speedKmh": "{{speed}} km/h",
+    "coordinates": "{{lat}}, {{lng}}",
     "sharing": {
       "sharing": "Sharing",
       "paused": "Renter stopped sharing",

@@ -1,0 +1,58 @@
+{
+  "title": "Trung tâm vận hành",
+  "adminDescription": "Tổng quan hệ thống, hàng đợi ưu tiên và hoạt động mới nhất.",
+  "staffDescription": "Hàng đợi xử lý, theo dõi đơn thuê và hoạt động trong ca trực.",
+  "connection": { "live": "Trực tiếp", "connecting": "Đang kết nối", "periodic": "Cập nhật định kỳ", "stale": "Dữ liệu chưa cập nhật" },
+  "updated": "Cập nhật lúc {{time}}",
+  "refresh": "Làm mới",
+  "loading": "Đang tải dữ liệu",
+  "loadError": "Không tải được dữ liệu.",
+  "retry": "Thử lại",
+  "noChartData": "Chưa có dữ liệu",
+  "kinds": { "priority": "Ưu tiên", "overdue": "Quá hạn", "support": "Hỗ trợ", "vehicles": "Duyệt xe", "documents": "Giấy tờ xe", "licenses": "Bằng lái", "identity": "CCCD", "bookings": "Đơn thuê", "disputes": "Tranh chấp", "violations": "Vi phạm", "withdrawals": "Rút tiền" },
+  "scope": { "all": "Tất cả công việc", "mine": "Việc của tôi", "unassigned": "Chưa phân công" },
+  "metrics": {
+    "label": "Chỉ số vận hành", "overdue": "Ticket vượt hạn xử lý", "supportTitle": "Ticket đang mở", "support": "Mới hoặc đang xử lý",
+    "vehiclesTitle": "Việc duyệt xe", "vehicles": "Bài đăng và giấy tờ xe", "disputesTitle": "Tranh chấp đang mở", "disputes": "Hồ sơ chưa giải quyết",
+    "bookingsTitle": "Đơn mới hôm nay", "bookings": "Theo giờ Việt Nam", "identityTitle": "GPLX và CCCD", "identity": "Hồ sơ cá nhân chờ xác minh",
+    "violationsTitle": "Báo cáo vi phạm", "violations": "Chưa đóng hoặc đang xem xét", "withdrawalsTitle": "Yêu cầu rút tiền", "withdrawals": "Đang chờ xử lý", "trend7": "7 ngày", "trendBasis": "Số mục theo ngày tạo trong 7 ngày gần nhất", "overdueTrendBasis": "Ticket đang quá hạn, theo ngày đến hạn trong 7 ngày gần nhất"
+  },
+  "queue": {
+    "title": "Việc cần xử lý", "description": "Hàng đợi theo nghiệp vụ", "scopeLabel": "Phạm vi công việc", "tabLabel": "Nhóm công việc",
+    "all": "Tất cả", "reviewTitle": "Duyệt xe & hồ sơ", "reviewDescription": "Bài đăng xe, giấy tờ xe và xác minh danh tính", "supportTitle": "Hỗ trợ & xử lý", "supportDescription": "Hỗ trợ khách, tranh chấp, vi phạm và yêu cầu vận hành",
+    "scopeNote": "Bộ lọc phân công áp dụng cho hỗ trợ, tranh chấp và vi phạm.", "sorted": "Việc quá hạn và khẩn được xếp trước",
+    "showing": "Hiển thị {{visible}} / {{total}} việc", "applyUpdates": "Có cập nhật mới", "empty": "Không có việc trong nhóm này.",
+    "viewAll": "Mở danh sách nghiệp vụ", "scheduledAt": "Lịch nhận hoặc trả xe", "dueAt": "Hạn xử lý", "createdAt": "Thời điểm tạo"
+  },
+  "due": { "overdue": "Quá hạn", "dueSoon": "Sắp đến hạn" },
+  "priority": { "Urgent": "Khẩn", "High": "Ưu tiên cao" },
+  "status": {
+    "Open": "Đang mở", "InProgress": "Đang thực hiện", "Resolved": "Đã giải quyết", "Closed": "Đã đóng", "Pending": "Chờ duyệt",
+    "Approved": "Đã duyệt", "Rejected": "Từ chối", "Hidden": "Đã ẩn", "Confirmed": "Đã xác nhận", "DepositPaid": "Đã đặt cọc",
+    "Returning": "Đang trả xe", "Returned": "Đã trả xe", "Completed": "Hoàn thành", "Cancelled": "Đã hủy", "Expired": "Hết hạn",
+    "Investigating": "Đang xác minh", "NeedMoreEvidence": "Chờ bổ sung bằng chứng", "Escalated": "Chuyển Admin", "AwaitingExternalSettlement": "Chờ quyết toán",
+    "AwaitingAcceptance": "Chờ chấp nhận", "AwaitingPayment": "Chờ thanh toán", "DecisionIssued": "Đã ra quyết định", "Processing": "Đang xác minh",
+    "ManualReview": "Cần kiểm tra thủ công", "NeedMoreInfo": "Cần bổ sung thông tin", "InReview": "Đang xem xét"
+  },
+  "activity": {
+    "title": "Hoạt động gần đây", "description": "Các sự kiện mới nhất đã ghi nhận", "empty": "Chưa có sự kiện gần đây.", "status": "{{kind}} · {{status}}",
+    "updated": { "support": "Có tin nhắn mới trong ticket", "vehicles": "Thông tin xe được cập nhật", "documents": "Có cập nhật kiểm duyệt giấy tờ", "licenses": "Có cập nhật xác minh GPLX", "identity": "Có cập nhật xác minh CCCD", "bookings": "Đơn thuê được cập nhật", "disputes": "Tranh chấp được cập nhật", "violations": "Báo cáo vi phạm được cập nhật", "withdrawals": "Yêu cầu rút tiền được cập nhật" },
+    "new": { "support": "Ticket hỗ trợ mới", "vehicles": "Hồ sơ xe mới", "documents": "Giấy tờ xe mới", "licenses": "Hồ sơ GPLX mới", "identity": "Hồ sơ CCCD mới", "bookings": "Đơn thuê mới", "disputes": "Tranh chấp mới", "violations": "Báo cáo vi phạm mới", "withdrawals": "Yêu cầu rút tiền mới" }
+  },
+  "charts": {
+    "bookings": "Xu hướng đơn thuê", "last14": "Số đơn tạo mỗi ngày · 14 ngày gần nhất", "reports": "Báo cáo", "statuses": "Đơn thuê theo trạng thái",
+    "statusesPeriod": "Trạng thái hiện tại của các đơn tạo trong 14 ngày", "bookingTotal": "Tổng đơn", "revenue": "Doanh thu nền tảng",
+    "revenuePeriod": "Phí nền tảng từ đơn hoàn thành · 14 ngày gần nhất", "analytics": "Thống kê chi tiết"
+  },
+  "shortcuts": { "title": "Lối tắt nghiệp vụ", "posts": "Bài đăng xe", "documents": "Giấy tờ xe", "licenses": "Bằng lái", "identity": "Xác minh danh tính", "quality": "Chất lượng hỗ trợ", "withdrawals": "Yêu cầu rút tiền" },
+  "posts": {
+    "title": "Bài đăng xe", "description": "Xe trong hệ thống, xe mới theo loại và tình trạng kiểm duyệt.", "reviewQueue": "Xe chờ duyệt", "listings": "Danh sách bài đăng",
+    "ownersPage": "Xe theo chủ xe", "periodLabel": "Kỳ thống kê xe mới", "days": "{{value}} ngày", "metrics": "Chỉ số bài đăng", "total": "Tổng số xe",
+    "totalDetail": "Toàn bộ xe trong hệ thống", "added": "Mới thêm", "pendingDetail": "Hồ sơ đang chờ duyệt", "approvedDetail": "Hồ sơ xe đã duyệt",
+    "ownerCount": "Chủ xe có bài đăng", "ownersDetail": "Số chủ xe riêng biệt", "breakdown": "Số lượng theo loại xe", "breakdownPeriod": "Tổng hiện có và số mới thêm trong {{days}} ngày gần nhất",
+    "inSystem": "Xe hiện có trong hệ thống", "viewType": "Xem {{type}}", "typeShare": "Cơ cấu loại xe", "inventoryScope": "Tính trên toàn bộ xe trong hệ thống",
+    "monthly": "Xe mới theo tháng", "monthlyPeriod": "Phân theo loại xe · 6 tháng gần nhất", "statusShare": "Trạng thái kiểm duyệt", "recent": "Xe mới thêm gần đây",
+    "recentDetail": "Tối đa 10 hồ sơ gần nhất theo loại xe", "typeFilter": "Loại xe", "allTypes": "Tất cả loại xe", "vehicle": "Xe", "price": "Giá mỗi ngày", "status": "Trạng thái",
+    "addedAt": "Ngày thêm", "empty": "Không có hồ sơ xe trong nhóm này.", "type": { "Car": "Ô tô", "Motorbike": "Xe máy" }
+  }
+}

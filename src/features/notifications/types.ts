@@ -1,6 +1,10 @@
+export const notificationCategories = ["booking", "payment", "support", "dispute", "availability", "system"] as const;
+export type NotificationCategory = typeof notificationCategories[number];
+
 export type NotificationItem = {
   id: number;
   type: string;
+  category?: NotificationCategory;
   title: string;
   body: string;
   dataJson?: string | null;

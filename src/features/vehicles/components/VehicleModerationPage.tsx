@@ -626,6 +626,11 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   const navigate = useNavigate();
   const location = useLocation();
   const defaults = getModeDefaults(mode, t);
+  const query = new URLSearchParams(location.search);
+  const requestedStatus = query.get("status") ?? "";
+  const requestedType = query.get("vehicleType") ?? "";
+  const initialStatus = mode === "listings" && ["Pending", "Approved", "Rejected", "Hidden"].includes(requestedStatus) ? requestedStatus : defaults.status;
+  const initialType = mode === "listings" && ["Car", "Motorbike"].includes(requestedType) ? requestedType : "";
   const [items, setItems] = useState<VehicleModerationListItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -634,9 +639,9 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   const [bulkReindexing, setBulkReindexing] = useState(false);
   const [bulkProgress, setBulkProgress] = useState("");
   const [keyword, setKeyword] = useState("");
-  const [status, setStatus] = useState(defaults.status);
+  const [status, setStatus] = useState(initialStatus);
   const [documentStatus, setDocumentStatus] = useState(defaults.documentStatus);
-  const [vehicleType, setVehicleType] = useState("");
+  const [vehicleType, setVehicleType] = useState(initialType);
   const [brandId, setBrandId] = useState("");
   const [modelId, setModelId] = useState("");
   const [fuelType, setFuelType] = useState("");
@@ -656,11 +661,11 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   const [isRejecting, setIsRejecting] = useState(false);
 
   useEffect(() => {
-    const nextDefaults = getModeDefaults(mode, t);
-    setStatus(nextDefaults.status);
-    setDocumentStatus(nextDefaults.documentStatus);
+    setStatus(initialStatus);
+    setDocumentStatus(defaults.documentStatus);
+    setVehicleType(initialType);
     setQuickFilter("");
-  }, [mode]);
+  }, [mode, initialStatus, initialType, defaults.documentStatus]);
 
   useEffect(() => {
     setPage(1);

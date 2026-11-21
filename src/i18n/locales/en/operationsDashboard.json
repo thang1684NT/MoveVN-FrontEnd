@@ -1,0 +1,58 @@
+{
+  "title": "Operations center",
+  "adminDescription": "System overview, priority queues and latest activity.",
+  "staffDescription": "Work queues, rental monitoring and shift activity.",
+  "connection": { "live": "Live", "connecting": "Connecting", "periodic": "Periodic updates", "stale": "Data may be outdated" },
+  "updated": "Updated at {{time}}",
+  "refresh": "Refresh",
+  "loading": "Loading data",
+  "loadError": "Could not load data.",
+  "retry": "Try again",
+  "noChartData": "No data yet",
+  "kinds": { "priority": "Priority", "overdue": "Overdue", "support": "Support", "vehicles": "Vehicle review", "documents": "Vehicle documents", "licenses": "Driver licenses", "identity": "National IDs", "bookings": "Bookings", "disputes": "Disputes", "violations": "Violations", "withdrawals": "Withdrawals" },
+  "scope": { "all": "All work", "mine": "Assigned to me", "unassigned": "Unassigned" },
+  "metrics": {
+    "label": "Operations metrics", "overdue": "Tickets past their SLA", "supportTitle": "Open tickets", "support": "New or in progress",
+    "vehiclesTitle": "Vehicle reviews", "vehicles": "Listings and documents awaiting review", "disputesTitle": "Open disputes", "disputes": "Unresolved cases",
+    "bookingsTitle": "New bookings today", "bookings": "Vietnam time", "identityTitle": "Driver licenses & IDs", "identity": "Awaiting verification",
+    "violationsTitle": "Violation reports", "violations": "Open or under review", "withdrawalsTitle": "Withdrawal requests", "withdrawals": "Awaiting processing", "trend7": "7 days", "trendBasis": "Items by creation date over the last 7 days", "overdueTrendBasis": "Currently overdue tickets by due date over the last 7 days"
+  },
+  "queue": {
+    "title": "Work queue", "description": "Active cases by workstream", "scopeLabel": "Work scope", "tabLabel": "Work category",
+    "all": "All", "reviewTitle": "Vehicle & profile reviews", "reviewDescription": "Vehicle listings, documents and identity verification", "supportTitle": "Support & operations", "supportDescription": "Customer support, disputes, violations and operational requests",
+    "scopeNote": "Assignment filters apply to support, disputes and violation reports.", "sorted": "Overdue and urgent work first",
+    "showing": "Showing {{visible}} of {{total}} items", "applyUpdates": "New updates available", "empty": "No work in this queue.",
+    "viewAll": "Open full work list", "scheduledAt": "Scheduled pickup or return", "dueAt": "Due at", "createdAt": "Created at"
+  },
+  "due": { "overdue": "Overdue", "dueSoon": "Due soon" },
+  "priority": { "Urgent": "Urgent", "High": "High priority" },
+  "status": {
+    "Open": "Open", "InProgress": "In progress", "Resolved": "Resolved", "Closed": "Closed", "Pending": "Pending approval",
+    "Approved": "Approved", "Rejected": "Rejected", "Hidden": "Hidden", "Confirmed": "Confirmed", "DepositPaid": "Deposit paid",
+    "Returning": "Returning", "Returned": "Returned", "Completed": "Completed", "Cancelled": "Cancelled", "Expired": "Expired",
+    "Investigating": "Investigating", "NeedMoreEvidence": "Awaiting evidence", "Escalated": "Escalated to Admin", "AwaitingExternalSettlement": "Awaiting settlement",
+    "AwaitingAcceptance": "Awaiting acceptance", "AwaitingPayment": "Awaiting payment", "DecisionIssued": "Decision issued", "Processing": "In verification",
+    "ManualReview": "Manual review", "NeedMoreInfo": "Needs more information", "InReview": "Under review"
+  },
+  "activity": {
+    "title": "Recent activity", "description": "Latest recorded events", "empty": "No recent events.", "status": "{{kind}} · {{status}}",
+    "updated": { "support": "New support ticket message", "vehicles": "Vehicle details updated", "documents": "Vehicle document review updated", "licenses": "Driver license verification updated", "identity": "National ID verification updated", "bookings": "Booking updated", "disputes": "Dispute updated", "violations": "Violation report updated", "withdrawals": "Withdrawal request updated" },
+    "new": { "support": "New support ticket", "vehicles": "New vehicle listing", "documents": "New vehicle documents", "licenses": "New driver license verification", "identity": "New national ID verification", "bookings": "New booking", "disputes": "New dispute", "violations": "New violation report", "withdrawals": "New withdrawal request" }
+  },
+  "charts": {
+    "bookings": "Booking trend", "last14": "Bookings created per day · Last 14 days", "reports": "Reports", "statuses": "Bookings by status",
+    "statusesPeriod": "Current status of bookings created in the last 14 days", "bookingTotal": "Total bookings", "revenue": "Platform revenue",
+    "revenuePeriod": "Platform fees from completed bookings · Last 14 days", "analytics": "Detailed analytics"
+  },
+  "shortcuts": { "title": "Operations shortcuts", "posts": "Vehicle listings", "documents": "Vehicle documents", "licenses": "Driver licenses", "identity": "Identity verification", "quality": "Support quality", "withdrawals": "Withdrawal requests" },
+  "posts": {
+    "title": "Vehicle listings", "description": "Vehicle inventory, new additions by type and moderation status.", "reviewQueue": "Pending review", "listings": "All listings",
+    "ownersPage": "Vehicles by owner", "periodLabel": "New vehicle reporting period", "days": "{{value}} days", "metrics": "Listing metrics", "total": "Total vehicles",
+    "totalDetail": "All vehicles in the system", "added": "Newly added", "pendingDetail": "Listings awaiting approval", "approvedDetail": "Approved vehicle listings",
+    "ownerCount": "Owners with listings", "ownersDetail": "Distinct vehicle owners", "breakdown": "Vehicle counts by type", "breakdownPeriod": "Current inventory and additions in the last {{days}} days",
+    "inSystem": "Vehicles in the system", "viewType": "View {{type}}", "typeShare": "Vehicle type mix", "inventoryScope": "All vehicles in the system",
+    "monthly": "Monthly vehicle additions", "monthlyPeriod": "Grouped by vehicle type · Last 6 months", "statusShare": "Moderation status", "recent": "Recently added vehicles",
+    "recentDetail": "Up to 10 latest listings by vehicle type", "typeFilter": "Vehicle type", "allTypes": "All vehicle types", "vehicle": "Vehicle", "price": "Daily price", "status": "Status",
+    "addedAt": "Date added", "empty": "No vehicle listings match this selection.", "type": { "Car": "Cars", "Motorbike": "Motorbikes" }
+  }
+}

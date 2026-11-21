@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: ["operations-design.spec.ts", "support-quality.spec.ts", "finance-ui.spec.ts", "audit-navigation-ui.spec.ts", "contract-audit-ui.spec.ts", "traffic-fine-ui.spec.ts", "admin-assistant.spec.ts"],
+  testMatch: ["operations-design.spec.ts", "live-operations-dashboard.spec.ts", "notifications-page.spec.ts", "admin-user-statistics-ui.spec.ts", "support-quality.spec.ts", "finance-ui.spec.ts", "audit-navigation-ui.spec.ts", "contract-audit-ui.spec.ts", "traffic-fine-ui.spec.ts", "admin-assistant.spec.ts"],
   timeout: 45_000,
   workers: 3,
   fullyParallel: true,
