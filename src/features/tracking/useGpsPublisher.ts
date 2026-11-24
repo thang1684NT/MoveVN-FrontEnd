@@ -4,6 +4,7 @@ import { getGpsSession, postGpsPoints, setGpsSharingConsent } from "./trackingSe
 import { useGpsPublishStore } from "./gpsPublishStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import { getMyBookings } from "@/features/booking/bookingService";
 import {
   clearStoredConsent,
@@ -47,6 +48,7 @@ function errorCode(error: unknown): string | undefined {
  */
 export function useGpsPublisher() {
   const { t } = useTranslation("tracking");
+  const gpsEnabled = useGpsTrackingEnabled();
   const activePublishBookingId = useGpsPublishStore((state) => state.activePublishBookingId);
   const sharingState = useGpsPublishStore((state) => state.sharingState);
   const userId = useAuthStore((state) => state.user?.userId ?? null);
@@ -77,7 +79,7 @@ export function useGpsPublisher() {
 
   // Mở lại trang (không vào lại đơn): tìm chuyến đang thuê và tự gửi tiếp nếu đã đồng ý.
   useEffect(() => {
-    if (userId == null || !isCustomer) return;
+    if (userId == null || !isCustomer || gpsEnabled !== true) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -123,11 +125,11 @@ export function useGpsPublisher() {
     return () => {
       cancelled = true;
     };
-  }, [userId, isCustomer]);
+  }, [userId, isCustomer, gpsEnabled]);
 
   // Khôi phục lựa chọn chia sẻ cho booking đang mở (máy chủ thắng bản lưu trên máy).
   useEffect(() => {
-    if (activePublishBookingId == null) return;
+    if (activePublishBookingId == null || gpsEnabled !== true) return;
     const bookingId = activePublishBookingId;
     let cancelled = false;
     void (async () => {
@@ -188,7 +190,7 @@ export function useGpsPublisher() {
     return () => {
       cancelled = true;
     };
-  }, [activePublishBookingId]);
+  }, [activePublishBookingId, gpsEnabled]);
 
   const flush = async () => {
     // Không chồng request: nếu request trước chưa xong thì bỏ lượt này,
@@ -206,6 +208,15 @@ export function useGpsPublisher() {
       store.markPublished();
     } catch (error) {
       const code = errorCode(error);
+      // Quản trị viên vừa tắt chức năng → ngừng gửi, không báo lỗi cho khách.
+      if (code === "GPS_13006") {
+        bufferRef.current = [];
+        const store = useGpsPublishStore.getState();
+        store.setActivePublishBooking(null);
+        store.setSharingState("notShared");
+        store.setPublishError(null);
+        return;
+      }
       // Chuyến đã kết thúc/bị hủy (server từ chối) → ngừng gửi im lặng.
       if (code === "GPS_13001" || code === "GPS_13003") {
         clearStoredConsent(bookingId);
@@ -231,7 +242,7 @@ export function useGpsPublisher() {
   flushRef.current = flush;
 
   useEffect(() => {
-    if (activePublishBookingId == null || sharingState !== "sharing") return;
+    if (activePublishBookingId == null || sharingState !== "sharing" || gpsEnabled !== true) return;
     const store = useGpsPublishStore.getState();
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       store.setPermissionStatus("denied");
@@ -318,7 +329,7 @@ export function useGpsPublisher() {
         void flushRef.current?.();
       }
     };
-  }, [activePublishBookingId, sharingState]);
+  }, [activePublishBookingId, sharingState, gpsEnabled]);
 
   return { activePublishBookingId, sharingState };
 }

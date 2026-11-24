@@ -77,6 +77,7 @@ import { useGpsPublishStore } from "@/features/tracking/gpsPublishStore";
 import { clearStoredConsent } from "@/features/tracking/gpsConsentStorage";
 import GpsPublishBanner from "@/features/tracking/components/GpsPublishBanner";
 import GpsConsentDialog from "@/features/tracking/components/GpsConsentDialog";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 
 function BookingDetailSkeleton() {
   return (
@@ -156,6 +157,7 @@ function formatCurrency(n: number) {
 
 export default function BookingDetailPage() {
   const { t } = useTranslation("booking");
+  const gpsEnabled = useGpsTrackingEnabled();
   const statusLabel = (status: string) => statusLabelKeys[status] ? t(statusLabelKeys[status]) : status;
   const operations = useOperationsScope();
   const { id } = useParams<{ id: string }>();
@@ -1246,7 +1248,7 @@ export default function BookingDetailPage() {
                 </>
               )}
 
-              {isOwner && ["InProgress", "Returning"].includes(booking.status) && (
+              {isOwner && gpsEnabled === true && ["InProgress", "Returning"].includes(booking.status) && (
                 <Link
                   to={`/owner/bookings/${booking.id}/tracking`}
                   className="inline-flex items-center gap-2 text-sm font-bold text-brand-700 transition-colors hover:text-brand-800 hover:underline"

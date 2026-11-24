@@ -6,6 +6,7 @@ import {
   unsubscribeFromBooking,
 } from "./trackingConnection";
 import { useTrackingStore } from "./trackingStore";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import type { OwnerTrackingVehicleResponse } from "./types";
 
 const POLL_INTERVAL_MS = 20_000;
@@ -15,6 +16,7 @@ const POLL_INTERVAL_MS = 20_000;
  * lưới an toàn và subscribe SignalR từng booking để cập nhật realtime.
  */
 export function useFleetTracking() {
+  const gpsEnabled = useGpsTrackingEnabled();
   const [items, setItems] = useState<OwnerTrackingVehicleResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -23,6 +25,10 @@ export function useFleetTracking() {
   const activeRef = useRef(true);
 
   const refresh = useCallback(async () => {
+    if (gpsEnabled !== true) {
+      if (activeRef.current) setLoading(false);
+      return;
+    }
     try {
       const data = await getOwnerTrackingVehicles();
       if (!activeRef.current) return;
@@ -73,12 +79,19 @@ export function useFleetTracking() {
     } finally {
       if (activeRef.current) setLoading(false);
     }
-  }, []);
+  }, [gpsEnabled]);
 
   useEffect(() => {
     activeRef.current = true;
     const subscribed = subscribedRef.current;
     void refresh();
+    if (gpsEnabled !== true) {
+      return () => {
+        activeRef.current = false;
+        for (const bookingId of [...subscribed]) void unsubscribeFromBooking(bookingId);
+        subscribed.clear();
+      };
+    }
     const timer = window.setInterval(() => { void refresh(); }, POLL_INTERVAL_MS);
     return () => {
       activeRef.current = false;
@@ -87,7 +100,7 @@ export function useFleetTracking() {
       subscribed.clear();
       for (const bookingId of ids) void unsubscribeFromBooking(bookingId);
     };
-  }, [refresh]);
+  }, [refresh, gpsEnabled]);
 
   return { items, loading, failed, updatedAt, refresh };
 }

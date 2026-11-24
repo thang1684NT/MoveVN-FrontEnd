@@ -1,4 +1,9 @@
 {
+  "disabled": {
+    "title": "Location sharing is turned off",
+    "message": "Trip location sharing is currently disabled by the administrator. Route data from past trips is still kept and can be viewed in the booking details.",
+    "backToBookings": "Back to rentals"
+  },
   "badge": {
     "live": "Live updates",
     "stale": "Signal lost",

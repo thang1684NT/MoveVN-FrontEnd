@@ -9,6 +9,8 @@ import Button from "@/components/common/Button";
 import Card from "@/components/ui/Card";
 import FleetTrackingMap, { type FleetBasemap } from "@/features/tracking/components/FleetTrackingMap";
 import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
+import GpsFeatureDisabled from "@/features/tracking/components/GpsFeatureDisabled";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import { useFleetTracking } from "@/features/tracking/useFleetTracking";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { showToast } from "@/components/common/toastStore";
@@ -76,6 +78,7 @@ function badgeDotClass(row: FleetRow) {
 export default function OwnerFleetTrackingPage() {
   const { t } = useTranslation("tracking");
   const navigate = useNavigate();
+  const gpsEnabled = useGpsTrackingEnabled();
   const { items, loading, failed, updatedAt, refresh } = useFleetTracking();
   const positions = useTrackingStore((state) => state.positions);
   const statuses = useTrackingStore((state) => state.statuses);
@@ -278,6 +281,18 @@ export default function OwnerFleetTrackingPage() {
       basemap={basemap}
     />
   );
+
+  if (!gpsEnabled) {
+    if (gpsEnabled === null) {
+      return (
+        <div className="flex items-center justify-center p-12 text-sm text-text-secondary">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-brand-600" />
+          {t("fleet.loading")}
+        </div>
+      );
+    }
+    return <GpsFeatureDisabled backTo="/owner/bookings" backLabel={t("disabled.backToBookings")} />;
+  }
 
   return (
     <div className={`mx-auto w-full ${expanded ? "max-w-none p-0" : "max-w-6xl p-4 md:p-4"}`}>

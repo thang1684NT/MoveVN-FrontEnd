@@ -20,11 +20,13 @@ export interface FinanceOverview {
   refundedCount: number;
   pendingWithdrawalAmount: number;
   pendingWithdrawalCount: number;
+  plannedPlatformFeeAmount: number;
+  plannedOwnerAmount: number;
   reconciliationNote: string;
 }
 
 export type FinanceGranularity = "day" | "week" | "month" | "quarter" | "year";
-export type FinanceDetailKind = "fees" | "held" | "payouts" | "transactions" | "cancellations" | "owner-earnings" | "refunds";
+export type FinanceDetailKind = "fees" | "held" | "payouts" | "transactions" | "cancellations" | "surcharges" | "owner-earnings" | "refunds";
 
 export interface FinanceEntry {
   id: number;
@@ -47,6 +49,12 @@ export interface FinanceEntry {
   ownerAmount: number;
   refundAmount: number;
   note?: string | null;
+  /** Dòng held: trạng thái booking (Completed, InProgress, Returning...). */
+  bookingStatus?: string | null;
+  bookingEndDate?: string | null;
+  /** Dòng held: mốc bắt đầu giữ 48h = CompletedAt ?? biên bản check-out. */
+  escrowHoldBaseAt?: string | null;
+  hasCheckOutReport?: boolean;
 }
 
 export interface FinanceDetails {
@@ -59,6 +67,9 @@ export interface FinanceDetails {
   totalPlatformFee: number;
   totalOwnerAmount: number;
   totalRefundAmount: number;
+  totalPaidAmount?: number;
+  totalPendingAmount?: number;
+  totalOutstandingAmount?: number;
 }
 
 export interface RevenuePoint {
@@ -66,6 +77,7 @@ export interface RevenuePoint {
   label: string;
   platformFeeRevenue: number;
   withdrawalsPaid: number;
+  plannedPlatformFeeRevenue: number;
 }
 
 export interface RevenueReport {

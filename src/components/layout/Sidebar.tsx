@@ -32,6 +32,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import type { UserRole } from "@/features/auth/types";
 import OperationsNavigation from "./OperationsNavigation";
 import MemberNavigation from "./MemberNavigation";
@@ -87,6 +88,8 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
   };
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
+  // Admin tắt chia sẻ vị trí thì ẩn cả mục bản đồ đội xe của chủ xe.
+  const gpsEnabled = useGpsTrackingEnabled();
   const location = useLocation();
   const navigate = useNavigate();
   const profileNavigationId = useId();
@@ -122,7 +125,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
   if (primaryRole === "Owner") {
     mainItems.push({ to: "/owner/statistics", label: t("dashboard.main.fleetStatistics"), icon: BarChart3 });
     mainItems.push({ to: "/owner/calendar", label: t("dashboard.main.fleetCalendar"), icon: CalendarCheck });
-    mainItems.push({ to: "/owner/tracking", label: t("dashboard.main.fleetTracking"), icon: MapPinned });
+    if (gpsEnabled) mainItems.push({ to: "/owner/tracking", label: t("dashboard.main.fleetTracking"), icon: MapPinned });
     mainItems.push({ to: "/my-violations", label: t("dashboard.main.violations"), icon: Flag });
     mainItems.push({ to: "/owner/bookings", label: t("dashboard.main.rentalRequests"), icon: CalendarCheck });
     mainItems.push({ to: "/chat", label: t("dashboard.main.messages"), icon: MessageSquare });

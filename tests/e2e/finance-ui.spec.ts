@@ -332,10 +332,12 @@ test("platform fee forms and deletion confirmation translate without changing sa
   await dialog.getByRole("button", { name: "Save fee", exact: true }).click();
   await expect(dialog.getByText("Enter valid information.", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("tab", { name: "Owner fees" }).click();
   await page.getByRole("checkbox", { name: "Select Mock Owner", exact: true }).check();
   await page.getByRole("button", { name: "Apply to selected (1)", exact: true }).click();
   await expect(dialog.getByText("Applying to 1 selected owners.", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("tab", { name: "Fee rules" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(dialog.getByText(/Are you sure you want to delete/)).toContainText('"Mock fee"');
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();

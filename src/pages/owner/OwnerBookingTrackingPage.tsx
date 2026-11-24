@@ -13,6 +13,8 @@ import { useTrackingConnection } from "@/features/tracking/useTrackingConnection
 import VehicleTrackingMap from "@/features/tracking/components/VehicleTrackingMap";
 import TrackingInfoButton from "@/features/tracking/components/TrackingInfoButton";
 import GpsCoordinateLog from "@/features/tracking/components/GpsCoordinateLog";
+import GpsFeatureDisabled from "@/features/tracking/components/GpsFeatureDisabled";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import { mergeLogPoints, rewindPath, splitPathAtGaps, type GpsLogPoint } from "@/features/tracking/gpsLogPoints";
 import type { GpsLiveState, GpsRoutePointResponse } from "@/features/tracking/types";
 
@@ -34,6 +36,7 @@ export default function OwnerBookingTrackingPage() {
   const { t } = useTranslation("tracking");
   const { id } = useParams();
   const bookingId = id ? Number(id) : NaN;
+  const gpsEnabled = useGpsTrackingEnabled();
 
   const [bookingName, setBookingName] = useState<string>(`Booking #${bookingId}`);
   const [loading, setLoading] = useState(true);
@@ -44,7 +47,10 @@ export default function OwnerBookingTrackingPage() {
   const [inspectedPoint, setInspectedPoint] = useState<GpsLogPoint | null>(null);
 
   // Vị trí + trạng thái realtime qua SignalR; REST chỉ dùng cho lần đầu và fallback.
-  const { position, status, sharingState, connectionStatus } = useTrackingConnection(Number.isFinite(bookingId) ? bookingId : null);
+  // Cờ tắt thì không mở kết nối realtime làm gì.
+  const { position, status, sharingState, connectionStatus } = useTrackingConnection(
+    Number.isFinite(bookingId) && gpsEnabled === true ? bookingId : null,
+  );
 
   // Đổi booking thì bỏ chế độ xem lại để không giữ mốc của chuyến trước.
   useEffect(() => {
@@ -53,6 +59,10 @@ export default function OwnerBookingTrackingPage() {
 
   useEffect(() => {
     if (!Number.isFinite(bookingId)) return;
+    if (gpsEnabled !== true) {
+      if (gpsEnabled === false) setLoading(false);
+      return;
+    }
     let active = true;
     void (async () => {
       try {
@@ -103,7 +113,7 @@ export default function OwnerBookingTrackingPage() {
     return () => {
       active = false;
     };
-  }, [bookingId, t]);
+  }, [bookingId, gpsEnabled, t]);
 
   // Nhật ký toạ độ: thêm điểm mới ngay khi SignalR/REST cập nhật (bỏ qua trùng lặp).
   useEffect(() => {
@@ -190,6 +200,18 @@ export default function OwnerBookingTrackingPage() {
 
   if (!Number.isFinite(bookingId)) {
     return <div className="p-8 text-center text-slate-500">{t("live.invalidBooking")}</div>;
+  }
+
+  if (gpsEnabled !== true) {
+    if (gpsEnabled === null) {
+      return (
+        <div className="flex items-center justify-center p-12 text-sm text-slate-500">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin text-brand-600" />
+          {t("live.loading")}
+        </div>
+      );
+    }
+    return <GpsFeatureDisabled backTo={`/owner/bookings/${bookingId}`} backLabel={t("disabled.backToBookings")} />;
   }
 
   return (

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import { setGpsSharingConsent } from "../trackingService";
 import { useGpsPublishStore } from "../gpsPublishStore";
 import { clearStoredConsent, setStoredConsent } from "../gpsConsentStorage";
@@ -20,6 +21,7 @@ function errorCode(error: unknown): string | undefined {
  */
 export default function GpsPublishBanner({ bookingId }: { bookingId: number }) {
   const { t } = useTranslation("tracking");
+  const gpsEnabled = useGpsTrackingEnabled();
   const activePublishBookingId = useGpsPublishStore((state) => state.activePublishBookingId);
   const sharingState = useGpsPublishStore((state) => state.sharingState);
   const permissionStatus = useGpsPublishStore((state) => state.permissionStatus);
@@ -27,6 +29,7 @@ export default function GpsPublishBanner({ bookingId }: { bookingId: number }) {
   const lastPublishedAt = useGpsPublishStore((state) => state.lastPublishedAt);
   const [busy, setBusy] = useState(false);
 
+  if (gpsEnabled !== true) return null;
   if (activePublishBookingId !== bookingId) return null;
   // Chưa quyết định: modal xin phép đang mở, chưa hiện banner.
   if (sharingState === "idle") return null;

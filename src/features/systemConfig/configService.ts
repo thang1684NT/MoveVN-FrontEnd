@@ -11,6 +11,7 @@ export interface PublicConfigResponse {
   deliveryMaxRadiusKm: number;
   withdrawalMinAmount: number;
   withdrawalMaxAmount: number;
+  gpsTrackingEnabled: boolean;
 }
 
 export interface DeliveryConfig {
@@ -37,6 +38,7 @@ export async function getPublicConfig(): Promise<PublicConfigResponse> {
       deliveryMaxRadiusKm: DELIVERY_DEFAULTS.maxKm,
       withdrawalMinAmount: 5000,
       withdrawalMaxAmount: 100_000_000,
+      gpsTrackingEnabled: false,
       ...(res.data.data ?? {}),
     };
   } catch {
@@ -48,6 +50,7 @@ export async function getPublicConfig(): Promise<PublicConfigResponse> {
       deliveryMaxRadiusKm: DELIVERY_DEFAULTS.maxKm,
       withdrawalMinAmount: 5000,
       withdrawalMaxAmount: 100_000_000,
+      gpsTrackingEnabled: false,
     };
   }
   return cachedConfig;
@@ -93,6 +96,25 @@ function usePublicConfigValue(selector: (c: PublicConfigResponse) => number, fal
     };
   }, [selector, fallback]);
   return value;
+}
+
+/** null = đang tải cấu hình; false = admin đang tắt chia sẻ vị trí. */
+export function useGpsTrackingEnabled(): boolean | null {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    getPublicConfig()
+      .then((config) => {
+        if (active) setEnabled(config.gpsTrackingEnabled === true);
+      })
+      .catch(() => {
+        if (active) setEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return enabled;
 }
 
 export function usePendingAutoCancelHours(): number {

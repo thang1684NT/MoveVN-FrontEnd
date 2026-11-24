@@ -1,4 +1,9 @@
 {
+  "disabled": {
+    "title": "Chức năng chia sẻ vị trí đang tắt",
+    "message": "Quản trị viên đang tắt chia sẻ vị trí theo chuyến. Dữ liệu hành trình của các chuyến trước vẫn được lưu và xem lại trong chi tiết đơn thuê.",
+    "backToBookings": "Quay lại danh sách đơn thuê"
+  },
   "badge": {
     "live": "Đang cập nhật",
     "stale": "Mất tín hiệu",
