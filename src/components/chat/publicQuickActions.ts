@@ -13,4 +13,5 @@ export type EmbeddedChat = {
   dockOpen?: boolean;
   dockExpanded?: boolean;
   onClose: () => void;
+  onAssistantLocaleChange?: (locale: "vi" | "en") => void;
 };

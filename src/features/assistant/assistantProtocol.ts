@@ -1,11 +1,14 @@
-import type { AssistantAnswer, MessageResult, TimelineItem } from "./assistantService";
+import type { AssistantLocale, AssistantLifecycle } from "./assistantTypes";
+export type { AssistantLifecycle } from "./assistantTypes";
+import type { AssistantAnswer, MessageResult, TimelineItem } from "./assistantTypes";
+import type { AssistantReferenceContext } from "./assistantTypes";
 
-export type AssistantLifecycle = {
-  turnSequence?: number; stateVersion?: number; draftVersion?: number;
-  acceptedAt?: string; startedAt?: string; deadlineAt?: string; completedAt?: string; serverNow?: string;
-  phase?: string; projectionStatus?: string; businessStatus?: string; outcome?: string;
-  diagnostics?: { code?: string; retryable?: boolean; retryAfterSeconds?: number; traceId?: string };
-};
+/** Same words about different cars are different operations; retries keep the original reference. */
+export function assistantRequestKey(conversationId: string, content: string, context?: AssistantReferenceContext) {
+  return JSON.stringify([conversationId, content.trim(), context?.vehicleId ?? null, context?.source ?? null, context?.sourceMessageId ?? null]);
+}
+
+
 const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const number = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -55,17 +58,18 @@ export function decodeAnswer(value: unknown): AssistantAnswer | null {
   if (!object(value) || !text(value.content) || value.content.length > 8000) return null;
   return {
     content: value.content,
+    replyLocale: value.replyLocale === "vi" || value.replyLocale === "en" ? value.replyLocale : undefined,
     rentalPeriod: object(value.rentalPeriod) ? bookingPeriodFromCard(value.rentalPeriod) : undefined,
     sources: list(value.sources).filter(object).filter(source => number(source.id) && number(source.version) && text(source.title) && text(source.slug) && typeof source.excerpt === "string").slice(0, 12),
     cards: list(value.cards).filter(object).filter(card => typeof card.name === "string" && /^(vehicles\.(search|detail|reviews|availability)|bookings\.(list|detail|cancellationQuote)|promotions\.list|policies\.lookup)$/.test(card.name) && object(card.data)).slice(0, 12).map(card => ({ name: card.name, data: cardData(card.data as Record<string, unknown>) })),
-    actions: list(value.actions).filter(object).filter(action => ["OpenVehicle", "OpenBooking", "RequestHandoff"].includes(String(action.type)) && (action.resourceId === undefined || typeof action.resourceId === "string")).slice(0, 12),
+    actions: list(value.actions).filter(object).filter(action => action.type === "RequestHandoff" || (["OpenVehicle", "OpenBooking"].includes(String(action.type)) && typeof action.resourceId === "string" && /^[1-9]\d{0,14}$/.test(action.resourceId))).slice(0, 12),
     blocks: list(value.blocks).filter(safeBlock).slice(0, 12),
     quickReplies: Array.isArray(value.quickReplies) ? value.quickReplies.filter(text).map(reply => reply.slice(0, 200)).slice(0, 6) : undefined,
   } as AssistantAnswer;
 }
 export function decodeMessage(value: unknown): MessageResult {
   if (!object(value) || !text(value.id) || !text(value.status)) throw new Error("AI_INVALID_RESPONSE");
-  return { ...value, id: value.id, status: value.status, errorCode: typeof value.errorCode === "string" ? value.errorCode : null, answer: decodeAnswer(value.answer) } as MessageResult;
+  return { ...value, id: value.id, status: value.status, replyLocale: value.replyLocale === "vi" || value.replyLocale === "en" ? value.replyLocale : undefined, errorCode: typeof value.errorCode === "string" ? value.errorCode : null, answer: decodeAnswer(value.answer) } as MessageResult;
 }
 /** A definite client rejection needs a corrected request, rather than a blind resend. */
 export function assistantSendCanRetry(error: unknown): boolean {
@@ -74,14 +78,16 @@ export function assistantSendCanRetry(error: unknown): boolean {
 }
 export function decodeHistory<T extends { items: TimelineItem[] }>(page: T): T {
   if (!object(page) || !Array.isArray(page.items)) throw new Error("AI_INVALID_RESPONSE");
-  return { ...page, items: page.items.filter(object).filter(item => text(item.id) && ["user", "assistant", "staff"].includes(String(item.role)) && typeof item.content === "string").map(item => ({ ...item, answer: decodeAnswer(item.answer) })) } as T;
+  return { ...page, items: page.items.filter(object).filter(item => text(item.id) && ["user", "assistant", "staff"].includes(String(item.role)) && typeof item.content === "string").map(item => ({ ...item, replyLocale: item.replyLocale === "vi" || item.replyLocale === "en" ? item.replyLocale : undefined, answer: decodeAnswer(item.answer) })) } as T;
 }
 export const isPendingMessage = (message: { status: string }) => ["Queued", "Processing"].includes(message.status);
-export function pendingNotice(message: AssistantLifecycle, now = Date.now()): string | null {
-  if (/committed|projecting/i.test(message.phase ?? "") || /committed/i.test(message.businessStatus ?? message.outcome ?? "")) return "Đã ghi nhận kết quả. MoveVN đang đồng bộ thông tin…";
+export function pendingNotice(message: AssistantLifecycle, now = Date.now(), locale: AssistantLocale = "vi"): string | null {
+  const english = (message.replyLocale ?? locale) === "en";
+  if (/committed|projecting/i.test(message.phase ?? "") || /committed/i.test(message.businessStatus ?? message.outcome ?? "")) return english ? "Your result is recorded. MoveVN is syncing the details…" : "Đã ghi nhận kết quả. MoveVN đang đồng bộ thông tin…";
   const deadline = message.deadlineAt ? Date.parse(message.deadlineAt) : NaN;
-  return Number.isFinite(deadline) && now > deadline + 10000 ? "Chưa xác nhận được trạng thái. Bạn có thể kiểm tra lại; tin nhắn đang được giữ nguyên." : null;
+  return Number.isFinite(deadline) && now > deadline + 10000 ? english ? "Status is not confirmed yet. You can check again; your message is preserved." : "Chưa xác nhận được trạng thái. Bạn có thể kiểm tra lại; tin nhắn đang được giữ nguyên." : null;
 }
+
 export function actionIsExpired(data: { expiresAt?: unknown }, now = Date.now()) {
   return data.expiresAt !== undefined && (!date(data.expiresAt) || Date.parse(data.expiresAt) <= now);
 }

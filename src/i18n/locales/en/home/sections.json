@@ -66,17 +66,17 @@
   "services": {
     "title": "MoveVN's Featured Services",
     "subtitle": "Flexible options tailored to your needs, for work or personal travel.",
-    "selfDrive": {
-      "alt": "Self-drive car rental",
-      "title": "Self-Drive Rental",
-      "description": "Enjoy the freedom of driving yourself — private, stylish, and practical, with a diverse fleet.",
-      "cta": "Find a self-drive car"
+    "car": {
+      "alt": "Car rental",
+      "title": "Car rental",
+      "description": "Enjoy private, stylish, and convenient trips with your family across a diverse fleet.",
+      "cta": "Find a car"
     },
-    "withDriver": {
-      "alt": "Car rental with driver",
-      "title": "Car Rental with Driver",
-      "description": "Professional, courteous drivers for partner pickups, business trips, or long-distance journeys.",
-      "cta": "Book a car with driver"
+    "motorbike": {
+      "alt": "Motorbike rental",
+      "title": "Motorbike rental",
+      "description": "Light, budget-friendly, and flexible for city rides and short road trips.",
+      "cta": "Find a motorbike"
     }
   },
   "howItWorks": {

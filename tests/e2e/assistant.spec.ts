@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+test.use({ locale: "vi-VN" });
+
 async function setup(page: Page, authenticated: boolean, fail = false, failureCode = "AI_UNAVAILABLE") {
   if (authenticated) await page.addInitScript(() => {
     localStorage.setItem("movevn_auth_session", JSON.stringify({

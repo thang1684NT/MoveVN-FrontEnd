@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Upload, Camera, X } from "lucide-react";
 import Button from "@/components/common/Button";
 
@@ -8,6 +9,7 @@ interface NationalIdUploadProps {
 }
 
 export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUploadProps) {
+  const { t } = useTranslation("owner");
   const [frontPreview, setFrontPreview] = useState<string | null>(null);
   const [backPreview, setBackPreview] = useState<string | null>(null);
   const [frontFile, setFrontFile] = useState<File | null>(null);
@@ -39,15 +41,15 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="mb-2 text-2xl font-bold text-text-primary">Tải ảnh CCCD</h1>
-      <p className="mb-6 text-text-secondary">Vui lòng tải lên ảnh chụp mặt trước và mặt sau của CCCD.</p>
+      <h1 className="mb-2 text-2xl font-bold text-text-primary">{t("nationalId.upload.title")}</h1>
+      <p className="mb-6 text-text-secondary">{t("nationalId.upload.description")}</p>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="mb-2 text-sm font-semibold text-text-primary">Mặt trước</p>
+          <p className="mb-2 text-sm font-semibold text-text-primary">{t("nationalId.upload.front")}</p>
           {frontPreview ? (
             <div className="relative overflow-hidden rounded-lg border border-zinc-200">
-              <img src={frontPreview} alt="Mặt trước CCCD" className="h-48 w-full object-cover" />
+              <img src={frontPreview} alt={t("nationalId.upload.frontAlt")} className="h-48 w-full object-cover" />
               <button
                 type="button"
                 className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white hover:bg-black/70"
@@ -63,7 +65,7 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
               onClick={() => frontRef.current?.click()}
             >
               <Upload className="mb-2 h-8 w-8 text-text-muted" />
-              <p className="text-sm text-text-muted">Nhấn để tải ảnh</p>
+              <p className="text-sm text-text-muted">{t("nationalId.upload.tapToUpload")}</p>
             </button>
           )}
           <input
@@ -76,10 +78,10 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-semibold text-text-primary">Mặt sau</p>
+          <p className="mb-2 text-sm font-semibold text-text-primary">{t("nationalId.upload.back")}</p>
           {backPreview ? (
             <div className="relative overflow-hidden rounded-lg border border-zinc-200">
-              <img src={backPreview} alt="Mặt sau CCCD" className="h-48 w-full object-cover" />
+              <img src={backPreview} alt={t("nationalId.upload.backAlt")} className="h-48 w-full object-cover" />
               <button
                 type="button"
                 className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white hover:bg-black/70"
@@ -95,7 +97,7 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
               onClick={() => backRef.current?.click()}
             >
               <Camera className="mb-2 h-8 w-8 text-text-muted" />
-              <p className="text-sm text-text-muted">Nhấn để tải ảnh</p>
+              <p className="text-sm text-text-muted">{t("nationalId.upload.tapToUpload")}</p>
             </button>
           )}
           <input
@@ -109,7 +111,7 @@ export default function NationalIdUpload({ onUpload, isLoading }: NationalIdUplo
       </div>
 
       <Button className="w-full" size="lg" disabled={!frontFile || !backFile} isLoading={isLoading} onClick={handleSubmit}>
-        Xác thực CCCD
+        {t("nationalId.upload.submit")}
       </Button>
     </div>
   );

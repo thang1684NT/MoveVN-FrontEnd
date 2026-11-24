@@ -317,9 +317,9 @@ export default function RentalPeriodPicker({
               {weekDays.map((day) => <div key={day} className="py-1 text-xs font-medium text-text-muted dark:text-text-muted">{day}</div>)}
               {calendarDays}
             </div>
-            <div className="mt-3 flex items-center gap-4 text-xs text-text-muted dark:text-text-muted">
-              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-600" /> {t("rentalPicker.selectedDay")}</span>
-              <span className="flex items-center gap-1"><span className="inline-block h-3 w-3 rounded-sm bg-brand-100 dark:bg-brand-900/40" /> {t("rentalPicker.inRange")}</span>
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-ui-border pt-3 text-xs leading-5 text-text-secondary">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-600" />{t("rentalPicker.selectedDay")}</span>
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-brand-200 bg-brand-100 dark:border-brand-700 dark:bg-brand-900/40" />{t("rentalPicker.inRange")}</span>
             </div>
           </div>
 

@@ -3,6 +3,10 @@ import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
+import { formatTransmission } from "@/features/vehicles/transmission";
+import { formatFuelType } from "@/features/vehicles/fuel";
+import VehicleVariantFacts from "@/features/vehicles/components/VehicleVariantFacts";
+import { getVehicleVariantFacts } from "@/features/vehicles/variantSpecifications";
 import { ArrowLeft, BarChart3, Car, Check, ChevronDown, ClipboardList, Eye, FileBadge, FileText, FlaskConical, Gauge, Image as ImageIcon, MapPin, RefreshCw, Search, ShieldAlert, SlidersHorizontal, X, CheckCircle, AlertCircle, Clock, XCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -435,6 +439,11 @@ function CavetReviewModal({
                   <InfoRow label={t("vehicle.type.label")} value={vehicleTypeLabel} />
                   <InfoRow label={t("vehicle.cavet.plateFull")} value={vehicle.licensePlate} mono />
                   <InfoRow label={t("vehicle.cavet.model")} value={`${vehicle.brandName} ${vehicle.modelName}${vehicle.variantName ? ` - ${vehicle.variantName}` : ""}`} />
+                  {vehicle.vehicleType === "Car" && <InfoRow label={t("common:transmission.label")} value={formatTransmission(vehicle.transmission)} />}
+                  <InfoRow label={t("common:fuel.label")} value={formatFuelType(vehicle.fuelType)} />
+                  {getVehicleVariantFacts(vehicle).map((fact) => (
+                    <InfoRow key={fact.key} label={fact.label} value={fact.value} />
+                  ))}
                 </div>
               </section>
 
@@ -1437,6 +1446,17 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
                 <span className="text-xs font-medium text-text-muted">{t("vehicle.type.label")}</span>
                 <p className="mt-1 font-medium text-text-primary">{vehicle.vehicleType === "Car" ? t("vehicle.type.car") : t("vehicle.type.motorbike")}</p>
               </div>
+              {vehicle.vehicleType === "Car" && (
+                <div>
+                  <span className="text-xs font-medium text-text-muted">{t("common:transmission.label")}</span>
+                  <p className="mt-1 font-medium text-text-primary">{formatTransmission(vehicle.transmission)}</p>
+                </div>
+              )}
+              <div>
+                <span className="text-xs font-medium text-text-muted">{t("common:fuel.label")}</span>
+                <p className="mt-1 font-medium text-text-primary">{formatFuelType(vehicle.fuelType)}</p>
+              </div>
+              <VehicleVariantFacts vehicle={vehicle} />
               <div>
                 <span className="text-xs font-medium text-text-muted">{t("vehicle.detail.owner")}</span>
                 <p className="mt-1">

@@ -650,7 +650,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. SERVICES (Self-Drive vs Chauffeur) */}
+      {/* 6. SERVICES (Car and Motorbike Rentals) */}
       <section className="py-16 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-10">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-text-primary dark:text-white">
@@ -666,52 +666,52 @@ export default function HomePage() {
           <div className="relative rounded-3xl overflow-hidden h-72 sm:h-80 md:h-96 group shadow-md border border-ui-border/50 dark:border-ui-border">
             <img
               src={heroCoastalSuv}
-              alt={t("services.selfDrive.alt")}
+              alt={t("services.car.alt")}
               loading="lazy"
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent flex flex-col justify-end p-8 text-white">
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-2 text-purple-100 drop-shadow-sm">
-                {t("services.selfDrive.title")}
+                {t("services.car.title")}
               </h3>
               <p className="text-xs sm:text-sm text-white max-w-sm font-medium leading-relaxed mb-6 drop-shadow-sm">
-                {t("services.selfDrive.description")}
+                {t("services.car.description")}
               </p>
               <div>
                 <Link
                   to="/vehicle?type=car"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs tracking-wider uppercase transition-all ui-primary"
                 >
-                  {t("services.selfDrive.cta")}
+                  {t("services.car.cta")}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
             </div>
           </div>
 
-          {/* Service 2: Có Tài xế */}
+          {/* Service 2: Motorbike rental */}
           <div className="relative rounded-3xl overflow-hidden h-72 sm:h-80 md:h-96 group shadow-md border border-ui-border/50 dark:border-ui-border">
             <img
-              src={heroAirportTransfer}
-              alt={t("services.withDriver.alt")}
+              src={heroMistyScooters}
+              alt={t("services.motorbike.alt")}
               loading="lazy"
               decoding="async"
               className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent flex flex-col justify-end p-8 text-white">
               <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-2 text-purple-100 drop-shadow-sm">
-                {t("services.withDriver.title")}
+                {t("services.motorbike.title")}
               </h3>
               <p className="text-xs sm:text-sm text-white max-w-sm font-medium leading-relaxed mb-6 drop-shadow-sm">
-                {t("services.withDriver.description")}
+                {t("services.motorbike.description")}
               </p>
               <div>
                 <Link
-                  to="/vehicle?type=car"
+                  to="/vehicle?type=motorbike"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface-card text-text-primary hover:bg-surface-subtle font-bold text-xs tracking-wider uppercase shadow-lg transition-all"
                 >
-                  {t("services.withDriver.cta")}
+                  {t("services.motorbike.cta")}
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>

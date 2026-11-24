@@ -31,7 +31,6 @@ export interface BookingResponse {
   totalAmount: number;
   paidAmount: number;
   remainingAmount: number;
-  canPayRemaining: boolean;
   escrowAmount: number;
   escrowStatus: string;
   escrowHeldAt?: string;

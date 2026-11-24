@@ -346,3 +346,16 @@ Trong `vite.config.ts`, dev server proxy:
 - `/swagger` -> `http://localhost:5171`
 
 Proxy này chỉ dùng khi develop. Khi build production, app sẽ gọi theo `VITE_API_BASE_URL`.
+
+## Kiểm Thử Trợ Lý
+
+```bash
+pnpm test:assistant
+pnpm build
+pnpm i18n:check
+```
+
+`test:assistant` chạy unit test và toàn bộ kiểm thử trình duyệt của trợ lý, đặt xe trong chat,
+chuyển nhân viên, cấu hình AI và chat trực tiếp trên desktop/mobile. Bộ kiểm thử tự khởi động
+Vite khi cần và dùng API fixture riêng. Dùng `PLAYWRIGHT_BASE_URL` để kiểm tra một dev server đã chạy.
+Đánh giá câu trả lời bằng model thật nằm trong `MoveVN-Python/scripts/evaluate_assistant_bilingual.py`.

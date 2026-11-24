@@ -66,17 +66,17 @@
   "services": {
     "title": "Dịch Vụ Nổi Bật Của MoveVN",
     "subtitle": "Linh hoạt lựa chọn theo đúng nhu cầu cho công việc hoặc du lịch cá nhân.",
-    "selfDrive": {
-      "alt": "Thuê Xe Tự Lái",
-      "title": "Thuê Xe Tự Lái",
+    "car": {
+      "alt": "Thuê Xe Ô Tô",
+      "title": "Thuê Xe Ô Tô",
       "description": "Tự do điều khiển hành trình riêng tư bên gia đình, phong cách, tiện dụng với kho xe đa dạng.",
-      "cta": "Tìm xe tự lái"
+      "cta": "Tìm xe ô tô"
     },
-    "withDriver": {
-      "alt": "Thuê Xe Có Tài Xế",
-      "title": "Thuê Xe Có Tài Xế",
-      "description": "Tài xế chuyên nghiệp, lịch sự, phục vụ nhu cầu đưa đón đối tác quan trọng, công tác hoặc đường dài.",
-      "cta": "Đặt xe tài xế"
+    "motorbike": {
+      "alt": "Thuê Xe Máy",
+      "title": "Thuê Xe Máy",
+      "description": "Gọn nhẹ, tiết kiệm chi phí — linh hoạt cho di chuyển nội thành và những chuyến phượt ngắn ngày.",
+      "cta": "Tìm xe máy"
     }
   },
   "howItWorks": {
