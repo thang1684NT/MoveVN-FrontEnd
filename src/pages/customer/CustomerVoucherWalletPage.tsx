@@ -11,21 +11,20 @@ import VoucherToolbar from "@/features/promotions/components/VoucherToolbar";
 import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherAvailabilityReasonCode, VoucherClaimResponse } from "@/features/voucherClaims/types";
 import {
-  isExpiredVoucher as isEnded,
-  isUsedVoucher as isUsed,
-  isWalletVisibleVoucher,
+  isInvalidVoucher,
+  isUsedVoucher,
 } from "@/features/voucherClaims/utils/voucherWalletStatus";
 import { showToast } from "@/components/common/toastStore";
 import i18n from "@/i18n";
 
-type WalletFilter = "all" | "available" | "upcoming" | "expiring";
+type WalletFilter = "all" | "available" | "upcoming" | "blocked";
 type WalletSort = "newest" | "ending" | "value";
 
 const WALLET_FILTERS: { value: WalletFilter; labelKey: string }[] = [
   { value: "all", labelKey: "wallet.filterAll" },
   { value: "available", labelKey: "wallet.filterAvailable" },
   { value: "upcoming", labelKey: "wallet.filterUpcoming" },
-  { value: "expiring", labelKey: "wallet.filterExpiring" },
+  { value: "blocked", labelKey: "wallet.filterBlocked" },
 ];
 
 const REASON_MESSAGE_KEYS: Record<VoucherAvailabilityReasonCode, string> = {
@@ -34,11 +33,12 @@ const REASON_MESSAGE_KEYS: Record<VoucherAvailabilityReasonCode, string> = {
   NoParticipatingOwner: "wallet.reasonNoParticipatingOwner",
 };
 
-
-function isUpcoming(voucher: VoucherClaimResponse) {
-  if (isUsed(voucher) || isEnded(voucher) || !voucher.startAt) return false;
-  return new Date(voucher.startAt).getTime() > Date.now();
-}
+const STATUS_REASON_MESSAGE_KEYS: Record<string, string> = {
+  LegacyClaim: "wallet.reasonLegacyClaim",
+  SnapshotIncomplete: "wallet.reasonSnapshotIncomplete",
+  PromotionMissing: "wallet.reasonPromotionMissing",
+  UsageLimitReached: "wallet.reasonUsageLimitReached",
+};
 
 function toDetailSlide(
   voucher: VoucherClaimResponse,
@@ -91,24 +91,33 @@ export default function CustomerVoucherWalletPage() {
 
   useEffect(() => { fetchWallet(); }, [fetchWallet]);
 
-  const walletItems = useMemo(() => vouchers.filter(isWalletVisibleVoucher), [vouchers]);
-  const available = useMemo(() => walletItems.filter((v) => !isUpcoming(v)), [walletItems]);
-  const upcoming = useMemo(() => walletItems.filter(isUpcoming), [walletItems]);
-  const expiring = useMemo(() => available.filter((v) => isVoucherExpiringSoon(v.endAt)), [available]);
+  // Keep claims in storage/history, but the wallet only shows vouchers that
+  // have not been used, expired, exhausted, or blocked by the snapshot migration.
+  const walletItems = useMemo(
+    () => vouchers.filter((voucher) =>
+      voucher.statusReasonCode !== "LegacyClaim"
+      && !isInvalidVoucher(voucher)
+      && !isUsedVoucher(voucher)),
+    [vouchers],
+  );
+
+  const available = useMemo(() => walletItems.filter((v) => v.status === "Available"), [walletItems]);
+  const upcoming = useMemo(() => walletItems.filter((v) => v.status === "Upcoming"), [walletItems]);
+  const blocked = useMemo(() => walletItems.filter((v) => v.status === "Blocked"), [walletItems]);
 
   const filterCounts: Record<WalletFilter, number> = {
     all: walletItems.length,
     available: available.length,
     upcoming: upcoming.length,
-    expiring: expiring.length,
+    blocked: blocked.length,
   };
 
   const displayed = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("vi");
     const result = walletItems.filter((voucher) => {
-      if (filter === "available" && isUpcoming(voucher)) return false;
-      if (filter === "upcoming" && !isUpcoming(voucher)) return false;
-      if (filter === "expiring" && (isUpcoming(voucher) || !isVoucherExpiringSoon(voucher.endAt))) return false;
+      if (filter === "available" && voucher.status !== "Available") return false;
+      if (filter === "upcoming" && voucher.status !== "Upcoming") return false;
+      if (filter === "blocked" && voucher.status !== "Blocked") return false;
       if (!query) return true;
       return voucher.name.toLocaleLowerCase("vi").includes(query)
         || voucher.code.toLocaleLowerCase("vi").includes(query)
@@ -116,10 +125,10 @@ export default function CustomerVoucherWalletPage() {
     });
 
     return result.sort((first, second) => {
-      // Usable-now first, upcoming after; the chosen sort orders within each group.
-      const firstUpcoming = isUpcoming(first);
-      const secondUpcoming = isUpcoming(second);
-      if (firstUpcoming !== secondUpcoming) return firstUpcoming ? 1 : -1;
+      // Active/Upcoming first, then blocked; chosen sort orders within each group
+      const firstActive = first.status === "Available" || first.status === "Upcoming";
+      const secondActive = second.status === "Available" || second.status === "Upcoming";
+      if (firstActive !== secondActive) return firstActive ? -1 : 1;
       if (sort === "value") return second.discountValue - first.discountValue;
       if (sort === "ending") {
         const firstEnd = first.endAt ? new Date(first.endAt).getTime() : Number.MAX_SAFE_INTEGER;
@@ -213,7 +222,7 @@ export default function CustomerVoucherWalletPage() {
             <p className="text-xs text-text-muted dark:text-text-muted">
               {filter === "available" && t("wallet.hintAvailable")}
               {filter === "upcoming" && t("wallet.hintUpcoming")}
-              {filter === "expiring" && t("wallet.hintExpiring")}
+              {filter === "blocked" && t("wallet.hintBlocked")}
               {filter === "all" && t("wallet.hintAll")}
             </p>
           </div>
@@ -228,12 +237,15 @@ export default function CustomerVoucherWalletPage() {
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
               {displayed.map((voucher) => {
                 const reasonCode = voucher.availabilityReasonCode ?? null;
-                const noticeMessage = reasonCode
+                const statusReasonCode = voucher.statusReasonCode ?? null;
+                const noticeMessage = statusReasonCode && STATUS_REASON_MESSAGE_KEYS[statusReasonCode]
+                  ? t(STATUS_REASON_MESSAGE_KEYS[statusReasonCode])
+                  : reasonCode
                   ? (REASON_MESSAGE_KEYS[reasonCode]
                     ? t(REASON_MESSAGE_KEYS[reasonCode])
                     : voucher.availabilityReason ?? t("wallet.reasonUnavailable"))
-                  : null;
-                const upcomingVoucher = isUpcoming(voucher);
+                  : voucher.status === "Blocked" ? t("wallet.reasonUnavailable") : null;
+                const upcomingVoucher = voucher.status === "Upcoming";
                 const timingReason = upcomingVoucher
                   ? t("voucherCard.reasonNotStarted", { datetime: formatVoucherDateTime(voucher.startAt) ?? "" })
                   : null;
@@ -268,7 +280,7 @@ export default function CustomerVoucherWalletPage() {
                       endAt: voucher.endAt,
                       usageCount: voucher.usageCount,
                       maxUsageCount: voucher.maxUsageCount,
-                      status: upcomingVoucher ? "upcoming" : "active",
+                      status: voucher.status ?? (upcomingVoucher ? "upcoming" : "active"),
                       usedAt: voucher.usedAt,
                     }}
                     onOpenDetail={() => setSelected(toDetailSlide(voucher, { scopeNote, warning: lockReason }))}
@@ -276,12 +288,12 @@ export default function CustomerVoucherWalletPage() {
                       label: t("wallet.useNow"),
                       icon: <TicketPercent className="h-3 w-3" />,
                       onClick: () => navigate("/vehicle"),
-                      disabled: upcomingVoucher || reasonCode !== null,
-                      disabledReason: lockReason ?? undefined,
+                      disabled: upcomingVoucher || reasonCode !== null || voucher.status === "Used" || voucher.status === "ExpiredUnused" || voucher.status === "Blocked",
+                      disabledReason: lockReason ?? (voucher.status === "Blocked" ? voucher.statusLabel ?? t("voucherCard.reasonUnavailable") : undefined),
                       onBlocked: () => showToast({
                         type: "info",
                         title: t("wallet.useNow"),
-                        message: lockReason ?? t("voucherCard.reasonUnavailable"),
+                        message: lockReason ?? (voucher.status === "Blocked" ? voucher.statusLabel ?? t("voucherCard.reasonUnavailable") : t("voucherCard.reasonUnavailable")),
                       }),
                     }}
                   />

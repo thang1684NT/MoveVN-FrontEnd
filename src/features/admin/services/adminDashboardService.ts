@@ -47,9 +47,13 @@ export interface DashboardStats {
     bookingValue: number;
   }>;
   promotionUsageTrend: Array<{
-    date: string;
-    usageCount: number;
-    discountAmount: number;
+    period: string;
+    granularity: "Day" | "Month";
+    heldUsageCount: number;
+    completedUsageCount: number;
+    completedDiscountAmount: number;
+    completedSystemAmount: number;
+    completedOwnerAmount: number;
   }>;
   recentBookings: Array<{
     id: number;
@@ -63,8 +67,9 @@ export interface DashboardStats {
 }
 
 export interface DashboardDateFilter {
-  fromDate: string;
-  toDate: string;
+  fromDate?: string;
+  toDate?: string;
+  promotionAllTime?: boolean;
 }
 
 export async function getDashboardStats(filter?: DashboardDateFilter): Promise<DashboardStats> {

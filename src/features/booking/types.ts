@@ -133,6 +133,7 @@ export interface CreateBookingRequest {
   returnLongitude?: number | null;
   customerNote?: string;
   promotionCode?: string;
+  voucherClaimId?: number;
 }
 
 export interface ApproveBookingRequest {

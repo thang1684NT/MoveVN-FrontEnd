@@ -59,7 +59,7 @@ export default function AdminHomePage() {
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-  const [appliedFilter, setAppliedFilter] = useState<DashboardDateFilter | undefined>();
+  const [appliedFilter, setAppliedFilter] = useState<DashboardDateFilter>({ promotionAllTime: true });
 
   async function loadStats(silent = false, filter = appliedFilter) {
     if (silent) setRefreshing(true);
@@ -83,7 +83,7 @@ export default function AdminHomePage() {
   }, []);
 
   function applyDateFilter() {
-    let nextFilter: DashboardDateFilter | undefined;
+    let nextFilter: DashboardDateFilter;
     if (filterMode === "month") {
       const [year, monthNumber] = month.split("-").map(Number);
       const lastDay = new Date(year, monthNumber, 0).getDate();
@@ -108,6 +108,8 @@ export default function AdminHomePage() {
         return;
       }
       nextFilter = { fromDate, toDate };
+    } else {
+      nextFilter = { promotionAllTime: true };
     }
 
     setAppliedFilter(nextFilter);
