@@ -129,7 +129,7 @@ const steps = [text("Ngày thuê"), text("Khuyến mãi"), text("Nhận xe"), te
       setDraft(saved); setSlots(saved.slots); dirty.current = false; setStep(step + 1);
       savedVersion.current = saved.version;
     } catch (err) {
-      setError(assistantFailure(err, text("Thông tin đã thay đổi hoặc chưa hợp lệ. Vui lòng kiểm tra lại."), locale));
+      setError(assistantFailure(err, text("Thông tin đã thay đổi hoặc chưa hợp lệ. Vui lòng kiểm tra lại."), locale, true));
       const latest = await getDraft(conversationId).catch(() => null);
       if (latest && latest.version >= savedVersion.current) {
         const advanced = latest.version > savedVersion.current;

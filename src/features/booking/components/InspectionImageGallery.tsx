@@ -26,7 +26,7 @@ export default function InspectionImageGallery({ images }: { images: CheckInOutI
       {images.map((image, index) => <button key={image.id} type="button" aria-label={t("inspection.gallery.viewAria", { index: index + 1 })} onClick={() => setSelected(index)}
         className="overflow-hidden rounded-md border border-ui-border bg-surface-subtle text-left">
         <div className="aspect-[4/3] w-full"><FittedImage url={image.imageUrl} alt={t("inspection.gallery.alt", { index: index + 1 })} className="block h-full w-full" /></div>
-        <span className="block bg-surface-card px-3 py-2 text-xs text-text-secondary">{t("inspection.gallery.caption", { index: index + 1 })}</span>
+        <span className="block bg-surface-card px-3 py-2 text-xs text-text-secondary">{image.photoCategory ? t(`bookingGuide:labels.${image.photoCategory}`) : t("inspection.gallery.caption", { index: index + 1 })}</span>
       </button>)}
     </div>
     <Modal isOpen={!!photo} title={t("inspection.gallery.modalTitle", { current: selected == null ? "" : selected + 1, total: images.length })} onClose={() => setSelected(null)} className="max-w-6xl">

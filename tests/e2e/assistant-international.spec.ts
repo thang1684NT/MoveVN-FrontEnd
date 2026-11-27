@@ -90,17 +90,18 @@ test("an uncertain identical question about a different car receives its own req
   await page.route("**/api/assistant/conversations/*/messages", async route => {
     if (route.request().method() !== "POST") return route.fallback();
     attempts.push(route.request().postDataJSON());
-    if (attempts.length === 1) return route.abort("failed");
+    if (attempts.length <= 2) return route.abort("failed");
     await route.fulfill({ json: { data: { id: "6632c6f8-f8bb-4714-a9b5-cd1db0e2df9e", status: "Completed", replyLocale: "en", answer: { content: "Please check the selected Mazda 3 details.", replyLocale: "en", cards: [], sources: [], actions: [] } } } });
   });
   await page.getByRole("article", { name: "Car Toyota Vios", exact: true }).getByRole("button", { name: "Ask about this car" }).click();
   await expect(page.getByRole("alert")).toContainText("Receipt has not been confirmed");
   await page.getByRole("article", { name: "Car Mazda 3", exact: true }).getByRole("button", { name: "Ask about this car" }).click();
-  await expect.poll(() => attempts.length).toBe(2);
-  expect(attempts[0].content).toBe(attempts[1].content);
-  expect(attempts[0].clientMessageId).not.toBe(attempts[1].clientMessageId);
+  await expect.poll(() => attempts.length).toBe(3);
+  expect(attempts[1]).toEqual(attempts[0]);
+  expect(attempts[0].content).toBe(attempts[2].content);
+  expect(attempts[0].clientMessageId).not.toBe(attempts[2].clientMessageId);
   expect(attempts[0].context).toMatchObject({ vehicleId: 12 });
-  expect(attempts[1].context).toMatchObject({ vehicleId: 27 });
+  expect(attempts[2].context).toMatchObject({ vehicleId: 27 });
 });
 
 test("an English conversation on the Vietnamese site keeps header and failures in English", async ({ page }) => {
