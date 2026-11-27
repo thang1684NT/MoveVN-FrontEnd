@@ -71,7 +71,10 @@ export default function CustomerVoucherHistoryPage() {
   useEffect(() => { void fetchWallet(); }, [fetchWallet]);
 
   const invalid = useMemo(() => vouchers.filter(isInvalidVoucher), [vouchers]);
-  const used = useMemo(() => vouchers.filter(isUsedVoucher), [vouchers]);
+  const used = useMemo(
+    () => vouchers.filter((voucher) => isUsedVoucher(voucher) && !isInvalidVoucher(voucher)),
+    [vouchers],
+  );
   const counts: Record<HistoryTab, number> = { invalid: invalid.length, used: used.length };
   const displayed = tab === "used" ? used : invalid;
 
@@ -142,17 +145,17 @@ export default function CustomerVoucherHistoryPage() {
             const usedVoucher = isUsedVoucher(voucher);
             const exhaustedVoucher = isExhaustedVoucher(voucher);
             const expiredVoucher = isExpiredVoucher(voucher);
-            const statusLabel = usedVoucher
-              ? t("history.statusUsed")
-              : exhaustedVoucher
-                ? t("history.reasonOutOfUsage")
-                : t("history.reasonExpired");
-            const warning = usedVoucher
-              ? null
-              : exhaustedVoucher
-                ? t("history.warningOutOfUsage")
-                : expiredVoucher
-                  ? t("history.warningExpired")
+            const statusLabel = expiredVoucher
+              ? t("history.reasonExpired")
+              : usedVoucher
+                ? t("history.statusUsed")
+                : t("history.reasonOutOfUsage");
+            const warning = expiredVoucher
+              ? t("history.warningExpired")
+              : usedVoucher
+                ? null
+                : exhaustedVoucher
+                  ? t("history.warningOutOfUsage")
                   : null;
 
             return (

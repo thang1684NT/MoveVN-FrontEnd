@@ -1,15 +1,26 @@
 {
   "promotions": {
-    "usageTitle": "Lượt sử dụng khuyến mãi",
-    "usageDescription": "Số lượt áp dụng còn hiệu lực theo ngày trong khoảng đang xem; mặc định là 14 ngày gần nhất.",
-    "discountTitle": "Giá trị giảm từ khuyến mãi",
-    "discountDescription": "Tổng tiền giảm được ghi nhận từ các lượt áp dụng còn hiệu lực theo ngày.",
-    "totalUses": "Tổng lượt sử dụng:",
-    "totalDiscount": "Tổng tiền giảm:",
-    "uses": "Lượt sử dụng",
-    "discount": "Tiền giảm",
-    "date": "Ngày",
-    "empty": "Chưa có dữ liệu sử dụng khuyến mãi trong khoảng này.",
-    "noDiscount": "Không phát sinh tiền giảm trong khoảng này."
+    "sectionTitle": "Thống kê khuyến mãi",
+    "sectionDescription": "Số liệu được cập nhật theo bộ lọc thời gian ở phía trên.",
+    "comboTitle": "Lượt áp dụng và tiền giảm theo thời gian",
+    "dailyDescription": "Cột thể hiện số lượt theo trạng thái đơn; đường thể hiện tiền giảm trên chuyến hoàn tất trong từng ngày.",
+    "monthlyDescription": "Cột thể hiện số lượt theo trạng thái đơn; đường thể hiện tiền giảm trên chuyến hoàn tất trong từng tháng.",
+    "usesAxis": "Cột: số lượt · trục trái",
+    "discountAxis": "Đường: tiền giảm · trục phải",
+    "useUnit": "lượt",
+    "discountLine": "Tiền giảm chuyến hoàn tất",
+    "heldUses": "Đơn chưa kết thúc",
+    "completedUses": "Chuyến đã hoàn tất",
+    "systemShare": "Hệ thống chịu",
+    "ownerShare": "Chủ xe chịu",
+    "heldMetric": "Lượt đang giữ",
+    "heldMetricHelp": "Đơn chưa hoàn tất và chưa bị hủy hoặc từ chối.",
+    "completedMetric": "Lượt trên chuyến hoàn tất",
+    "completedMetricHelp": "Tính theo ngày áp dụng voucher trong khoảng đang xem.",
+    "discountMetric": "Tiền giảm ghi nhận",
+    "fundingSplit": "Hệ thống: {{system}} · Chủ xe: {{owner}}",
+    "averageMetric": "Giảm trung bình mỗi chuyến",
+    "averageMetricHelp": "Chỉ tính các chuyến đã hoàn tất.",
+    "empty": "Chưa có lượt áp dụng voucher trong khoảng thời gian này."
   }
 }
