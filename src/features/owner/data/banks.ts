@@ -1,3 +1,41 @@
+// Display metadata from https://api.vietqr.io/v2/banks, matched by BIN.
+// Logos load directly from the VietQR CDN; no image files are bundled.
+// Keep the supported bank list and saved names independent of the logo provider.
+// Optical scales compensate for whitespace in the provider PNGs without cropping the marks.
+const BANK_BRANDING: Record<string, { shortName: string; logo: string; logoScale: number }> = {
+  "970436": { shortName: "Vietcombank", logo: "https://cdn.vietqr.io/img/VCB.png", logoScale: 1.3 },
+  "970418": { shortName: "BIDV", logo: "https://cdn.vietqr.io/img/BIDV.png", logoScale: 1.5 },
+  "970415": { shortName: "VietinBank", logo: "https://cdn.vietqr.io/img/ICB.png", logoScale: 1.3 },
+  "970405": { shortName: "Agribank", logo: "https://cdn.vietqr.io/img/VBA.png", logoScale: 1.13 },
+  "970422": { shortName: "MB Bank", logo: "https://cdn.vietqr.io/img/MB.png", logoScale: 1.5 },
+  "970407": { shortName: "Techcombank", logo: "https://cdn.vietqr.io/img/TCB.png", logoScale: 1.15 },
+  "970416": { shortName: "ACB", logo: "https://cdn.vietqr.io/img/ACB.png", logoScale: 1.65 },
+  "970432": { shortName: "VPBank", logo: "https://cdn.vietqr.io/img/VPB.png", logoScale: 1.35 },
+  "970423": { shortName: "TPBank", logo: "https://cdn.vietqr.io/img/TPB.png", logoScale: 1.35 },
+  "970403": { shortName: "Sacombank", logo: "https://cdn.vietqr.io/img/SACOMBANK.png", logoScale: 1.3 },
+  "970437": { shortName: "HDBank", logo: "https://cdn.vietqr.io/img/HDB.png", logoScale: 1.4 },
+  "970443": { shortName: "SHB", logo: "https://cdn.vietqr.io/img/SHB.png", logoScale: 1.6 },
+  "970441": { shortName: "VIB", logo: "https://cdn.vietqr.io/img/VIB.png", logoScale: 1.7 },
+  "970449": { shortName: "LPBank", logo: "https://cdn.vietqr.io/img/LPBANK.png", logoScale: 1.4 },
+  "970426": { shortName: "MSB", logo: "https://cdn.vietqr.io/img/MSB.png", logoScale: 1.35 },
+  "970429": { shortName: "SCB", logo: "https://cdn.vietqr.io/img/SCB.png", logoScale: 1.7 },
+  "970448": { shortName: "OCB", logo: "https://cdn.vietqr.io/img/OCB.png", logoScale: 1.45 },
+  "970440": { shortName: "SeABank", logo: "https://cdn.vietqr.io/img/SEAB.png", logoScale: 1.45 },
+  "970452": { shortName: "KienlongBank", logo: "https://cdn.vietqr.io/img/KLB.png", logoScale: 1.02 },
+  "970425": { shortName: "ABBANK", logo: "https://cdn.vietqr.io/img/ABB.png", logoScale: 1.5 },
+  "970427": { shortName: "VietABank", logo: "https://cdn.vietqr.io/img/VAB.png", logoScale: 1.15 },
+  "970428": { shortName: "Nam A Bank", logo: "https://cdn.vietqr.io/img/NAB.png", logoScale: 1.2 },
+  "970412": { shortName: "PVcomBank", logo: "https://cdn.vietqr.io/img/PVCB.png", logoScale: 1.65 },
+  "970431": { shortName: "Eximbank", logo: "https://cdn.vietqr.io/img/EIB.png", logoScale: 1.2 },
+  "970409": { shortName: "BAC A BANK", logo: "https://cdn.vietqr.io/img/BAB.png", logoScale: 1.35 },
+  "970421": { shortName: "VRB", logo: "https://cdn.vietqr.io/img/VRB.png", logoScale: 1.8 },
+  "422589": { shortName: "CIMB", logo: "https://cdn.vietqr.io/img/CIMB.png", logoScale: 1.3 },
+  "458761": { shortName: "HSBC", logo: "https://cdn.vietqr.io/img/HSBC.png", logoScale: 1.35 },
+  "970438": { shortName: "BaoVietBank", logo: "https://cdn.vietqr.io/img/BVB.png", logoScale: 1.3 },
+  "970419": { shortName: "NCB", logo: "https://cdn.vietqr.io/img/NCB.png", logoScale: 1.35 },
+  "970400": { shortName: "SaigonBank", logo: "https://cdn.vietqr.io/img/SGICB.png", logoScale: 1.7 },
+};
+
 export const VIETNAM_BANKS = [
   { code: "VCB", bin: "970436", name: "Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)" },
   { code: "BIDV", bin: "970418", name: "Ngân hàng TMCP Đầu tư và Phát triển Việt Nam (BIDV)" },
@@ -30,6 +68,20 @@ export const VIETNAM_BANKS = [
   { code: "BVB", bin: "970438", name: "Ngân hàng TMCP Bảo Việt (BaoVietBank)" },
   { code: "NCB", bin: "970419", name: "Ngân hàng TMCP Quốc Dân (NCB)" },
   { code: "SGB", bin: "970400", name: "Ngân hàng TMCP Sài Gòn Công Thương (SaigonBank)" },
-];
+].map((bank) => ({ ...bank, ...BANK_BRANDING[bank.bin] }));
 
 export type BankInfo = (typeof VIETNAM_BANKS)[number];
+
+export function normalizeBankSearch(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export function findVietnamBank(bin?: string | null, name?: string | null): BankInfo | undefined {
+  if (bin?.trim()) return VIETNAM_BANKS.find((bank) => bank.bin === bin.trim());
+  const normalized = normalizeBankSearch(name ?? "");
+  if (!normalized) return undefined;
+  return VIETNAM_BANKS.find((bank) => [
+    bank.name, bank.shortName, bank.code, bank.name.replace(/\s*\([^)]*\)\s*$/, ""),
+  ].some((alias) => normalizeBankSearch(alias) === normalized));
+}
