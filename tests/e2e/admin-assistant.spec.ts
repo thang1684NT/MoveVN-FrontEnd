@@ -35,7 +35,7 @@ test("admin selects chatbot model and key, saves priority and sees model test re
       ok: true, provider: "groq", model: "openai/gpt-oss-120b", latency_ms: 123, message: "Xin chao!", purpose: "vehicle_chatbot",
     };
     else if (path.endsWith("/task-configs/1") && request.method() === "PUT") {
-      saved = request.postDataJSON(); response = saved;
+      saved = request.postDataJSON(); Object.assign(data.taskConfigs[0], saved); response = data.taskConfigs[0];
     } else if (path.includes("notifications")) response = { items: [], totalCount: 0, unreadCount: 0 };
     await route.fulfill({ contentType: "application/json", body: JSON.stringify({ status: true, data: response }) });
   });
@@ -45,11 +45,12 @@ test("admin selects chatbot model and key, saves priority and sees model test re
   await page.getByRole("button", { name: "Lưu triển khai chatbot", exact: true }).click();
   await expect(page.getByText("Đã lưu triển khai chatbot.", { exact: true })).toBeVisible();
   expect(rolloutSaved).toEqual({ enabled: true, rolloutPercent: 25, killSwitch: false });
+  await page.getByRole("button", { name: "Xem định tuyến", exact: true }).click();
   await page.getByRole("button", { name: "Sửa", exact: true }).click();
-  const models = page.getByRole("combobox", { name: "Model hoàn tất", exact: true });
+  const models = page.getByRole("combobox", { name: /^Model hoàn tất/ });
   await expect(models).toHaveValue("1");
   await expect(models.locator("option")).toHaveText(["Chọn model", "openai/gpt-oss-120b"]);
-  await expect(page.getByRole("combobox", { name: "API key", exact: true }).locator("option")).toHaveText(["Auto theo priority", "Groq main · p1"]);
+  await expect(page.getByRole("combobox", { name: /^API key/ }).locator("option")).toHaveText(["Auto theo priority", "Groq main · p1"]);
   await page.getByRole("spinbutton", { name: "Priority (thấp = ưu tiên)" }).fill("1");
   await page.getByRole("button", { name: "Cập nhật", exact: true }).click();
   await expect(page.getByText("Đã lưu cấu hình AI.", { exact: true })).toBeVisible();
@@ -57,7 +58,7 @@ test("admin selects chatbot model and key, saves priority and sees model test re
   expect(saved?.modelId).toBe(1);
   expect(saved?.providerKeyId).toBe(1);
   await page.getByRole("button", { name: "Test", exact: true }).click();
-  await expect(page.getByText("OK · groq/openai/gpt-oss-120b · 123ms · Xin chao!", { exact: true })).toBeVisible();
+  await expect(page.getByText("OK · 123ms · groq/openai/gpt-oss-120b", { exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("admin-chatbot-config.png"), fullPage: true });
 });

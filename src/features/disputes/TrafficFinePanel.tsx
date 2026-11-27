@@ -1,3 +1,5 @@
+import FilePhotoPreview from "@/components/common/FilePhotoPreview";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -28,8 +30,10 @@ export function validProofFiles(files: File[]) {
 }
 function Images({ urls }: { urls?: string | null }) {
   const { t } = useTranslation("disputes");
-  return <div className="flex flex-wrap gap-2">{(urls ?? "").split(/[\n\r,]+/).filter(Boolean).map(url =>
-    <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={t("trafficFine.evidenceAlt")} className="h-24 w-24 rounded-md border object-cover" /></a>)}</div>;
+  const [selected, setSelected] = useState<string | null>(null);
+  return <><div className="flex flex-wrap gap-2">{(urls ?? "").split(/[\n\r,]+/).filter(Boolean).map(url =>
+    <button type="button" key={url} onClick={() => setSelected(url)}><img src={url} alt={t("trafficFine.evidenceAlt")} className="h-24 w-24 rounded-md border object-contain" /></button>)}</div>
+    {selected ? <ImagePreviewModal src={selected} onClose={() => setSelected(null)} /> : null}</>;
 }
 
 export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
@@ -115,7 +119,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
       <label className="block text-sm">{t("trafficFine.paidAtLabel")}<input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} className={input} /></label>
       <label className="block text-sm">{t("trafficFine.referenceLabel")}<input value={reference} maxLength={150} onChange={e => setReference(e.target.value)} className={input} /></label>
       <label className="block text-sm">{t("trafficFine.proofImagesLabel")}<input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setFiles(Array.from(e.target.files ?? []))} className={input} /></label>
-      <Button isLoading={busy} disabled={!validProofFiles(files) || !paidAt || !reference.trim()} onClick={() => void act("payment-proof")}>{t("trafficFine.submitProof")}</Button>
+      <FilePhotoPreview files={files} disabled={busy} onRemove={index => setFiles(current => current.filter((_, i) => i !== index))} /><Button isLoading={busy} disabled={!validProofFiles(files) || !paidAt || !reference.trim()} onClick={() => void act("payment-proof")}>{t("trafficFine.submitProof")}</Button>
     </div>}
     {owner && fine.paymentMode === "ReimburseOwner" && pending && !pending.ownerReceiptConfirmedAt && <Button isLoading={busy} onClick={() => void act("confirm-owner-receipt")}>{t("trafficFine.confirmReceipt", { amount: money(fine.amount) })}</Button>}
     {handler && pending && <div className="space-y-2"><p className="text-sm">{t("trafficFine.reviewHint")}</p><div className="flex flex-wrap gap-2">

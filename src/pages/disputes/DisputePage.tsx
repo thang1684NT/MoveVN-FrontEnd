@@ -1,3 +1,5 @@
+import FilePhotoPreview from "@/components/common/FilePhotoPreview";
+import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import useDialogFocus from "@/hooks/useDialogFocus";
@@ -142,6 +144,7 @@ export default function DisputePage() {
   const [keyword, setKeyword] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [createEvidenceImages, setCreateEvidenceImages] = useState<EvidenceImage[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
   const [escalationReason, setEscalationReason] = useState("");
@@ -533,6 +536,7 @@ export default function DisputePage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-0 sm:px-6" style={{ contain: "inline-size" }}>
+      {previewImage ? <ImagePreviewModal src={previewImage} onClose={() => setPreviewImage(null)} /> : null}
       <OperationsHero><section className="ops-hero-content flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="mt-1 max-w-full truncate text-3xl font-bold text-primary">{title}</h1>
@@ -1057,7 +1061,7 @@ export default function DisputePage() {
                       } else setEvidenceFiles(current => [...current, ...files]);
                       event.target.value = "";
                     }} />
-                    {evidenceFiles.map((file, index) => <div key={index} className="flex items-center gap-2 text-sm"><span className="min-w-0 break-all">{file.name}</span><button title={t("evidenceSubmit.removeImage")} onClick={() => setEvidenceFiles(files => files.filter((_, i) => i !== index))}><X className="h-4 w-4" /></button></div>)}
+                    <FilePhotoPreview files={evidenceFiles} disabled={isSubmitting} onRemove={index => setEvidenceFiles(files => files.filter((_, i) => i !== index))} />
                     <Button type="button" size="sm" onClick={() => void submitEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceMessage.trim() && evidenceFiles.length === 0}>
                       {t("evidenceSubmit.submit")}
                     </Button>
@@ -1168,7 +1172,7 @@ export default function DisputePage() {
                 <div className="flex flex-wrap gap-2">
                   {createEvidenceImages.map((image) => (
                     <div key={image.id} className="group relative h-20 w-20 overflow-hidden rounded-md border border-ui-border">
-                      <img src={image.previewUrl} alt="Evidence" className="h-full w-full object-cover" />
+                      <button type="button" className="h-full w-full" aria-label={t("bookingGuide:view", { index: 1 })} onClick={() => setPreviewImage(image.previewUrl)}><img src={image.previewUrl} alt="Evidence" className="h-full w-full object-cover" /></button>
                       <button
                         type="button"
                         onClick={() => removeCreateEvidenceImage(image.id)}

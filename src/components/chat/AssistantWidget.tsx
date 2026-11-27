@@ -11,6 +11,7 @@ import type { AssistantAnswer, Conversation, MessageResult, ResourceCard, Timeli
 import { answerActionsAllowed, assistantRequestKey, applyMessageResult, assistantSendCanRetry, bookingPeriodFromCard, conversationBookingPeriod, isPendingMessage, pendingNotice } from "@/features/assistant/assistantProtocol";
 import { subscribeAssistant } from "@/features/assistant/assistantConnection";
 import { formatPromoDiscount } from "@/features/assistant/promoDiscount";
+import { AssistantMarkdown } from "@/features/assistant/assistantMarkdown";
 import { AgentBlocks } from "./AssistantBookingCards";
 import BookingFunnel from "./BookingFunnel";
 import { supportTicketRoot } from "@/features/supportTickets/supportTicketNavigation";
@@ -374,7 +375,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const renderChat = (content: ReactNode) => embedded ? (embedded.container ? createPortal(content, embedded.container) : null) : content;
 
   return <AssistantLocaleProvider locale={locale}><div className={embedded ? "contents" : "fixed bottom-5 right-5 z-[60] sm:bottom-7 sm:right-7"}>
-    {open && renderChat(<section role={embedded ? undefined : "dialog"} aria-label={text("Trợ lý MoveVN")} className={embedded ? "relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-card text-text-primary" : `absolute right-0 flex w-[min(400px,calc(100vw-40px))] flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card text-text-primary shadow-[0_12px_48px_rgba(0,0,0,0.16)] ${groupedDock ? "bottom-[204px] h-[min(640px,calc(100dvh-15rem))]" : "bottom-[72px] h-[min(640px,calc(100dvh-116px))]"}`}>
+    {open && renderChat(<section role={embedded ? undefined : "dialog"} aria-label={text("Trợ lý MoveVN")} className={embedded ? "assistant-panel-fade relative flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-card text-text-primary" : `assistant-panel-enter absolute right-0 flex w-[min(400px,calc(100vw-40px))] flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card text-text-primary shadow-[0_12px_48px_rgba(0,0,0,0.16)] ${groupedDock ? "bottom-[204px] h-[min(640px,calc(100dvh-15rem))]" : "bottom-[72px] h-[min(640px,calc(100dvh-116px))]"}`}>
       <header className={`flex shrink-0 items-center gap-2 border-b border-ui-border ${embedded ? "px-3 py-1.5" : "px-4 py-3"}`}>
         {!embedded && <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">{staff ? <Headphones size={22} /> : <Bot size={23} />}</div>}
         <div className="min-w-0 flex-1">{!embedded && <h2 className="text-[15px] font-semibold">{text("Trợ lý MoveVN")} </h2>}<p className="flex items-center gap-1.5 text-xs text-text-muted"><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${closed ? "bg-neutral-400" : "bg-emerald-500"}`} /><span className="truncate">{statusText[conversation?.status ?? "BotActive"]}</span></p></div>
@@ -394,7 +395,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
         }} className="h-full overflow-y-auto overscroll-contain px-4 py-5 [overflow-anchor:none]" aria-live="polite" aria-relevant="additions">
         <div>
           {loading && timeline.length === 0 ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-emerald-700" aria-label={text("Đang tải")} /></div> : timeline.length === 0 && <div className="py-5"><span className="mb-4 inline-flex rounded-lg bg-emerald-50 p-3 text-emerald-700"><Bot size={27} /></span><h3 className="text-lg font-semibold">{text("Mình có thể giúp gì cho bạn?")} </h3><p className="mt-2 text-sm leading-6 text-text-muted">{text("Cùng tìm chiếc xe phù hợp hoặc giải đáp về chuyến đi của bạn.")} </p><div className="mt-6 flex flex-col items-start gap-2">{prompts.map((text) => <button key={text} disabled={busy} onClick={() => void send(text)} className="max-w-full rounded-lg border border-ui-border px-3 py-2.5 text-left text-sm hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-50">{text}</button>)}</div></div>}
-          {firstPage > 1 && <button onClick={() => void earlier()} disabled={loading} className="mb-4 w-full text-xs text-emerald-700">{text("Xem tin trước")} </button>}
+          {firstPage > 1 && <button onClick={() => void earlier()} disabled={loading} className="mb-4 w-full text-xs text-emerald-700 dark:text-emerald-400">{text("Xem tin trước")} </button>}
           <div className="space-y-5">{timeline.map((item) => <AssistantMessage key={item.role === "user" && item.requestId ? optimisticKeys.current.get(item.requestId) ?? `user:${item.requestId}` : item.requestId ? `${item.role}:${item.requestId}` : item.id}
             item={item} vote={item.requestId ? votes[item.requestId] : undefined} onVote={vote} onSend={send} onNavigate={onNavigate}
             onBook={user.roles.includes("Customer") && item.status === "Completed" && !closed ? openBooking : undefined}
@@ -418,7 +419,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
         : closed ? <div className="border-t p-4"><button onClick={newConversation} className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 p-3 text-sm text-white"><Plus size={16} />{text("Bắt đầu trò chuyện mới")} </button></div>
         : <form className="shrink-0 border-t border-ui-border px-4 pb-3 pt-3" onSubmit={(event) => { event.preventDefault(); void send(); }}>
           {!staff && items.length > 0 && <QuickReplies disabled={busy || pending || loading} onPick={(text) => void send(text)} serverReplies={[...items].reverse().find(item => item.answer)?.answer?.quickReplies} />}
-          <div className="assistant-composer flex items-end gap-2 rounded-lg border border-ui-border bg-surface-base p-2 focus-within:border-emerald-600"><textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} maxLength={2000} rows={embedded ? 1 : 2} aria-label={text("Tin nhắn cho trợ lý")} placeholder={staff ? text("Nhắn cho nhân viên…") : text("Hỏi MoveVN…")} className="min-w-0 flex-1 resize-none bg-transparent px-1 text-base leading-5 sm:text-sm outline-none placeholder:text-text-muted" /><button type="submit" aria-label={text("Gửi tin nhắn")} title={text("Gửi tin nhắn")} disabled={busy || loading || !draft.trim()} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-surface-subtle disabled:text-text-muted">{busy ? <Loader2 size={17} className="animate-spin" /> : <ArrowUp size={18} />}</button></div>
+          <div className="assistant-composer flex items-end gap-2 rounded-lg border border-ui-border bg-surface-base p-2 focus-within:border-emerald-600"><textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} maxLength={2000} rows={embedded ? 1 : 2} aria-label={text("Tin nhắn cho trợ lý")} placeholder={staff ? text("Nhắn cho nhân viên…") : text("Hỏi MoveVN…")} className="min-w-0 flex-1 resize-none bg-transparent px-1 text-base leading-5 sm:text-sm outline-none placeholder:text-text-muted" /><button type="submit" aria-label={text("Gửi tin nhắn")} title={text("Gửi tin nhắn")} disabled={busy || loading || !draft.trim()} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-700 text-white transition hover:bg-emerald-800 active:scale-95 disabled:bg-surface-subtle disabled:text-text-muted">{busy ? <Loader2 size={17} className="animate-spin" /> : <ArrowUp size={18} />}</button></div>
           <div className="mt-2 flex items-center justify-between"><span className="text-caption text-text-muted">{draft.length > 1800 ? `${draft.length}/2000` : "MoveVN"}</span>{user.roles.includes("Customer") && !staff && <button type="button" disabled={busy} onClick={() => { setStaffNote(lastQuestion ?? ""); setConfirmStaff(true); }} className="flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-emerald-700"><Headphones size={13} />{text("Gặp nhân viên")} </button>}</div>
         </form>}
       </>}
@@ -432,7 +433,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       onBooked={onNavigate}
     />}
     </section>)}
-    {!embedded && <button ref={launcher} aria-label={open ? text("Đóng trợ lý MoveVN") : text("Mở trợ lý MoveVN")} aria-expanded={open} title={text("Trợ lý MoveVN")} onClick={() => { if (!open) window.dispatchEvent(new Event("movevn:assistant-open")); setOpen((value) => !value); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-emerald-200">{open ? <X size={20} /> : <Bot size={21} />}</button>}
+    {!embedded && <button ref={launcher} aria-label={open ? text("Đóng trợ lý MoveVN") : text("Mở trợ lý MoveVN")} aria-expanded={open} title={text("Trợ lý MoveVN")} onClick={() => { if (!open) window.dispatchEvent(new Event("movevn:assistant-open")); setOpen((value) => !value); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-700 text-white shadow-lg transition hover:bg-emerald-800 active:scale-95 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-emerald-200">{open ? <X size={20} /> : <Bot size={21} />}</button>}
   </div></AssistantLocaleProvider>;
 }
 
@@ -449,17 +450,17 @@ const AssistantMessage = memo(function AssistantMessage({ item, vote, onVote, on
   const { text, locale } = useAssistantText(item.answer?.replyLocale ?? item.replyLocale);
   return <AssistantLocaleProvider locale={locale}><div className="assistant-message-enter space-y-3"><div className={item.role === "user" ? "flex justify-end" : ""}>
     <div className={item.role === "user" ? "max-w-[88%] rounded-lg bg-emerald-700 px-3.5 py-2.5 text-sm text-white" : "min-w-0 text-sm"}>
-      {item.role !== "user" && <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700">{item.role === "staff" ? <Headphones size={13} /> : <Bot size={14} />}{item.role === "staff" ? text("Nhân viên MoveVN") : "MoveVN AI"}</p>}
-      <p className="whitespace-pre-wrap break-words leading-6 [overflow-wrap:anywhere]">{item.status === "Stale" ? assistantError("AI_SOURCE_STALE", locale) : item.content}</p>
+      {item.role !== "user" && <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">{item.role === "staff" ? <Headphones size={13} /> : <Bot size={14} />}{item.role === "staff" ? text("Nhân viên MoveVN") : "MoveVN AI"}</p>}
+      {item.status === "Stale" ? <p className="whitespace-pre-wrap break-words leading-6 [overflow-wrap:anywhere]">{assistantError("AI_SOURCE_STALE", locale)}</p> : item.role === "user" ? <p className="whitespace-pre-wrap break-words leading-6 [overflow-wrap:anywhere]">{item.content}</p> : <AssistantMarkdown content={item.content} />}
       {item.answer && <AnswerDetails answer={item.answer} onNavigate={onNavigate} onBook={onBook} onHandoff={onHandoff} onAsk={item.requestId ? vehicleId => void onSend(text("Cho tôi biết thêm về xe này"), { vehicleId, source: "assistant_card", sourceMessageId: item.requestId }) : undefined} onMore={() => void onSend(text("Xem thêm xe theo các điều kiện vừa tìm"))} disabled={disabled} />}
       {item.answer?.blocks && conversationId && <AgentBlocks blocks={item.answer.blocks} conversationId={conversationId} onChanged={onChanged} onBooked={onNavigate} disabled={disabled || !answerActionsAllowed(item, latestDraftVersion < 0 ? undefined : latestDraftVersion, pending) || item.id !== latestConfirmationId} />}
       {item.role === "assistant" && item.status === "Completed" && item.requestId && <div className="mt-2 flex gap-1">{[true, false].map((helpful) => <button key={String(helpful)} className={`flex h-7 w-7 items-center justify-center rounded ${vote === helpful ? "bg-emerald-50 text-emerald-700" : "text-text-muted hover:bg-surface-subtle"}`} aria-label={helpful ? text("Câu trả lời hữu ích") : text("Câu trả lời chưa hữu ích")} aria-pressed={vote === helpful} title={helpful ? text("Hữu ích") : text("Chưa hữu ích")} onClick={() => void onVote(item.requestId!, helpful)}>{helpful ? <ThumbsUp size={13} /> : <ThumbsDown size={13} />}</button>)}</div>}
     </div>
   </div>
     {item.role === "user" && item.status === "Failed" && <div aria-label={text("Phản hồi chưa hoàn tất")} className="text-sm">
-      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700"><Bot size={14} />MoveVN AI</p>
+      <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"><Bot size={14} />MoveVN AI</p>
       <p className="leading-6">{assistantError(item.errorCode, locale)}</p>
-      {(!item.errorCode || ["AI_TIMEOUT", "AI_RATE_LIMITED", "AI_PROVIDER_ERROR", "AI_UNAVAILABLE", "AI_PROCESSING_ERROR"].includes(item.errorCode)) && <button type="button" disabled={disabled} onClick={() => void onSend(item.content)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 disabled:opacity-40"><RotateCcw size={12} />{text("Thử lại yêu cầu")} </button>}
+      {(!item.errorCode || ["AI_TIMEOUT", "AI_RATE_LIMITED", "AI_PROVIDER_ERROR", "AI_UNAVAILABLE", "AI_PROCESSING_ERROR"].includes(item.errorCode)) && <button type="button" disabled={disabled} onClick={() => void onSend(item.content)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 disabled:opacity-40"><RotateCcw size={12} />{text("Thử lại yêu cầu")} </button>}
     </div>}
   </div></AssistantLocaleProvider>;
 });
@@ -467,7 +468,7 @@ const AssistantMessage = memo(function AssistantMessage({ item, vote, onVote, on
 function QuickReplies({ disabled, onPick, serverReplies }: { disabled: boolean; onPick: (text: string) => void; lastAnswer?: string; serverReplies?: string[] }) {
   const { text } = useAssistantText();
   const chips = serverReplies ?? [text("Tìm xe phù hợp với tôi"), text("Có mã giảm giá nào không?"), text("Thuê xe cần giấy tờ gì?")];
-  return <div className="mb-2 flex min-h-9 gap-1.5 overflow-x-auto py-1 [scrollbar-width:thin]">{chips.map(value => <button key={value} type="button" disabled={disabled} onClick={() => onPick(value)} className="shrink-0 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs text-emerald-800 hover:bg-emerald-100 disabled:opacity-40">{value}</button>)}</div>;
+  return <div className="assistant-quick-replies mb-2 flex max-h-36 flex-wrap gap-1.5 overflow-y-auto overscroll-contain py-1 [scrollbar-width:thin]">{chips.map(value => <button key={value} type="button" disabled={disabled} onClick={() => onPick(value)} className="min-h-9 max-w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-left text-xs text-emerald-800 [overflow-wrap:anywhere] hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-40 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200 dark:hover:bg-emerald-900">{value}</button>)}</div>;
 }
 
 function AnswerDetails({ answer, onNavigate, onMore, onBook, disabled, onHandoff, onAsk }: { answer: AssistantAnswer; onNavigate: () => void; onMore: () => void; onBook?: (vehicle: ResourceCard, period?: { startAt?: string; endAt?: string }) => void; disabled: boolean; onHandoff?: () => void; onAsk?: (vehicleId: number) => void }) {
@@ -489,24 +490,24 @@ function AnswerDetails({ answer, onNavigate, onMore, onBook, disabled, onHandoff
           <div className="min-w-0 flex-1">
             <p className="break-words text-xs font-semibold">{card.bookingCode || card.vehicleName || `${card.brandName ?? ""} ${card.modelName ?? ""}`.trim() || `#${card.id}`}</p>
             <p className="mt-1 break-words text-xs text-text-secondary">{[card.seatCount ? text("{{count}} chỗ", { count: card.seatCount }) : null, card.transmission ? text(card.transmission) : null, card.fuelType ? text(card.fuelType) : null, card.areaName].filter(Boolean).join(" · ")}</p>
-            {card.pricePerDay != null && <p className="mt-1 text-xs text-emerald-700">{group.name === "vehicles.detail" ? text("Giá niêm yết: ") : text("Giá tham khảo: ")}{money(card.pricePerDay)}{text("/ngày")} </p>}
-            {card.totalDynamicPrice != null && <p className="mt-1 text-xs font-semibold text-emerald-700">{money(card.totalDynamicPrice)} / {card.rentalDays}{text("ngày")} </p>}
-            {card.totalAmount != null && <p className="mt-1 text-xs text-emerald-700">{money(card.totalAmount)}</p>}
+            {card.pricePerDay != null && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">{group.name === "vehicles.detail" ? text("Giá niêm yết: ") : text("Giá tham khảo: ")}{money(card.pricePerDay)}{text("/ngày")} </p>}
+            {card.totalDynamicPrice != null && <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{money(card.totalDynamicPrice)} / {card.rentalDays}{text("ngày")} </p>}
+            {card.totalAmount != null && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">{money(card.totalAmount)}</p>}
             {card.quote && <p className="mt-1 text-xs">{text("Dự kiến hoàn:")} {money(card.quote.refundAmount)}</p>}
             <span className="mt-1 inline-block text-xs text-text-muted">{text("Xem chi tiết")} </span>
           </div><ExternalLink size={13} className="shrink-0 text-text-muted" />
         </Link>
         {onBook && ["vehicles.search", "vehicles.detail"].includes(group.name) && group.data.lookupStatus !== "unavailable" && <div className="border-t border-ui-border px-2.5 py-2"><button type="button" disabled={disabled} onClick={() => onBook(card, { ...bookingPeriodFromCard(group.data), ...answer.rentalPeriod })} className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-40"><CalendarCheck size={15} />{text("Đặt xe nhanh")} </button></div>}
-        {onAsk && ["vehicles.search", "vehicles.detail"].includes(group.name) && <button type="button" disabled={disabled} onClick={() => onAsk(card.id)} className="w-full border-t border-ui-border px-3 py-2 text-xs text-emerald-700 disabled:opacity-40">{text("Hỏi về xe này")}</button>}
+        {onAsk && ["vehicles.search", "vehicles.detail"].includes(group.name) && <button type="button" disabled={disabled} onClick={() => onAsk(card.id)} className="w-full border-t border-ui-border px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400 disabled:opacity-40">{text("Hỏi về xe này")}</button>}
         </article>)}
-        {group.data.hasMore && <button type="button" disabled={disabled} onClick={onMore} className="text-xs font-semibold text-emerald-700 disabled:opacity-40">{text("Xem thêm xe")} </button>}
+        {group.data.hasMore && <button type="button" disabled={disabled} onClick={onMore} className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 disabled:opacity-40">{text("Xem thêm xe")} </button>}
       </>}
     </div>)}
-    {answer.sources.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{answer.sources.filter((source, index, all) => all.findIndex((s) => s.id === source.id) === index).map((source) => <Link key={source.id} to={`/policies/${encodeURIComponent(source.slug)}`} onClick={onNavigate} className="inline-flex max-w-full items-center gap-1 rounded border border-ui-border px-2 py-1 text-caption text-text-muted hover:text-emerald-700"><ExternalLink size={11} className="shrink-0" /><span className="break-words">{source.title}</span></Link>)}</div>}
+    {answer.sources.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{answer.sources.filter((source, index, all) => all.findIndex((s) => s.id === source.id) === index).map((source) => <Link key={source.id} to={source.contentType === "GUIDE" ? `/huong-dan/${encodeURIComponent(source.slug)}` : source.contentType === "FAQ" ? `/faq/${encodeURIComponent(source.slug)}` : `/policies/${encodeURIComponent(source.slug)}`} onClick={onNavigate} className="inline-flex max-w-full items-center gap-1 rounded border border-ui-border px-2 py-1 text-caption text-text-muted hover:text-emerald-700"><ExternalLink size={11} className="shrink-0" /><span className="break-words">{source.title}</span></Link>)}</div>}
     {answer.actions.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{answer.actions.map((action, index) => action.type === "RequestHandoff"
-      ? onHandoff && <button key={index} type="button" disabled={disabled} onClick={onHandoff} className="rounded-lg border border-ui-border px-3 py-2 text-xs text-emerald-700 disabled:opacity-40">{text("Gặp nhân viên")}</button>
+      ? onHandoff && <button key={index} type="button" disabled={disabled} onClick={onHandoff} className="rounded-lg border border-ui-border px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400 disabled:opacity-40">{text("Gặp nhân viên")}</button>
       : action.resourceId && /^[1-9]\d{0,14}$/.test(action.resourceId) && ["OpenVehicle", "OpenBooking"].includes(action.type)
-        ? <Link key={index} to={action.type === "OpenVehicle" ? `/vehicle/${action.resourceId}` : `/customer/bookings/${action.resourceId}`} onClick={onNavigate} className="rounded-lg border border-ui-border px-3 py-2 text-xs text-emerald-700">{action.type === "OpenVehicle" ? text("Xem xe") : text("Xem đơn")}</Link> : null)}</div>}
+        ? <Link key={index} to={action.type === "OpenVehicle" ? `/vehicle/${action.resourceId}` : `/customer/bookings/${action.resourceId}`} onClick={onNavigate} className="rounded-lg border border-ui-border px-3 py-2 text-xs text-emerald-700 dark:text-emerald-400">{action.type === "OpenVehicle" ? text("Xem xe") : text("Xem đơn")}</Link> : null)}</div>}
   </>;
 }
 
@@ -515,9 +516,9 @@ function PromoCards({ group }: { group: AssistantAnswer["cards"][number] }) {
   const items = (group.data.items ?? []).filter((card) => card.id);
   if (items.length === 0) return <p className="text-xs text-text-muted">{text("Hiện chưa có mã giảm giá nào.")} </p>;
   const discount = (card: ResourceCard) => formatPromoDiscount(card, money, locale);
-  return <>{items.map((card) => <div key={card.id} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5">
-    <p className="text-xs font-semibold text-emerald-800">{card.code} — {card.name}</p>
-    <p className="mt-0.5 text-xs text-emerald-700">{discount(card)}</p>
+  return <>{items.map((card) => <div key={card.id} className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5 dark:border-emerald-800 dark:bg-emerald-950/50">
+    <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">{card.code} — {card.name}</p>
+    <p className="mt-0.5 text-xs text-emerald-700 dark:text-emerald-400">{discount(card)}</p>
     {card.description && <p className="mt-1 break-words text-xs text-text-secondary">{card.description}</p>}
     {card.endAt && <p className="mt-1 text-caption text-text-muted">{text("Hạn dùng:")} {date(card.endAt, true)}</p>}
   </div>)}</>;
@@ -534,6 +535,6 @@ function ReviewCards({ group, onNavigate }: { group: AssistantAnswer["cards"][nu
       <p className="text-xs font-semibold text-amber-600">{"★".repeat(Math.max(1, Math.min(5, card.rating ?? 5)))}</p>
       {card.comment && <p className="mt-1 break-words text-xs leading-5 text-text-secondary">{card.comment}</p>}
     </div>)}
-    {typeof group.data.id === "number" && <Link to={`/vehicle/${group.data.id}`} onClick={onNavigate} className="text-xs font-semibold text-emerald-700">{text("Xem xe")}</Link>}
+    {typeof group.data.id === "number" && <Link to={`/vehicle/${group.data.id}`} onClick={onNavigate} className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">{text("Xem xe")}</Link>}
   </>;
 }

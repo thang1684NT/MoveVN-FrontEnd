@@ -13,6 +13,7 @@ export interface BookingResponse {
   customerName?: string | null;
   vehicleId: number;
   vehicleName?: string;
+  vehicleType?: string | null;
   vehicleImage?: string;
   ownerId: number;
   ownerName?: string | null;
@@ -160,6 +161,7 @@ export interface CheckInOutImageResponse {
   inspectionId?: number;
   imageUrl: string;
   imageType: string;
+  photoCategory?: string | null;
   uploadedBy: number;
   createdAt: string;
 }
