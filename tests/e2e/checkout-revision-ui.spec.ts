@@ -2,7 +2,122 @@ import { test, expect, type Page } from "@playwright/test";
 
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }, permissions: ["camera"] });
 
-async function setup(page: Page, role: "Owner" | "Customer", completed = false, options: { booking?: Record<string, unknown>; reports?: unknown[] } = {}) {
+async function failCameraRequests(page: Page, name: string, count: number) {
+  await page.addInitScript(({ name, count }) => {
+    const state = { requests: 0, failures: count, errors: [] as string[] };
+    Object.assign(window, { inspectionCameraTest: state });
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      state.requests++;
+      if (state.failures > 0) { state.failures--; state.errors.push(name); throw new DOMException("Simulated camera failure", name); }
+      try { return await original(constraints); }
+      catch (cause) { state.errors.push(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause)); throw cause; }
+    };
+  }, { name, count });
+}
+
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  const diagnostics = await page.evaluate(() => {
+    const preview = document.querySelector("video");
+    return {
+      camera: (window as unknown as { inspectionCameraTest?: unknown }).inspectionCameraTest,
+      dialog: document.querySelector('[role="dialog"]')?.textContent,
+      video: preview ? { readyState: preview.readyState, width: preview.videoWidth, paused: preview.paused, error: preview.error?.message, tracks: (preview.srcObject as MediaStream | null)?.getTracks().map(track => ({ state: track.readyState, muted: track.muted })) } : null,
+    };
+  });
+  await info.attach("camera-state", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+});
+
+test("camera recovers automatically when the device is temporarily busy", async ({ page }) => {
+  await failCameraRequests(page, "NotReadableError", 2);
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
+  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBeGreaterThanOrEqual(3);
+  await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+  await expect(page.getByLabel("Ảnh đã chọn", { exact: true }).getByRole("img")).toHaveCount(1);
+});
+
+test("camera permission denial offers a deliberate retry without repeated permission requests", async ({ page }) => {
+  await failCameraRequests(page, "NotAllowedError", 1);
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
+  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBe(1);
+  await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Thử mở lại camera", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeEnabled();
+});
+
+test("camera retries stop after the limit and the owner can retry manually", async ({ page }) => {
+  await failCameraRequests(page, "NotReadableError", 4);
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
+  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBe(4);
+  await page.getByRole("button", { name: "Thử mở lại camera", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeEnabled();
+});
+
+test("camera releases a stream that arrives after the modal is closed", async ({ page }) => {
+  await page.addInitScript(() => {
+    const state = { stream: null as MediaStream | null, release: null as (() => void) | null };
+    Object.assign(window, { inspectionCameraTest: state });
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      const stream = await original(constraints);
+      state.stream = stream;
+      return new Promise<MediaStream>(resolve => { state.release = () => resolve(stream); });
+    };
+  });
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
+  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { inspectionCameraTest: { release: unknown } }).inspectionCameraTest.release))).toBe(true);
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
+  await page.evaluate(() => (window as unknown as { inspectionCameraTest: { release: () => void } }).inspectionCameraTest.release());
+  await expect.poll(() => page.evaluate(() => (window as unknown as { inspectionCameraTest: { stream: MediaStream } }).inspectionCameraTest.stream.getTracks().every(track => track.readyState === "ended"))).toBe(true);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const width of [390, 1280]) {
+  for (const vehicleType of ["Car", "Motorbike"]) {
+    test(`photo guidance permits missing angles and previews replacements (${vehicleType}, ${width})`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true, vehicleType }, reports: [] });
+      const guide = page.getByRole("region", { name: "Hướng dẫn chụp xe", exact: true });
+      await expect(guide).toBeVisible();
+      await expect(guide.getByRole("heading", { name: "Tổng quan nội thất", exact: true })).toHaveCount(vehicleType === "Car" ? 1 : 0);
+      const photo = { name: "front.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") };
+      await page.getByLabel("Chọn ảnh · Mặt trước", { exact: true }).setInputFiles(photo);
+      await expect(guide.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
+      await guide.getByRole("button", { name: "Phóng to ảnh đã chọn 1", exact: true }).click();
+      const viewer = page.getByRole("dialog").last();
+      await expect(viewer.locator("img")).toBeVisible();
+      await viewer.getByRole("button", { name: /Đóng/ }).click();
+      await page.getByLabel("Chọn ảnh · Mặt trước", { exact: true }).setInputFiles({ ...photo, name: "replacement.png" });
+      await expect(guide.getByText("replacement.png", { exact: true })).toBeVisible();
+      let submitted = "";
+      await page.route("**/api/bookings/51/check-in", async route => {
+        submitted = route.request().postData() ?? "";
+        await route.fulfill({ json: { success: true, data: { id: 99, images: [] } } });
+      });
+      const send = page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true });
+      await send.click();
+      const prompt = page.getByRole("dialog", { name: /góc chưa chụp/ });
+      await expect(prompt).toBeVisible();
+      expect(submitted).toBe("");
+      await prompt.getByRole("button", { name: "Chụp bổ sung", exact: true }).click();
+      await expect(guide.getByText("replacement.png", { exact: true })).toBeVisible();
+      await send.click();
+      await prompt.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
+      await expect.poll(() => submitted).toContain('name="photoCategories"');
+      expect(submitted).toContain("Front");
+    });
+  }
+}
+
+async function setup(page: Page, role: "Owner" | "Customer" | "Staff" | "Admin", completed = false, options: { booking?: Record<string, unknown>; reports?: unknown[] } = {}) {
   await page.addInitScript(({ role }) => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "checkout-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: role === "Owner" ? 2 : 1, fullName: "Người kiểm thử", email: "test@example.invalid", roles: [role], status: "Active", isEmailVerified: true },
@@ -33,9 +148,34 @@ async function setup(page: Page, role: "Owner" | "Customer", completed = false, 
     await route.fulfill({ json: { success: true, data } });
   });
   const view = completed || ["Pending", "Approved", "Cancelled", "Rejected"].includes(String(booking.status)) ? "" : booking.status === "DepositPaid" ? "/check-in" : "/check-out";
-  await page.goto(`/${role === "Owner" ? "owner" : "customer"}/bookings/51${view}`);
+  await page.goto(`/${role.toLowerCase()}/bookings/51${view}`);
   return edits;
 }
+
+for (const role of ["Staff", "Admin"] as const) {
+  test(`${role} can confirm an existing check-in report with a required reason`, async ({ page }) => {
+    const report = { id: 59, bookingId: 51, type: "CheckIn", version: 1, odometerKm: 1000, isCustomerConfirmed: false, requiresRevision: false, createdAt: new Date().toISOString(), images: [] };
+    await setup(page, role, false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [report] });
+    const requests: unknown[] = [];
+    await page.route("**/bookings/51/check-in/confirm/override", async route => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({ json: { success: true, data: { id: 51, status: "InProgress", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
+    });
+    await page.getByRole("button", { name: "Xác nhận check-in thay khách", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Nhân viên xác nhận check-in", exact: true });
+    await expect(dialog.getByRole("button", { name: "Xác nhận check-in", exact: true })).toBeDisabled();
+    await dialog.locator("textarea").fill("Đã kiểm tra bàn giao; khách không thể xác nhận nhận xe.");
+    await dialog.getByRole("button", { name: "Xác nhận check-in", exact: true }).click();
+    await expect(dialog).not.toBeVisible();
+    expect(requests).toEqual([{ reason: "Đã kiểm tra bàn giao; khách không thể xác nhận nhận xe." }]);
+    await expect(page.getByRole("button", { name: "Xác nhận check-in thay khách", exact: true })).toHaveCount(0);
+  });
+}
+
+test("Staff cannot confirm a check-in report awaiting revision", async ({ page }) => {
+  await setup(page, "Staff", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [{ id: 59, bookingId: 51, type: "CheckIn", version: 2, requiresRevision: true, revisionReason: "Cần chụp lại đồng hồ km", isCustomerConfirmed: false, createdAt: new Date().toISOString(), images: [] }] });
+  await expect(page.getByRole("button", { name: "Xác nhận check-in thay khách", exact: true })).toBeDisabled();
+});
 
 test("customer requests a check-in revision with a reason and cannot confirm the rejected report", async ({ page }) => {
   const report = { id: 59, bookingId: 51, type: "CheckIn", version: 3, odometerKm: 1000, isCustomerConfirmed: false, requiresRevision: false, createdAt: new Date().toISOString(), images: [] };
@@ -287,16 +427,17 @@ test("owner submits selected fees alongside checkout odometer readings", async (
   await expect(page.getByText("Đồng hồ nhận xe: 1.000 km · Đồng hồ trả xe: 1.250 km", { exact: true })).toBeVisible();
   await expect(page.getByText("Phí vượt km dự tính: 750.000đ (5.000đ/km)", { exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: /Vệ sinh xe/ }).check();
-  await expect(page.locator('input[type="file"]')).toHaveCount(0);
-  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+  await expect(page.getByLabel("Chọn ảnh · Mặt trước", { exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
   await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
-  await page.getByRole("button", { name: "Xem ảnh đã chụp", exact: true }).click();
 
   await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
+  await page.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
   await expect(page.getByText("Phụ thu cần số lượng hợp lệ và lý do phát sinh (tối đa 1000 ký tự).", { exact: true })).toBeVisible();
   expect(upload).toBe("");
   await page.getByLabel("Lý do Vệ sinh xe", { exact: true }).fill("Bùn đất trong xe");
   await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
+  await page.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
   await expect.poll(() => upload.length).toBeGreaterThan(0);
   expect(upload).toContain('name="additionalSurcharges[0].termId"');
   expect(upload).toContain('name="additionalSurcharges[0].quantity"');
@@ -494,25 +635,19 @@ for (const type of ["CheckIn", "CheckOut"] as const) {
       status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true,
       startDate: new Date(now - 3600000).toISOString(), endDate: new Date(now + 86400000).toISOString(),
     }, reports: type === "CheckIn" ? [] : [{ id: 12, type: "CheckIn", createdAt: new Date(now - 3600000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
-    await expect(page.locator('input[type="file"]')).toHaveCount(0);
-    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
     await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
-    await page.getByRole("button", { name: "Xem ảnh đã chụp", exact: true }).click();
     const previews = page.getByLabel("Ảnh đã chọn", { exact: true });
     await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
     const image = previews.getByRole("img", { name: "Ảnh đã chọn 1", exact: true });
     await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
     await previews.screenshot({ path: `test-results/${type}-selected-preview.png` });
-    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
-    for (let count = 2; count <= 12; count++) {
-      await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
-      await expect(previews.getByRole("img")).toHaveCount(count);
-    }
-    await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeDisabled();
-    await page.getByRole("button", { name: "Xem ảnh đã chụp", exact: true }).click();
-    await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toHaveCount(12);
-    for (let remaining = 12; remaining > 0; remaining--) {
-      await previews.getByRole("button", { name: "Xóa ảnh đã chọn 1", exact: true }).click();
+    const photo = { name: "extra.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") };
+    await page.getByLabel("Chọn ảnh · Ảnh bổ sung", { exact: true }).setInputFiles(Array.from({ length: 20 }, (_, i) => ({ ...photo, name: `extra-${i}.png` })));
+    await expect(previews.getByRole("img")).toHaveCount(20);
+    await expect(page.getByLabel("Chọn ảnh · Ảnh bổ sung", { exact: true })).toBeDisabled();
+    for (let remaining = 20; remaining > 0; remaining--) {
+      await previews.getByRole("button", { name: /X\u00f3a \u1ea3nh \u0111\u00e3 ch\u1ecdn/ }).first().click();
     }
     await expect(previews).toHaveCount(0);
     await expect(page.getByRole("button", { name: `Xác nhận tạo biên bản ${type === "CheckIn" ? "Check-in" : "Check-out"}`, exact: true })).toBeDisabled();
@@ -523,6 +658,11 @@ for (const role of ["Owner", "Customer"] as const) {
   test(`${role} overview keeps handover compact and opens a dedicated report page`, async ({ page }) => {
     await setup(page, role);
     await page.goto(`/${role === "Owner" ? "owner" : "customer"}/bookings/51`);
+    if (role === "Customer") {
+      const consent = page.getByRole("dialog", { name: "Chia sẻ vị trí với chủ xe?", exact: true });
+      await consent.getByRole("button", { name: "Không chia sẻ", exact: true }).click();
+      await expect(consent).not.toBeVisible();
+    }
     await expect(page.getByRole("heading", { name: "Biên bản trả xe (Check-out)", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Tải PDF check-out", exact: true })).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath("booking-overview.png"), fullPage: true });

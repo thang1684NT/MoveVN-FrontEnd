@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import i18n from "@/i18n";
 import { stampInspectionPhoto } from "./inspectionPhotoStamp";
+import { MAX_INSPECTION_PHOTOS, type PhotoCategory } from "./inspectionGuide";
 
 export type InspectionUploadPhoto = {
+  photoCategory?: PhotoCategory;
   id: number;
   name: string;
   url: string;
@@ -42,14 +44,16 @@ export function useInspectionPhotoUploads(bookingCode: string, type: "CheckIn" |
 
   useEffect(() => { clear(); }, [bookingCode, type]);
 
-  async function select(files: File[]) {
+  async function select(files: File[], photoCategory: PhotoCategory = "Other", replaceId?: number) {
     const current = generation.current;
-    const selected = files.slice(0, Math.max(0, 12 - photoItems.current.length)).map(file => {
+    const replacing = photoItems.current.some(photo => photo.id === replaceId);
+    const selected = files.slice(0, replacing ? 1 : Math.max(0, MAX_INSPECTION_PHOTOS - photoItems.current.length)).map(file => {
       const url = URL.createObjectURL(file);
       urls.current.add(url);
-      return { id: ++nextId.current, name: file.name, url };
+      return { id: ++nextId.current, name: file.name, url, photoCategory };
     });
-    update([...photoItems.current, ...selected]);
+    if (!selected.length) return;
+    update(replacing ? photoItems.current.map(photo => photo.id === replaceId ? selected[0]! : photo) : [...photoItems.current, ...selected]);
     await Promise.all(selected.map(async (photo, index) => {
       try {
         const prepared = await stampInspectionPhoto(files[index]!, bookingCode, type);
@@ -64,6 +68,6 @@ export function useInspectionPhotoUploads(bookingCode: string, type: "CheckIn" |
     }));
   }
 
-  const prepared = photos.flatMap(photo => photo.prepared ? [photo.prepared] : []);
+  const prepared = photos.flatMap(photo => photo.prepared ? [{ ...photo.prepared, photoCategory: photo.photoCategory ?? "Other" }] : []);
   return { photos, prepared, files: prepared.map(photo => photo.file), preparing: photos.some(photo => !photo.prepared && !photo.error), clear, remove, select };
 }

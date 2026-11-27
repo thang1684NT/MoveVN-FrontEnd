@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 test.use({ locale: "vi-VN" });
 
-async function setup(page: Page, authenticated: boolean, fail = false, failureCode = "AI_UNAVAILABLE") {
+async function setup(page: Page, authenticated: boolean, fail = false, failureCode = "AI_UNAVAILABLE", transientSync = false) {
   if (authenticated) await page.addInitScript(() => {
     localStorage.setItem("movevn_auth_session", JSON.stringify({
       token: { accessToken: "ui-test-only", refreshToken: "", accessTokenJti: "ui-test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
@@ -14,6 +14,7 @@ async function setup(page: Page, authenticated: boolean, fail = false, failureCo
   let exists = false;
   const messages: Record<string, unknown>[] = [];
   let transfers = 0;
+  const sentClientIds: string[] = [];
   await page.route("**/api/**", async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -29,6 +30,11 @@ async function setup(page: Page, authenticated: boolean, fail = false, failureCo
     } else if (path.endsWith("/messages") && path.includes("/assistant/")) {
       if (request.method() === "POST") {
         const input = request.postDataJSON();
+        sentClientIds.push(input.clientMessageId);
+        if (transientSync && sentClientIds.length === 1) {
+          await route.fulfill({ status: 503, json: { status: false, code: "AI_STATE_SYNC_PENDING", message: "Sync pending" } });
+          return;
+        }
         messages.push({ id: `user:${messages.length}`, role: "user", content: input.content, createdAt: new Date().toISOString(), status: fail ? "Failed" : "Completed", requestId: "req-1", answer: null, errorCode: fail ? failureCode : null });
         if (!fail) {
           const answer = { content: "Bạn cần giấy phép lái xe hợp lệ. Bạn muốn tìm xe ở khu vực nào?", sources: [{ id: 1, version: 1, title: "Chính sách thuê xe", slug: "rental-policy", excerpt: "Giấy phép lái xe hợp lệ" }], cards: [], actions: [] };
@@ -44,8 +50,20 @@ async function setup(page: Page, authenticated: boolean, fail = false, failureCo
     }
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ status: true, code: "200", data }) });
   });
-  return { transfers: () => transfers };
+  return { transfers: () => transfers, sentClientIds };
 }
+
+test("a transient sync error recovers the same message without an error banner", async ({ page }) => {
+  const state = await setup(page, true, false, "AI_UNAVAILABLE", true);
+  await page.goto("/how-it-works");
+  await page.getByRole("button", { name: "Mở trò chuyện MoveVN", exact: true }).click();
+  await page.getByRole("button", { name: "Mở trợ lý AI MoveVN", exact: true }).click();
+  await page.getByRole("button", { name: "Thuê xe cần giấy tờ gì?", exact: true }).click();
+  await expect(page.getByText("Bạn cần giấy phép lái xe hợp lệ. Bạn muốn tìm xe ở khu vực nào?", { exact: true })).toBeVisible();
+  expect(state.sentClientIds).toHaveLength(2);
+  expect(state.sentClientIds[0]).toBe(state.sentClientIds[1]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
 
 test("guest sees neither chat bubble and sends no assistant requests", async ({ page }) => {
   await setup(page, false);
@@ -80,6 +98,10 @@ test("customer gets cited answer and explicitly confirms staff handoff", async (
   await page.getByRole("button", { name: "Thuê xe cần giấy tờ gì?", exact: true }).click();
   await expect(page.getByText("Bạn cần giấy phép lái xe hợp lệ. Bạn muốn tìm xe ở khu vực nào?", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Chính sách thuê xe" })).toHaveAttribute("href", "/policies/rental-policy");
+  expect(await page.locator(".assistant-quick-replies").evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return [...element.querySelectorAll("button")].every(button => button.getBoundingClientRect().bottom <= bounds.bottom);
+  })).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("assistant-answer.png") });
   await page.getByRole("button", { name: "Gặp nhân viên", exact: true }).click();
   expect(state.transfers()).toBe(0);
@@ -239,7 +261,7 @@ test("202 queued turns remain composable and complete by status polling without 
   expect(polls).toBeGreaterThanOrEqual(3);
 });
 
-for (const [status, expected] of [[400, "Yêu cầu chưa hợp lệ"], [403, "Bạn chưa có quyền"], [404, "Không tìm thấy cuộc trò chuyện"]] as const) {
+for (const [status, expected] of [[400, "Yêu cầu chưa hợp lệ"], [403, "Bạn chưa có quyền"], [404, "Không tìm thấy cuộc trò chuyện"], [422, "Yêu cầu chưa hợp lệ"]] as const) {
   test(`HTTP ${status} preserves the draft and does not offer a blind resend`, async ({ page }) => {
     await setup(page, true);
     await page.route("**/api/assistant/conversations/*/messages", async route => {
@@ -266,7 +288,7 @@ for (const failure of ["schema503", "lost response"] as const) {
     await page.route("**/api/assistant/conversations/*/messages", async route => {
       if (route.request().method() !== "POST") { await route.fallback(); return; }
       attempts.push(route.request().postDataJSON());
-      if (attempts.length > 1) {
+      if (attempts.length > (failure === "lost response" ? 2 : 1)) {
         await route.fulfill({ status: 202, json: { data: { id: "retried", status: "Completed", answer: { content: "Mình đã nhận tin nhắn của bạn.", sources: [], cards: [], actions: [] } } } });
       } else if (failure === "schema503") await route.fulfill({ status: 503, json: { code: "AI_SCHEMA_NOT_READY", message: "relation private_table does not exist" } });
       else await route.abort("failed");
@@ -282,8 +304,8 @@ for (const failure of ["schema503", "lost response"] as const) {
     await expect(input).toHaveValue("Xin chào");
     await page.getByRole("button", { name: "Thử lại", exact: true }).click();
     await expect(page.getByText("Mình đã nhận tin nhắn của bạn.", { exact: true })).toBeVisible();
-    expect(attempts).toHaveLength(2);
-    expect(attempts[1]).toEqual(attempts[0]);
+    expect(attempts).toHaveLength(failure === "lost response" ? 3 : 2);
+    for (const attempt of attempts) expect(attempt).toEqual(attempts[0]);
   });
 }
 
@@ -413,3 +435,36 @@ test("failed resource lookups do not render empty promotions, reviews or date pr
   await expect(page.getByText("Giá tham khảo; cần ngày nhận và trả để kiểm tra lịch trống.", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Đặt xe nhanh", exact: true })).toHaveCount(0);
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`long quick replies wrap inside the panel and remain actionable in ${theme} mode`, async ({ page }, testInfo) => {
+    if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 640 });
+    await setup(page, true);
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    const suggestion = "Tìm xe 7 chỗ cho gia đình ở Đà Nẵng, ngân sách dưới 1 triệu mỗi ngày";
+    const unbroken = "MoveVN".repeat(30);
+    const submitted: string[] = [];
+    await page.route("**/api/assistant/conversations/*/messages", async route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      submitted.push(route.request().postDataJSON().content);
+      await route.fulfill({ status: 202, json: { data: { id: `reply-${submitted.length}`, status: "Completed", answer: {
+        content: "Bạn có thể chọn gợi ý bên dưới.", sources: [], cards: [], actions: [], quickReplies: [suggestion, unbroken],
+      } } } });
+    });
+    await page.goto("/how-it-works");
+    await page.getByRole("button", { name: "Mở trò chuyện MoveVN", exact: true }).click();
+    await page.getByRole("button", { name: "Mở trợ lý AI MoveVN", exact: true }).click();
+    await page.getByRole("button", { name: "Thuê xe cần giấy tờ gì?", exact: true }).click();
+    const replies = page.locator(".assistant-quick-replies");
+    await expect(replies.getByRole("button")).toHaveCount(2);
+    expect(await replies.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const panel = page.getByRole("dialog", { name: "Trợ lý AI MoveVN", exact: true });
+    expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const composer = page.getByRole("textbox", { name: "Tin nhắn cho trợ lý" });
+    await expect(composer).toBeInViewport();
+    await replies.getByRole("button", { name: suggestion, exact: true }).click();
+    await expect.poll(() => submitted[1]).toBe(suggestion);
+    await expect(page.getByRole("button", { name: "Gửi tin nhắn", exact: true })).toBeDisabled();
+    await page.screenshot({ path: testInfo.outputPath(`assistant-quick-replies-${theme}.png`) });
+  });
+}

@@ -1,3 +1,4 @@
+import FilePhotoPreview from "@/components/common/FilePhotoPreview";
 import { useTranslation } from "react-i18next";
 export type TrafficFineForm = {
   noticeNumber: string; issuingAuthority: string; licensePlate: string; violationAt: string;
@@ -22,7 +23,7 @@ export default function TrafficFineCreateFields({ value, onChange, owner, receip
       <option value="CustomerPaysAuthority">{t("createTrafficFine.paymentModeCustomer")}</option>{owner && <option value="ReimburseOwner">{t("createTrafficFine.paymentModeReimburse")}</option>}</select></label>
     {value.paymentMode === "ReimburseOwner" && <>{field("ownerPaidAt", t("createTrafficFine.ownerPaidAtLabel"), "datetime-local")}
       <label className="block text-sm">{t("createTrafficFine.receiptLabel")}<input required type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => onReceipts(Array.from(e.target.files ?? []))} className="mt-1 block w-full" /></label>
-      <p className="text-xs text-text-muted">{t("createTrafficFine.receiptCount", { count: receipts.length })}</p></>}
+      <p className="text-xs text-text-muted">{t("createTrafficFine.receiptCount", { count: receipts.length })}</p><FilePhotoPreview files={receipts} onRemove={index => onReceipts(receipts.filter((_, i) => i !== index))} /></>}
     <p className="text-sm text-text-secondary">{t("createTrafficFine.noticeHint")}</p>
   </fieldset>;
 }

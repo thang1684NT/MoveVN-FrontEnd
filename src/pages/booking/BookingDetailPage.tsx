@@ -1,9 +1,9 @@
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useOperationsScope } from "@/components/operations/operationsContext";
 import { bookingActions } from "@/features/booking/bookingActions";
-import InspectionCamera from "@/features/booking/components/InspectionCamera";
+import InspectionGuide from "@/features/booking/components/InspectionGuide";
+import { missingInspectionAngles } from "@/features/booking/inspectionGuide";
 import { useInspectionPhotoUploads } from "@/features/booking/useInspectionPhotoUploads";
-import InspectionUploadPreview from "@/features/booking/components/InspectionUploadPreview";
 import InspectionImageGallery from "@/features/booking/components/InspectionImageGallery";
 import InspectionPdfButton from "@/features/booking/components/InspectionPdfButton";
 import InspectionFinancialSummary from "@/features/booking/components/InspectionFinancialSummary";
@@ -349,10 +349,19 @@ export default function BookingDetailPage() {
     }
   }
 
-  async function handleCreateCheckInReport() {
+  const [missingPhotoPrompt, setMissingPhotoPrompt] = useState<"CheckIn" | "CheckOut" | null>(null);
+  function confirmSuggestedPhotos(type: "CheckIn" | "CheckOut", allowMissing: boolean) {
+    const photos = type === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos;
+    if (!allowMissing && missingInspectionAngles(booking?.vehicleType, photos).length) { setMissingPhotoPrompt(type); return false; }
+    return true;
+  }
+
+  async function handleCreateCheckInReport(allowMissing = false) {
     if (!booking || isProcessing || checkInImages.length === 0 || checkInUpload.preparing) return;
+    if (!confirmSuggestedPhotos("CheckIn", allowMissing)) return;
     setIsProcessing(true);
     try {
+      if (damageNoted && !damageDescription.trim()) throw new Error(t("detail.validationDamageDescription"));
       const formData = new FormData();
       formData.append("expectedVersion", String(inspectionReports.find(r => r.type === "CheckIn")?.version ?? 1));
       if (odometerKm) formData.append("odometerKm", odometerKm);
@@ -360,7 +369,7 @@ export default function BookingDetailPage() {
       formData.append("damageNoted", String(damageNoted));
       if (damageDescription) formData.append("damageDescription", damageDescription);
       const stamped = checkInUpload.prepared;
-      stamped.forEach(photo => { formData.append("images", photo.file); formData.append("capturedAts", photo.capturedAt); });
+      stamped.forEach(photo => { formData.append("images", photo.file); formData.append("capturedAts", photo.capturedAt); formData.append("photoCategories", photo.photoCategory); });
 
       await createCheckInReport(booking.id, formData);
       const reports = await getInspectionReports(booking.id);
@@ -378,8 +387,9 @@ export default function BookingDetailPage() {
     }
   }
 
-  async function handleCreateCheckOutReport() {
+  async function handleCreateCheckOutReport(allowMissing = false) {
     if (!booking || isProcessing || checkOutImages.length === 0 || checkOutUpload.preparing) return;
+    if (!confirmSuggestedPhotos("CheckOut", allowMissing)) return;
     setIsProcessing(true);
     try {
       if (!actualReturnAt) throw new Error(t("detail.validationReturnTimeRequired"));
@@ -398,7 +408,7 @@ export default function BookingDetailPage() {
       formData.append("damageNoted", String(damageOutNoted));
       if (damageOutDescription) formData.append("damageDescription", damageOutDescription);
       const stamped = checkOutUpload.prepared;
-      stamped.forEach(photo => { formData.append("images", photo.file); formData.append("capturedAts", photo.capturedAt); });
+      stamped.forEach(photo => { formData.append("images", photo.file); formData.append("capturedAts", photo.capturedAt); formData.append("photoCategories", photo.photoCategory); });
 
       await createCheckOutReport(booking.id, formData);
       const reports = await getInspectionReports(booking.id);
@@ -781,8 +791,8 @@ export default function BookingDetailPage() {
 
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-text-secondary">{t("inspection.photosLabelCheckIn")}</label>
-                      <InspectionCamera disabled={isProcessing || checkInUpload.preparing} remaining={12 - checkInUpload.photos.length} onCapture={checkInUpload.select} />
-                      <InspectionUploadPreview photos={checkInUpload.photos} onRemove={checkInUpload.remove} disabled={isProcessing} />
+                      <InspectionGuide upload={checkInUpload} vehicleType={booking.vehicleType} disabled={isProcessing} damageNoted={damageNoted} />
+
                     {checkInImages.length > 0 && (
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">
@@ -801,7 +811,7 @@ export default function BookingDetailPage() {
 
                     <Button
                       variant="primary"
-                      onClick={handleCreateCheckInReport}
+                      onClick={() => void handleCreateCheckInReport()}
                       isLoading={isProcessing}
                       disabled={checkInImages.length === 0 || checkInUpload.preparing}
                       className="w-full shadow-md font-bold"
@@ -826,41 +836,28 @@ export default function BookingDetailPage() {
                     </p>
                   </div>
                     )}
-{isStaffViewer && (
-                  booking.status === "DepositPaid" && checkInReport && !checkInReport.isCustomerConfirmed ? (
-                    <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                      <div className="flex gap-2.5 items-start">
-                        <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-bold text-text-primary">{t("inspection.staffCheckInTitle")}</p>
-                          <p className="text-xs text-text-secondary mt-0.5">{t("inspection.staffCheckInHint")}</p>
-                        </div>
-                      </div>
-                      <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!canCheckInNow} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
-                        {t("inspection.staffCheckInButton")}
-                      </Button>
-                      {!canCheckInNow && (
-                        <p className="text-xs font-medium text-amber-700">
-                          {checkInBlockedMessage}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
-                      <Lock className="h-5 w-5 text-text-muted shrink-0" />
-                      <p className="text-sm text-text-muted">
-                        {t("inspection.checkInLockedDeposit")}
-                      </p>
-                    </div>
-                  )
-                )}
                   </div>
-                ) : (
+                ) : !checkInReport ? (
                   <div className="flex gap-2.5 items-center rounded-xl bg-surface-base p-4 border border-ui-border">
                     <Lock className="h-5 w-5 text-text-muted shrink-0" />
                     <p className="text-sm text-text-muted">
                       {t("inspection.checkInLockedDeposit")}
                     </p>
+                  </div>
+                ) : null}
+                {isStaffViewer && booking.status === "DepositPaid" && checkInReport && !checkInReport.isCustomerConfirmed && (
+                  <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <div className="flex gap-2.5 items-start">
+                      <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-sm font-bold text-text-primary">{t("inspection.staffCheckInTitle")}</p>
+                        <p className="text-xs text-text-secondary mt-0.5">{t("inspection.staffCheckInHint")}</p>
+                      </div>
+                    </div>
+                    <Button variant="secondary" onClick={() => setShowStaffCheckInModal(true)} disabled={!canCheckInNow || checkInReport.requiresRevision} className="w-full border-amber-200 text-amber-800 hover:bg-amber-100 font-bold">
+                      {t("inspection.staffCheckInButton")}
+                    </Button>
+                    {!canCheckInNow && <p className="text-xs font-medium text-amber-700">{checkInBlockedMessage}</p>}
                   </div>
                 )}
               </div>
@@ -973,8 +970,8 @@ export default function BookingDetailPage() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-text-secondary">{t("inspection.photosLabelCheckOut")}</label>
-                    <InspectionCamera disabled={isProcessing || checkOutUpload.preparing} remaining={12 - checkOutUpload.photos.length} onCapture={checkOutUpload.select} />
-                    <InspectionUploadPreview photos={checkOutUpload.photos} onRemove={checkOutUpload.remove} disabled={isProcessing} />
+                    <InspectionGuide upload={checkOutUpload} vehicleType={booking.vehicleType} disabled={isProcessing} damageNoted={damageOutNoted} references={inspectionReports.find(report => report.type === "CheckIn")?.images} />
+
                     {checkOutImages.length > 0 && (
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <p className="text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 rounded px-2.5 py-1">{t("inspection.selectedCount", { count: checkOutImages.length })}</p>
@@ -982,7 +979,7 @@ export default function BookingDetailPage() {
                       </div>
                     )}
                   </div>
-                  <Button variant="primary" onClick={handleCreateCheckOutReport} isLoading={isProcessing} disabled={checkOutImages.length === 0 || checkOutUpload.preparing} className="w-full shadow-md font-bold">
+                  <Button variant="primary" onClick={() => void handleCreateCheckOutReport()} isLoading={isProcessing} disabled={checkOutImages.length === 0 || checkOutUpload.preparing} className="w-full shadow-md font-bold">
                     {t("inspection.createCheckOutConfirm")}
                   </Button>
                 </div>
@@ -1026,6 +1023,13 @@ export default function BookingDetailPage() {
 
   return (
     <div className="booking-detail-compact mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+      <Modal isOpen={missingPhotoPrompt !== null} title={t("bookingGuide:missingTitle", { count: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).length })} onClose={() => setMissingPhotoPrompt(null)}>
+        <p className="text-sm text-text-secondary">{t("bookingGuide:missingMessage", { angles: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).map(angle => t(`bookingGuide:labels.${angle}`)).join(", ") })}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => setMissingPhotoPrompt(null)}>{t("bookingGuide:supplement")}</Button>
+          <Button onClick={() => { const type = missingPhotoPrompt; setMissingPhotoPrompt(null); if (type === "CheckIn") void handleCreateCheckInReport(true); else if (type === "CheckOut") void handleCreateCheckOutReport(true); }}>{t("bookingGuide:sendAnyway")}</Button>
+        </div>
+      </Modal>
       {/* Navigation Top */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => handoverView ? navigate(bookingPath) : navigate(-1)} className="hover:bg-surface-subtle text-text-secondary font-medium">

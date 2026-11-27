@@ -19,7 +19,20 @@ export async function getHistory(id: string, page = 1, signal?: AbortSignal) {
   return decodeHistory((await apiClient.get<{ data: Page<TimelineItem> }>(`${base}/${id}/messages`, { params: { page, pageSize: 50 }, signal })).data.data);
 }
 export async function sendQuestion(id: string, content: string, clientMessageId: string, options: AssistantSendOptions = {}) {
-  return decodeMessage((await apiClient.post<{ data: MessageResult }>(`${base}/${id}/messages`, { content, clientMessageId, ...options })).data.data);
+  const payload = { content, clientMessageId, ...options };
+  const send = async () => decodeMessage((await apiClient.post<{ data: MessageResult }>(`${base}/${id}/messages`, payload)).data.data);
+  try {
+    return await send();
+  } catch (error) {
+    const failure = error as { code?: string; response?: { status?: number; data?: { code?: string } } };
+    const syncPending = failure.response?.data?.code === "AI_STATE_SYNC_PENDING";
+    const lostAcknowledgement = !failure.response && ["ECONNABORTED", "ETIMEDOUT", "ERR_NETWORK"].includes(failure.code ?? "");
+    if (!syncPending && !lostAcknowledgement) throw error;
+    // The server may already have committed this message. Reuse its exact
+    // idempotency key once to recover the acknowledgement without a new turn.
+    await new Promise(resolve => setTimeout(resolve, 750));
+    return await send();
+  }
 }
 export async function getMessage(id: string, messageId: string, signal?: AbortSignal) {
   return decodeMessage((await apiClient.get<{ data: MessageResult }>(`${base}/${id}/messages/${messageId}`, { signal })).data.data);
@@ -97,7 +110,7 @@ export function assistantFailure(error: unknown, fallback: string, locale?: Assi
   if (value?.message === "AI_INVALID_RESPONSE") return assistantError(value.message, locale);
   const status = value?.response?.status ?? 0;
   const serverMessage = value?.response?.data?.message;
-  if ((status === 400 || status === 422) && typeof serverMessage === "string" && serverMessage.trim() !== "") return serverMessage.trim();
+  if (contextual && (status === 400 || status === 409 || status === 422) && typeof serverMessage === "string" && serverMessage.trim() !== "") return serverMessage.trim();
   if (contextual && [400, 409, 422].includes(status)) return fallback;
   const messages: Record<number, string> = {
     400: text("Yêu cầu chưa hợp lệ. Bạn kiểm tra nội dung rồi thử lại nhé."),
