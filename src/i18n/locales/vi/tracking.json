@@ -1,4 +1,9 @@
 {
+  "disabled": {
+    "title": "Chức năng chia sẻ vị trí đang tắt",
+    "message": "Quản trị viên đang tắt chia sẻ vị trí theo chuyến. Dữ liệu hành trình của các chuyến trước vẫn được lưu và xem lại trong chi tiết đơn thuê.",
+    "backToBookings": "Quay lại danh sách đơn thuê"
+  },
   "badge": {
     "live": "Đang cập nhật",
     "stale": "Mất tín hiệu",
@@ -144,6 +149,21 @@
     "licensePlateUnknown": "Chưa rõ biển số",
     "vehicleFallback": "Xe #{{id}}",
     "bookingCode": "Đơn {{code}}",
+    "filter": {
+      "all": "Tất cả",
+      "live": "Đang cập nhật",
+      "stale": "Mất tín hiệu",
+      "none": "Không tín hiệu"
+    },
+    "searchPlaceholder": "Tìm theo biển số / mã đơn…",
+    "rowsShown": "Hiển thị {{shown}}/{{total}} xe",
+    "noMatch": "Không có xe nào khớp bộ lọc.",
+    "expandMap": "Mở to bản đồ",
+    "collapseMap": "Thu nhỏ bản đồ",
+    "fetchAddress": "Lấy địa chỉ",
+    "fetchingAddress": "Đang tải địa chỉ…",
+    "speedKmh": "{{speed}} km/h",
+    "coordinates": "{{lat}}, {{lng}}",
     "sharing": {
       "sharing": "Đang chia sẻ",
       "paused": "Khách đã dừng chia sẻ",

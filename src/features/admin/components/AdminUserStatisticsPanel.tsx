@@ -1,16 +1,20 @@
-import { Activity, CalendarDays, CircleHelp, Maximize2, RefreshCw, UserPlus, UsersRound, Wifi } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Activity, CalendarDays, ChartColumn, CircleHelp, Maximize2, RefreshCw, UserPlus, UsersRound, Wifi } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "@/components/common/Modal";
+import { Skeleton } from "@/components/common/Skeleton";
+import { chartScale } from "@/components/dashboard/chartScale";
 import { getAdminUserStatistics } from "@/features/admin/services/adminUserService";
 import type { AdminUserStatistics, AdminUserStatisticsParams } from "@/features/admin/types";
+import { getFormatLocale } from "@/i18n/formatLocale";
+import "./adminUserStatistics.css";
 
 type RangeMode = "day" | "month" | "quarter" | "year" | "custom";
 type TrendPoint = AdminUserStatistics["trend"][number];
 type ChartMetric = "newUsers" | "activeUsers";
 
-const numberFormat = new Intl.NumberFormat("vi-VN");
-const controlClass = "h-9 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500";
+const numberFormat = { format: (value: number) => new Intl.NumberFormat(getFormatLocale()).format(value) };
+const controlClass = "min-h-10 w-full rounded-xl border border-ui-border bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15";
 
 function todayInVietnam() {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -44,17 +48,29 @@ function Chart({ points, metric, granularity, expanded = false }: {
   expanded?: boolean;
 }) {
   const { t } = useTranslation("admin");
-  const width = Math.max(expanded ? 960 : 560, points.length * (expanded ? 60 : 46) + 64);
-  const left = 46;
-  const right = width - 16;
-  const top = 20;
-  const bottom = expanded ? 440 : 194;
+  const gradient = useId();
+  const container = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(640);
+  useEffect(() => {
+    const node = container.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setChartWidth(Math.max(280, Math.round(entry.contentRect.width))));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const width = chartWidth;
+  const left = 45;
+  const right = width - 18;
+  const top = 18;
+  const bottom = expanded ? 380 : 200;
   const values = points.map((point) => point[metric]);
-  const max = Math.max(1, ...values.map((value) => value ?? 0));
+  const { max, ticks } = chartScale(values.filter((value): value is number => value !== null), true);
   const slot = (right - left) / Math.max(1, points.length);
   const x = (index: number) => left + slot * (index + 0.5);
   const y = (value: number) => bottom - (value / max) * (bottom - top);
-  const tickStep = Math.max(1, Math.ceil(points.length / 7));
+  const labelCount = Math.min(points.length, width < 450 ? 3 : 6);
+  const labelIndices = new Set(Array.from({ length: labelCount }, (_, index) =>
+    Math.round(index * (points.length - 1) / Math.max(1, labelCount - 1))));
   const lineSegments: string[] = [];
   let segment: string[] = [];
 
@@ -71,50 +87,55 @@ function Chart({ points, metric, granularity, expanded = false }: {
   }
 
   return (
-    <div className="ops-table-scroll overflow-x-auto" role="img" aria-label={metric === "newUsers" ? t("userStats.newChartAria") : t("userStats.activeChartAria")}>
-      <svg viewBox={`0 0 ${width} ${expanded ? 490 : 236}`} style={{ minWidth: width }}
-        className={expanded ? "h-[min(65vh,520px)] w-full" : "h-56 w-full"} aria-hidden="true">
-        {[0, 1, 2, 3].map((index) => {
-          const level = Math.round(max * (3 - index) / 3);
-          const rowY = top + index * (bottom - top) / 3;
-          return <g key={index}>
-            <line x1={left} y1={rowY} x2={right} y2={rowY} stroke="#e2e8f0" />
-            <text x={left - 8} y={rowY + 4} textAnchor="end" fontSize="11" fill="#64748b">{numberFormat.format(level)}</text>
+    <div ref={container} className={`admin-user-stats-chart ${metric === "activeUsers" ? "admin-user-stats-chart--active" : ""}`} role="img" aria-label={metric === "newUsers" ? t("userStats.newChartAria") : t("userStats.activeChartAria")}>
+      <svg viewBox={`0 0 ${width} ${expanded ? 425 : 242}`} preserveAspectRatio="xMidYMid meet"
+        className={expanded ? "max-h-[65vh] w-full" : "w-full"} aria-hidden="true">
+        <defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="100%"><stop stopColor="var(--user-stats-series)" stopOpacity=".2" /><stop offset="1" stopColor="var(--user-stats-series)" stopOpacity=".015" /></linearGradient></defs>
+        {ticks.map((level) => {
+          const rowY = y(level);
+          return <g key={level}>
+            <line x1={left} y1={rowY} x2={right} y2={rowY} stroke="var(--color-border)" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
+            <text x={left - 10} y={rowY + 4} textAnchor="end" fontSize="11" fill="var(--color-text-muted)">{numberFormat.format(level)}</text>
           </g>;
         })}
         {metric === "newUsers" && points.map((point, index) => {
           const value = point.newUsers;
           const barY = y(value);
           return <rect key={point.period} x={x(index) - Math.min(15, slot * 0.34)} y={barY}
-            width={Math.min(30, slot * 0.68)} height={Math.max(0, bottom - barY)} rx="3" fill="#6d28d9">
+            width={Math.min(30, slot * 0.68)} height={Math.max(0, bottom - barY)} rx="4" fill="var(--user-stats-series)" opacity=".85">
             <title>{t("userStats.newPointTitle", { period: periodLabel(point.period, granularity), count: numberFormat.format(value) })}</title>
           </rect>;
         })}
         {metric === "activeUsers" && <>
-          {lineSegments.map((line, index) => <polyline key={index} points={line} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinejoin="round" />)}
+          {lineSegments.map((line, index) => {
+            const coordinates = line.split(" ");
+            return <g key={index}>
+              <polygon points={`${coordinates[0].split(",")[0]},${bottom} ${line} ${coordinates[coordinates.length - 1].split(",")[0]},${bottom}`} fill={`url(#${gradient})`} />
+              <polyline points={line} fill="none" stroke="var(--user-stats-series)" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </g>;
+          })}
           {points.map((point, index) => point.activeUsers === null ? null :
-            <circle key={point.period} cx={x(index)} cy={y(point.activeUsers)} r="4" fill="#059669">
+            <circle key={point.period} cx={x(index)} cy={y(point.activeUsers)} r="3.5" fill="var(--color-surface-card)" stroke="var(--user-stats-series)" strokeWidth="2" vectorEffect="non-scaling-stroke">
               <title>{t("userStats.activePointTitle", { period: periodLabel(point.period, granularity), count: numberFormat.format(point.activeUsers) })}</title>
             </circle>)}
         </>}
-        {points.map((point, index) => index % tickStep !== 0 && index !== points.length - 1 ? null :
-          <text key={point.period} x={x(index)} y={expanded ? 472 : 221} textAnchor="middle" fontSize="11" fill="#64748b">
-            {periodLabel(point.period, granularity)}
+        {points.map((point, index) => !labelIndices.has(index) ? null :
+          <text key={point.period} x={x(index)} y={expanded ? 410 : 226} textAnchor="middle" fontSize="11" fill="var(--color-text-muted)">
+            {expanded || granularity === "month" ? periodLabel(point.period, granularity) : dateLabel(point.period).slice(0, 5)}
           </text>)}
       </svg>
     </div>
   );
 }
 
-function MetricCard({ label, value, description, icon: Icon }: {
-  label: string; value: number | null; description: string; icon: typeof UsersRound;
+function MetricCard({ label, value, description, icon: Icon, tone = "brand" }: {
+  label: string; value: number | null; description: string; icon: typeof UsersRound; tone?: "brand" | "sky" | "teal";
 }) {
-  return <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
-    <div className="flex items-center justify-between gap-2 text-sm text-text-muted">
-      <span>{label}</span><Icon className="h-4 w-4 text-brand-700" aria-hidden="true" />
-    </div>
-    <div className="mt-2 text-2xl font-semibold text-text-primary">{value === null ? "—" : numberFormat.format(value)}</div>
-    <p className="mt-1 text-xs text-text-muted">{description}</p>
+  return <div className="admin-user-stats-metric" data-tone={tone}>
+    <span className="admin-user-stats-icon"><Icon size={20} aria-hidden="true" /></span>
+    <p className="mt-3 text-sm font-medium text-text-secondary">{label}</p>
+    <strong className="mt-1 block text-3xl font-bold tabular-nums text-text-primary">{value === null ? "—" : numberFormat.format(value)}</strong>
+    <p className="mt-1.5 text-xs leading-relaxed text-text-muted">{description}</p>
   </div>;
 }
 
@@ -201,17 +222,20 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
     setAppliedRange({ fromDate: from, toDate: to, granularity });
   }
 
-  return <section className="space-y-4" aria-label={t("userStats.aria")}>
-    <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h2 className="text-lg font-semibold text-text-primary">{t("userStats.title")}</h2>
-          <p className="mt-1 text-xs text-text-muted">{t("userStats.description")}</p></div>
+  return <section className="admin-user-stats space-y-4" aria-label={t("userStats.aria")}>
+    <div className="admin-user-stats-panel">
+      <div className="admin-user-stats-heading">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="admin-user-stats-icon"><ChartColumn size={21} aria-hidden="true" /></span>
+          <div className="min-w-0"><h2 className="text-lg font-bold text-text-primary">{t("userStats.title")}</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-text-muted">{t("userStats.description")}</p></div>
+        </div>
         <button type="button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border-strong px-3 text-sm text-text-secondary hover:bg-surface-base disabled:opacity-50">
-          <RefreshCw className="h-4 w-4" /> {t("userStats.refresh")}
+          className="admin-user-stats-button">
+          <RefreshCw className={`h-4 w-4 ${loading ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" /> {t("userStats.refresh")}
         </button>
       </div>
-      <div className="mt-4 flex flex-wrap items-end gap-3">
+      <div className="admin-user-stats-filters">
         <label className="grid gap-1 text-xs font-medium text-text-secondary">{t("userStats.roleLabel")}
           <select value={roleFilter} onChange={(event) => onRoleChange(event.target.value)} className={controlClass}>
             <option value="">{t("userStats.roleAll")}</option><option value="Customer">{t("userStats.roleCustomer")}</option>
@@ -249,52 +273,52 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
           </label>
         </>}
         <button type="button" onClick={applyRange}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800">
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
           <CalendarDays className="h-4 w-4" /> {t("userStats.apply")}
         </button>
       </div>
-      {rangeError && <p role="alert" className="mt-2 text-sm text-red-700">{rangeError}</p>}
-      {roleFilter === "Admin" && <p className="mt-2 text-xs text-text-muted">{t("userStats.adminNote")}</p>}
+      {rangeError && <p role="alert" className="px-5 pb-4 text-sm text-rose-700 dark:text-rose-300">{rangeError}</p>}
+      {roleFilter === "Admin" && <p className="px-5 pb-4 text-xs text-text-muted">{t("userStats.adminNote")}</p>}
     </div>
 
-    {loadError && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{loadError}</div>}
+    {loadError && <div role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300">{loadError}</div>}
     {stats && <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy={loading}>
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-busy={loading}>
         <MetricCard label={t("userStats.totalAccounts")} value={stats.totalUsers} icon={UsersRound} description={t("userStats.totalAccountsDesc")} />
-        <MetricCard label={t("userStats.newAccounts")} value={stats.newUsers} icon={UserPlus} description={`${dateLabel(stats.fromDate)} – ${dateLabel(stats.toDate)}`} />
-        <MetricCard label={t("userStats.activeInPeriod")} value={stats.activeUsers} icon={Activity} description={t("userStats.activeInPeriodDesc")} />
-        <MetricCard label={t("userStats.onlineNow")} value={stats.onlineUsers} icon={Wifi} description={t("userStats.onlineNowDesc")} />
+        <MetricCard label={t("userStats.newAccounts")} value={stats.newUsers} icon={UserPlus} tone="sky" description={`${dateLabel(stats.fromDate)} – ${dateLabel(stats.toDate)}`} />
+        <MetricCard label={t("userStats.activeInPeriod")} value={stats.activeUsers} icon={Activity} tone="teal" description={t("userStats.activeInPeriodDesc")} />
+        <MetricCard label={t("userStats.onlineNow")} value={stats.onlineUsers} icon={Wifi} tone="teal" description={t("userStats.onlineNowDesc")} />
       </div>
       {stats.trend.some((point) => point.activeUsers === null) &&
-        <div role="status" className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+        <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
           <CircleHelp className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{stats.activityCoverageFrom
             ? t("userStats.coverageFrom", { date: dateLabel(stats.activityCoverageFrom) })
             : t("userStats.coverageMissing")}</span>
         </div>}
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-text-primary">{t("userStats.newChartTitle")}</h3>
+        <div className="admin-user-stats-panel">
+          <div className="admin-user-stats-chart-heading">
+            <div className="min-w-0"><span className="admin-user-stats-series-label"><span />{t("userStats.newAccounts")}</span><h3 className="mt-1 text-base font-bold text-text-primary">{t("userStats.newChartTitle")}</h3></div>
             <button type="button" onClick={() => setExpandedMetric("newUsers")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong px-2.5 text-xs font-medium text-text-secondary hover:bg-surface-base"
+              className="admin-user-stats-button !text-xs"
               aria-label={t("userStats.newChartExpandAria")}>
               <Maximize2 className="h-3.5 w-3.5" /> {t("userStats.expand")}
             </button>
           </div>
-          <p className="mt-1 text-xs text-text-muted">{t("userStats.newChartDesc")}</p>
+          <p className="px-5 pb-3 text-xs leading-relaxed text-text-muted">{t("userStats.newChartDesc")}</p>
           <Chart points={stats.trend} metric="newUsers" granularity={stats.granularity} />
         </div>
-        <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-semibold text-text-primary">{t("userStats.activeChartTitle")}</h3>
+        <div className="admin-user-stats-panel">
+          <div className="admin-user-stats-chart-heading">
+            <div className="min-w-0"><span className="admin-user-stats-series-label admin-user-stats-series-label--active"><span />{t("userStats.activeInPeriod")}</span><h3 className="mt-1 text-base font-bold text-text-primary">{t("userStats.activeChartTitle")}</h3></div>
             <button type="button" onClick={() => setExpandedMetric("activeUsers")}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-ui-border-strong px-2.5 text-xs font-medium text-text-secondary hover:bg-surface-base"
+              className="admin-user-stats-button !text-xs"
               aria-label={t("userStats.activeChartExpandAria")}>
               <Maximize2 className="h-3.5 w-3.5" /> {t("userStats.expand")}
             </button>
           </div>
-          <p className="mt-1 text-xs text-text-muted">{t("userStats.activeChartDesc")}</p>
+          <p className="px-5 pb-3 text-xs leading-relaxed text-text-muted">{t("userStats.activeChartDesc")}</p>
           <Chart points={stats.trend} metric="activeUsers" granularity={stats.granularity} />
         </div>
       </div>
@@ -318,7 +342,7 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
           </details>
         </>}
       </Modal>
-      <details className="rounded-lg border border-ui-border bg-surface-card p-4">
+      <details className="admin-user-stats-panel p-4">
         <summary className="cursor-pointer text-sm font-medium text-text-secondary">{t("userStats.chartTableSummary")}</summary>
         <div className="mt-3 max-h-80 overflow-auto"><table className="ops-data-table w-full text-left text-sm">
           <thead className="border-b border-ui-border text-text-muted"><tr><th className="py-2">{t("userStats.colPeriod")}</th><th className="py-2">{t("userStats.colNew")}</th><th className="py-2">{t("userStats.colActive")}</th></tr></thead>
@@ -330,6 +354,9 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
         </table></div>
       </details>
     </>}
-    {loading && !stats && <div className="ops-card rounded-lg border border-ui-border bg-surface-card p-6 text-sm text-text-muted">{t("userStats.loading")}</div>}
+    {loading && !stats && <div role="status" aria-label={t("userStats.loading")} className="space-y-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-40 rounded-2xl" />)}</div>
+      <div className="grid gap-4 xl:grid-cols-2"><Skeleton className="h-64 rounded-2xl" /><Skeleton className="h-64 rounded-2xl" /></div>
+    </div>}
   </section>;
 }

@@ -1,4 +1,9 @@
 {
+  "disabled": {
+    "title": "Location sharing is turned off",
+    "message": "Trip location sharing is currently disabled by the administrator. Route data from past trips is still kept and can be viewed in the booking details.",
+    "backToBookings": "Back to rentals"
+  },
   "badge": {
     "live": "Live updates",
     "stale": "Signal lost",
@@ -144,6 +149,21 @@
     "licensePlateUnknown": "Unknown plate",
     "vehicleFallback": "Vehicle #{{id}}",
     "bookingCode": "Booking {{code}}",
+    "filter": {
+      "all": "All",
+      "live": "Live",
+      "stale": "Signal lost",
+      "none": "No data"
+    },
+    "searchPlaceholder": "Search by plate / booking code…",
+    "rowsShown": "Showing {{shown}}/{{total}} vehicles",
+    "noMatch": "No vehicles match the filter.",
+    "expandMap": "Expand map",
+    "collapseMap": "Collapse map",
+    "fetchAddress": "Get address",
+    "fetchingAddress": "Loading address…",
+    "speedKmh": "{{speed}} km/h",
+    "coordinates": "{{lat}}, {{lng}}",
     "sharing": {
       "sharing": "Sharing",
       "paused": "Renter stopped sharing",

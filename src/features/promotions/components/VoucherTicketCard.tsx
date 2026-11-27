@@ -7,7 +7,8 @@ import { useVoucherTiming, type VoucherPhase } from "./voucherTiming";
 
 export { formatVoucherDate, isVoucherExpiringSoon, voucherDaysLeft } from "./voucherTiming";
 
-export type VoucherCardStatus = VoucherPhase;
+// Extended status includes wallet-specific states
+export type VoucherCardStatus = VoucherPhase | "ExpiredUnused" | "AvailableToClaim" | "UpcomingToClaim" | "Available" | "Upcoming" | "Used" | "Blocked";
 
 /** Shared compact voucher ticket used by the hunt and wallet pages. */
 export type VoucherCardData = {
@@ -26,6 +27,7 @@ export type VoucherCardData = {
   maxUsageCount: number;
   status: VoucherCardStatus;
   usedAt?: string | null;
+  statusLabel?: string; // Override label for wallet display
 };
 
 /** Compact VND amount: 1500000 -> 1,5tr (vi) / 1.5M (en); 50000 -> 50k. */
@@ -79,6 +81,14 @@ const STATUS_META: Record<VoucherCardStatus, { labelKey: string; dot: string }> 
   upcoming: { labelKey: "voucherCard.status.upcoming", dot: "bg-blue-500" },
   ended: { labelKey: "voucherCard.status.ended", dot: "bg-slate-400" },
   used: { labelKey: "voucherCard.status.used", dot: "bg-slate-400" },
+  ExpiredUnused: { labelKey: "voucherCard.status.expiredUnused", dot: "bg-slate-400" },
+  AvailableToClaim: { labelKey: "voucherCard.status.availableToClaim", dot: "bg-emerald-500" },
+  UpcomingToClaim: { labelKey: "voucherCard.status.upcomingToClaim", dot: "bg-blue-500" },
+  // Wallet statuses
+  Available: { labelKey: "voucherCard.status.active", dot: "bg-emerald-500" },
+  Upcoming: { labelKey: "voucherCard.status.upcoming", dot: "bg-blue-500" },
+  Used: { labelKey: "voucherCard.status.used", dot: "bg-slate-400" },
+  Blocked: { labelKey: "voucherCard.status.blocked", dot: "bg-red-500" },
 };
 
 export default function VoucherTicketCard({
@@ -91,16 +101,41 @@ export default function VoucherTicketCard({
 }: VoucherTicketCardProps) {
   const { t } = useTranslation("promo");
   const locale = getFormatLocale();
+
+  // Map wallet statuses to VoucherPhase for timing hook
+  const mapToPhase = (status: VoucherCardStatus): VoucherPhase => {
+    switch (status) {
+      case "Available":
+      case "AvailableToClaim":
+      case "active":
+        return "active";
+      case "Upcoming":
+      case "UpcomingToClaim":
+      case "upcoming":
+        return "upcoming";
+      case "ExpiredUnused":
+      case "ended":
+      case "Blocked":
+        return "ended";
+      case "Used":
+      case "used":
+        return "used";
+      default:
+        return "active";
+    }
+  };
+
+  const phaseForTiming = mapToPhase(data.status);
   const timing = useVoucherTiming({
-    status: data.status,
+    status: phaseForTiming,
     startAt: data.startAt,
     endAt: data.endAt,
     usedAt: data.usedAt,
     t,
   });
   const phase = timing.phase;
-  const status = STATUS_META[phase];
-  const muted = phase === "used" || phase === "ended";
+  const statusMeta = STATUS_META[data.status] ?? STATUS_META[phase];
+  const muted = data.status === "Used" || data.status === "used" || data.status === "ExpiredUnused" || data.status === "ended";
   const percent = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(data.discountValue);
 
   const headline = data.discountType === "Percentage"
@@ -221,8 +256,8 @@ export default function VoucherTicketCard({
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-surface-subtle px-2 py-1 text-[11px] font-semibold text-text-secondary">
-              <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} aria-hidden="true" />
-              {statusLabel ?? t(status.labelKey)}
+              <span className={cn("h-1.5 w-1.5 rounded-full", statusMeta.dot)} aria-hidden="true" />
+              {statusLabel ?? t(statusMeta.labelKey)}
             </span>
           )}
         </div>

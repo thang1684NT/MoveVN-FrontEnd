@@ -119,38 +119,44 @@ export function FinanceKpiCard({ label, value, unit, delta, spark, note, icon: I
   );
 }
 
-export function FinanceBarChart({
+type ChartSeries = {
+  key: string;
+  label: string;
+  color: string;
+  valueOf: (point: RevenuePoint) => number;
+};
+
+function chartLabelOf(point: RevenuePoint, granularity: FinanceGranularity) {
+  return granularity === "day" || granularity === "week"
+    ? `${point.period.slice(8, 10)}/${point.period.slice(5, 7)}`
+    : point.label;
+}
+
+export function FinanceGroupedBarChart({
   points,
   granularity,
-  valueOf,
-  color,
+  series,
   ariaLabel,
 }: {
   points: RevenuePoint[];
   granularity: FinanceGranularity;
-  valueOf: (point: RevenuePoint) => number;
-  color: string;
+  series: ChartSeries[];
   ariaLabel: string;
 }) {
   const { t } = useTranslation("finance");
   const width = 560;
-  const height = 200;
+  const height = 210;
   const left = 52;
   const right = 8;
   const top = 12;
   const bottom = 28;
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
-  const values = points.map(valueOf);
-  const { max, step, ticks } = niceScale(Math.max(...values, 1));
+  const maxValue = Math.max(...points.flatMap((point) => series.map((item) => item.valueOf(point))), 1);
+  const { max, step, ticks } = niceScale(maxValue);
   const groupWidth = plotWidth / Math.max(points.length, 1);
-  const barWidth = Math.min(22, Math.max(6, groupWidth * 0.52));
+  const barWidth = Math.min(16, Math.max(4, (groupWidth * 0.64) / Math.max(series.length, 1)));
   const labelEvery = Math.max(1, Math.ceil(points.length / 10));
-
-  const labelOf = (point: RevenuePoint) =>
-    granularity === "day" || granularity === "week"
-      ? `${point.period.slice(8, 10)}/${point.period.slice(5, 7)}`
-      : point.label;
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={ariaLabel}>
@@ -166,38 +172,227 @@ export function FinanceBarChart({
         );
       })}
       {points.map((point, index) => {
-        const value = valueOf(point);
-        const barHeight = Math.max(2, (plotHeight * value) / max);
-        const x = left + index * groupWidth + (groupWidth - barWidth) / 2;
+        const groupLeft = left + index * groupWidth + (groupWidth - barWidth * series.length) / 2;
         return (
           <g key={point.period}>
-            <rect
-              x={x.toFixed(1)}
-              y={(top + plotHeight - barHeight).toFixed(1)}
-              width={barWidth}
-              height={barHeight.toFixed(1)}
-              rx={3}
-              fill={color}
-              opacity={value > 0 ? 1 : 0.35}
-            >
-              <title>{`${labelOf(point)}: ${new Intl.NumberFormat("vi-VN").format(value)}đ`}</title>
-            </rect>
+            {series.map((item, seriesIndex) => {
+              const value = item.valueOf(point);
+              const barHeight = Math.max(1.5, (plotHeight * value) / max);
+              return (
+                <rect
+                  key={item.key}
+                  x={(groupLeft + seriesIndex * barWidth).toFixed(1)}
+                  y={(top + plotHeight - barHeight).toFixed(1)}
+                  width={Math.max(barWidth - 1.5, 2).toFixed(1)}
+                  height={barHeight.toFixed(1)}
+                  rx={3}
+                  fill={item.color}
+                  opacity={value > 0 ? 1 : 0.3}
+                >
+                  <title>{`${chartLabelOf(point, granularity)} · ${item.label}: ${new Intl.NumberFormat("vi-VN").format(value)}đ`}</title>
+                </rect>
+              );
+            })}
             {index % labelEvery === 0 ? (
-              <text
-                x={left + index * groupWidth + groupWidth / 2}
-                y={height - 8}
-                textAnchor="middle"
-                fontSize={10}
-                fontWeight={500}
-                fill="#64748b"
-              >
-                {labelOf(point)}
+              <text x={left + index * groupWidth + groupWidth / 2} y={height - 8} textAnchor="middle" fontSize={10} fontWeight={500} fill="#64748b">
+                {chartLabelOf(point, granularity)}
               </text>
             ) : null}
           </g>
         );
       })}
     </svg>
+  );
+}
+
+export function FinanceLineChart({
+  points,
+  granularity,
+  valueOf,
+  color,
+  ariaLabel,
+}: {
+  points: RevenuePoint[];
+  granularity: FinanceGranularity;
+  valueOf: (point: RevenuePoint) => number;
+  color: string;
+  ariaLabel: string;
+}) {
+  const { t } = useTranslation("finance");
+  const width = 560;
+  const height = 210;
+  const left = 52;
+  const right = 12;
+  const top = 14;
+  const bottom = 28;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const values = points.map(valueOf);
+  const { max, step, ticks } = niceScale(Math.max(...values, 1));
+  const groupWidth = plotWidth / Math.max(points.length, 1);
+  const labelEvery = Math.max(1, Math.ceil(points.length / 10));
+  const coords = points.map((point, index) => ({
+    x: left + index * groupWidth + groupWidth / 2,
+    y: top + plotHeight - (plotHeight * valueOf(point)) / max,
+    point,
+    value: valueOf(point),
+  }));
+  const linePath = coords.map((item, index) => `${index === 0 ? "M" : "L"}${item.x.toFixed(1)},${item.y.toFixed(1)}`).join(" ");
+  const areaPath = coords.length
+    ? `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${top + plotHeight} L${coords[0].x.toFixed(1)},${top + plotHeight} Z`
+    : "";
+
+  return (
+    <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={ariaLabel}>
+      {Array.from({ length: ticks + 1 }, (_, index) => {
+        const y = top + plotHeight - (plotHeight * index) / ticks;
+        return (
+          <g key={index}>
+            <line x1={left} x2={width - right} y1={y} y2={y} stroke="#eef2f7" className="dark:stroke-[#3b3348]" />
+            <text x={left - 6} y={y + 3} textAnchor="end" fontSize={10} fontWeight={600} fill="#94a3b8">
+              {compactMoney(step * index, t)}
+            </text>
+          </g>
+        );
+      })}
+      {areaPath && <path d={areaPath} fill={color} opacity={0.12} />}
+      {linePath && <path d={linePath} fill="none" stroke={color} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" />}
+      {coords.map((item, index) => (
+        <g key={item.point.period}>
+          <circle cx={item.x.toFixed(1)} cy={item.y.toFixed(1)} r={item.value > 0 ? 2.8 : 1.8} fill={color} opacity={item.value > 0 ? 1 : 0.35}>
+            <title>{`${chartLabelOf(item.point, granularity)}: ${new Intl.NumberFormat("vi-VN").format(item.value)}đ`}</title>
+          </circle>
+          {index % labelEvery === 0 ? (
+            <text x={item.x} y={height - 8} textAnchor="middle" fontSize={10} fontWeight={500} fill="#64748b">
+              {chartLabelOf(item.point, granularity)}
+            </text>
+          ) : null}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function FinanceDonutChart({
+  items,
+  ariaLabel,
+  centerLabel,
+  emptyText,
+  note,
+}: {
+  items: FinanceBreakdownItem[];
+  ariaLabel: string;
+  centerLabel: string;
+  emptyText: string;
+  note?: string;
+}) {
+  const { t } = useTranslation("finance");
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  if (total <= 0) return <p className="py-8 text-center text-sm text-text-muted">{emptyText}</p>;
+
+  const size = 180;
+  const stroke = 22;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  return (
+    <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+      <svg viewBox={`0 0 ${size} ${size}`} className="h-44 w-44 shrink-0" role="img" aria-label={ariaLabel}>
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-surface-subtle dark:stroke-surface-base" />
+        {items.filter((item) => item.value > 0).map((item) => {
+          const dash = (item.value / total) * circumference;
+          const circle = (
+            <circle
+              key={item.key}
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke={item.color}
+              strokeWidth={stroke}
+              strokeDasharray={`${dash} ${circumference - dash}`}
+              strokeDashoffset={-offset}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            >
+              <title>{`${item.label}: ${new Intl.NumberFormat("vi-VN").format(item.value)}đ`}</title>
+            </circle>
+          );
+          offset += dash;
+          return circle;
+        })}
+        <text x="50%" y="46%" textAnchor="middle" fontSize={10} fontWeight={600} className="fill-slate-400">
+          {centerLabel}
+        </text>
+        <text x="50%" y="59%" textAnchor="middle" fontSize={16} fontWeight={700} className="fill-slate-800 dark:fill-slate-100">
+          {compactMoney(total, t)}
+        </text>
+      </svg>
+      <div className="w-full space-y-2">
+        {items.map((item) => (
+          <div key={item.key} className="flex items-center justify-between gap-3 text-xs">
+            <span className="flex min-w-0 items-center gap-2 font-medium text-text-secondary">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden="true" />
+              <span className="truncate">{item.label}</span>
+            </span>
+            <span className="shrink-0 tabular-nums text-text-muted">
+              {compactMoney(item.value, t)} · {Math.round((item.value / total) * 1000) / 10}%
+            </span>
+          </div>
+        ))}
+        {note && <p className="pt-1 text-xs text-text-muted">{note}</p>}
+      </div>
+    </div>
+  );
+}
+
+export type FinanceBreakdownItem = { key: string; label: string; value: number; color: string };
+
+export function FinanceBreakdownBars({
+  items,
+  ariaLabel,
+  emptyText,
+  note,
+}: {
+  items: FinanceBreakdownItem[];
+  ariaLabel: string;
+  emptyText: string;
+  note?: string;
+}) {
+  const { t } = useTranslation("finance");
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  if (total <= 0) return <p className="py-8 text-center text-sm text-text-muted">{emptyText}</p>;
+  const max = Math.max(...items.map((item) => item.value), 1);
+
+  return (
+    <div className="space-y-3" role="img" aria-label={ariaLabel}>
+      <div className="flex h-4 w-full overflow-hidden rounded-md">
+        {items.filter((item) => item.value > 0).map((item) => (
+          <span
+            key={item.key}
+            title={`${item.label}: ${new Intl.NumberFormat("vi-VN").format(item.value)}đ`}
+            style={{ width: `${(item.value / total) * 100}%`, background: item.color }}
+          />
+        ))}
+      </div>
+      <div className="space-y-2">
+        {items.map((item) => (
+          <div key={item.key} className="grid grid-cols-[132px_1fr_104px] items-center gap-2 text-xs">
+            <span className="flex items-center gap-1.5 font-medium text-text-secondary">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} aria-hidden="true" />
+              {item.label}
+            </span>
+            <span className="h-2 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-base">
+              <span className="block h-full rounded-full" style={{ width: `${(item.value / max) * 100}%`, background: item.color }} />
+            </span>
+            <span className="text-right tabular-nums text-text-muted">
+              {compactMoney(item.value, t)} · {Math.round((item.value / total) * 1000) / 10}%
+            </span>
+          </div>
+        ))}
+      </div>
+      {note && <p className="text-xs text-text-muted">{note}</p>}
+    </div>
   );
 }
 

@@ -18,7 +18,16 @@ export function formatNotificationTime(value: string, t: (key: string, options?:
 
 export function notificationPresentation(notification: NotificationItem) {
   const text = `${notification.type} ${notification.title}`.toLocaleLowerCase("vi-VN");
-  const category = /ticket|support|hỗ trợ/.test(text) ? { icon: Headphones, tone: "amber", labelKey: "notifications.categories.support" }
+  const categories = {
+    support: { icon: Headphones, tone: "amber", labelKey: "notifications.categories.support" },
+    availability: { icon: CalendarCheck, tone: "violet", labelKey: "notifications.categories.availability" },
+    dispute: { icon: Scale, tone: "rose", labelKey: "notifications.categories.dispute" },
+    payment: { icon: Wallet, tone: "emerald", labelKey: "notifications.categories.payment" },
+    booking: { icon: CalendarCheck, tone: "sky", labelKey: "notifications.categories.booking" },
+    system: { icon: Bell, tone: "violet", labelKey: "notifications.categories.system" },
+  };
+  const category = notification.category && categories[notification.category] ? categories[notification.category]
+    : /ticket|support|hỗ trợ/.test(text) ? { icon: Headphones, tone: "amber", labelKey: "notifications.categories.support" }
     : /vehicleavailability/.test(text) ? { icon: CalendarCheck, tone: "violet", labelKey: "notifications.categories.availability" }
     : /dispute|tranh chấp|vi phạm/.test(text) ? { icon: Scale, tone: "rose", labelKey: "notifications.categories.dispute" }
     : /wallet|payment|withdraw|thanh toán|rút tiền|ví tiền|hoàn tiền/.test(text) ? { icon: Wallet, tone: "emerald", labelKey: "notifications.categories.payment" }

@@ -1,6 +1,7 @@
 import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
 import { getAuthUser, getToken } from "@/features/auth/hooks/useAuth";
 import { useNotificationStore } from "@/features/notifications/useNotifications";
+import { handleRealtimeBookingNotification } from "@/features/notifications/realtimeBookings";
 import { getNotifications } from "@/features/notifications/services/notificationService";
 import type { NotificationCreatedPayload, NotificationUnreadCountPayload } from "@/features/notifications/types";
 import { getApiBaseUrl } from "@/services/apiClient";
@@ -37,6 +38,7 @@ export async function startNotificationConnection() {
 
     connection.on("notification.created", (payload: NotificationCreatedPayload) => {
       useNotificationStore.getState().prependNotification(payload.notification, payload.unreadCount);
+      handleRealtimeBookingNotification(payload.notification);
       // Payload realtime chứa text gốc tiếng Việt; tải lại để hiển thị theo ngôn ngữ hiện tại.
       void getNotifications({ page: 1, pageSize: 10 })
         .then((result) => useNotificationStore.getState().setItems(result.items))

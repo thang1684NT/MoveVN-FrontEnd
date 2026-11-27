@@ -5,6 +5,7 @@ import OperationsFilterField from "@/components/operations/OperationsFilterField
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AlertCircle, BarChart3, Check, CheckCircle, ChevronDown, Clock, Eye, FileBadge, FileText, FlaskConical, RefreshCw, Search, ShieldAlert, ThumbsUp, ThumbsDown, X, XCircle } from "lucide-react";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
@@ -213,6 +214,8 @@ function LogItem({ action, user, licenseClass, time, reason }: { action: "approv
 }
 
 export default function DriverLicenseModerationPage({ scope }: { scope: Scope }) {
+  const [searchParams] = useSearchParams();
+  const requestedId = Number(searchParams.get("requestId"));
   const { t } = useTranslation("moderation");
   const statusOptions = [
     { value: "", label: t("driverLicense.statusAll") },
@@ -307,6 +310,12 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
       showToast({ type: "error", title: t("driverLicense.toastLoadDetailFailedTitle"), message: error instanceof Error ? translateDriverLicenseMessage(error.message) : t("driverLicense.pleaseRetry") });
     }
   }
+
+  useEffect(() => {
+    if (Number.isSafeInteger(requestedId) && requestedId > 0) void openDetail(requestedId);
+    // Open a deep-linked verification once for each URL and role.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedId, scope]);
 
   async function runOcrTest() {
     if (!detail || isOcrTesting) return;

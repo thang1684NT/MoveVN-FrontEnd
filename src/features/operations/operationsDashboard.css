@@ -1,0 +1,84 @@
+.ops-dash {
+  --ops-chart-brand: #a855f7;
+  --ops-chart-sky: #0ea5e9;
+  --ops-chart-teal: #0d9488;
+  --ops-chart-amber: #d97706;
+  --ops-chart-rose: #e11d48;
+  --ops-chart-muted: #64748b;
+}
+
+.ops-dash-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-border));
+  border-radius: 1rem;
+  padding: clamp(1rem, 2.4vw, 1.5rem);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--color-primary-subtle) 72%, var(--color-surface-card)), var(--color-surface-card) 80%);
+  box-shadow: var(--shadow-sm);
+}
+
+.ops-dash-card {
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.ops-dash-metric {
+  min-width: 0;
+  padding: clamp(.875rem, 1.6vw, 1.125rem);
+  text-align: left;
+  transition: border-color .2s, transform .2s;
+}
+.ops-dash-metric-trend { display: grid; grid-template-rows: 2rem 1fr; gap: .75rem; padding: .875rem; }
+.ops-dash-metric-main { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); align-items: end; gap: .6rem; }
+.ops-dash-metric-chart { display: grid; min-width: 0; min-height: 2.25rem; align-content: end; gap: .125rem; color: var(--ops-accent, var(--ops-chart-brand)); }
+.ops-dash-metric-chart svg, .ops-dash-trend-unavailable { display: block; width: 100%; height: 1.75rem; }
+.ops-dash-trend-unavailable { height: .9rem; border-bottom: 1px dashed var(--color-border); }
+.ops-dash-metric-chart polyline { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ops-dash-trend-caption { color: var(--color-text-muted); font-size: .625rem; text-align: right; }
+.ops-dash-queue { border-top: 2px solid color-mix(in srgb, var(--ops-queue-accent) 54%, var(--color-border)); }
+.ops-dash-queue-tabs { display: flex; flex-wrap: wrap; gap: .35rem; border-bottom: 1px solid var(--color-border); padding: 0 .875rem .75rem; }
+.ops-dash-queue-tabs > button { white-space: nowrap; }
+.ops-dash-queue-review { --ops-queue-accent: var(--ops-chart-brand); }
+.ops-dash-queue-support { --ops-queue-accent: var(--ops-chart-teal); }
+.ops-dash-queue-support .ops-dash-icon { --ops-accent: var(--ops-chart-teal); }
+@media (max-width: 639px) {
+  .ops-dash-metric-trend { grid-template-rows: minmax(2rem, auto) 1fr; padding: .75rem; }
+  .ops-dash-metric-main { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
+  .ops-dash-metric-chart { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .35rem; }
+  .ops-dash-metric-chart svg { height: 1.35rem; }
+}
+.ops-dash-icon {
+  --ops-accent: var(--ops-chart-brand);
+  display: inline-grid;
+  width: 2.375rem;
+  height: 2.375rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: .75rem;
+  background: color-mix(in srgb, var(--ops-accent) 13%, var(--color-surface-card));
+  color: color-mix(in srgb, var(--ops-accent) 80%, var(--color-text-primary));
+}
+
+[data-tone="sky"] .ops-dash-icon { --ops-accent: var(--ops-chart-sky); }
+[data-tone="teal"] .ops-dash-icon { --ops-accent: var(--ops-chart-teal); }
+[data-tone="amber"] .ops-dash-icon { --ops-accent: var(--ops-chart-amber); }
+[data-tone="rose"] .ops-dash-icon { --ops-accent: var(--ops-chart-rose); }
+[data-tone="sky"].ops-dash-metric { --ops-accent: var(--ops-chart-sky); }
+[data-tone="teal"].ops-dash-metric { --ops-accent: var(--ops-chart-teal); }
+[data-tone="amber"].ops-dash-metric { --ops-accent: var(--ops-chart-amber); }
+[data-tone="rose"].ops-dash-metric { --ops-accent: var(--ops-chart-rose); }
+.ops-dash-columns { background: repeating-linear-gradient(to bottom, var(--color-border) 0 1px, transparent 1px 36px) top center / 100% 145px no-repeat; }
+.ops-dash-event { animation: ops-dash-event-in .35s ease-out; }
+.ops-dash-plot { transition: left .3s ease, top .3s ease; }
+@keyframes ops-dash-event-in { from { opacity: .35; background: var(--color-primary-subtle); } to { opacity: 1; background: transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ops-dash-event { animation: none; }
+  .ops-dash-metric { transition: none; }
+  .ops-dash-plot { transition: none; }
+}

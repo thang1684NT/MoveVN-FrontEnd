@@ -22,6 +22,10 @@
     "allRead": "You're all caught up",
     "closeAria": "Close notifications",
     "filterGroup": "Filter notifications",
+    "categoryLabel": "Notification type",
+    "categoryAll": "All notification types",
+    "emptyCategory": "No matching notifications",
+    "emptyCategoryHint": "Select another type or view all notifications.",
     "filter": {
       "all": "All",
       "unread": "Unread"
@@ -34,6 +38,7 @@
     "emptyHint": "Rental and support updates will appear here.",
     "unreadSuffix": ", unread",
     "viewAll": "View all notifications",
+    "viewBooking": "View booking",
     "collapse": "Collapse",
     "paginationGroup": "Notification pagination",
     "page": "Page {{page}} / {{total}}",

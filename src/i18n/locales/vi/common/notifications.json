@@ -22,6 +22,10 @@
     "allRead": "Bạn đã đọc hết thông báo",
     "closeAria": "Đóng thông báo",
     "filterGroup": "Lọc thông báo",
+    "categoryLabel": "Loại thông báo",
+    "categoryAll": "Tất cả loại thông báo",
+    "emptyCategory": "Không có thông báo phù hợp",
+    "emptyCategoryHint": "Thử chọn loại khác hoặc xem tất cả thông báo.",
     "filter": {
       "all": "Tất cả",
       "unread": "Chưa đọc"
@@ -34,6 +38,7 @@
     "emptyHint": "Các cập nhật về chuyến thuê và hỗ trợ sẽ xuất hiện tại đây.",
     "unreadSuffix": ", chưa đọc",
     "viewAll": "Xem tất cả thông báo",
+    "viewBooking": "Xem đơn",
     "collapse": "Thu gọn",
     "paginationGroup": "Phân trang thông báo",
     "page": "Trang {{page}} / {{total}}",

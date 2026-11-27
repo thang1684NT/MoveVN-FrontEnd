@@ -5,6 +5,7 @@ import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
 import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
+import { useGpsTrackingEnabled } from "@/features/systemConfig/configService";
 import { setGpsSharingConsent } from "../trackingService";
 import { useGpsPublishStore } from "../gpsPublishStore";
 import { clearStoredConsent, setStoredConsent } from "../gpsConsentStorage";
@@ -19,11 +20,12 @@ function errorCode(error: unknown): string | undefined {
  */
 export default function GpsConsentDialog({ bookingId }: { bookingId: number }) {
   const { t } = useTranslation("tracking");
+  const gpsEnabled = useGpsTrackingEnabled();
   const activePublishBookingId = useGpsPublishStore((state) => state.activePublishBookingId);
   const sharingState = useGpsPublishStore((state) => state.sharingState);
   const [saving, setSaving] = useState(false);
 
-  const open = activePublishBookingId === bookingId && sharingState === "idle";
+  const open = gpsEnabled === true && activePublishBookingId === bookingId && sharingState === "idle";
 
   async function decide(granted: boolean) {
     if (saving) return;

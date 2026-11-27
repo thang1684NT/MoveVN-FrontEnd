@@ -23,10 +23,9 @@ import AddressAutocomplete from "@/features/locations/components/AddressAutocomp
 import { createBooking } from "@/features/booking/bookingService";
 import { getDeliveryConfig } from "@/features/systemConfig/configService";
 import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } from "@/features/locations/utils/delivery";
-import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
+import { getEligibleVouchersForBooking } from "@/features/voucherClaims/services/voucherClaimService";
 import { validatePromotion } from "@/features/promotions/services/promotionService";
-import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
-import { isBookingPickerVisibleVoucher, voucherPickerBlockReason } from "@/features/voucherClaims/utils/voucherWalletStatus";
+import type { EligibleVoucherForBooking } from "@/features/voucherClaims/types";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { calculateRentalDays } from "@/features/vehicles/rentalPeriod";
 import VehicleSurchargeSummary from "@/features/vehicles/components/VehicleSurchargeSummary";
@@ -259,11 +258,12 @@ export default function VehicleDetailPage() {
   const [quoteLoading, setQuoteLoading] = useState(false);
 
   const [promoCode, setPromoCode] = useState("");
+  const [selectedVoucherClaimId, setSelectedVoucherClaimId] = useState<number | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
   const [promoResult, setPromoResult] = useState<{ discountAmount: number; code: string; rentalAmount?: number } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
 
-  const [walletVouchers, setWalletVouchers] = useState<VoucherClaimResponse[]>([]);
+  const [walletVouchers, setWalletVouchers] = useState<EligibleVoucherForBooking[]>([]);
   const [walletOpen, setWalletOpen] = useState(false);
   const [walletLoading, setWalletLoading] = useState(false);
 
@@ -418,23 +418,40 @@ export default function VehicleDetailPage() {
     }
   }, [promoCode, id, totalDays, startDateISO, endDateISO, t]);
 
-  const handleLoadWallet = useCallback(async () => {
-    if (walletOpen) { setWalletOpen(false); return; }
-    setWalletOpen(true);
-    if (walletVouchers.length > 0) return;
-    setWalletLoading(true);
-    try {
-      const data = await getVoucherWallet();
-      setWalletVouchers(data.filter(isBookingPickerVisibleVoucher));
-    } catch {
-      showToast({ type: "error", title: t("booking.errors.walletLoadTitle"), message: t("booking.errors.walletLoadMessage") });
-    } finally {
-      setWalletLoading(false);
-    }
-  }, [walletOpen, walletVouchers.length, t]);
+  const handleLoadWallet = useCallback(() => {
+    setWalletOpen((open) => !open);
+  }, []);
 
-  function handleSelectVoucher(v: VoucherClaimResponse) {
+  useEffect(() => {
+    if (!walletOpen) return;
+    if (!id || !startDateISO || !endDateISO || totalDays <= 0) {
+      setWalletVouchers([]);
+      setWalletLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setWalletLoading(true);
+    setWalletVouchers([]);
+    getEligibleVouchersForBooking(Number(id), startDateISO, endDateISO)
+      .then((data) => {
+        if (!cancelled) setWalletVouchers(data.filter((voucher) => voucher.isEligible));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          showToast({ type: "error", title: t("booking.errors.walletLoadTitle"), message: t("booking.errors.walletLoadMessage") });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setWalletLoading(false);
+      });
+
+    return () => { cancelled = true; };
+  }, [walletOpen, id, startDateISO, endDateISO, totalDays, t]);
+
+  function handleSelectVoucher(v: EligibleVoucherForBooking) {
     setPromoCode(v.code);
+    setSelectedVoucherClaimId(v.id);
     setPromoResult(null);
     setPromoError(null);
     setWalletOpen(false);
@@ -478,6 +495,7 @@ export default function VehicleDetailPage() {
         returnLongitude: returnCoords?.lng ?? undefined,
         customerNote: customerNote.trim() || undefined,
         promotionCode: promoResult ? promoCode.trim() : undefined,
+        voucherClaimId: promoResult ? selectedVoucherClaimId ?? undefined : undefined,
       });
       const followUp = result.status === "Approved"
         ? t("booking.successApproved")
@@ -491,7 +509,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [availabilityLoading, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate, t]);
+  }, [availabilityLoading, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, selectedVoucherClaimId, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate, t]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
@@ -1006,7 +1024,7 @@ export default function VehicleDetailPage() {
                       <input
                         type="text"
                         value={promoCode}
-                        onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); setPromoError(null); }}
+                        onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setSelectedVoucherClaimId(null); setPromoResult(null); setPromoError(null); }}
                         placeholder={t("booking.promoPlaceholder")}
                         className="w-full rounded-lg border border-ui-border bg-surface-base pl-8 pr-2 py-1.5 text-xs uppercase text-text-primary placeholder:text-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                       />
@@ -1037,47 +1055,37 @@ export default function VehicleDetailPage() {
                     <TicketPercent className="h-3 w-3" /> {t("booking.viewPromotions")}
                   </Link>
                   {walletOpen && (
-                    <div className="rounded-lg border border-ui-border bg-surface-base p-2 space-y-1.5 max-h-40 overflow-y-auto">
+                    <div role="status" aria-live="polite" className="rounded-lg border border-ui-border bg-surface-base p-2 space-y-1.5 max-h-40 overflow-y-auto">
                       {walletLoading ? (
                         <LoadingSpinner />
                       ) : walletVouchers.length === 0 ? (
-                        <p className="text-caption text-text-muted text-center py-1">{t("booking.walletEmpty")} <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">{t("booking.huntVouchers")}</Link></p>
+                        <p className="text-caption text-text-muted text-center py-1">
+                          {!startDateISO || !endDateISO || totalDays <= 0
+                            ? t("booking.walletNeedDates")
+                            : <>{t("booking.walletNoEligible")} <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">{t("booking.huntVouchers")}</Link></>}
+                        </p>
                       ) : (
-                        walletVouchers.map(v => {
-                          const blockReason = voucherPickerBlockReason(v, vehicle?.vehicleType);
-                          const blocked = blockReason !== null;
-                          return (
+                        walletVouchers.map(v => (
                             <button
                               key={v.id}
                               type="button"
-                              disabled={blocked}
                               onClick={() => handleSelectVoucher(v)}
-                              className={
-                                blocked
-                                  ? "w-full flex items-center justify-between rounded-lg border border-ui-border bg-surface-subtle px-2.5 py-1.5 text-left text-caption opacity-60 cursor-not-allowed"
-                                  : "w-full flex items-center justify-between rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-left text-caption hover:border-brand-300 hover:bg-brand-50 transition-colors"
-                              }
+                              className="w-full flex items-center justify-between rounded-lg border border-ui-border bg-surface-card px-2.5 py-1.5 text-left text-caption hover:border-brand-300 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 transition-colors"
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <TicketPercent className={blocked ? "h-3 w-3 shrink-0 text-text-muted" : "h-3 w-3 shrink-0 text-brand-600"} />
+                                <TicketPercent className="h-3 w-3 shrink-0 text-brand-600" />
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5">
                                     <span className="font-bold text-text-primary">{v.code}</span>
                                     <span className="text-text-muted truncate">{v.name}</span>
                                   </div>
-                                  {blocked && (
-                                    <span className="block text-[11px] text-red-500">
-                                      {blockReason === "vehicle" ? t("booking.pickerBlockVehicle") : t("booking.pickerBlockUpcoming")}
-                                    </span>
-                                  )}
                                 </div>
                               </div>
-                              <span className={blocked ? "font-bold text-text-muted shrink-0" : "font-bold text-brand-700 shrink-0"}>
+                              <span className="font-bold text-brand-700 shrink-0">
                                 {v.discountType === "Fixed" ? money(v.discountValue) : `-${v.discountValue}%`}
                               </span>
                             </button>
-                          );
-                        })
+                        ))
                       )}
                     </div>
                   )}
@@ -1088,7 +1096,7 @@ export default function VehicleDetailPage() {
                       </span>
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-green-700">-{money(promoResult.discountAmount)}</span>
-                        <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); }} className="text-text-muted hover:text-red-500">
+                        <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); setSelectedVoucherClaimId(null); }} className="text-text-muted hover:text-red-500">
                           <X className="h-3 w-3" />
                         </button>
                       </div>

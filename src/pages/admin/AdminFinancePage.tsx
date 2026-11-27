@@ -7,7 +7,9 @@ import {
   Banknote,
   CircleCheck,
   Download,
+  HandCoins,
   Hourglass,
+  PiggyBank,
   ReceiptText,
   Wallet,
 } from "lucide-react";
@@ -19,7 +21,7 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import FinanceDetailPanel from "@/features/finance/components/FinanceDetailPanel";
 import FinanceTabNav from "@/features/finance/components/FinanceTabNav";
 import FinanceEscrowTab from "@/features/finance/components/FinanceEscrowTab";
-import { FinanceBarChart, FinanceKpiCard, EscrowAging, compactMoney, statusTone } from "@/features/finance/components/FinanceWidgets";
+import { FinanceGroupedBarChart, FinanceKpiCard, FinanceLineChart, EscrowAging, compactMoney, statusTone } from "@/features/finance/components/FinanceWidgets";
 import {
   getAllFinanceDetails,
   getFinanceOverview,
@@ -45,7 +47,7 @@ function formatCurrency(value: number) {
 }
 
 const granularities: FinanceGranularity[] = ["day", "week", "month", "quarter", "year"];
-const financeDetailKinds: FinanceDetailKind[] = ["fees", "held", "payouts", "transactions", "cancellations", "owner-earnings", "refunds"];
+const financeDetailKinds: FinanceDetailKind[] = ["fees", "held", "payouts", "transactions", "cancellations", "surcharges", "owner-earnings", "refunds"];
 const INCOME_TX_TYPES = new Set(["TopUp", "BookingEarning", "Refund", "PayoutReversal", "DisputeCompensation", "PlatformFeeRevenue"]);
 type FinanceTab = "overview" | "ledger" | "escrow";
 
@@ -246,6 +248,8 @@ export default function AdminFinancePage() {
         [t("overview.refunds", { amount: "" }), overview.refundsPaid],
         [t("overview.pnlCompletedFees"), Math.max(overview.systemRevenue - overview.cancellationFeeRevenue, 0)],
         [t("overview.pnlCancellationFees"), overview.cancellationFeeRevenue],
+        [t("overview.plannedFee"), overview.plannedPlatformFeeAmount],
+        [t("overview.plannedOwner"), overview.plannedOwnerAmount],
         [],
         [t("overview.period"), t("overview.platformFee"), t("overview.withdrawalsPaid")],
       ];
@@ -359,7 +363,7 @@ export default function AdminFinancePage() {
           {isLoadingOverview ? (
             <div className="flex min-h-[168px] items-center justify-center"><LoadingSpinner /></div>
           ) : overview ? (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <FinanceKpiCard
                 label={t("overview.fees")}
                 value={compactMoney(overview.systemRevenue, t)}
@@ -380,6 +384,28 @@ export default function AdminFinancePage() {
                 note={t("overview.heldDescription", { count: overview.heldCount })}
                 icon={Hourglass}
                 tone="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300"
+                onClick={() => goTab("escrow")}
+              />
+              <FinanceKpiCard
+                label={t("overview.plannedFee")}
+                value={compactMoney(overview.plannedPlatformFeeAmount, t)}
+                unit="₫"
+                delta={deltaOf(overview.plannedPlatformFeeAmount, previousOverview?.plannedPlatformFeeAmount)}
+                spark={sparkOf((item) => item.plannedPlatformFeeAmount)}
+                note={t("overview.plannedFeeDescription", { count: overview.heldCount })}
+                icon={PiggyBank}
+                tone="bg-violet-50 text-violet-700 dark:bg-violet-950/30 dark:text-violet-300"
+                onClick={() => goTab("escrow")}
+              />
+              <FinanceKpiCard
+                label={t("overview.plannedOwner")}
+                value={compactMoney(overview.plannedOwnerAmount, t)}
+                unit="₫"
+                delta={deltaOf(overview.plannedOwnerAmount, previousOverview?.plannedOwnerAmount)}
+                spark={sparkOf((item) => item.plannedOwnerAmount)}
+                note={t("overview.plannedOwnerDescription")}
+                icon={HandCoins}
+                tone="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300"
                 onClick={() => goTab("escrow")}
               />
               <FinanceKpiCard
@@ -466,23 +492,32 @@ export default function AdminFinancePage() {
               <div className="grid gap-5 lg:grid-cols-2">
                 <div className="min-w-0">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-text-primary">{t("overview.revenueChartTitle")}</p>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
-                      <span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-600" />{t("overview.revenueLegend")}
+                    <p className="text-sm font-semibold text-text-primary">{t("overview.chartComboTitle")}</p>
+                    <span className="flex flex-wrap items-center gap-3 text-xs text-text-muted">
+                      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-600" />{t("overview.revenueLegend")}</span>
+                      <span className="inline-flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-teal-700" />{t("overview.payoutLegend")}</span>
                     </span>
                   </div>
-                  <FinanceBarChart points={report.points} granularity={granularity} valueOf={(point) => point.platformFeeRevenue} color="#6b19ff" ariaLabel={t("overview.chartFeeAria")} />
+                  <FinanceGroupedBarChart
+                    points={report.points}
+                    granularity={granularity}
+                    ariaLabel={t("overview.chartComboAria")}
+                    series={[
+                      { key: "fees", label: t("overview.revenueLegend"), color: "#6b19ff", valueOf: (point) => point.platformFeeRevenue },
+                      { key: "payouts", label: t("overview.payoutLegend"), color: "#0f766e", valueOf: (point) => point.withdrawalsPaid },
+                    ]}
+                  />
                   <p className="mt-1 text-xs text-text-muted">{t("overview.chartTotals", { fees: formatCurrency(report.totalPlatformFeeRevenue), payouts: formatCurrency(report.totalWithdrawalsPaid) })}</p>
                 </div>
                 <div className="min-w-0">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-text-primary">{t("overview.payoutChartTitle")}</p>
+                    <p className="text-sm font-semibold text-text-primary">{t("overview.plannedChartTitle")}</p>
                     <span className="inline-flex items-center gap-1.5 text-xs text-text-muted">
-                      <span className="inline-block h-2.5 w-2.5 rounded-sm bg-teal-700" />{t("overview.payoutLegend")}
+                      <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber-500" />{t("overview.plannedLegend")}
                     </span>
                   </div>
-                  <FinanceBarChart points={report.points} granularity={granularity} valueOf={(point) => point.withdrawalsPaid} color="#0f766e" ariaLabel={t("overview.chartPayoutAria")} />
-                  <p className="mt-1 text-xs text-text-muted">{t("overview.payoutChartNote", { amount: formatCurrency(report.totalWithdrawalsPaid) })}</p>
+                  <FinanceLineChart points={report.points} granularity={granularity} valueOf={(point) => point.plannedPlatformFeeRevenue} color="#f59e0b" ariaLabel={t("overview.plannedChartAria")} />
+                  <p className="mt-1 text-xs text-text-muted">{t("overview.plannedChartNote", { amount: formatCurrency(report.points.reduce((sum, point) => sum + point.plannedPlatformFeeRevenue, 0)) })}</p>
                 </div>
               </div>
             )}

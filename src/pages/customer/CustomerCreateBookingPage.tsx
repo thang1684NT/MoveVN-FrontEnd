@@ -12,9 +12,9 @@ import Card from "@/components/ui/Card";
 import { createBooking } from "@/features/booking/bookingService";
 import { createPricingQuote, getPublicVehicleById, getVehicleAvailability } from "@/features/vehicles/services/publicVehicleService";
 import type { PricingQuoteResponse, BusyPeriod } from "@/features/vehicles/types";
-import { getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
+import { getVoucherWallet, getEligibleVouchersForBooking } from "@/features/voucherClaims/services/voucherClaimService";
 import { validatePromotion } from "@/features/promotions/services/promotionService";
-import type { VoucherClaimResponse } from "@/features/voucherClaims/types";
+import type { VoucherClaimResponse, EligibleVoucherForBooking } from "@/features/voucherClaims/types";
 import { isBookingPickerVisibleVoucher, voucherPickerBlockReason } from "@/features/voucherClaims/utils/voucherWalletStatus";
 import { showToast } from "@/components/common/toastStore";
 import AddressAutocomplete from "@/features/locations/components/AddressAutocomplete";
@@ -69,6 +69,7 @@ export default function CustomerCreateBookingPage() {
   const [promoLoading, setPromoLoading] = useState(false);
   const [promoResult, setPromoResult] = useState<{ discountAmount: number; code: string; rentalAmount?: number; message?: string } | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
+  const [selectedVoucherClaimId, setSelectedVoucherClaimId] = useState<number | null>(null);
 
   // A validated voucher is priced for a specific rental window (tier discount,
   // min order, percent value). Changing the dates invalidates that preview, so
@@ -76,11 +77,16 @@ export default function CustomerCreateBookingPage() {
   useEffect(() => {
     setPromoResult(null);
     setPromoError(null);
+    setSelectedVoucherClaimId(null);
   }, [startDate, endDate]);
 
-  const [walletVouchers, setWalletVouchers] = useState<VoucherClaimResponse[]>([]);
+  const [walletVouchers, setWalletVouchers] = useState<EligibleVoucherForBooking[]>([]);
   const [walletOpen, setWalletOpen] = useState(false);
   const [walletLoading, setWalletLoading] = useState(false);
+
+  useEffect(() => {
+    setWalletVouchers([]);
+  }, [vehicleId, startDate, endDate]);
 
   useEffect(() => {
     const qStart = searchParams.get("startDate");
@@ -174,48 +180,42 @@ export default function CustomerCreateBookingPage() {
     if (walletOpen) { setWalletOpen(false); return; }
     setWalletOpen(true);
     if (walletVouchers.length > 0) return;
+    if (!vehicleId || !startDate || !endDate || totalDays <= 0) return;
     setWalletLoading(true);
     try {
-      const data = await getVoucherWallet();
-      setWalletVouchers(data.filter(isBookingPickerVisibleVoucher));
+      // Use server-side eligibility check with discount preview
+      const data = await getEligibleVouchersForBooking(
+        vehicleId,
+        startDate,
+        endDate
+      );
+      setWalletVouchers(data);
     } catch {
       showToast({ type: "error", title: t("create.errorTitle"), message: t("create.walletLoadError") });
     } finally {
       setWalletLoading(false);
     }
-  }, [walletOpen, walletVouchers.length]);
+  }, [walletOpen, walletVouchers.length, vehicleId, startDate, endDate, totalDays]);
 
-  function handleSelectVoucher(v: VoucherClaimResponse) {
+  function handleSelectVoucher(v: EligibleVoucherForBooking) {
+    if (!v.isEligible) {
+      // Show ineligibility reason
+      showToast({
+        type: "info",
+        title: t("create.voucherIneligibleTitle"),
+        message: v.ineligibilityReason || t("create.voucherIneligibleMessage"),
+      });
+      return;
+    }
     setPromoCode(v.code);
-    setPromoResult(null);
+    setSelectedVoucherClaimId(v.id);
+    setPromoResult({
+      discountAmount: v.previewDiscount,
+      code: v.code,
+      rentalAmount: v.previewFinalAmount,
+    });
     setPromoError(null);
     setWalletOpen(false);
-    setTimeout(() => {
-      if (v.code && vehicleId && totalDays > 0) {
-        (async () => {
-          setPromoLoading(true);
-          setPromoError(null);
-          setPromoResult(null);
-          try {
-            const result = await validatePromotion(v.code, vehicleId, startDate, endDate);
-            if (result.success) {
-              setPromoResult({
-                discountAmount: result.discountAmount,
-                code: result.code,
-                rentalAmount: result.rentalAmount,
-              });
-            } else {
-              setPromoError(result.message || t("create.invalidCode"));
-            }
-          } catch (err: any) {
-            const msg = err?.response?.data?.errors?.[0] || err?.response?.data?.message || t("create.checkCodeError");
-            setPromoError(msg);
-          } finally {
-            setPromoLoading(false);
-          }
-        })();
-      }
-    }, 100);
   }
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
@@ -253,6 +253,7 @@ export default function CustomerCreateBookingPage() {
         returnLongitude: returnCoords?.lng ?? undefined,
         customerNote: customerNote.trim() || undefined,
         promotionCode: promoResult ? promoCode.trim() : undefined,
+        voucherClaimId: selectedVoucherClaimId ?? undefined,
       });
       const followUp = result.status === "Approved"
         ? t("create.followUpApproved")
@@ -275,7 +276,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate]);
+  }, [availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId]);
 
   if (!vehicleId) {
     return (
@@ -406,7 +407,7 @@ export default function CustomerCreateBookingPage() {
               <input
                 type="text"
                 value={promoCode}
-                onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoResult(null); setPromoError(null); }}
+                onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setSelectedVoucherClaimId(null); setPromoResult(null); setPromoError(null); }}
                 placeholder={t("create.promoPlaceholder")}
                 className="w-full rounded-md border border-ui-border-strong pl-9 pr-3 py-2 text-sm uppercase"
               />
@@ -439,8 +440,10 @@ export default function CustomerCreateBookingPage() {
                 <p className="text-xs text-text-muted text-center py-2">{t("create.walletEmpty")} <Link to="/customer/voucher-hunt" className="text-brand-600 font-medium">{t("create.voucherHunt")}</Link></p>
               ) : (
                 walletVouchers.map(v => {
-                  const blockReason = voucherPickerBlockReason(v, vehicle?.vehicleType);
-                  const blocked = blockReason !== null;
+                  const blocked = !v.isEligible;
+                  const discountPreview = v.isEligible ? v.previewDiscount : 0;
+                  const discountType = v.snapshotDiscountType ?? v.discountType;
+                  const discountValue = v.snapshotDiscountValue ?? v.discountValue;
                   return (
                     <button
                       key={v.id}
@@ -460,15 +463,23 @@ export default function CustomerCreateBookingPage() {
                             <span className="text-xs font-bold text-text-primary">{v.code}</span>
                             <span className="text-xs text-text-muted truncate">{v.name}</span>
                           </div>
-                          {blocked && (
+                          {blocked && v.ineligibilityReason && (
                             <span className="block text-[11px] text-red-500">
-                              {blockReason === "vehicle" ? t("create.pickerBlockVehicle") : t("create.pickerBlockUpcoming")}
+                              {v.ineligibilityReason}
+                            </span>
+                          )}
+                          {!blocked && v.isUsableNow === false && (
+                            <span className="block text-[11px] text-amber-600">
+                              {t("create.pickerUpcomingHint")}
                             </span>
                           )}
                         </div>
                       </div>
                       <span className={blocked ? "text-xs font-bold text-text-muted shrink-0" : "text-xs font-bold text-brand-700 shrink-0"}>
-                        {v.discountType === "Fixed" ? formatCurrency(v.discountValue) : `-${v.discountValue}%`}
+                        {discountType === "Fixed" ? formatCurrency(discountPreview || discountValue) : `-${discountValue}%`}
+                        {v.isEligible && (
+                          <span className="text-[10px] text-emerald-600 ml-1">({formatCurrency(discountPreview)})</span>
+                        )}
                       </span>
                     </button>
                   );
@@ -484,7 +495,7 @@ export default function CustomerCreateBookingPage() {
               </span>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-green-700">-{formatCurrency(promoResult.discountAmount)}</span>
-                <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); }} className="text-text-muted hover:text-red-500">
+                <button type="button" onClick={() => { setPromoResult(null); setPromoCode(""); setSelectedVoucherClaimId(null); }} className="text-text-muted hover:text-red-500">
                   <X className="h-4 w-4" />
                 </button>
               </div>

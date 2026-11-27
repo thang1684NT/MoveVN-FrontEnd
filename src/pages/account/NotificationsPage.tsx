@@ -8,7 +8,8 @@ import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getDashboardPath, getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { formatNotificationTime, getNotificationTargetPath, notificationPresentation } from "@/features/notifications/notificationPresentation";
 import { getNotifications, getNotificationUnreadCount, markAllNotificationsAsRead, markNotificationAsRead } from "@/features/notifications/services/notificationService";
-import type { NotificationItem } from "@/features/notifications/types";
+import type { NotificationCategory, NotificationItem } from "@/features/notifications/types";
+import NotificationCategoryDropdown from "@/features/notifications/NotificationCategoryDropdown";
 import { useNotificationStore } from "@/features/notifications/useNotifications";
 import "@/features/notifications/notificationsPage.css";
 
@@ -31,6 +32,7 @@ function NotificationInbox() {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [selected, setSelected] = useState<NotificationItem | null>(null);
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [category, setCategory] = useState<NotificationCategory | "">("");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -56,7 +58,7 @@ function NotificationInbox() {
     setHasUpdates(false);
     try {
       const [result, unread] = await Promise.all([
-        getNotifications({ page, pageSize: PAGE_SIZE, unreadOnly: unreadOnly || undefined }),
+        getNotifications({ page, pageSize: PAGE_SIZE, unreadOnly: unreadOnly || undefined, category: category || undefined }),
         getNotificationUnreadCount(),
       ]);
       if (!mounted.current || version !== requestVersion.current) return;
@@ -71,7 +73,7 @@ function NotificationInbox() {
     } finally {
       if (mounted.current && version === requestVersion.current) setLoading(false);
     }
-  }, [page, unreadOnly, t]);
+  }, [page, unreadOnly, category, t]);
 
   useEffect(() => {
     mounted.current = true;
@@ -167,11 +169,19 @@ function NotificationInbox() {
             </div>
             <Button variant="ghost" size="sm" disabled={unreadCount === 0 || loading || busy} isLoading={markingAll} onClick={() => void markAllRead()}><CheckCheck size={16} aria-hidden="true" />{t("notifications.markAll")}</Button>
           </div>
+          <div className="notifications-inbox-category-bar">
+            <NotificationCategoryDropdown value={category} disabled={busy} onChange={(value) => {
+              invalidateRequests();
+              setCategory(value);
+              setPage(1);
+              setSelected(null);
+            }} />
+          </div>
           <div className="notifications-inbox-count" aria-live="polite">{t("notifications.totalResults", { total: totalCount })}</div>
           <div className="notifications-inbox-rows" aria-busy={loading}>
             {loading ? <div className="notifications-inbox-empty" role="status"><Loader2 className="animate-spin" size={24} /><p>{t("notifications.loading")}</p></div>
               : error ? <div className="notifications-inbox-empty" role="alert"><BellOff size={28} /><p>{error}</p><Button variant="secondary" size="sm" onClick={() => void load()}>{t("notifications.retry")}</Button></div>
-              : items.length === 0 ? <div className="notifications-inbox-empty"><BellOff size={32} /><strong>{t(unreadOnly ? "notifications.emptyUnread" : "notifications.emptyAll")}</strong><p>{t("notifications.emptyHint")}</p></div>
+              : items.length === 0 ? <div className="notifications-inbox-empty"><BellOff size={32} /><strong>{t(category ? "notifications.emptyCategory" : unreadOnly ? "notifications.emptyUnread" : "notifications.emptyAll")}</strong><p>{t(category ? "notifications.emptyCategoryHint" : "notifications.emptyHint")}</p></div>
               : items.map(item => {
                 const info = notificationPresentation(item);
                 const Icon = info.icon;

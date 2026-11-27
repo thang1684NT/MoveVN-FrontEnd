@@ -12,8 +12,10 @@ import type {
 } from "@/features/admin/types";
 import type { VehicleResponse } from "@/features/vehicles/types";
 
-export async function getAdminPostStats() {
-  const res = await apiClient.get<ApiResponse<AdminPostStatsResponse>>(endpoints.admin.postStats);
+export async function getPostStats(role: "Admin" | "Staff", params: { days: number; vehicleType?: string }, signal: AbortSignal) {
+  const endpoint = role === "Admin" ? endpoints.admin.postStats : endpoints.staff.postStats;
+  const res = await apiClient.get<ApiResponse<AdminPostStatsResponse>>(endpoint, { params, signal });
+  if (!res.data.data) throw new Error("Missing vehicle post statistics");
   return res.data.data;
 }
 

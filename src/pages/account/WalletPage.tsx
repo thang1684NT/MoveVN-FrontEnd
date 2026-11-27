@@ -44,7 +44,9 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Card from "@/components/ui/Card";
 import { showToast } from "@/components/common/toastStore";
 import { useSearchParams } from "react-router-dom";
-import { VIETNAM_BANKS } from "@/features/owner/data/banks";
+import { findVietnamBank } from "@/features/owner/data/banks";
+import BankLogo from "@/features/wallets/components/BankLogo";
+import BankSelect from "@/features/wallets/components/BankSelect";
 import { getWithdrawalLimits } from "@/features/systemConfig/configService";
 
 function formatCurrency(amount: number) {
@@ -150,14 +152,16 @@ export default function WalletPage() {
 
   // Bank Account Modal
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
-  const [bankName, setBankName] = useState("");
+  const [bankIdentity, setBankIdentity] = useState({ name: "", bin: "" });
   const [bankAccountNumber, setBankAccountNumber] = useState("");
   const [bankAccountHolderName, setBankAccountHolderName] = useState("");
-  const [bankBin, setBankBin] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isSavingBank, setIsSavingBank] = useState(false);
+  const selectedBank = findVietnamBank(bankIdentity.bin, bankIdentity.name);
+  const savedBank = findVietnamBank(bankDetails?.bankBin, bankDetails?.bankName);
+  const savedBankName = savedBank?.shortName ?? bankDetails?.bankName;
 
   const loadData = async () => {
     try {
@@ -277,7 +281,7 @@ export default function WalletPage() {
   };
 
   const handleSendOtp = async () => {
-    if (!bankName || !bankAccountNumber || !bankAccountHolderName) {
+    if (!selectedBank || !bankAccountNumber.trim() || !bankAccountHolderName.trim()) {
       showToast({ type: "error", title: t("toasts.errorTitle"), message: t("toasts.bankMissing") });
       return;
     }
@@ -294,6 +298,10 @@ export default function WalletPage() {
   };
 
   const handleSaveBank = async () => {
+    if (!selectedBank) {
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("toasts.bankMissing") });
+      return;
+    }
     if (!otp) {
       showToast({ type: "error", title: t("toasts.errorTitle"), message: t("toasts.otpMissing") });
       return;
@@ -302,10 +310,10 @@ export default function WalletPage() {
       setIsSavingBank(true);
       await verifyBankAccountOtp({
         otp,
-        bankName,
+        bankName: selectedBank.name,
         bankAccountNumber,
         bankAccountHolderName,
-        bankBin: bankBin || undefined
+        bankBin: selectedBank.bin
       });
       showToast({ type: "success", title: t("toasts.successTitle"), message: t("toasts.bankSaved") });
       setIsBankModalOpen(false);
@@ -321,12 +329,9 @@ export default function WalletPage() {
   };
 
   const openBankModal = () => {
-    if (bankDetails) {
-      setBankName(bankDetails.bankName || "");
-      setBankAccountNumber(bankDetails.bankAccountNumber || "");
-      setBankAccountHolderName(bankDetails.bankAccountHolderName || "");
-      setBankBin(bankDetails.bankBin || "");
-    }
+    setBankIdentity({ name: bankDetails?.bankName ?? "", bin: bankDetails?.bankBin ?? "" });
+    setBankAccountNumber(bankDetails?.bankAccountNumber ?? "");
+    setBankAccountHolderName(bankDetails?.bankAccountHolderName ?? "");
     setOtp("");
     setOtpSent(false);
     setIsBankModalOpen(true);
@@ -409,15 +414,13 @@ export default function WalletPage() {
         <Card className="p-6 bg-surface-card dark:bg-surface-elevated shadow-sm border-ui-border dark:border-ui-border">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center shrink-0">
-                <Building2 className="w-6 h-6 text-brand-600" />
-              </div>
+              <BankLogo bin={bankDetails?.bankBin} name={bankDetails?.bankName} className="h-12 w-16 rounded-xl" />
               <div>
                 <h4 className="font-bold text-text-primary dark:text-white text-lg">{t("bankCard.title")}</h4>
                 {bankDetails?.bankAccountNumber ? (
                   <div className="mt-1 text-text-secondary dark:text-text-secondary space-y-0.5">
                     <p className="font-medium text-text-primary dark:text-text-secondary">
-                      {t("bankCard.bank")} <span className="font-bold uppercase">{bankDetails.bankName}</span>
+                      {t("bankCard.bank")} <span className="font-bold uppercase">{savedBankName}</span>
                     </p>
                     <p className="text-sm text-text-muted dark:text-text-muted">
                       {t("bankCard.accountNumber")} <span className="font-mono text-text-primary dark:text-white font-bold">{bankDetails.bankAccountNumber}</span>
@@ -668,8 +671,11 @@ export default function WalletPage() {
             <div className="space-y-4">
               {bankDetails?.bankAccountNumber && (
                 <div className="bg-surface-base dark:bg-surface-elevated p-4 rounded-xl space-y-2 border border-ui-border dark:border-ui-border text-sm">
-                  <p className="font-semibold text-text-primary dark:text-text-secondary mb-1">{t("withdrawModal.toAccount")}</p>
-                  <p>{t("withdrawModal.bank")} <span className="font-bold uppercase text-text-primary dark:text-white">{bankDetails.bankName}</span></p>
+                  <div className="mb-1 flex items-center gap-3">
+                    <BankLogo bin={bankDetails.bankBin} name={bankDetails.bankName} />
+                    <p className="font-semibold text-text-primary dark:text-text-secondary">{t("withdrawModal.toAccount")}</p>
+                  </div>
+                  <p>{t("withdrawModal.bank")} <span className="font-bold uppercase text-text-primary dark:text-white">{savedBankName}</span></p>
                   <p>{t("withdrawModal.accountNumber")} <span className="font-mono font-bold text-text-primary dark:text-white">{bankDetails.bankAccountNumber}</span></p>
                   <p>{t("withdrawModal.holder")} <span className="uppercase text-text-primary dark:text-white">{bankDetails.bankAccountHolderName}</span></p>
                 </div>
@@ -744,9 +750,9 @@ export default function WalletPage() {
       {/* Bank Info Modal */}
       {isBankModalOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <Card className="w-full max-w-md bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border">
+          <Card role="dialog" aria-modal="true" aria-labelledby="wallet-bank-title" className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto bg-surface-card dark:bg-surface-elevated shadow-xl border-ui-border dark:border-ui-border">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
+              <h3 id="wallet-bank-title" className="text-xl font-bold text-text-primary dark:text-white flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-brand-600" />
                 {t("bankModal.title")}
               </h3>
@@ -757,22 +763,16 @@ export default function WalletPage() {
             
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.bankName")}</label>
-                <select 
-                  value={bankName}
-                  onChange={(e) => {
-                    setBankName(e.target.value);
-                    const bank = VIETNAM_BANKS.find(b => b.name === e.target.value);
-                    if (bank) setBankBin(bank.bin);
+                <label htmlFor="wallet-bank" className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.bankName")}</label>
+                <BankSelect
+                  id="wallet-bank"
+                  name={selectedBank?.name ?? bankIdentity.name}
+                  bin={selectedBank?.bin ?? bankIdentity.bin}
+                  onChange={(bank) => {
+                    setBankIdentity({ name: bank.name, bin: bank.bin });
                   }}
                   disabled={otpSent}
-                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
-                >
-                  <option value="">{t("bankModal.selectBank")}</option>
-                  {VIETNAM_BANKS.map(bank => (
-                    <option key={bank.code} value={bank.name}>{bank.name}</option>
-                  ))}
-                </select>
+                />
               </div>
 
               <div>
@@ -800,22 +800,25 @@ export default function WalletPage() {
               </div>
 
               <div>
-                <label className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.bin")}</label>
+                <label htmlFor="wallet-bank-bin" className="text-sm font-semibold text-text-secondary dark:text-text-secondary mb-1.5 block">{t("bankModal.bin")}</label>
                 <input 
+                  id="wallet-bank-bin"
                   type="text" 
                   placeholder={t("bankModal.binPlaceholder")} 
-                  value={bankBin}
-                  onChange={(e) => setBankBin(e.target.value)}
+                  value={selectedBank?.bin ?? bankIdentity.bin}
+                  readOnly
+                  aria-describedby="wallet-bank-bin-hint"
                   disabled={otpSent}
-                  className="w-full rounded-xl border border-ui-border dark:border-ui-border bg-surface-base dark:bg-surface-elevated px-4 py-3 text-text-primary dark:text-white outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 disabled:opacity-60"
+                  className="w-full rounded-xl border border-ui-border bg-surface-base px-4 py-3 font-mono text-text-muted outline-none dark:bg-surface-elevated disabled:opacity-60"
                 />
+                <p id="wallet-bank-bin-hint" className="mt-1.5 text-xs text-text-muted">{t("bankModal.binHint")}</p>
               </div>
 
               {!otpSent ? (
                 <Button 
                   onClick={handleSendOtp}
                   isLoading={isSendingOtp}
-                  disabled={!bankName || !bankAccountNumber || !bankAccountHolderName}
+                  disabled={!selectedBank || !bankAccountNumber.trim() || !bankAccountHolderName.trim()}
                   className="w-full h-12 rounded-xl text-[15px] font-bold mt-4 shadow-md flex items-center justify-center gap-2"
                 >
                   <Send className="w-4 h-4" />

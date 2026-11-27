@@ -39,6 +39,7 @@ export const endpoints = {
     driverLicenseVerifications: "/api/admin/driver-license-verifications",
     nationalIdVerifications: "/api/admin/national-id-verifications",
     dashboardStats: "/api/admin/dashboard/stats",
+    dashboardWorkspace: "/api/admin/dashboard/workspace",
     systemConfig: "/api/admin/config",
     emailAccounts: "/api/admin/email-accounts",
     emailAccountOptions: "/api/admin/email-accounts/options",
@@ -95,6 +96,7 @@ export const endpoints = {
     base: "/api/vehicles",
   },
   staff: {
+    postStats: "/api/staff/posts/stats",
     vehicles: "/api/staff/vehicles",
     vehicleModerationOverview: "/api/staff/vehicles/moderation-overview",
     driverLicenseVerifications: "/api/staff/driver-license-verifications",
