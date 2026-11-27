@@ -2,11 +2,20 @@ export type ReportGranularity = "day" | "week" | "month";
 export type ReportFilters = { fromDate: string; toDate: string; granularity: ReportGranularity };
 export type ReportPage<T> = { items: T[]; totalCount: number; page: number; pageSize: number };
 export type ExplorerQuery = ReportFilters & { page: number; pageSize: number; keyword?: string; status?: string; onlyWithoutBookings?: boolean };
+export type BookingFinancialAmounts = {
+  bookingValue: number; depositRequired: number; directPaymentPlanned: number; securityDeposit: number;
+  platformFeePlanned: number; deliveryFee: number; promotionDiscount: number;
+  onlineCollected: number; onlineRefunded: number; onlineNet: number; escrowHeld: number;
+  platformFeeRecorded: number; ownerWalletNet: number; sponsorSubsidy: number;
+  surcharges: number; surchargesPaid: number; surchargesOutstanding: number;
+};
 export type BookingReportRow = {
   id: number; bookingCode: string; vehicleId: number; vehicleName: string; customerName: string; ownerName: string;
   status: string; createdAt: string; startDate: string; endDate: string; totalAmount: number;
+  financials?: BookingFinancialAmounts;
 };
 export type BookingExplorerReport = {
+  financials?: BookingFinancialAmounts;
   summary: { totalCreated: number; statusesInPeriod: { status: string; count: number; percentage: number }[] };
   history: ReportPage<BookingReportRow>;
 };
@@ -43,6 +52,7 @@ export type ReportTrendPoint = {
   recordedRevenue: number; newUsers: number; newVehicles: number; ticketsCreated: number;
 };
 export type StatisticalReport = {
+  bookingFinancials?: BookingFinancialAmounts;
   period: ReportFilters & { days: number }; comparisonPeriod: ReportFilters & { days: number };
   generatedAt: string; timeZone: string; summary: ReportMetrics; previousSummary: ReportMetrics;
   snapshot: {

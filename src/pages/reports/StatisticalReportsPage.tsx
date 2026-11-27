@@ -16,6 +16,7 @@ import VehicleReportTab from "@/features/reporting/components/VehicleReportTab";
 import UserReportTab from "@/features/reporting/components/UserReportTab";
 import { formatDate, moneyFormat, numberFormat, reportLabels, shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
 import type { ReportFilters, ReportGranularity, StatisticalReport } from "@/features/reporting/types";
+import BookingFinancialSummary from "@/features/reporting/components/BookingFinancialSummary";
 import { reportSections, type ReportSection } from "@/features/reporting/reportNavigation";
 import { ExplorerPagination } from "@/features/reporting/components/ExplorerCommon";
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
@@ -149,6 +150,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
             <StatCard label={t("statistical.metrics.bookingValue")} icon={CalendarCheck} value={moneyFormat.format(s.bookingValue)} tone="slate" description={t("statistical.metrics.bookingValueDescription")} />
             <StatCard label={t("statistical.metrics.completionEvents")} icon={CheckCircle2} value={numberFormat.format(s.completionEvents)} tone="blue" description={t("statistical.metrics.completionEventsDescription")} />
           </div>
+          <BookingFinancialSummary amounts={report.bookingFinancials} compact />
           <ReportTrendChart key={`business-${filters.granularity}`} points={report.trend} title={t("statistical.charts.businessTrend")} />
           <div className="grid gap-5 lg:grid-cols-2">
             <ReportBreakdownPanel title={t("statistical.breakdowns.bookingStatusesTitle")} description={t("statistical.breakdowns.bookingStatusesDescription")} items={report.bookingStatuses} />
@@ -177,7 +179,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
           </SectionPanel>
         </> : section === "bookings" ? <BookingsWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} report={report} filters={filters} /> : section === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
       </div>
-      <SectionPanel title={t("statistical.snapshot.title")} description={t("statistical.snapshot.description")}>
+      {!isExplorerSection && <SectionPanel title={t("statistical.snapshot.title")} description={t("statistical.snapshot.description")}>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[
           [t("statistical.snapshot.activeUsers"), `${report.snapshot.activeUsers}/${report.snapshot.totalUsers}`],
           [t("statistical.snapshot.approvedVehicles"), `${report.snapshot.approvedVehicles}/${report.snapshot.totalVehicles}`],
@@ -185,11 +187,11 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
           [t("statistical.snapshot.activeBookings"), report.snapshot.activeBookings], [t("statistical.snapshot.openTickets"), `${report.snapshot.openTickets}/${report.snapshot.unassignedTickets}`],
           [t("statistical.snapshot.urgentTickets"), report.snapshot.urgentTickets], [t("statistical.snapshot.openDisputes"), report.snapshot.openDisputes],
         ].map(([label, value]) => <div key={label} className="rounded-md bg-surface-subtle p-4"><dt className="text-xs text-text-secondary">{label}</dt><dd className="mt-2 text-xl font-semibold tabular-nums">{value}</dd></div>)}</dl>
-      </SectionPanel>
-      <details className="rounded-md border border-ui-border bg-surface-card p-5">
+      </SectionPanel>}
+      {!isExplorerSection && <details className="rounded-md border border-ui-border bg-surface-card p-5">
         <summary className="cursor-pointer text-sm font-semibold">{t("statistical.detail.title")}</summary>
         <div className="mt-4 max-h-96 overflow-auto"><table className="w-full"><thead className="sticky top-0 bg-surface-subtle"><tr>{[t("statistical.headers.period"), t("statistical.headers.newBookings"), t("statistical.headers.firstCompletion"), t("statistical.headers.revenue"), t("statistical.headers.newUsers"), t("statistical.headers.newVehicles"), t("statistical.headers.newTickets")].map(label => <th key={label} scope="col" className={reportHeaderClass(label)}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{report.trend.map(point => <tr key={point.period}><td className={`${tdClass} whitespace-nowrap`}>{point.label}</td><td className={tdClass}>{point.bookingsCreated}</td><td className={tdClass}>{point.completionEvents}</td><td className={`${tdClass} whitespace-nowrap text-right`}>{moneyFormat.format(point.recordedRevenue)}</td><td className={tdClass}>{point.newUsers}</td><td className={tdClass}>{point.newVehicles}</td><td className={tdClass}>{point.ticketsCreated}</td></tr>)}</tbody></table></div>
-      </details>
+      </details>}
       <details className="rounded-md border border-ui-border bg-surface-card p-5">
         <summary className="cursor-pointer text-sm font-semibold">{t("statistical.methodology.title")}</summary>
         <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-text-secondary">
