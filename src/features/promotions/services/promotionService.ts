@@ -20,7 +20,7 @@ export async function createPromotion(payload: CreatePromotionPayload) {
   return res.data.data as Promotion;
 }
 
-export async function updatePromotion(id: number, payload: UpdatePromotionPayload) {
+export async function updatePromotion(id: number, payload: Partial<UpdatePromotionPayload>) {
   const res = await apiClient.put<any>(`${BASE}/${id}`, payload);
   return res.data.data as Promotion;
 }

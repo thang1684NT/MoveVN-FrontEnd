@@ -10,7 +10,8 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import { getRefreshToken, setSession, useAuthStore } from "@/features/auth/hooks/useAuth";
 import { refreshSession } from "@/features/auth/services/authService";
-import { VIETNAM_BANKS } from "@/features/owner/data/banks";
+import { findVietnamBank } from "@/features/owner/data/banks";
+import BankSelect from "@/features/wallets/components/BankSelect";
 import { useOwnerApplication } from "@/features/owner/hooks/useOwnerApplication";
 import {
   getBankAccountDetails,
@@ -45,7 +46,8 @@ export default function BankInfoPage() {
 
   const { application, handleBankUpdate, error: wizardError, refetch } = useOwnerApplication(isOwner ? null : "bank");
 
-  const [selectedBank, setSelectedBank] = useState("");
+  const [bankIdentity, setBankIdentity] = useState({ name: "", bin: "" });
+  const selectedBank = findVietnamBank(bankIdentity.bin, bankIdentity.name);
   const [accountNumber, setAccountNumber] = useState("");
   const [accountHolderName, setAccountHolderName] = useState("");
   const [otp, setOtp] = useState("");
@@ -62,12 +64,12 @@ export default function BankInfoPage() {
         if (isOwner) {
           const bankDetails = await getBankAccountDetails();
           if (bankDetails) {
-            setSelectedBank(bankDetails.bankName ?? "");
+            setBankIdentity({ name: bankDetails.bankName ?? "", bin: bankDetails.bankBin ?? "" });
             setAccountNumber(bankDetails.bankAccountNumber ?? "");
             setAccountHolderName(bankDetails.bankAccountHolderName ?? "");
           }
         } else if (application) {
-          setSelectedBank(application.bankName ?? "");
+          setBankIdentity({ name: application.bankName ?? "", bin: "" });
           setAccountNumber(application.bankAccountNumber ?? "");
           setAccountHolderName(application.bankAccountHolderName ?? "");
         }
@@ -118,12 +120,11 @@ export default function BankInfoPage() {
         setIsSaving(true);
         setLocalError(null);
         setSuccess(false);
-        const bankBin = VIETNAM_BANKS.find((bank) => bank.name === selectedBank)?.bin || "";
         await verifyBankAccountOtp({
           bankAccountHolderName: accountHolderName.trim(),
           bankAccountNumber: accountNumber.trim(),
-          bankBin: bankBin || undefined,
-          bankName: selectedBank,
+          bankBin: selectedBank.bin,
+          bankName: selectedBank.name,
           otp,
         });
         setSuccess(true);
@@ -145,7 +146,7 @@ export default function BankInfoPage() {
       setIsSaving(true);
       setLocalError(null);
       setSuccess(false);
-      const updated = await handleBankUpdate(selectedBank, accountNumber.trim(), accountHolderName.trim());
+      const updated = await handleBankUpdate(selectedBank.name, accountNumber.trim(), accountHolderName.trim());
       await refetch();
       if (updated?.isOwner) {
         const refreshToken = getRefreshToken();
@@ -243,25 +244,20 @@ export default function BankInfoPage() {
         action={<Landmark className="h-5 w-5 text-brand-700" />}
       >
         <form onSubmit={handleSubmit} className="space-y-5">
-          <label htmlFor="bank" className="block text-sm font-semibold text-text-secondary">
-            {t("bank.form.bankLabel")}
-            <div className="relative">
-              <Building className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-              <select
-                id="bank"
-                value={selectedBank}
-                onChange={(event) => setSelectedBank(event.target.value)}
-                className="mt-1 h-11 w-full rounded-md border border-ui-border-strong bg-surface-card pl-10 pr-3 text-sm text-text-secondary outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-              >
-                <option value="">{t("bank.form.selectBank")}</option>
-                {VIETNAM_BANKS.map((bank) => (
-                  <option key={bank.code} value={bank.name}>
-                    {bank.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </label>
+          <div>
+            <label htmlFor="bank" className="mb-1.5 block text-sm font-semibold text-text-secondary">
+              {t("bank.form.bankLabel")}
+            </label>
+            <BankSelect
+              id="bank"
+              name={selectedBank?.name ?? bankIdentity.name}
+              bin={selectedBank?.bin ?? bankIdentity.bin}
+              onChange={(bank) => {
+                setBankIdentity({ name: bank.name, bin: bank.bin });
+              }}
+              disabled={isSaving}
+            />
+          </div>
 
           <div className="grid gap-5 md:grid-cols-2">
             <FormField

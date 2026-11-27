@@ -1,15 +1,26 @@
 {
   "promotions": {
-    "usageTitle": "Promotion uses",
-    "usageDescription": "Valid applications per day in the selected period; defaults to the most recent 14 days.",
-    "discountTitle": "Promotion discount value",
-    "discountDescription": "Total discount recorded from valid applications per day.",
-    "totalUses": "Total uses:",
-    "totalDiscount": "Total discount:",
-    "uses": "Uses",
-    "discount": "Discount",
-    "date": "Date",
-    "empty": "No promotion usage data for this period.",
-    "noDiscount": "No discount was recorded in this period."
+    "sectionTitle": "Promotion analytics",
+    "sectionDescription": "Figures follow the time filter selected above.",
+    "comboTitle": "Voucher uses and discounts over time",
+    "dailyDescription": "Columns show uses by booking status; the line shows discounts on completed trips for each day.",
+    "monthlyDescription": "Columns show uses by booking status; the line shows discounts on completed trips for each month.",
+    "usesAxis": "Bars: uses · left axis",
+    "discountAxis": "Line: discount · right axis",
+    "useUnit": "uses",
+    "discountLine": "Discount on completed trips",
+    "heldUses": "Booking not finished",
+    "completedUses": "Trip completed",
+    "systemShare": "Platform share",
+    "ownerShare": "Owner share",
+    "heldMetric": "Uses held",
+    "heldMetricHelp": "Bookings not completed, cancelled, or rejected.",
+    "completedMetric": "Uses on completed trips",
+    "completedMetricHelp": "Counted by voucher application date in the selected period.",
+    "discountMetric": "Recorded discount",
+    "fundingSplit": "Platform: {{system}} · Owner: {{owner}}",
+    "averageMetric": "Average discount per trip",
+    "averageMetricHelp": "Completed trips only.",
+    "empty": "No voucher applications in this period."
   }
 }

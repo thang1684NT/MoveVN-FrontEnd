@@ -2,7 +2,15 @@ import type { VoucherClaimResponse } from "../types";
 
 /** Voucher đã áp dụng cho một booking (dù booking đó đã xong hay chưa). */
 export function isUsedVoucher(voucher: VoucherClaimResponse): boolean {
+  // Prefer API-computed status if available
+  if (voucher.status === "Used") return true;
   return Boolean(voucher.usedAt);
+}
+
+/** Voucher bị chặn cấp chiến dịch (tạm dừng / chưa duyệt / hết lượt / legacy claim). */
+export function isBlockedVoucher(voucher: VoucherClaimResponse): boolean {
+  if (voucher.status === "Blocked") return true;
+  return Boolean(voucher.availabilityReasonCode); // CampaignPaused, CampaignNotApproved, NoParticipatingOwner
 }
 
 /** Chiến dịch đã quá hạn (so với đồng hồ thật của client). */
@@ -21,14 +29,22 @@ export function isExhaustedVoucher(voucher: VoucherClaimResponse): boolean {
  * Voucher đã dùng luôn nằm ở tab "Đã sử dụng", kể cả khi chiến dịch đã kết thúc.
  */
 export function isInvalidVoucher(voucher: VoucherClaimResponse): boolean {
-  return !isUsedVoucher(voucher) && (isExpiredVoucher(voucher) || isExhaustedVoucher(voucher));
+  // Prefer API-computed status if available
+  if (voucher.status === "ExpiredUnused") return true;
+  // Expiration is based on the voucher's end date even if it was used before
+  // that date. Expired claims belong in the invalid history bucket.
+  if (isExpiredVoucher(voucher)) return true;
+  return !isUsedVoucher(voucher) && isExhaustedVoucher(voucher);
 }
 
 /**
  * Ví chính chỉ hiển thị voucher còn dùng được: chưa dùng, chưa hết hạn và chưa
  * hết lượt. Voucher đã dùng / không hợp lệ chỉ nằm ở trang Lịch sử.
+ * Note: Blocked vouchers are shown in the wallet but in a separate "Blocked" tab.
  */
 export function isWalletVisibleVoucher(voucher: VoucherClaimResponse): boolean {
+  // Prefer API-computed status if available
+  if (voucher.status === "Available" || voucher.status === "Upcoming" || voucher.status === "Blocked") return true;
   return !isUsedVoucher(voucher) && !isInvalidVoucher(voucher);
 }
 
@@ -38,11 +54,13 @@ export function isWalletVisibleVoucher(voucher: VoucherClaimResponse): boolean {
  * gia). Voucher bị chặn cấp chiến dịch vẫn hiện ở trang ví, chỉ ẩn khỏi đây.
  */
 export function isBookingPickerVisibleVoucher(voucher: VoucherClaimResponse): boolean {
-  return isWalletVisibleVoucher(voucher) && !voucher.availabilityReasonCode;
+  return isWalletVisibleVoucher(voucher) && !voucher.availabilityReasonCode && voucher.status !== "Blocked";
 }
 
 /** Voucher đã nhận nhưng chưa đến ngày hiệu lực (chưa dùng được). */
 export function isUpcomingVoucher(voucher: VoucherClaimResponse): boolean {
+  // Prefer API-computed status if available
+  if (voucher.status === "Upcoming") return true;
   if (!voucher.startAt) return false;
   const start = new Date(voucher.startAt).getTime();
   return !Number.isNaN(start) && start > Date.now();
@@ -64,4 +82,34 @@ export function voucherPickerBlockReason(
   }
   if (isUpcomingVoucher(voucher)) return "upcoming";
   return null;
+}
+
+/** Get localized status label for display */
+export function getStatusLabel(voucher: VoucherClaimResponse): string {
+  if (voucher.statusLabel) return voucher.statusLabel;
+
+  switch (voucher.status) {
+    case "Available": return "Sẵn sàng dùng";
+    case "Upcoming": return "Sắp khai thác";
+    case "ExpiredUnused": return "Hết hạn (chưa dùng)";
+    case "Used": return "Đã sử dụng";
+    case "AvailableToClaim": return "Có thể nhận";
+    case "UpcomingToClaim": return "Sắp khai thác";
+    case "Blocked": return "Bị chặn";
+    default: return "Sẵn sàng dùng";
+  }
+}
+
+/** Get status badge color class */
+export function getStatusBadgeClass(voucher: VoucherClaimResponse): string {
+  switch (voucher.status) {
+    case "Available": return "bg-emerald-500";
+    case "Upcoming": return "bg-blue-500";
+    case "ExpiredUnused": return "bg-slate-400";
+    case "Used": return "bg-slate-400";
+    case "AvailableToClaim": return "bg-emerald-500";
+    case "UpcomingToClaim": return "bg-blue-500";
+    case "Blocked": return "bg-red-500";
+    default: return "bg-emerald-500";
+  }
 }
