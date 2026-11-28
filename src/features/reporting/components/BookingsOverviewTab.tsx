@@ -12,6 +12,7 @@ import type { StatisticalReport } from "../types";
 import ReportTrendChart from "./ReportTrendChart";
 import StatusDonutChart from "./StatusDonutChart";
 import BookingStageBars from "./BookingStageBars";
+import BookingFinancialSummary from "./BookingFinancialSummary";
 
 function Comparison({ current, previous }: { current: number; previous: number }) {
   const { t } = useTranslation("reporting");
@@ -19,7 +20,7 @@ function Comparison({ current, previous }: { current: number; previous: number }
   return <span className="text-xs text-text-secondary">{change === null ? current === 0 ? t("statistical.comparison.none") : t("statistical.comparison.noPrevious") : t("statistical.comparison.change", { change: `${change > 0 ? "+" : ""}${change.toFixed(1)}` })}</span>;
 }
 
-export default function BookingsOverviewTab({ report, onOpenList }: { report: StatisticalReport; onOpenList: (status?: string) => void }) {
+export default function BookingsOverviewTab({ report, onOpenList, onOpenFinancials }: { report: StatisticalReport; onOpenList: (status?: string) => void; onOpenFinancials: () => void }) {
   const { t } = useTranslation("reporting");
   const location = useLocation();
   const basePath = location.pathname.startsWith("/staff") ? "/staff" : "/admin";
@@ -54,6 +55,8 @@ export default function BookingsOverviewTab({ report, onOpenList }: { report: St
       <span>{t("statistical.snapshot.pendingBookings")}: <strong className="tabular-nums text-text-primary">{numberFormat.format(report.snapshot.pendingBookings)}</strong></span>
     </div>
 
+    <BookingFinancialSummary amounts={report.bookingFinancials} compact />
+    <Button variant="outline" onClick={onOpenFinancials}>{t("financial.viewDetails")}</Button>
     <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
       <ReportTrendChart key={`booking-trend-${report.period.granularity}`} points={report.trend} title={t("bookingsWorkspace.overview.trendTitle")} metrics={["bookingsCreated", "recordedRevenue", "completionEvents"]} />
       <SectionPanel title={t("bookingsWorkspace.overview.statusTitle")} description={t("bookingsWorkspace.overview.statusDescription")} className="h-full" contentClassName="flex h-full flex-col justify-center">
