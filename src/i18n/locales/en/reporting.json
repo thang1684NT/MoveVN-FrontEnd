@@ -1,4 +1,28 @@
 {
+  "reportUi": {
+    "bookingStages": "Booking stages",
+    "cancelledPreview": "Contract values are for reference and excluded from estimated totals.",
+    "customPeriod": "Custom period",
+    "cancel": "Cancel",
+    "moneyScope": "Bookings created in this period · Contract estimates and recorded transactions are shown separately.",
+    "moneyDetails": "Reconcile & explain",
+    "keyMetrics": "Key business metrics",
+    "topVehiclesPreview": "Leading vehicles at a glance. Open the table for full details.",
+    "viewAll": "View all",
+    "completedCount": "Completed bookings: {{count}}",
+    "referenceTools": "Data reference & definitions",
+    "bookingsTitle": "Booking analytics",
+    "exportTitle": "Export report",
+    "exportDescription": "Export the selected reporting period. Choose Excel to customize columns and save a report, or download the CSV overview.",
+    "chartCaption": "Changes across the selected reporting period.",
+    "chartHelp": "How to read this chart",
+    "openMoney": "Money details",
+    "openMoneyAria": "View money details for {{code}}",
+    "bookingMoneyTitle": "Money details · {{code}}",
+    "bookingRecordTitle": "Booking record · {{code}}",
+    "plannedHint": "Direct payment is estimated; collection has not been confirmed.",
+    "resultCount": "Matching bookings: {{count}}"
+  },
   "financial": {
     "tab": "Money & details",
     "title": "Booking money overview",

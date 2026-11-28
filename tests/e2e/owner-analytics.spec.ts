@@ -3,17 +3,19 @@ import { readFileSync } from "node:fs";
 import type { OwnerAnalytics } from "../../src/features/ownerAnalytics/types";
 const fixture = JSON.parse(readFileSync(new URL("../fixtures/owner-analytics.json", import.meta.url), "utf8")) as OwnerAnalytics;
 
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
+const metric = (page: Page, label: string) => page.getByRole("article").filter({ has: page.getByText(label, { exact: true }) });
+
 async function setup(page: Page, dark = false, role = "Owner") {
   const errors: string[] = []; page.on("pageerror", e => errors.push(e.message));
   const state = { fail: false, empty: false, paging: false, downloadFail: false, queries: [] as string[] };
   await page.addInitScript(({ dark, role }) => {
     localStorage.setItem("movevn_auth_session", JSON.stringify({ token: { accessToken: "isolated-owner-analytics-test", accessTokenJti: "test", refreshToken: "", accessTokenExpiresAt: "2099-01-01T00:00:00Z" }, user: { userId: 10, fullName: "Chủ xe kiểm thử", roles: [role], status: "Active", isEmailVerified: true } }));
-    localStorage.setItem("movevn_active_role", role); localStorage.setItem("theme", dark ? "dark" : "light");
+    localStorage.setItem("movevn_active_role", role); localStorage.setItem("theme", dark ? "dark" : "light"); localStorage.setItem("movevn-lang", "vi");
   }, { dark, role });
   await page.routeWebSocket(/\/hubs\//, ws => ws.onMessage(raw => {
     for (const part of String(raw).split("\x1e").filter(Boolean)) { const m = JSON.parse(part); if (m.protocol) ws.send("{}\x1e"); else if (m.invocationId) ws.send(JSON.stringify({ type: 3, invocationId: m.invocationId }) + "\x1e"); }
   }));
+  await page.route("**/hubs/**", route => route.fulfill({ headers: { "access-control-allow-origin": route.request().headers().origin ?? "http://127.0.0.1:5298", "access-control-allow-credentials": "true", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "authorization, content-type, x-signalr-user-agent, x-requested-with" }, json: { negotiateVersion: 1, connectionId: "test", connectionToken: "test", availableTransports: [{ transport: "WebSockets", transferFormats: ["Text"] }] } }));
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url()); let data: unknown = { items: [], unreadCount: 0 }; let status = 200;
     if (url.pathname === "/api/owner/analytics/export") {
@@ -49,10 +51,10 @@ async function setup(page: Page, dark = false, role = "Owner") {
 }
 
 test("owner overview distinguishes wallet income from completed value and shows both rankings", async ({ page }, testInfo) => {
-  const { errors } = await setup(page); await page.goto("/owner");
+  const { errors } = await setup(page); await page.goto("/owner/statistics");
   await expect(page.getByRole("heading", { name: "Thống kê hiệu quả đội xe" })).toBeVisible();
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toContainText("675.000");
-  await expect(page.getByRole("article", { name: "Đơn hợp lệ" })).toContainText("24");
+  await expect(metric(page, "Thu nhập qua ví")).toContainText("675.000");
+  await expect(metric(page, "Đơn hợp lệ")).toContainText("24");
   await expect(page.getByRole("heading", { name: "Xe được đặt nhiều nhất" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Xe có thu nhập cao nhất" })).toBeVisible();
   await expect(page.getByText(/1\/3 xe chưa có đơn hợp lệ/)).toBeVisible();
@@ -64,7 +66,7 @@ test("owner overview distinguishes wallet income from completed value and shows 
 
 test("date, vehicle and grouping filters apply together and reset paging", async ({ page }, testInfo) => {
   const { state, errors } = await setup(page); await page.goto("/owner/statistics");
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toBeVisible();
+  await expect(metric(page, "Thu nhập qua ví")).toBeVisible();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-10-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-10-07");
   await page.getByLabel("Nhóm biểu đồ", { exact: true }).selectOption("day");
@@ -72,11 +74,11 @@ test("date, vehicle and grouping filters apply together and reset paging", async
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
   await expect.poll(() => state.queries.at(-1)).toContain("vehicleId=2");
   expect(state.queries.at(-1)).toContain("fromDate=2026-10-01"); expect(state.queries.at(-1)).toContain("granularity=day");
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toContainText("175.000");
+  await expect(metric(page, "Thu nhập qua ví")).toContainText("175.000");
   await expect(page.getByRole("button", { name: "Xem lại toàn bộ đội xe", exact: true })).toBeVisible();
   await page.getByRole("region", { name: "Phạm vi thống kê" }).screenshot({ path: testInfo.outputPath("selected-vehicle-scope.png") });
   await page.getByRole("button", { name: "Xem lại toàn bộ đội xe", exact: true }).click();
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toContainText("675.000");
+  await expect(metric(page, "Thu nhập qua ví")).toContainText("675.000");
   expect(errors).toEqual([]);
 });
 
@@ -99,14 +101,14 @@ test("sorting and pagination change the query without changing the aggregate car
   await expect(pagination.getByRole("button", { name: "5", exact: true })).toHaveAttribute("aria-current", "page");
   await pagination.getByRole("button", { name: "1", exact: true }).click();
   await expect.poll(() => state.queries.at(-1)).toContain("page=1");
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toContainText("675.000");
+  await expect(metric(page, "Thu nhập qua ví")).toContainText("675.000");
   await page.getByLabel("Sắp xếp xe", { exact: true }).selectOption("utilization");
   await expect.poll(() => state.queries.at(-1)).toContain("page=1");
 });
 
 test("invalid dates are explained without requesting an invalid report", async ({ page }) => {
   const { state } = await setup(page); await page.goto("/owner/statistics");
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toBeVisible(); const requests = state.queries.length;
+  await expect(metric(page, "Thu nhập qua ví")).toBeVisible(); const requests = state.queries.length;
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-10-07");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-10-01");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
@@ -119,7 +121,7 @@ test("API failure is recoverable and dark layout fits a phone", async ({ page },
   await expect(page.getByRole("alert")).toContainText("Không tải được thống kê");
   await expect(page.getByRole("button", { name: "Xuất Excel", exact: true })).toBeDisabled();
   state.fail = false; await page.getByRole("button", { name: "Thử lại", exact: true }).click();
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toContainText("675.000");
+  await expect(metric(page, "Thu nhập qua ví")).toContainText("675.000");
   await page.getByText("Cách tính số liệu & lưu ý", { exact: true }).click();
   await expect(page.getByText(/Không bao gồm tiền cọc đang giữ/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
@@ -129,7 +131,7 @@ test("API failure is recoverable and dark layout fits a phone", async ({ page },
 
 test("export downloads Excel with the selected period and reports a failed export", async ({ page }) => {
   const { state } = await setup(page); await page.goto("/owner/statistics?fromDate=2026-10-01&toDate=2026-10-07");
-  await expect(page.getByRole("article", { name: "Thu nhập qua ví" })).toBeVisible();
+  await expect(metric(page, "Thu nhập qua ví")).toBeVisible();
   const downloading = page.waitForEvent("download"); await page.getByRole("button", { name: "Xuất Excel", exact: true }).click();
   expect((await downloading).suggestedFilename()).toBe("movevn-chu-xe-2026-10-01-2026-10-07.xlsx");
   state.downloadFail = true; await page.getByRole("button", { name: "Xuất Excel", exact: true }).click();
@@ -138,7 +140,7 @@ test("export downloads Excel with the selected period and reports a failed expor
 
 test("empty fleet is explained and customer role cannot fetch an owner report", async ({ page }) => {
   const { state } = await setup(page); state.empty = true; await page.goto("/owner/statistics");
-  await expect(page.getByRole("article", { name: "Đánh giá xe" })).toContainText("Chưa có");
+  await expect(metric(page, "Đánh giá xe")).toContainText("Chưa có");
   await expect(page.getByText(/Bạn chưa có xe trong kỳ/)).toBeVisible();
   const customer = await page.context().newPage();
   const restricted = await setup(customer, false, "Customer");

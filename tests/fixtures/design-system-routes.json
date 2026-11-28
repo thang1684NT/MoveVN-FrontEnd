@@ -878,5 +878,55 @@
     "pattern": "/staff/reports/exports",
     "path": "/staff/reports/exports",
     "role": "Staff"
+  },
+  {
+    "pattern": "/notifications",
+    "path": "/notifications",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/availability-alerts",
+    "path": "/availability-alerts",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/bookings/:id/playback",
+    "path": "/customer/bookings/77/playback",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/customer/voucher-history",
+    "path": "/customer/voucher-history",
+    "role": "Customer"
+  },
+  {
+    "pattern": "/owner/tracking",
+    "path": "/owner/tracking",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/bookings/:id/tracking",
+    "path": "/owner/bookings/77/tracking",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/owner/bookings/:id/playback",
+    "path": "/owner/bookings/77/playback",
+    "role": "Owner"
+  },
+  {
+    "pattern": "/staff/posts",
+    "path": "/staff/posts",
+    "role": "Staff"
+  },
+  {
+    "pattern": "/admin/dashboard/analytics",
+    "path": "/admin/dashboard/analytics",
+    "role": "Admin"
+  },
+  {
+    "pattern": "/admin/email-accounts",
+    "path": "/admin/email-accounts",
+    "role": "Admin"
   }
 ]

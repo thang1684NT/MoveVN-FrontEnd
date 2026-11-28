@@ -14,7 +14,6 @@ export function OperationsProvider({ children }: { children: ReactNode }) {
 
 const denseRoutes = [
   /^\/admin\/?$/,
-  /^\/(?:admin|staff)\/reports\/vehicle-details(?:\/|$)/,
   /^\/(?:admin|staff)\/moderation(?:\/|$)/,
   /^\/(?:admin|staff)\/violations(?:\/|$)/,
   /^\/(?:admin|staff)\/vehicle-documents(?:\/|$)/,
@@ -33,5 +32,6 @@ export default function OperationsWorkspace({ children }: { children: ReactNode 
   const scope = useOperationsScope();
   const { pathname } = useLocation();
   const dense = denseRoutes.some((pattern) => pattern.test(pathname));
-  return scope ? <div className={`ops-workspace reports-compact min-w-0${dense ? " ops-dense" : ""}`} data-operations-role={scope.role}>{children}</div> : children;
+  const standardReportTypography = /^\/(?:admin|staff)\/reports(?:\/(?:bookings|vehicles|vehicle-details|users|operations|exports))?\/?$/.test(pathname);
+  return scope ? <div className={`ops-workspace min-w-0${standardReportTypography ? "" : " reports-compact"}${dense ? " ops-dense" : ""}`} data-operations-role={scope.role}>{children}</div> : children;
 }

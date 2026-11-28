@@ -15,8 +15,8 @@ const palette: Record<string, { stroke: string; dot: string }> = {
 };
 const fallback = { stroke: "#a78bfa", dot: "bg-violet-400" };
 
-const SIZE = 168;
-const RADIUS = 64;
+const SIZE = 144;
+const RADIUS = 54;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function StatusDonutChart({ items, onSelect }: { items: ReportBreakdown[]; onSelect?: (status: string) => void }) {
@@ -35,7 +35,7 @@ export default function StatusDonutChart({ items, onSelect }: { items: ReportBre
     return segment;
   }).filter(segment => segment.length > 0);
 
-  return <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+  return <div className="flex min-w-0 flex-col items-center gap-4 sm:flex-row sm:items-center">
     <div className="relative shrink-0" style={{ width: SIZE, height: SIZE }}>
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={t("bookingsWorkspace.overview.donutAria", { total })} className="h-full w-full">
         <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" strokeWidth="15" className="stroke-surface-subtle" />
@@ -80,7 +80,7 @@ export default function StatusDonutChart({ items, onSelect }: { items: ReportBre
               className={`flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs transition hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 ${active === index ? "bg-surface-subtle" : ""}`}
             >
               <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${color.dot}`} />
-              <span className="min-w-0 flex-1 truncate text-text-secondary">{reportLabels[item.key] ?? item.key}</span>
+              <span className="min-w-0 flex-1 break-words text-text-secondary">{reportLabels[item.key] ?? item.key}</span>
               <span className="shrink-0 tabular-nums text-text-primary">{numberFormat.format(item.count)}</span>
               <span className="w-12 shrink-0 text-right tabular-nums text-text-muted">{percent}%</span>
             </button>

@@ -1,55 +1,31 @@
-import { Banknote, Landmark, ReceiptText, Wallet } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, Banknote, Landmark, ReceiptText, Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import StatCard from "@/components/dashboard/StatCard";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import Button from "@/components/common/Button";
 import type { BookingFinancialAmounts } from "../types";
 import { moneyFormat } from "../reportUtils";
+import FinancialDetailsModal from "./FinancialDetailsModal";
 
-type AmountKey = keyof BookingFinancialAmounts;
-
-export function FinancialAmountList({ amounts, fields }: { amounts: BookingFinancialAmounts; fields: AmountKey[] }) {
+export default function BookingFinancialSummary({ amounts }: { amounts?: BookingFinancialAmounts }) {
   const { t } = useTranslation("reporting");
-  return <dl className="divide-y divide-ui-border">
-    {fields.map(field => <div key={field} className="flex flex-wrap items-start justify-between gap-x-5 gap-y-1 py-3 first:pt-0 last:pb-0">
-      <dt className="min-w-0 flex-1 basis-48 text-sm font-medium">{t(`financial.fields.${field}`)}<span className="mt-1 block text-sm font-normal leading-5 text-text-secondary">{t(`financial.notes.${field}`)}</span></dt>
-      <dd className="shrink-0 text-right text-base font-semibold tabular-nums">{moneyFormat.format(amounts[field])}</dd>
-    </div>)}
-  </dl>;
-}
-
-export default function BookingFinancialSummary({ amounts, compact = false }: { amounts?: BookingFinancialAmounts; compact?: boolean }) {
-  const { t } = useTranslation("reporting");
-  if (!amounts) return <p role="status" className="rounded-lg border border-ui-border bg-surface-card p-5 text-sm text-text-secondary">{t("financial.unavailable")}</p>;
-  return <section aria-label={t("financial.title")} className="space-y-4">
-    <div><h2 className="text-xl font-semibold">{t("financial.title")}</h2><p className="mt-1 text-sm leading-6 text-text-secondary">{t("financial.scope")}</p></div>
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <StatCard label={t("financial.fields.bookingValue")} value={moneyFormat.format(amounts.bookingValue)} icon={ReceiptText} tone="blue" description={t("financial.notes.bookingValue")} />
-      <StatCard label={t("financial.fields.onlineNet")} value={moneyFormat.format(amounts.onlineNet)} icon={Wallet} tone="emerald" description={t("financial.notes.onlineNet")} />
-      <StatCard label={t("financial.fields.directPaymentPlanned")} value={moneyFormat.format(amounts.directPaymentPlanned)} icon={Banknote} tone="amber" description={t("financial.notes.directPaymentPlanned")} />
-      <StatCard label={t("financial.fields.platformFeeRecorded")} value={moneyFormat.format(amounts.platformFeeRecorded)} icon={Landmark} tone="brand" description={t("financial.notes.platformFeeRecorded")} />
+  const [open, setOpen] = useState(false);
+  if (!amounts) return <p role="status" className="rounded-lg border border-ui-border bg-surface-card p-4 text-sm text-text-secondary">{t("financial.unavailable")}</p>;
+  const metrics = [
+    { key: "depositRequired", icon: ReceiptText, color: "text-blue-600 dark:text-blue-400" },
+    { key: "directPaymentPlanned", icon: Banknote, color: "text-amber-600 dark:text-amber-400" },
+    { key: "onlineNet", icon: Wallet, color: "text-emerald-600 dark:text-emerald-400" },
+    { key: "platformFeeRecorded", icon: Landmark, color: "text-brand-600 dark:text-brand-400" },
+  ] as const;
+  return <section aria-label={t("financial.title")} data-tone="teal" className="ops-dash-card report-panel min-w-0 overflow-hidden">
+    <div className="report-section-heading flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+      <div className="flex min-w-0 items-center gap-3"><span className="ops-dash-icon"><Wallet className="h-[18px] w-[18px]" /></span><div className="min-w-0"><h2 className="text-base font-bold">{t("financial.title")}</h2><p className="mt-0.5 text-xs leading-relaxed text-text-muted">{t("reportUi.moneyScope")}</p></div></div>
+      <Button size="sm" variant="outline" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setOpen(true); }}>{t("reportUi.moneyDetails")}<ArrowUpRight className="h-4 w-4" /></Button>
     </div>
-    <SectionPanel title={t("financial.flowTitle")} description={t("financial.flowDescription")}>
-      <div className="grid gap-3 md:grid-cols-3">
-        {(["depositRequired", "directPaymentPlanned", "bookingValue"] as const).map((key, index) => <div key={key} className={`rounded-lg border p-4 ${index === 2 ? "border-brand-200 bg-brand-50 dark:border-brand-800 dark:bg-brand-950/30" : "border-ui-border bg-surface-subtle"}`}>
-          <p className="text-sm font-medium text-text-secondary">{t(`financial.flow.${key}`)}</p>
-          <p className="mt-2 break-words text-xl font-bold tabular-nums">{moneyFormat.format(amounts[key])}</p>
-        </div>)}
-      </div>
-      <p className="mt-4 rounded-lg bg-surface-subtle p-3 text-sm leading-6 text-text-secondary">{t("financial.directNote")}</p>
-    </SectionPanel>
-    {!compact && <details className="rounded-xl border border-ui-border bg-surface-card p-4 sm:p-5">
-      <summary className="cursor-pointer text-base font-semibold text-brand-700 dark:text-brand-300">{t("financial.breakdownTitle")}</summary>
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
-      <SectionPanel title={t("financial.customerTitle")} description={t("financial.customerDescription")}>
-        <FinancialAmountList amounts={amounts} fields={["onlineCollected", "onlineRefunded", "onlineNet", "securityDeposit", "deliveryFee", "promotionDiscount"]} />
-      </SectionPanel>
-      <SectionPanel title={t("financial.settlementTitle")} description={t("financial.settlementDescription")}>
-        <FinancialAmountList amounts={amounts} fields={["escrowHeld", "platformFeePlanned", "platformFeeRecorded", "ownerWalletNet", "sponsorSubsidy"]} />
-      </SectionPanel>
-      <SectionPanel title={t("financial.surchargesTitle")} description={t("financial.surchargesDescription")} className="xl:col-span-2">
-        <FinancialAmountList amounts={amounts} fields={["surcharges", "surchargesPaid", "surchargesOutstanding"]} />
-      </SectionPanel>
-      </div>
-    </details>}
+    <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({ key, icon: Icon, color }, index) => <div key={key} className={`min-w-0 px-4 py-4 sm:px-5 ${index ? "border-t border-ui-border xl:border-l xl:border-t-0" : ""} ${index % 2 ? "sm:border-l" : ""} ${index > 1 ? "sm:border-t" : "sm:border-t-0"}`}>
+      <dt className="flex items-start gap-2 text-xs font-medium text-text-secondary"><Icon className={`h-4 w-4 shrink-0 ${color}`} aria-hidden="true" />{t(`financial.fields.${key}`)}</dt>
+      <dd className="mt-2 break-words text-[22px] font-bold tabular-nums">{moneyFormat.format(amounts[key])}</dd>
+    </div>)}</dl>
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border bg-surface-base/60 px-4 py-2.5 text-xs sm:px-5"><span className="text-text-secondary">{t("financial.fields.bookingValue")}</span><strong className="tabular-nums">{moneyFormat.format(amounts.bookingValue)}</strong></div>
+    <FinancialDetailsModal amounts={amounts} open={open} onClose={() => setOpen(false)} />
   </section>;
 }

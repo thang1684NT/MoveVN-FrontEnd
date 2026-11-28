@@ -286,10 +286,10 @@ export default function VehicleModerationPage({ role, mode }: { role: Role; mode
 function VehicleModerationDetailSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 rounded-xl border border-ui-border bg-gradient-to-r from-white to-slate-50/50 p-4 shadow-sm">
+      <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-ui-border bg-gradient-to-r from-white to-slate-50/50 p-4 shadow-sm">
         <Skeleton className="h-9 w-9 rounded-xl" />
-        <div className="flex-1 space-y-2">
-          <Skeleton className="h-5 w-56" />
+        <div className="min-w-0 flex-1 basis-40 space-y-2">
+          <Skeleton className="h-5 w-56 max-w-full" />
           <Skeleton className="h-4 w-28" />
         </div>
         <Skeleton className="h-8 w-24 rounded-full" />
@@ -297,8 +297,8 @@ function VehicleModerationDetailSkeleton() {
         <Skeleton className="h-10 w-28 rounded-xl" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
           <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
             <div className="flex items-center gap-2 border-b border-ui-border px-5 py-3.5">
               <Skeleton className="h-7 w-7 rounded-lg" />
@@ -327,7 +327,7 @@ function VehicleModerationDetailSkeleton() {
           </div>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
             <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-3.5">
               <div className="flex items-center gap-2">
@@ -1408,7 +1408,7 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
             <X className="h-4 w-4" /> {t("vehicle.detail.revokeListing")}
           </button>
         ) : (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {canApproveListing ? (
               <button type="button" onClick={async () => { await approveVehicleListing(role, vehicle.id); await reload(); }} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-emerald-700 hover:shadow-md">
                 <Check className="h-4 w-4" /> {t("vehicle.detail.approveListing")}
@@ -1432,8 +1432,8 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
       </OperationsHero>);
       })()}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
           <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm transition-shadow hover:shadow-md">
             <div className="flex items-center gap-2 border-b border-ui-border px-5 py-3.5">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-subtle">

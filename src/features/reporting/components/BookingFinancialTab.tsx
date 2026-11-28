@@ -1,41 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { List, Search, SlidersHorizontal } from "lucide-react";
 import Button from "@/components/common/Button";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import Modal from "@/components/common/Modal";
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
 import { getBookingExplorer } from "../reportService";
 import { useReportExplorer } from "../useReportExplorer";
-import { bookingReportLabels, moneyFormat, reportDateTime } from "../reportUtils";
+import { bookingReportLabels } from "../reportUtils";
 import type { BookingReportRow, ReportFilters } from "../types";
 import { ExplorerPagination, ExplorerState, explorerControl } from "./ExplorerCommon";
-import BookingFinancialSummary, { FinancialAmountList } from "./BookingFinancialSummary";
+import BookingFinancialSummary from "./BookingFinancialSummary";
 import ReportBookingDetail from "./ReportBookingDetail";
+import BookingMoneyRow from "./BookingMoneyRow";
+import FinancialDetailsModal from "./FinancialDetailsModal";
 
 const statuses = ["Pending", "Approved", "DepositPaid", "Confirmed", "InProgress", "Returning", "Returned", "Completed", "Cancelled", "Rejected"];
-
-function BookingMoneyRow({ row, onOpen }: { row: BookingReportRow; onOpen: () => void }) {
-  const { t } = useTranslation("reporting");
-  const f = row.financials;
-  const cancelled = row.status === "Cancelled" || row.status === "Rejected";
-  return <article className="min-w-0 rounded-xl border border-ui-border bg-surface-card p-4 sm:p-5">
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0"><h3 className="break-words text-base font-semibold">{row.bookingCode} · {row.vehicleName}</h3><p className="mt-1 text-sm text-text-secondary">{row.customerName} · {t("bookingReport.ownerPrefix", { name: row.ownerName })}</p><p className="mt-1 text-sm text-text-secondary">{reportDateTime(row.startDate)} – {reportDateTime(row.endDate)}</p></div>
-      <span className={`rounded-full px-3 py-1 text-sm font-medium ${cancelled ? "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300" : "bg-surface-subtle text-text-secondary"}`}>{bookingReportLabels[row.status] ?? row.status}</span>
-    </div>
-    {cancelled && <p className="mt-3 text-sm text-text-secondary">{t("financial.cancelledNote")}</p>}
-    {f ? <>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {(["bookingValue", "depositRequired", "directPaymentPlanned", "platformFeeRecorded"] as const).map(key => <div key={key} className="rounded-lg bg-surface-subtle p-3"><dt className="text-sm text-text-secondary">{t(`financial.fields.${key}`)}</dt><dd className="mt-1 text-base font-semibold tabular-nums">{moneyFormat.format(f[key])}</dd></div>)}
-      </dl>
-      <details className="mt-4 rounded-lg border border-ui-border p-3">
-        <summary className="cursor-pointer text-sm font-semibold text-brand-700 dark:text-brand-300">{t("financial.expand")}</summary>
-        <div className="mt-4 grid gap-6 xl:grid-cols-2"><FinancialAmountList amounts={f} fields={["onlineCollected", "onlineRefunded", "onlineNet", "securityDeposit", "deliveryFee", "promotionDiscount"]} /><FinancialAmountList amounts={f} fields={["escrowHeld", "platformFeePlanned", "ownerWalletNet", "sponsorSubsidy", "surcharges", "surchargesPaid", "surchargesOutstanding"]} /></div>
-        <p className="mt-4 text-sm leading-6 text-text-secondary">{t("financial.directNote")}</p>
-      </details>
-    </> : <p className="mt-3 text-sm text-text-secondary">{t("financial.unavailable")}</p>}
-    <div className="mt-3 flex justify-end"><Button id={`financial-booking-${row.id}`} size="sm" variant="outline" onClick={onOpen}>{t("financial.openBooking")}</Button></div>
-  </article>;
-}
 
 export default function BookingFinancialTab({ filters }: { filters: ReportFilters }) {
   const { t } = useTranslation("reporting");
@@ -43,6 +22,7 @@ export default function BookingFinancialTab({ filters }: { filters: ReportFilter
   const [draft, setDraft] = useState({ keyword: "", status: "" });
   const [search, setSearch] = useState(draft);
   const [selected, setSelected] = useState<BookingReportRow | null>(null);
+  const [selectedMoney, setSelectedMoney] = useState<BookingReportRow | null>(null);
   const listStart = useRef<HTMLElement>(null);
   const focusListAfterLoad = useRef(false);
   const result = useReportExplorer(getBookingExplorer, { ...filters, ...search, page, pageSize: 10 });
@@ -52,29 +32,29 @@ export default function BookingFinancialTab({ filters }: { filters: ReportFilter
     listStart.current?.focus({ preventScroll: true });
     listStart.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [result.loading]);
-  if (selected) return <ReportBookingDetail id={selected.id} customerName={selected.customerName} ownerName={selected.ownerName} onBack={() => {
-    const id = selected.id;
-    setSelected(null);
-    requestAnimationFrame(() => { const button = document.getElementById(`financial-booking-${id}`); button?.focus({ preventScroll: true }); button?.scrollIntoView({ block: "center", behavior: "instant" }); });
-  }} />;
   return <div className="space-y-5" aria-busy={result.loading}>
-    <SectionPanel title={t("financial.filterTitle")} description={t("financial.filterDescription")} action={<ReportExportLink kind="bookings" filters={filters} keyword={search.keyword} status={search.status} />}>
-      <form className="grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_200px_auto_auto]" onSubmit={event => { event.preventDefault(); setPage(1); setSearch({ ...draft }); }}>
-        <label className="space-y-1.5 text-sm font-medium">{t("bookingReport.searchAria")}<input maxLength={100} placeholder={t("bookingReport.searchPlaceholder")} value={draft.keyword} onChange={e => setDraft({ ...draft, keyword: e.target.value })} className={explorerControl} /></label>
-        <label className="space-y-1.5 text-sm font-medium">{t("bookingReport.statusAria")}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })} className={explorerControl}><option value="">{t("bookingReport.allStatuses")}</option>{statuses.map(status => <option key={status} value={status}>{bookingReportLabels[status] ?? status}</option>)}</select></label>
+    <section aria-labelledby="financial-filters-title" data-tone="sky" className="ops-dash-card report-panel p-4">
+      <div className="report-section-heading -mx-4 -mt-4 mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-4"><h2 id="financial-filters-title" className="flex items-center gap-3 text-base font-bold"><span className="ops-dash-icon"><SlidersHorizontal className="h-[18px] w-[18px]" /></span>{t("financial.filterTitle")}</h2><ReportExportLink kind="bookings" filters={filters} keyword={search.keyword} status={search.status} /></div>
+      <form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_200px_auto_auto]" onSubmit={event => { event.preventDefault(); setPage(1); setSearch({ ...draft }); }}>
+        <label className="relative block"><span className="sr-only">{t("bookingReport.searchAria")}</span><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-text-muted" /><input maxLength={100} placeholder={t("bookingReport.searchPlaceholder")} value={draft.keyword} onChange={e => setDraft({ ...draft, keyword: e.target.value })} className={`${explorerControl} pl-9`} /></label>
+        <label className="block"><span className="sr-only">{t("bookingReport.statusAria")}</span><select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })} className={explorerControl}><option value="">{t("bookingReport.allStatuses")}</option>{statuses.map(status => <option key={status} value={status}>{bookingReportLabels[status] ?? status}</option>)}</select></label>
         <Button type="submit">{t("statistical.apply")}</Button>
         <Button variant="outline" type="button" onClick={() => { setPage(1); setDraft({ keyword: "", status: "" }); setSearch({ keyword: "", status: "" }); }}>{t("bookingReport.clear")}</Button>
       </form>
-    </SectionPanel>
+      <p className="mt-2 text-xs leading-5 text-text-secondary">{t("financial.filterDescription")}</p>
+    </section>
     <ExplorerState {...result} />
     {!result.loading && !result.error && result.data && <>
       <BookingFinancialSummary amounts={result.data.financials} />
       <section ref={listStart} tabIndex={-1} aria-label={t("financial.detailsTitle")} className="scroll-mt-24 space-y-3 outline-none">
-        <div><h2 className="text-xl font-semibold">{t("financial.detailsTitle")}</h2><p className="mt-1 text-sm text-text-secondary">{t("financial.detailsDescription")}</p></div>
-        {result.data.history.items.map(row => <BookingMoneyRow key={row.id} row={row} onOpen={() => setSelected(row)} />)}
+        <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-base font-semibold"><List className="h-4 w-4 text-brand-600" />{t("financial.detailsTitle")}</h2><p className="text-xs text-text-secondary">{t("reportUi.resultCount", { count: result.data.history.totalCount })}</p></div>
+        <p className="text-xs text-text-secondary">{t("reportUi.plannedHint")}</p>
+        {result.data.history.items.map(row => <BookingMoneyRow key={row.id} row={row} onOpenMoney={() => setSelectedMoney(row)} onOpenRecord={() => setSelected(row)} />)}
         {!result.data.history.items.length && <p role="status" className="rounded-lg border border-dashed border-ui-border p-8 text-center text-sm text-text-secondary">{t("explorer.empty")}</p>}
         <ExplorerPagination {...result.data.history} onPage={next => { focusListAfterLoad.current = true; setPage(next); }} />
       </section>
     </>}
+    {selectedMoney?.financials && <FinancialDetailsModal amounts={selectedMoney.financials} open onClose={() => setSelectedMoney(null)} title={t("reportUi.bookingMoneyTitle", { code: selectedMoney.bookingCode })} cancelled={selectedMoney.status === "Cancelled" || selectedMoney.status === "Rejected"} />}
+    <Modal isOpen={!!selected} title={t("reportUi.bookingRecordTitle", { code: selected?.bookingCode ?? "" })} onClose={() => setSelected(null)} className="report-dialog ops-dash max-w-6xl">{selected && <ReportBookingDetail id={selected.id} customerName={selected.customerName} ownerName={selected.ownerName} onBack={() => setSelected(null)} />}</Modal>
   </div>;
 }

@@ -5,7 +5,7 @@ import { CalendarCheck, Eye } from "lucide-react";
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import ReportPanel from "./ReportPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { BookingListFilters, BookingPagination, type BookingFilters } from "@/features/booking/components/BookingListControls";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
@@ -152,7 +152,7 @@ export default function BookingsListTab({ period, statusCounts, initialStatus = 
       onClear={clearFilters}
     />
 
-    <SectionPanel title={t("bookingsWorkspace.list.title")} description={t("bookingsWorkspace.list.description")} contentClassName="p-0">
+    <ReportPanel title={t("bookingsWorkspace.list.title")} description={t("bookingsWorkspace.list.description")} contentClassName="p-0">
       {isLoading ? (
         <div className="flex min-h-[240px] items-center justify-center">
           <LoadingSpinner />
@@ -217,7 +217,7 @@ export default function BookingsListTab({ period, statusCounts, initialStatus = 
           </table>
         </div>
       )}
-    </SectionPanel>
+    </ReportPanel>
 
     <BookingPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
   </div>;

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 
-export const explorerControl = "w-full rounded-md border border-ui-border bg-surface-card px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500/30";
+export const explorerControl = "w-full rounded-md border border-ui-border bg-surface-card px-3 py-2 text-[16px] text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500/30 sm:text-sm";
 export const explorerCell = "whitespace-nowrap px-4 py-3 align-top text-sm tabular-nums";
 export function ExplorerState({ loading, error, retry }: { loading: boolean; error: string | null; retry: () => void }) {
   const { t } = useTranslation("reporting");
