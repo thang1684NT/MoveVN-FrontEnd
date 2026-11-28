@@ -1,4 +1,5 @@
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import { ChartNoAxesCombined } from "lucide-react";
+import AnalyticsPanel from "./AnalyticsPanel";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chartScale } from "@/components/dashboard/chartScale";
@@ -21,7 +22,7 @@ export default function OwnerTrendChart({ points }: { points: OwnerTrendPoint[] 
   const y = (v: number) => 24 + (max - v) / (max - min) * 180;
   const format = (value: number) => metric === "walletIncome" || metric === "completedTripValue" ? money(value) : number(value);
   const selected = active === null ? undefined : points[active];
-  return <SectionPanel title={t("analytics.trend.title")} description={t("analytics.trend.description")} action={<select aria-label={t("analytics.trend.metricAria")} value={metric} onChange={e => setMetric(e.target.value as keyof typeof metricKeys)} className="max-w-full rounded-xl border border-ui-border bg-surface-card px-3 py-2 text-xs dark:border-ui-border dark:bg-surface-base">{Object.entries(metricKeys).map(([k, v]) => <option value={k} key={k}>{t(v)}</option>)}</select>}>
+  return <AnalyticsPanel icon={ChartNoAxesCombined} tone="teal" title={t("analytics.trend.title")} description={t("analytics.trend.description")} action={<select aria-label={t("analytics.trend.metricAria")} value={metric} onChange={e => setMetric(e.target.value as keyof typeof metricKeys)} className="max-w-full rounded-xl border border-ui-border bg-surface-card px-3 py-2 text-xs dark:border-ui-border dark:bg-surface-base">{Object.entries(metricKeys).map(([k, v]) => <option value={k} key={k}>{t(v)}</option>)}</select>}>
     <div aria-live="polite" className="mb-3 mt-5 flex flex-wrap justify-between gap-2 text-sm"><span className="text-text-muted dark:text-text-muted">{selected?.label ?? t("analytics.trend.allPeriod")}</span><strong className="text-brand-700 dark:text-brand-300">{format(selected ? selected[metric] : values.reduce((a, b) => a + b, 0))}</strong></div>
     <div ref={chartRef} className="relative"><svg {...svgProps} viewBox={`0 0 ${width} 242`} className="w-full" role="group" aria-label={t("analytics.trend.chartAria", { metric: metricLabel })}>
       {ticks.map(v => { return <g key={v}><line x1="56" x2={right} y1={y(v)} y2={y(v)} className="stroke-ui-border" strokeDasharray="4 5" /><text x="46" y={y(v) + 4} textAnchor="end" fontSize="13" className="fill-text-muted">{new Intl.NumberFormat("vi-VN", { notation: "compact", maximumFractionDigits: 1 }).format(v)}</text></g>; })}
@@ -32,5 +33,5 @@ export default function OwnerTrendChart({ points }: { points: OwnerTrendPoint[] 
     </svg>{selected && active !== null && <ReportChartTooltip id={tooltipId} label={selected.label} xPercent={x(active) / width * 100} rows={[{ label: metricLabel, value: format(selected[metric]), color: "bg-[var(--chart-primary)]" }]} />}</div>
     <details className="mt-4 border-t border-ui-border pt-4"><summary className="cursor-pointer text-sm font-medium text-primary">{t("analytics.trend.viewTable")}</summary><div className="mt-3 overflow-x-auto"><table><caption className="sr-only">{t("analytics.trend.caption", { metric: metricLabel })}</caption><thead><tr><th scope="col" className="px-3 py-2 text-left">{t("analytics.trend.period")}</th><th scope="col" className="px-3 py-2 text-right">{metricLabel}</th></tr></thead><tbody>{points.map(point => <tr key={point.period}><th scope="row" className="px-3 py-2 text-left font-normal">{point.label}</th><td className="px-3 py-2 text-right">{format(point[metric])}</td></tr>)}</tbody></table></div></details>
     {values.every(v => v === 0) && <p className="mt-3 text-center text-xs text-text-muted dark:text-text-muted">{t("analytics.trend.empty", { metric: metricLabel.toLowerCase() })}</p>}
-  </SectionPanel>;
+  </AnalyticsPanel>;
 }

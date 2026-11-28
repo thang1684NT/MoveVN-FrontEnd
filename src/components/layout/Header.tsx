@@ -71,13 +71,13 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
   return (
     <header className="sticky top-0 z-40 border-b border-ui-border bg-surface-card/95 shadow-sm shadow-slate-950/5 backdrop-blur transition-colors duration-300 dark:border-ui-border dark:bg-surface-subtle dark:shadow-sm">
       <div className="flex h-10 items-center sm:h-14">
-        <div className="flex min-w-0 shrink-0 items-center px-3 sm:w-60 sm:px-4">
+        <div className="flex min-w-0 shrink-0 items-center px-3 sm:px-4 md:w-60">
           <Link to="/" className="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500">
             <BrandLogo dark={darkMode} className="w-[72px] min-[360px]:w-[80px] sm:w-[160px]" />
           </Link>
         </div>
 
-        <div className="flex flex-1 items-center justify-end gap-2 px-3 sm:px-6">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 px-3 sm:px-4 md:px-6">
           <NotificationMenu variant="dashboard" />
 
           <LanguageSwitcher className="h-8 w-8 sm:h-9 sm:w-9" />
@@ -87,7 +87,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
             onClick={onToggleTheme}
             aria-label={darkMode ? t("theme.toLight") : t("theme.toDark")}
             title={darkMode ? t("theme.light") : t("theme.dark")}
-            className="grid h-8 w-8 place-items-center rounded-md border border-ui-border text-text-secondary transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-700 dark:hover:bg-surface-elevated dark:hover:text-white sm:h-9 sm:w-9"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-ui-border text-text-secondary transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-ui-border dark:text-text-secondary dark:hover:border-brand-700 dark:hover:bg-surface-elevated dark:hover:text-white sm:h-9 sm:w-9"
           >
             {darkMode ? <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
           </button>
@@ -95,14 +95,14 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
           {walletBalance !== null && (
             <Link
               to="/account/wallet"
-              className="hidden h-9 items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 sm:inline-flex"
+              className="hidden h-9 min-w-0 items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium text-emerald-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30 lg:inline-flex"
             >
               <Wallet className="h-3.5 w-3.5" />
-              <span>{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("account.currencySymbol")}</span>
+              <span className="max-w-32 truncate">{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("account.currencySymbol")}</span>
             </Link>
           )}
 
-          <div className="relative" ref={dropdownRef}>
+          <div className="relative shrink-0" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setOpen((prev) => !prev)}
@@ -169,7 +169,7 @@ export default function Header({ darkMode, onToggleTheme, onOpenNavigation, navi
             aria-expanded={navigationOpen}
             aria-haspopup="dialog"
             onClick={onOpenNavigation}
-            className="grid h-8 w-8 place-items-center rounded-md text-text-secondary hover:bg-surface-subtle dark:text-text-secondary dark:hover:bg-surface-elevated md:hidden sm:h-9 sm:w-9"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-text-secondary hover:bg-surface-subtle dark:text-text-secondary dark:hover:bg-surface-elevated md:hidden sm:h-9 sm:w-9"
           >
             <Menu className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
           </button>

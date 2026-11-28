@@ -1,4 +1,28 @@
 {
+  "reportUi": {
+    "bookingStages": "Giai đoạn đơn thuê",
+    "cancelledPreview": "Giá trị hợp đồng chỉ để tham chiếu, không cộng vào tổng dự kiến.",
+    "customPeriod": "Tùy chỉnh",
+    "cancel": "Hủy",
+    "moneyScope": "Theo đơn tạo trong kỳ · Tách rõ dự kiến theo hợp đồng và giao dịch đã ghi nhận.",
+    "moneyDetails": "Đối soát & cách tính",
+    "keyMetrics": "Chỉ số kinh doanh chính",
+    "topVehiclesPreview": "Xem nhanh xe đứng đầu; mở bảng để xem đầy đủ.",
+    "viewAll": "Xem tất cả",
+    "completedCount": "{{count}} đơn hoàn tất",
+    "referenceTools": "Tra cứu & giải thích số liệu",
+    "bookingsTitle": "Thống kê đặt xe",
+    "exportTitle": "Xuất báo cáo",
+    "exportDescription": "Xuất số liệu của kỳ đang xem. Chọn Excel để tùy chỉnh cột và lưu báo cáo, hoặc tải nhanh bản tổng quan CSV.",
+    "chartCaption": "Biến động theo từng kỳ trong khoảng thời gian đã chọn.",
+    "chartHelp": "Hướng dẫn đọc biểu đồ",
+    "openMoney": "Chi tiết tiền",
+    "openMoneyAria": "Xem dòng tiền của {{code}}",
+    "bookingMoneyTitle": "Dòng tiền · {{code}}",
+    "bookingRecordTitle": "Hồ sơ · {{code}}",
+    "plannedHint": "Trả trực tiếp là khoản dự kiến, chưa xác nhận đã thu.",
+    "resultCount": "{{count}} đơn theo bộ lọc"
+  },
   "financial": {
     "tab": "Dòng tiền & chi tiết",
     "title": "Tổng quan dòng tiền đặt xe",

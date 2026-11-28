@@ -1,7 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { ReportCatalog, ReportDefinition, ReportForm, ReportJob, ReportSchedule, ReportTemplate } from "../../src/features/reportCenter/types";
 
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
 const time = "2026-10-08T02:00:00Z";
 const definition: ReportDefinition = { kind: "bookings", rangeMode: "previousWeek", granularity: "day", keyword: "", status: "", onlyWithoutBookings: false, columns: ["bookingCode", "customerName", "totalAmount"] };
 const catalog: ReportCatalog = { maxRows: 20000, retentionDays: 14, timeZone: "Asia/Ho_Chi_Minh", kinds: [
@@ -20,12 +19,12 @@ async function setup(page: Page, options: { staff?: boolean; dark?: boolean; emp
   page.on("pageerror", e => errors.push(e.message));
   await page.addInitScript(({ role, dark }) => {
     localStorage.setItem("movevn_auth_session", JSON.stringify({ token: { accessToken: "ui-test-only", refreshToken: "", accessTokenExpiresAt: "2099-01-01T00:00:00Z" }, user: { userId: 1, fullName: "Kiểm thử báo cáo", roles: [role], status: "Active", isEmailVerified: true } }));
-    localStorage.setItem("movevn_active_role", role); localStorage.setItem("theme", dark ? "dark" : "light");
+    localStorage.setItem("movevn_active_role", role); localStorage.setItem("theme", dark ? "dark" : "light"); localStorage.setItem("movevn-lang", "vi");
   }, { role, dark: options.dark });
   await page.routeWebSocket(/\/hubs\//, ws => ws.onMessage(raw => {
     for (const part of String(raw).split("\x1e").filter(Boolean)) { const data = JSON.parse(part); if (data.protocol) ws.send("{}\x1e"); else if (data.invocationId) ws.send(JSON.stringify({ type: 3, invocationId: data.invocationId }) + "\x1e"); }
   }));
-  await page.route("**/hubs/**", route => route.fulfill({ contentType: "application/json", body: JSON.stringify({ negotiateVersion: 1, connectionId: "test", connectionToken: "test", availableTransports: [{ transport: "WebSockets", transferFormats: ["Text"] }] }) }));
+  await page.route("**/hubs/**", route => route.fulfill({ headers: { "access-control-allow-origin": route.request().headers().origin ?? "http://127.0.0.1:5298", "access-control-allow-credentials": "true", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "authorization, content-type, x-signalr-user-agent, x-requested-with" }, json: { negotiateVersion: 1, connectionId: "test", connectionToken: "test", availableTransports: [{ transport: "WebSockets", transferFormats: ["Text"] }] } }));
   const state = { templates: options.empty ? [] : [structuredClone(template)], schedules: [] as ReportSchedule[], jobs: options.empty ? [] : Array.from({ length: 23 }, (_, i) => job(i)), exported: null as ReportForm | null, failMetadata: false, failDownload: false };
   await page.route("**/api/**", async route => {
     const request = route.request(); const url = new URL(request.url()); const method = request.method();
@@ -72,10 +71,11 @@ async function setup(page: Page, options: { staff?: boolean; dark?: boolean; emp
   return { state, errors, root: options.staff ? "/staff/reports/exports" : "/admin/reports/exports" };
 }
 
-test("admin exports selected columns and exact filters from report link", async ({ page }) => {
+test("admin exports selected columns and exact filters from report link", async ({ page }, info) => {
   const { state, errors, root } = await setup(page);
   await page.goto(root + "?kind=bookings&fromDate=2026-09-01&toDate=2026-09-30&granularity=week&keyword=Nguyen&status=Completed");
   await expect(page.getByLabel("Từ khóa", { exact: true })).toHaveValue("Nguyen");
+  await page.screenshot({ path: info.outputPath("report-center-create.png"), fullPage: true, animations: "disabled" });
   await page.getByLabel("Khách thuê", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Tạo file Excel" }).click();
   await expect(page.getByText("Đã nhận yêu cầu.", { exact: false })).toBeVisible();
@@ -83,12 +83,13 @@ test("admin exports selected columns and exact filters from report link", async 
   await expect(page.getByRole("region").getByText("Đang chờ", { exact: true }).first()).toBeVisible(); expect(errors).toEqual([]);
 });
 
-test("booking list export link carries applied filters to the correct staff route", async ({ page }) => {
+test("booking money export link carries applied filters to the correct staff route", async ({ page }) => {
   const { root, errors } = await setup(page, { staff: true });
   await page.goto(root.replace("/exports", "/bookings") + "?fromDate=2026-09-01&toDate=2026-09-30&granularity=week");
+  await page.getByRole("button", { name: "Dòng tiền & chi tiết", exact: true }).click();
   await page.getByLabel("Tìm booking", { exact: true }).fill("BK-KIEMTHU");
-  await page.getByLabel("Trạng thái booking", { exact: true }).selectOption("Completed");
-  await page.getByRole("button", { name: "Tìm kiếm", exact: true }).click();
+  await page.getByRole("combobox", { name: "Trạng thái booking", exact: true }).selectOption("Completed");
+  await page.getByRole("button", { name: "Áp dụng bộ lọc", exact: true }).click();
   await page.getByRole("link", { name: "Xuất Excel", exact: true }).click();
   await expect(page).toHaveURL(/\/staff\/reports\/exports\?/);
   await expect(page.getByLabel("Từ khóa", { exact: true })).toHaveValue("BK-KIEMTHU");
@@ -118,7 +119,10 @@ test("schedule supports monthly day and Vietnam hour and preserves template in u
   await modal.getByRole("button", { name: "Lưu lịch" }).click();
   await expect(page.getByText("Đang bật", { exact: true })).toBeVisible(); expect(state.schedules[0]).toMatchObject({ frequency: "monthly", day: 28, hour: 8 });
   await page.getByRole("button", { name: "Tạm dừng", exact: true }).click(); await expect(page.getByText("Tạm dừng", { exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: /^Mẫu đã lưu/ }).click(); await page.getByRole("button", { name: "Xóa", exact: true }).click();
+  await expect.poll(() => state.schedules[0]?.enabled).toBe(false);
+  await page.getByRole("button", { name: /^Mẫu đã lưu/ }).click();
+  await expect(page.getByRole("heading", { name: "Mẫu báo cáo của tôi", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Xóa", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Xóa", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Mẫu đang được dùng"); expect(state.templates).toHaveLength(1);
 });

@@ -1,7 +1,7 @@
 import { CheckCircle2, Fingerprint, KeyRound, Send, ShieldCheck, Users, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import SectionPanel from "@/components/dashboard/SectionPanel";
-import StatCard from "@/components/dashboard/StatCard";
+import ReportPanel from "./ReportPanel";
+import StatCard from "./ReportMetric";
 import i18n from "@/i18n";
 import { getVerificationExplorer } from "../reportService";
 import { useReportExplorer } from "../useReportExplorer";
@@ -37,7 +37,7 @@ export default function VerificationReportPanel({ filters }: { filters: ReportFi
   return <div className="space-y-5" aria-busy={result.loading} aria-label={tr("verification.aria")}>
     <ExplorerState {...result} />
     {data && <>
-      <SectionPanel title={tr("verification.otpTitle")} description={tr("verification.otpDescription")}>
+      <ReportPanel icon={KeyRound} title={tr("verification.otpTitle")} description={tr("verification.otpDescription")}>
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label={tr("verification.otpCreated")} value={numberFormat.format(data.otp.created)} icon={Send} description={tr("verification.otpCreatedDescription")} />
           <StatCard label={tr("verification.otpSuccessful")} value={numberFormat.format(data.otp.successfulInPeriod)} icon={CheckCircle2} tone="emerald" description={tr("verification.otpSuccessfulDescription")} />
@@ -56,8 +56,8 @@ export default function VerificationReportPanel({ filters }: { filters: ReportFi
           <p>{tr("verification.note3")}</p>
         </div>
         {data.otp.usedWithoutTimestamp > 0 && <p role="status" className="mt-3 text-sm text-amber-700 dark:text-amber-300">{tr("verification.usedWithoutTimestamp", { value: numberFormat.format(data.otp.usedWithoutTimestamp) })}</p>}
-      </SectionPanel>
-      <SectionPanel title={tr("verification.nidTitle")} description={tr("verification.nidDescription")}>
+      </ReportPanel>
+      <ReportPanel icon={Fingerprint} title={tr("verification.nidTitle")} description={tr("verification.nidDescription")}>
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label={tr("verification.nidSubmitted")} value={numberFormat.format(data.nationalId.submitted)} icon={Fingerprint} description={tr("verification.nidSubmittedDescription")} />
           <StatCard label={tr("verification.nidVerified")} value={numberFormat.format(data.nationalId.verifiedInPeriod)} icon={ShieldCheck} tone="emerald" description={tr("verification.nidVerifiedDescription")} />
@@ -70,7 +70,7 @@ export default function VerificationReportPanel({ filters }: { filters: ReportFi
         </article>)}</div>
         <p className="mt-4 rounded-md bg-surface-subtle p-4 text-sm leading-6 text-text-secondary">{tr("verification.nidStatusNote")}</p>
         {data.nationalId.verifiedWithoutTimestamp > 0 && <p role="status" className="mt-3 text-sm text-amber-700 dark:text-amber-300">{tr("verification.nidVerifiedWithoutTimestamp", { value: numberFormat.format(data.nationalId.verifiedWithoutTimestamp) })}</p>}
-      </SectionPanel>
+      </ReportPanel>
       <p className="flex items-center gap-2 text-xs text-text-secondary"><ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0" />{tr("verification.footer", { time: reportDateTime(data.snapshotAt) })}</p>
     </>}
   </div>;

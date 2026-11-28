@@ -27,16 +27,16 @@ function VerifiedBadge({ verified }: { verified: boolean }) {
   const { t } = useTranslation("account");
   if (verified) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-        <CheckCircle2 className="h-3 w-3" />
-        {t("verified")}
+      <span className="inline-flex max-w-full items-start gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+        <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0" />
+        <span className="min-w-0 break-words">{t("verified")}</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
-      <AlertCircle className="h-3 w-3" />
-      {t("unverified")}
+    <span className="inline-flex max-w-full items-start gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">
+      <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+      <span className="min-w-0 break-words">{t("unverified")}</span>
     </span>
   );
 }
@@ -132,8 +132,8 @@ export default function AccountPage() {
               )}
             </div>
           </div>
-          <div className="flex flex-1 flex-col gap-1.5">
-            <h1 className="text-xl font-bold text-text-primary sm:text-2xl">{user?.fullName || "-"}</h1>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h1 className="break-words text-xl font-bold text-text-primary sm:text-2xl">{user?.fullName || "-"}</h1>
             <div className="flex flex-wrap items-center gap-2">
               {user?.roles?.map((role) => {
                 const colorMap: Record<string, string> = {
@@ -149,7 +149,7 @@ export default function AccountPage() {
                 );
               })}
             </div>
-            <p className="text-sm text-text-muted">{user?.email || "-"}</p>
+            <p className="break-all text-sm text-text-muted">{user?.email || "-"}</p>
           </div>
           <Link
             to="/account/profile"
@@ -160,32 +160,32 @@ export default function AccountPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-ui-border bg-surface-card p-5 sm:p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-text-primary">{t("identityTitle")}</h2>
-          <Link to="/account/verification" className="text-sm font-medium text-brand-700 hover:text-brand-800">
+      <section aria-labelledby="account-identity-title" className="rounded-xl border border-ui-border bg-surface-card p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="account-identity-title" className="min-w-0 text-base font-semibold text-text-primary">{t("identityTitle")}</h2>
+          <Link to="/account/verification" className="shrink-0 text-sm font-medium text-brand-700 hover:text-brand-800">
             {t("details")}
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div role="list" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[
             { icon: Mail, label: t("items.email"), verified: user?.isEmailVerified ?? false },
             { icon: IdCard, label: t("items.cccd"), verified: ownerApp?.nationalIdVerified ?? false },
             { icon: FileBadge, label: t("items.license"), verified: driverLicense?.verified ?? false },
             { icon: Landmark, label: t("items.bank"), verified: ownerApp?.bankInfoCompleted ?? false },
           ].map((item) => (
-            <div key={item.label} className="flex items-center gap-3 rounded-lg border border-ui-border bg-surface-base/50 p-3">
+            <div key={item.label} role="listitem" className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-ui-border bg-surface-base/50 p-3">
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.verified ? "bg-emerald-100" : "bg-surface-subtle"}`}>
                 <item.icon className={`h-4 w-4 ${item.verified ? "text-emerald-600" : "text-text-muted"}`} />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1 basis-28">
                 <p className="text-xs font-medium text-text-muted">{item.label}</p>
                 <VerifiedBadge verified={item.verified} />
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <QuickLink to="/account/wallet" icon={CreditCard} title={t("quickLinks.wallet.title")} description={t("quickLinks.wallet.description")} color="emerald" />
@@ -242,22 +242,22 @@ function QuickLink({
     emerald: "bg-emerald-100 text-emerald-600",
   };
   const className =
-    "group flex items-center gap-4 rounded-xl border border-ui-border bg-surface-card p-4 text-left transition hover:border-brand-200 hover:shadow-sm";
+    "group flex min-w-0 items-center gap-4 rounded-xl border border-ui-border bg-surface-card p-4 text-left transition hover:border-brand-200 hover:shadow-sm";
   const content = (
     <>
       <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${colors[color]}`}>
         <Icon className="h-6 w-6" />
       </div>
-      <div>
-        <p className="font-semibold text-text-primary group-hover:text-brand-700">
-          {title}
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-text-primary group-hover:text-brand-700">
+          <span className="min-w-0 break-words">{title}</span>
           {badge ? (
-            <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 align-middle text-caption font-semibold text-amber-700 ring-1 ring-amber-200">
+            <span className="inline-flex max-w-full rounded-full bg-amber-50 px-2 py-0.5 text-caption font-semibold text-amber-700 ring-1 ring-amber-200">
               {badge}
             </span>
           ) : null}
         </p>
-        <p className="text-sm text-text-muted">{description}</p>
+        <p className="break-words text-sm text-text-muted">{description}</p>
       </div>
     </>
   );

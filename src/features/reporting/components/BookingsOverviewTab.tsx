@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
-import { AlertCircle, CalendarCheck, CheckCircle2, Eye, TrendingUp } from "lucide-react";
+import { AlertCircle, CalendarCheck, CheckCircle2, Clock3, Eye, ListChecks, PieChart, TrendingUp } from "lucide-react";
 import Button from "@/components/common/Button";
-import SectionPanel from "@/components/dashboard/SectionPanel";
-import StatCard from "@/components/dashboard/StatCard";
+import ReportPanel from "./ReportPanel";
+import StatCard from "./ReportMetric";
+import Comparison from "./ReportComparison";
 import { getAllBookings } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
 import { moneyFormat, numberFormat, reportDateTime } from "../reportUtils";
@@ -13,12 +14,7 @@ import ReportTrendChart from "./ReportTrendChart";
 import StatusDonutChart from "./StatusDonutChart";
 import BookingStageBars from "./BookingStageBars";
 import BookingFinancialSummary from "./BookingFinancialSummary";
-
-function Comparison({ current, previous }: { current: number; previous: number }) {
-  const { t } = useTranslation("reporting");
-  const change = previous === 0 ? null : (current - previous) / Math.abs(previous) * 100;
-  return <span className="text-xs text-text-secondary">{change === null ? current === 0 ? t("statistical.comparison.none") : t("statistical.comparison.noPrevious") : t("statistical.comparison.change", { change: `${change > 0 ? "+" : ""}${change.toFixed(1)}` })}</span>;
-}
+import ReportDialogButton from "./ReportDialogButton";
 
 export default function BookingsOverviewTab({ report, onOpenList, onOpenFinancials }: { report: StatisticalReport; onOpenList: (status?: string) => void; onOpenFinancials: () => void }) {
   const { t } = useTranslation("reporting");
@@ -41,9 +37,9 @@ export default function BookingsOverviewTab({ report, onOpenList, onOpenFinancia
   }, []);
 
   return <div className="space-y-5">
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4">
       <StatCard label={t("statistical.metrics.bookingsCreated")} icon={CalendarCheck} tone="blue" value={numberFormat.format(s.bookingsCreated)} description={<Comparison current={s.bookingsCreated} previous={p.bookingsCreated} />} />
-      <StatCard label={t("statistical.metrics.recordedRevenue")} icon={TrendingUp} tone="emerald" value={moneyFormat.format(s.recordedRevenue)} description={<Comparison current={s.recordedRevenue} previous={p.recordedRevenue} />} />
+      <StatCard highlight label={t("statistical.metrics.recordedRevenue")} icon={TrendingUp} tone="emerald" value={moneyFormat.format(s.recordedRevenue)} description={<Comparison current={s.recordedRevenue} previous={p.recordedRevenue} />} />
       <StatCard label={t("statistical.metrics.completionRate")} icon={CheckCircle2} tone="emerald" value={`${s.completionRate}%`} description={t("statistical.metrics.completionRateDescription", { completed: s.completedBookings, created: s.bookingsCreated })} />
       <StatCard label={t("statistical.metrics.cancellationRate")} icon={AlertCircle} tone="rose" value={`${s.cancellationRate}%`} description={t("statistical.metrics.cancellationRateDescription", { cancelled: s.cancelledBookings, rejected: s.rejectedBookings })} />
     </div>
@@ -55,24 +51,27 @@ export default function BookingsOverviewTab({ report, onOpenList, onOpenFinancia
       <span>{t("statistical.snapshot.pendingBookings")}: <strong className="tabular-nums text-text-primary">{numberFormat.format(report.snapshot.pendingBookings)}</strong></span>
     </div>
 
-    <BookingFinancialSummary amounts={report.bookingFinancials} compact />
+    <BookingFinancialSummary amounts={report.bookingFinancials} />
     <Button variant="outline" onClick={onOpenFinancials}>{t("financial.viewDetails")}</Button>
     <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
       <ReportTrendChart key={`booking-trend-${report.period.granularity}`} points={report.trend} title={t("bookingsWorkspace.overview.trendTitle")} metrics={["bookingsCreated", "recordedRevenue", "completionEvents"]} />
-      <SectionPanel title={t("bookingsWorkspace.overview.statusTitle")} description={t("bookingsWorkspace.overview.statusDescription")} className="h-full" contentClassName="flex h-full flex-col justify-center">
+      <ReportPanel icon={PieChart} tone="sky" title={t("bookingsWorkspace.overview.statusTitle")} description={t("bookingsWorkspace.overview.statusDescription")} className="flex h-full flex-col" contentClassName="flex flex-1 flex-col justify-center" action={
+        <ReportDialogButton icon={ListChecks} label={t("reportUi.bookingStages")} title={t("bookingsWorkspace.overview.stagesTitle")}>
+          <p className="mb-5 text-sm text-text-secondary">{t("bookingsWorkspace.overview.stagesDescription")}</p>
+          <BookingStageBars items={report.bookingStatuses} />
+        </ReportDialogButton>
+      }>
         <StatusDonutChart items={report.bookingStatuses} onSelect={onOpenList} />
-      </SectionPanel>
+      </ReportPanel>
     </div>
 
-    <div className="grid items-stretch gap-5 xl:grid-cols-2">
-      <SectionPanel title={t("bookingsWorkspace.overview.stagesTitle")} description={t("bookingsWorkspace.overview.stagesDescription")} className="h-full">
-        <BookingStageBars items={report.bookingStatuses} />
-      </SectionPanel>
-      <SectionPanel
+      <ReportPanel
+        icon={Clock3}
+        tone="amber"
         title={t("bookingsWorkspace.overview.pendingTitle")}
         description={t("bookingsWorkspace.overview.pendingDescription")}
         className="h-full"
-        contentClassName="p-0"
+        contentClassName="p-0 sm:p-0"
         action={<Button size="sm" variant="outline" onClick={() => onOpenList("Pending")}>{t("bookingsWorkspace.overview.openList")}</Button>}
       >
         {pendingError ? <p className="px-5 py-6 text-sm text-text-secondary">{t("bookingsWorkspace.overview.pendingError")}</p>
@@ -100,7 +99,6 @@ export default function BookingsOverviewTab({ report, onOpenList, onOpenFinancia
                   </tbody>
                 </table>
               </div>}
-      </SectionPanel>
-    </div>
+      </ReportPanel>
   </div>;
 }

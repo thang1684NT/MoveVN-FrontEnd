@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { getCmsPageNavigation } from "@/features/cms/services/cmsService";
 import { splitCmsNav } from "@/features/cms/utils/navigation";
@@ -9,7 +9,6 @@ import {
   Moon,
   Sun,
   Wallet,
-  X,
 } from "lucide-react";
 import NotificationMenu from "@/components/layout/NotificationMenu";
 import AccountDropdown from "@/components/layout/AccountDropdown";
@@ -23,6 +22,7 @@ import useClickOutside from "@/hooks/useClickOutside";
 import { usePresenceConnection } from "@/features/presence/usePresenceConnection";
 import BrandLogo from "@/components/common/BrandLogo";
 import useTheme from "@/hooks/useTheme";
+import PublicMobileNavigation from "@/components/layout/PublicMobileNavigation";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import "./publicTheme.css";
 
@@ -52,6 +52,13 @@ export default function PublicLayout() {
   const user = useAuthStore((state) => state.user);
   const [darkMode, setDarkMode] = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const closeMobileMenu = useCallback(() => {
+    setMenuOpen(false);
+    // Safari does not focus a button on pointer click. Restore the actual
+    // trigger after React removes the background's inert attribute.
+    requestAnimationFrame(() => menuTriggerRef.current?.focus());
+  }, []);
   const [accountOpen, setAccountOpen] = useState(false);
   const [cmsNav, setCmsNav] = useState<CmsPageNavigationItem[]>([]);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -113,18 +120,18 @@ export default function PublicLayout() {
   return (
     <div>
       <a href="#main-content" className="ui-skip-link">{t("common:skipToContent")}</a>
-      <div className="flex min-h-screen flex-col bg-surface-card text-text-primary transition-colors duration-300 dark:bg-surface-base dark:text-text-primary">
+      <div {...(menuOpen ? { inert: "" } : {})} className="flex min-h-screen flex-col bg-surface-card text-text-primary transition-colors duration-300 dark:bg-surface-base dark:text-text-primary">
         <nav className={`sticky top-0 z-40 h-10 border-b transition-all duration-300 transform-gpu sm:h-14 ${
           isScrolled
             ? "border-ui-border/80 bg-surface-card/95 shadow-md backdrop-blur-xl dark:border-ui-border dark:bg-surface-base"
             : "border-ui-border bg-surface-card/90 backdrop-blur-md dark:border-ui-border dark:bg-surface-base"
         }`}>
-          <div className="mx-auto flex h-full w-full items-center justify-between px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4 lg:px-12 2xl:px-16">
+          <div className="mx-auto flex h-full w-full items-center justify-between px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-4 xl:px-12 2xl:px-16">
             <Link to="/" className="flex shrink-0 items-center justify-self-start rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500" aria-label="MoveVN">
               <BrandLogo dark={darkMode} className="w-[80px] min-[360px]:w-[92px] sm:w-[160px]" />
             </Link>
 
-            <div className="hidden items-center justify-self-center gap-4 whitespace-nowrap text-sm font-medium text-text-secondary dark:text-text-secondary lg:flex">
+            <div className="hidden items-center justify-self-center gap-2 whitespace-nowrap text-sm font-medium text-text-secondary dark:text-text-secondary xl:flex 2xl:gap-4">
               {navItems.map((item) => (
                 <NavLink
                   key={item.href}
@@ -143,7 +150,7 @@ export default function PublicLayout() {
               ))}
             </div>
 
-            <div className="hidden min-w-0 items-center justify-self-end gap-2.5 lg:flex">
+            <div className="hidden min-w-0 items-center justify-self-end gap-2 xl:flex">
               <LanguageSwitcher />
               <NotificationMenu variant="public" />
 
@@ -165,7 +172,7 @@ export default function PublicLayout() {
                       className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border bg-surface-card px-3 text-sm font-medium text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-ui-border dark:bg-surface-card dark:text-emerald-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/30"
                     >
                       <Wallet className="h-3.5 w-3.5" />
-                      <span>{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("layout:account.currencySymbol")}</span>
+                      <span className="max-w-32 truncate">{new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("layout:account.currencySymbol")}</span>
                     </Link>
                   )}
 
@@ -182,7 +189,7 @@ export default function PublicLayout() {
                       className="inline-flex h-9 items-center gap-2 rounded-md border border-ui-border bg-surface-card py-1 pl-1 pr-3 text-sm font-semibold text-text-primary shadow-sm transition hover:border-brand-300 dark:border-ui-border dark:bg-surface-base dark:text-text-primary dark:hover:border-brand-600"
                     >
                       <UserAvatar key={`${user?.userId}:${user?.avatarUrl}`} fullName={user?.fullName} avatarUrl={user?.avatarUrl} alt="" className="h-6 w-6 text-xs" />
-                      <span className="hidden max-w-32 truncate xl:inline" title={user?.fullName}>{user?.fullName}</span>
+                      <span className="hidden max-w-32 truncate 2xl:inline" title={user?.fullName}>{user?.fullName}</span>
                       <ChevronDown className="h-4 w-4 shrink-0" />
                     </button>
 
@@ -199,84 +206,23 @@ export default function PublicLayout() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex shrink-0 items-center gap-2 xl:hidden">
               <LanguageSwitcher className="h-8 w-8 sm:h-9 sm:w-9" />
               {isSignedIn ? <NotificationMenu variant="public" /> : null}
               <button
+                ref={menuTriggerRef}
                 type="button"
-                onClick={() => setMenuOpen((value) => !value)}
+                onClick={(event) => { event.currentTarget.focus(); setMenuOpen((value) => !value); }}
                 aria-expanded={menuOpen}
+                aria-haspopup="dialog"
                 aria-controls="public-mobile-navigation"
                 className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border text-text-primary dark:border-ui-border dark:text-text-primary sm:h-9 sm:w-9"
                 aria-label={t("layout:openMenu")}
               >
-                {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                <Menu className="h-5 w-5" />
               </button>
             </div>
           </div>
-
-          {menuOpen ? (
-            <div id="public-mobile-navigation" className="max-h-[calc(100dvh-2.5rem)] overflow-y-auto border-t border-ui-border bg-surface-card px-3 py-3 shadow-lg dark:border-ui-border dark:bg-surface-base sm:max-h-[calc(100dvh-3.5rem)] sm:px-4 sm:py-4 lg:hidden">
-              <div className="flex flex-col gap-2">
-                {navItems.map((item) => (
-                  <NavLink
-                    key={item.href}
-                    to={item.href}
-                    end={item.href === "/"}
-                    onClick={() => setMenuOpen(false)}
-                    className={({ isActive }: { isActive: boolean }) =>
-                      `rounded-md px-3 py-2 text-[13px] font-bold transition ${
-                        isActive
-                          ? "bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-200"
-                          : "text-text-secondary hover:bg-brand-50 hover:text-brand-700 dark:text-text-secondary dark:hover:bg-brand-950/40 dark:hover:text-brand-200"
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
-              </div>
-
-              {isSignedIn && walletBalance !== null && (
-                <Link
-                  to="/account/wallet"
-                  onClick={() => setMenuOpen(false)}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ui-border text-[13px] font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:border-ui-border dark:text-emerald-400 dark:hover:bg-emerald-950/30"
-                >
-                  <Wallet className="h-4 w-4" />
-                  {new Intl.NumberFormat(getFormatLocale()).format(walletBalance)}{t("layout:account.currencySymbol")}
-                </Link>
-              )}
-
-              <div className="mt-4 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setDarkMode((value) => !value)}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-full border border-ui-border text-[13px] font-bold text-text-secondary dark:border-ui-border dark:text-text-secondary"
-                >
-                  {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                  {darkMode ? t("layout:theme.light") : t("layout:theme.dark")}
-                </button>
-                {isSignedIn ? (
-                  <Link
-                    to={dashboardPath}
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-[13px] font-bold ui-primary"
-                  >
-                    {t("layout:myArea")}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="inline-flex h-9 flex-1 items-center justify-center rounded-full text-[13px] font-bold ui-primary"
-                  >
-                    {t("layout:login")}
-                  </Link>
-                )}
-              </div>
-            </div>
-          ) : null}
         </nav>
 
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-grow">
@@ -385,6 +331,7 @@ export default function PublicLayout() {
 
         </footer>
       </div>
+      <PublicMobileNavigation open={menuOpen} onClose={closeMobileMenu} darkMode={darkMode} onToggleTheme={() => setDarkMode((value) => !value)} navItems={navItems} isSignedIn={isSignedIn} walletBalance={walletBalance} dashboardPath={dashboardPath} />
     </div>
   );
 }

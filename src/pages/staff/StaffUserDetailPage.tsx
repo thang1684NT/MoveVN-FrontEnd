@@ -252,9 +252,9 @@ export default function StaffUserDetailPage() {
 
       {error && <Alert variant="error">{t(error)}</Alert>}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left column - Profile card + Audit Log */}
-        <div className="lg:col-span-1 space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-span-1">
           <div className="ops-card rounded-xl border border-ui-border bg-surface-card shadow-sm">
             {/* Avatar & Name */}
             <div className="px-6 pt-6 pb-4 text-center">
@@ -268,8 +268,8 @@ export default function StaffUserDetailPage() {
                 )}
                 <span className={`absolute bottom-0 right-0 h-5 w-5 rounded-full border-2 border-white ${status.dot}`} />
               </div>
-              <h2 className="mt-3 text-lg font-semibold text-text-primary">{user.fullName}</h2>
-              <p className="text-sm text-text-muted">{user.email}</p>
+              <h2 className="mt-3 break-words text-lg font-semibold text-text-primary">{user.fullName}</h2>
+              <p className="break-all text-sm text-text-muted">{user.email}</p>
               <div className="mt-3 flex items-center justify-center gap-2">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${status.bg} ${status.text}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
@@ -390,7 +390,7 @@ export default function StaffUserDetailPage() {
         </div>
 
         {/* Right column */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           {/* Roles */}
           <div className="ops-card rounded-xl border border-ui-border bg-surface-card p-6 shadow-sm">
             <div className="flex items-center gap-3">

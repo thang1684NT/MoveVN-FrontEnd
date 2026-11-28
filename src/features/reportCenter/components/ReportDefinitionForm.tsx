@@ -1,7 +1,7 @@
 import { CalendarDays, Columns3, FileSpreadsheet, Save } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import ReportPanel from "@/features/reporting/components/ReportPanel";
 import { explorerControl as control } from "@/features/reporting/components/ExplorerCommon";
 import { bookingReportLabels, formatDate } from "@/features/reporting/reportUtils";
 import { rangeLabels, resolveRange } from "../reportCenterUtils";
@@ -19,7 +19,7 @@ export default function ReportDefinitionForm({ form, catalog, setForm, busy, edi
   function changeKind(id: ReportKindId) {
     patch({ kind: id, keyword: "", status: "", onlyWithoutBookings: false, columns: catalog.kinds.find(x => x.id === id)?.columns.map(x => x.id) || [] });
   }
-  return <SectionPanel title={editing ? t("reportDefinition.editTitle") : t("reportDefinition.createTitle")} description={t("reportDefinition.description")}>
+  return <ReportPanel icon={FileSpreadsheet} title={editing ? t("reportDefinition.editTitle") : t("reportDefinition.createTitle")} description={t("reportDefinition.description")}>
     <form className="space-y-5" onSubmit={event => { event.preventDefault(); onCreate(); }}>
       <fieldset disabled={busy} className="space-y-5 disabled:opacity-70">
         <div className="grid gap-4 md:grid-cols-2">
@@ -37,5 +37,5 @@ export default function ReportDefinitionForm({ form, catalog, setForm, busy, edi
         <div className="flex flex-wrap items-center gap-3 border-t border-ui-border pt-4"><Button type="submit" disabled={busy}><FileSpreadsheet className="h-4 w-4" />{t("reportDefinition.create")}</Button><Button type="button" variant="secondary" disabled={busy} onClick={onSave}><Save className="h-4 w-4" />{editing ? t("reportDefinition.updateTemplate") : t("reportDefinition.saveTemplate")}</Button>{editing && <Button type="button" variant="ghost" onClick={onReset}>{t("reportDefinition.newTemplate")}</Button>}</div>
       </fieldset>
     </form>
-  </SectionPanel>;
+  </ReportPanel>;
 }

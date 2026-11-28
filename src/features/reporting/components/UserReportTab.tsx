@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
-import { Activity, UserPlus, Users } from "lucide-react";
+import { Activity, ShieldCheck, UserPlus, Users } from "lucide-react";
 import Button from "@/components/common/Button";
-import SectionPanel from "@/components/dashboard/SectionPanel";
-import StatCard from "@/components/dashboard/StatCard";
+import ReportPanel from "./ReportPanel";
+import StatCard from "./ReportMetric";
+import ReportDialogButton from "./ReportDialogButton";
 import i18n from "@/i18n";
 import { getUserExplorer } from "../reportService";
 import { useReportExplorer } from "../useReportExplorer";
@@ -39,12 +40,12 @@ export default function UserReportTab({ filters }: { filters: ReportFilters }) {
       <p className="rounded-md bg-surface-subtle p-4 text-sm text-text-secondary">{tr("userReport.notice")}</p>
       {!data.activity.available && <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">{tr("userReport.activityUnavailable")}</p>}
       <ExplorerSeries title={tr("userReport.newAccountsTrend")} firstLabel={tr("userReport.newAccountsLabel")} points={data.newAccountTrend.map(point => ({ date: point.period, first: point.newAccounts }))} />
-      {data.activity.available && <><ExplorerSeries title={tr("userReport.activityTrend")} firstLabel={tr("userReport.activityEventsLabel")} secondLabel={tr("userReport.activityAccountsLabel")} points={data.activity.trend.map(point => ({ date: point.period, first: point.events, second: point.activeUsers }))} /><details className="ops-card rounded-lg border border-ui-border bg-surface-card"><summary className="cursor-pointer px-5 py-4 text-sm font-semibold">{tr("userReport.viewEventTypes")}</summary><SectionPanel title={tr("userReport.eventSectionTitle")} description={tr("userReport.eventSectionDescription")}><ExplorerTable headers={[tr("userReport.eventHeaders.event"), tr("userReport.eventHeaders.count")]}>{data.activity.eventTypes.map(event => <tr key={event.event}><td className={explorerCell}>{eventLabels[event.event] ?? event.event}</td><td className={explorerCell}>{event.count}</td></tr>)}{!data.activity.eventTypes.length && <EmptyExplorerRow columns={2} />}</ExplorerTable></SectionPanel></details></>}
+      {data.activity.available && <><ExplorerSeries title={tr("userReport.activityTrend")} firstLabel={tr("userReport.activityEventsLabel")} secondLabel={tr("userReport.activityAccountsLabel")} points={data.activity.trend.map(point => ({ date: point.period, first: point.events, second: point.activeUsers }))} /><ReportDialogButton title={tr("userReport.viewEventTypes")} icon={Activity}><ReportPanel icon={Activity} title={tr("userReport.eventSectionTitle")} description={tr("userReport.eventSectionDescription")}><ExplorerTable headers={[tr("userReport.eventHeaders.event"), tr("userReport.eventHeaders.count")]}>{data.activity.eventTypes.map(event => <tr key={event.event}><td className={explorerCell}>{eventLabels[event.event] ?? event.event}</td><td className={explorerCell}>{event.count}</td></tr>)}{!data.activity.eventTypes.length && <EmptyExplorerRow columns={2} />}</ExplorerTable></ReportPanel></ReportDialogButton></>}
     </>}
-    <VerificationReportPanel filters={filters} />
-    <SectionPanel title={tr("userReport.accountsTitle")} description={tr("userReport.accountsDescription")} action={<ReportExportLink kind="users" filters={filters} keyword={search} />}>
+    <div className="flex flex-wrap justify-end"><ReportDialogButton title={tr("verification.aria")} icon={ShieldCheck} wide><VerificationReportPanel filters={filters} /></ReportDialogButton></div>
+    <ReportPanel icon={Users} title={tr("userReport.accountsTitle")} description={tr("userReport.accountsDescription")} action={<ReportExportLink kind="users" filters={filters} keyword={search} />}>
       <form className="mb-4 flex flex-wrap gap-3" onSubmit={event => { event.preventDefault(); setPage(1); setSearch(keyword); }}><input aria-label={tr("userReport.searchAria")} maxLength={100} value={keyword} onChange={event => setKeyword(event.target.value)} placeholder={tr("userReport.searchPlaceholder")} className={`${explorerControl} sm:max-w-sm`} /><Button type="submit">{tr("userReport.search")}</Button><Button type="button" variant="outline" onClick={() => { setPage(1); setKeyword(""); setSearch(""); }}>{tr("userReport.clear")}</Button></form>
       {data && !result.loading && <><ExplorerTable centered headers={[tr("userReport.headers.id"), tr("userReport.headers.account"), tr("userReport.headers.role"), tr("userReport.headers.status"), tr("userReport.headers.createdAt")]}>{data.accounts.items.map(user => <tr key={user.userId}><td className={`${explorerCell} whitespace-nowrap`}>#{user.userId}</td><td className={explorerCell}><strong>{user.fullName}</strong></td><td className={explorerCell}>{user.roles.map(role => roleLabels[role] ?? role).join(", ") || "—"}</td><td className={explorerCell}>{userStatuses[user.status] ?? user.status}</td><td className={`${explorerCell} whitespace-nowrap`}>{reportDateTime(user.createdAt)}</td></tr>)}{!data.accounts.items.length && <EmptyExplorerRow columns={5} />}</ExplorerTable><ExplorerPagination {...data.accounts} onPage={setPage} /></>}
-    </SectionPanel>
+    </ReportPanel>
   </div>;
 }

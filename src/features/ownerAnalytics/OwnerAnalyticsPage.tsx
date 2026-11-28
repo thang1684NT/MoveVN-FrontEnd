@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
-import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CarFront, CircleHelp, Coins, Plus, RefreshCw, Star, TrendingUp, XCircle, type LucideIcon } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CarFront, CircleHelp, Coins, Plus, RefreshCw, Scale, Star, TrendingUp, Trophy, XCircle, type LucideIcon } from "lucide-react";
 import Button from "@/components/common/Button";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import AnalyticsPanel from "./AnalyticsPanel";
 import StatCard from "@/components/dashboard/StatCard";
+import { DashboardMasthead } from "@/features/operations/OperationsDashboardUi";
+import ReportMetric from "@/features/reporting/components/ReportMetric";
+import { AnalyticsReportPresentation } from "./analyticsPresentationContext";
 import { BookingPagination } from "@/features/booking/components/BookingListControls";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getOwnerAnalytics, getOwnerWorkbook } from "./service";
@@ -22,7 +25,7 @@ const presetLabelKeys: Record<string, string> = { "7": "analytics.presets.days7"
 
 export default function OwnerAnalyticsPage({ system = false }: { system?: boolean }) {
   const userId = useAuthStore(s => s.user?.userId);
-  return <OwnerAnalyticsContent key={`${userId}-${system}`} system={system} />;
+  return <AnalyticsReportPresentation.Provider value={system}><OwnerAnalyticsContent key={`${userId}-${system}`} system={system} /></AnalyticsReportPresentation.Provider>;
 }
 
 function OwnerAnalyticsContent({ system }: { system: boolean }) {
@@ -68,22 +71,21 @@ function OwnerAnalyticsContent({ system }: { system: boolean }) {
     } catch (e) { setExportError(message(e, t("analytics.errors.action"))); } finally { setExporting(false); }
   }
   const selectedVehicle = data?.vehicleOptions.find(v => v.vehicleId === filters.vehicleId);
-  return <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 text-text-primary dark:text-text-primary">
-    <DashboardHeader
-      eyebrow=""
+  return <div className={`${system ? "reports-workspace ops-dash " : "max-w-7xl "}mx-auto w-full min-w-0 ${system ? "space-y-5" : "space-y-6"} text-text-primary dark:text-text-primary`}>
+    <AnalyticsHeader
+      system={system}
       title={system ? t("analytics.header.titleSystem") : t("analytics.header.titleOwner")}
       description={t("analytics.header.description")}
-      actions={<>
+    >
         {system ? <Link to={`${basePath}/reports`} className="text-sm font-semibold text-brand-700">{t("analytics.actions.overview")}</Link> : <>
         <Link to="/owner/vehicles/add" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300"><Plus size={16} />{t("analytics.actions.addVehicle")}</Link>
         <Link to="/owner/bookings" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300">{t("analytics.actions.bookings")}<ArrowRight size={16} /></Link>
         </>}
         <Button variant="secondary" disabled={loading} onClick={() => setReload(x => x + 1)} aria-label={t("analytics.actions.refreshAria")}><RefreshCw size={16} className={loading ? "animate-spin" : ""} />{t("analytics.actions.refresh")}</Button>
         <Button disabled={!data || loading} isLoading={exporting} onClick={() => { void download(); }}><ArrowDownToLine size={16} />{t("analytics.actions.export")}</Button>
-      </>}
-    />
+    </AnalyticsHeader>
 
-    <SectionPanel title={t("analytics.period.title")} description={system ? t("analytics.period.descriptionSystem") : t("analytics.period.descriptionOwner")} action={<div className="flex flex-wrap gap-1.5">{presetLabels.map(p => { const dates = datePreset(p.key); const active = dates.fromDate === filters.fromDate && dates.toDate === filters.toDate; return <button key={p.key} type="button" aria-pressed={active} onClick={() => update({ ...dates, page: 1 })} className={"rounded-lg px-3 py-1.5 text-xs font-medium transition " + (active ? "bg-brand-600 text-white" : "bg-surface-base text-text-muted hover:bg-brand-50 dark:bg-surface-elevated dark:text-text-secondary")}>{t(presetLabelKeys[p.key])}</button>; })}</div>}>
+    <AnalyticsPanel icon={CalendarCheck} tone="sky" title={t("analytics.period.title")} description={system ? t("analytics.period.descriptionSystem") : t("analytics.period.descriptionOwner")} action={<div className="flex flex-wrap gap-1.5">{presetLabels.map(p => { const dates = datePreset(p.key); const active = dates.fromDate === filters.fromDate && dates.toDate === filters.toDate; return <button key={p.key} type="button" aria-pressed={active} onClick={() => update({ ...dates, page: 1 })} className={"rounded-lg px-3 py-1.5 text-xs font-medium transition " + (active ? "bg-brand-600 text-white" : "bg-surface-base text-text-muted hover:bg-brand-50 dark:bg-surface-elevated dark:text-text-secondary")}>{t(presetLabelKeys[p.key])}</button>; })}</div>}>
       <form onSubmit={apply} className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.4fr_auto]">
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">{t("analytics.period.fromDate")}<input aria-label={t("analytics.period.fromDate")} type="date" required min="2000-01-01" max={vietnamToday()} className={field} value={draft.fromDate} onChange={e => setDraft(d => ({ ...d, fromDate: e.target.value }))} /></label>
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">{t("analytics.period.toDate")}<input aria-label={t("analytics.period.toDate")} type="date" required min="2000-01-01" max={vietnamToday()} className={field} value={draft.toDate} onChange={e => setDraft(d => ({ ...d, toDate: e.target.value }))} /></label>
@@ -91,15 +93,15 @@ function OwnerAnalyticsContent({ system }: { system: boolean }) {
         <label className="min-w-0 text-xs text-text-muted dark:text-text-secondary">{t("analytics.period.vehicle")}<select aria-label={t("analytics.period.vehicle")} className={field} value={draft.vehicleId ?? ""} onChange={e => setDraft(d => ({ ...d, vehicleId: e.target.value ? Number(e.target.value) : undefined }))}><option value="">{t("analytics.period.allVehicles")}</option>{data?.vehicleOptions.map(v => <option key={v.vehicleId} value={v.vehicleId}>{v.licensePlate} · {v.name}</option>)}</select></label>
         <Button type="submit" className="!min-h-11">{t("analytics.actions.apply")}</Button>
       </form>{formError && <p role="alert" className="mt-3 text-sm text-rose-600 dark:text-rose-300">{formError}</p>}
-    </SectionPanel>
+    </AnalyticsPanel>
     {exportError && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{exportError}</p>}
     {loading && <div role="status" className={panel}><p className="text-sm text-text-muted dark:text-text-muted">{t("analytics.period.loading")}</p><div aria-hidden="true" className="mt-5 grid animate-pulse gap-4 sm:grid-cols-3">{[1, 2, 3].map(i => <div key={i} className="h-24 rounded-xl bg-surface-subtle dark:bg-surface-elevated" />)}</div></div>}
     {error && <div role="alert" className={panel + " flex flex-wrap items-center justify-between gap-3 text-sm text-rose-600 dark:text-rose-300"}><p>{error}</p><div className="flex gap-2"><Button variant="secondary" onClick={() => setReload(x => x + 1)}>{t("analytics.actions.retry")}</Button><Button variant="secondary" onClick={() => setParams({})}>{t("analytics.actions.clearFilters")}</Button></div></div>}
     {data && <>
-      <section aria-label={t("analytics.scope.aria")} className="overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-sm dark:border-brand-500/20 dark:bg-surface-elevated">
+      <section aria-label={t("analytics.scope.aria")} data-tone={system ? "sky" : undefined} className={system ? "ops-dash-card report-panel overflow-hidden" : "overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-sm dark:border-brand-500/20 dark:bg-surface-elevated"}>
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"><CarFront size={23} aria-hidden="true" /></span>
+            <span className={system ? "ops-dash-icon" : "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"}><CarFront size={system ? 18 : 23} aria-hidden="true" /></span>
             <div className="min-w-0"><p className="text-xs font-medium text-text-muted dark:text-text-muted">{selectedVehicle ? t("analytics.scope.viewingVehicle") : t("analytics.scope.viewingAll")}</p>
               <h2 className="mt-1 break-words text-base font-semibold">{selectedVehicle ? selectedVehicle.name : t("analytics.scope.allVehicles")}</h2>
               {selectedVehicle && <span className="mt-2 inline-flex max-w-full break-all rounded-md border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-brand-700 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300">{selectedVehicle.licensePlate}</span>}
@@ -123,20 +125,20 @@ function OwnerAnalyticsContent({ system }: { system: boolean }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
         [t("analytics.breakdown.completedTripValue"), data.summary.completedTripValue], [t("analytics.breakdown.bookingEarnings"), data.summary.bookingEarnings], [t("analytics.breakdown.sponsorIncome"), data.summary.sponsorIncome], [t("analytics.breakdown.incomeReversals"), data.summary.incomeReversals],
       ].map(([label, value]) => <div key={label} className="rounded-xl border border-ui-border bg-surface-base/50 p-4 dark:border-ui-border dark:bg-surface-card/[0.02]"><p className="text-xs text-text-muted dark:text-text-muted">{label}</p><p className="mt-2 break-words text-base font-bold tabular-nums">{money(Number(value))}</p></div>)}</div>
-      <SectionPanel title={t("analytics.disputes.title")} description={t("analytics.disputes.description")}>
+      <AnalyticsPanel icon={Scale} tone="amber" title={t("analytics.disputes.title")} description={t("analytics.disputes.description")}>
         <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[["analytics.disputes.created", data.summary.disputesCreated], ["analytics.disputes.open", data.summary.openDisputes], ["analytics.disputes.resolved", data.summary.resolvedDisputes], ["analytics.disputes.lifetime", data.summary.lifetimeDisputes]].map(([label, value]) => <div key={String(label)} className="rounded-xl border border-rose-100 bg-rose-50/40 p-4"><dt className="text-xs font-medium text-text-secondary">{t(String(label))}</dt><dd className="mt-2 text-2xl font-bold tabular-nums text-rose-700">{value}</dd></div>)}</dl>
         {!filters.vehicleId && <p className="mt-3 text-xs text-text-secondary">{t("analytics.disputes.pickVehicle")}</p>}
-      </SectionPanel>
+      </AnalyticsPanel>
       {system && <Metric icon={Coins} title={t("analytics.platformRevenue.title")} value={money(data.summary.platformRevenue)} comparisonText={comparison(data.summary.platformRevenue, data.previousSummary.platformRevenue)} detail={t("analytics.platformRevenue.detail")} />}
       {filters.vehicleId && <VehicleAnalyticsDetails data={data} basePath={basePath} onBookingPage={bookingPage => update({ bookingPage })} onDisputePage={disputePage => update({ disputePage })} />}
       <OwnerTrendChart points={data.trend} />
       <div className="grid gap-6 xl:grid-cols-2"><Ranking title={t("analytics.ranking.topBooked")} description={t("analytics.ranking.topBookedDescription")} items={data.topBookedVehicles} metric="bookings" onSelect={id => update({ vehicleId: id, page: 1 })} /><Ranking title={t("analytics.ranking.topIncome")} description={t("analytics.ranking.topIncomeDescription")} items={data.topIncomeVehicles} metric="income" onSelect={id => update({ vehicleId: id, page: 1 })} /></div>
-      <SectionPanel title={t("analytics.vehicles.title")} description={t("analytics.vehicles.description", { count: data.vehicles.totalCount })} action={<select aria-label={t("analytics.vehicles.sortAria")} value={filters.sort} onChange={e => update({ sort: e.target.value as AnalyticsFilters["sort"], page: 1 })} className="max-w-full rounded-xl border border-ui-border bg-surface-card px-3 py-2 text-xs dark:border-ui-border dark:bg-surface-base"><option value="income">{t("analytics.vehicles.sortIncome")}</option><option value="bookings">{t("analytics.vehicles.sortBookings")}</option><option value="disputes">{t("analytics.vehicles.sortDisputes")}</option>{system && <option value="platformRevenue">{t("analytics.vehicles.sortPlatformRevenue")}</option>}<option value="utilization">{t("analytics.vehicles.sortUtilization")}</option></select>}>
+      <AnalyticsPanel icon={CarFront} tone="brand" title={t("analytics.vehicles.title")} description={t("analytics.vehicles.description", { count: data.vehicles.totalCount })} action={<select aria-label={t("analytics.vehicles.sortAria")} value={filters.sort} onChange={e => update({ sort: e.target.value as AnalyticsFilters["sort"], page: 1 })} className="max-w-full rounded-xl border border-ui-border bg-surface-card px-3 py-2 text-xs dark:border-ui-border dark:bg-surface-base"><option value="income">{t("analytics.vehicles.sortIncome")}</option><option value="bookings">{t("analytics.vehicles.sortBookings")}</option><option value="disputes">{t("analytics.vehicles.sortDisputes")}</option>{system && <option value="platformRevenue">{t("analytics.vehicles.sortPlatformRevenue")}</option>}<option value="utilization">{t("analytics.vehicles.sortUtilization")}</option></select>}>
         {data.vehicles.items.length === 0 ? <div className="py-10 text-center"><CarFront size={36} className="mx-auto mb-4 text-brand-400" /><p className="text-sm text-text-muted dark:text-text-muted">{t("analytics.vehicles.empty")}</p>{!system && <Link to="/owner/vehicles/add" className="mt-3 inline-flex text-sm font-semibold text-brand-600 dark:text-brand-300">{t("analytics.vehicles.addVehicle")}<ArrowRight size={16} /></Link>}</div> : <>
           <VehicleAnalyticsTable items={data.vehicles.items} system={system} onSelect={vehicleId => update({ vehicleId, page: 1 })} />
         </>}
         <div className="mt-5"><BookingPagination page={data.vehicles.page} totalPages={data.vehicles.totalPages} onPageChange={page => update({ page })} /></div>
-      </SectionPanel>
+      </AnalyticsPanel>
       <div className="rounded-2xl border border-brand-100 bg-brand-50/40 p-5 text-sm leading-6 dark:border-brand-500/20 dark:bg-brand-500/5"><h2 className="mb-2 flex items-center gap-2 font-semibold text-brand-800 dark:text-brand-200"><TrendingUp size={17} />{t("analytics.insight.title")}</h2><p className="text-text-secondary dark:text-text-secondary">{data.summary.vehicles === 0 ? t("analytics.insight.noVehicles") : data.summary.vehiclesWithoutBookings > 0 ? t("analytics.insight.missingBookings", { without: data.summary.vehiclesWithoutBookings, total: data.summary.vehicles }) : t("analytics.insight.allHaveBookings")}</p>{data.summary.bookingsCreated >= 5 && data.summary.cancellationRate >= 30 && <p className="mt-2 text-amber-800 dark:text-amber-300">{t("analytics.insight.cancelWarning")}</p>}</div>
       {data.completedWithoutDateCount > 0 && <p className="rounded-xl bg-amber-50 p-4 text-xs leading-6 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{t("analytics.completedWithoutDate", { count: data.completedWithoutDateCount })}</p>}
       <details className={panel}><summary className="cursor-pointer text-sm font-semibold marker:text-brand-500"><CircleHelp size={16} className="mr-2 inline text-brand-500" />{t("analytics.definitions.title")}</summary><div className="mt-5 space-y-4">{data.definitions.map(d => <div key={d.key}><h3 className="text-sm font-semibold">{d.label}</h3><p className="mt-1 text-xs leading-6 text-text-muted dark:text-text-secondary">{d.description}</p></div>)}</div></details>
@@ -146,11 +148,18 @@ function OwnerAnalyticsContent({ system }: { system: boolean }) {
 }
 
 function Metric({ icon: Icon, title, value, comparisonText, detail, highlight = false }: { icon: LucideIcon; title: string; value: ReactNode; comparisonText: string; detail: string; highlight?: boolean }) {
+  const reportPresentation = useContext(AnalyticsReportPresentation);
+  if (reportPresentation) return <ReportMetric label={title} icon={Icon} tone={highlight ? "emerald" : "brand"} value={value} description={<><span className="block font-medium">{comparisonText}</span><span className="mt-1 block leading-5">{detail}</span></>} highlight={highlight} />;
   return <StatCard className={highlight ? "h-full !border-brand-200 dark:!border-brand-500/25" : "h-full"} label={title} icon={Icon} tone="brand" value={<span className={highlight ? "text-brand-700 dark:text-brand-300" : undefined}>{value}</span>} description={<><span className="block font-medium text-text-secondary">{comparisonText}</span><span className="mt-1 block leading-5">{detail}</span></>} />;
+}
+
+function AnalyticsHeader({ system, title, description, children }: { system: boolean; title: string; description: string; children: ReactNode }) {
+  return system ? <DashboardMasthead icon={CarFront} title={title} description={description}><div className="flex flex-wrap items-center gap-2">{children}</div></DashboardMasthead>
+    : <DashboardHeader eyebrow="" title={title} description={description} actions={children} />;
 }
 
 function Ranking({ title, description, items, metric, onSelect }: { title: string; description: string; items: VehicleAnalytics[]; metric: "income" | "bookings"; onSelect: (id: number) => void }) {
   const { t } = useTranslation("owner");
   const max = Math.max(1, ...items.map(v => metric === "income" ? v.walletIncome : v.confirmedBookings));
-  return <SectionPanel title={title} description={description}>{items.length === 0 ? <p className="py-10 text-center text-sm text-text-muted">{t("analytics.ranking.empty")}</p> : <ol className="space-y-5">{items.map((v, i) => <li key={v.vehicleId}><button type="button" onClick={() => onSelect(v.vehicleId)} className="group flex w-full min-w-0 items-center gap-3 text-left"><span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold " + (i === 0 ? "bg-brand-600 text-white" : "bg-surface-subtle text-text-muted dark:bg-surface-elevated")}>{i + 1}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-start justify-between gap-2 text-sm"><div className="min-w-0"><span className="block break-words font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-300">{v.name}</span><span className="mt-1 block text-xs text-text-muted">{v.licensePlate}</span></div><strong className="whitespace-nowrap text-brand-700 dark:text-brand-300">{metric === "income" ? money(v.walletIncome) : t("analytics.ranking.bookingCount", { count: v.confirmedBookings })}</strong></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-elevated"><div className="h-full rounded-full bg-[var(--chart-primary)]" style={{ width: `${Math.max(0, (metric === "income" ? v.walletIncome : v.confirmedBookings) / max * 100)}%` }} /></div></div></button></li>)}</ol>}<p className="mt-4 text-caption text-text-muted">{t("analytics.ranking.hint")}</p></SectionPanel>;
+  return <AnalyticsPanel icon={Trophy} tone={metric === "income" ? "teal" : "brand"} title={title} description={description}>{items.length === 0 ? <p className="py-10 text-center text-sm text-text-muted">{t("analytics.ranking.empty")}</p> : <ol className="space-y-5">{items.map((v, i) => <li key={v.vehicleId}><button type="button" onClick={() => onSelect(v.vehicleId)} className="group flex w-full min-w-0 items-center gap-3 text-left"><span className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold " + (i === 0 ? "bg-brand-600 text-white" : "bg-surface-subtle text-text-muted dark:bg-surface-elevated")}>{i + 1}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-start justify-between gap-2 text-sm"><div className="min-w-0"><span className="block break-words font-semibold group-hover:text-brand-600 dark:group-hover:text-brand-300">{v.name}</span><span className="mt-1 block text-xs text-text-muted">{v.licensePlate}</span></div><strong className="whitespace-nowrap text-brand-700 dark:text-brand-300">{metric === "income" ? money(v.walletIncome) : t("analytics.ranking.bookingCount", { count: v.confirmedBookings })}</strong></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-subtle dark:bg-surface-elevated"><div className="h-full rounded-full bg-[var(--chart-primary)]" style={{ width: `${Math.max(0, (metric === "income" ? v.walletIncome : v.confirmedBookings) / max * 100)}%` }} /></div></div></button></li>)}</ol>}<p className="mt-4 text-caption text-text-muted">{t("analytics.ranking.hint")}</p></AnalyticsPanel>;
 }
