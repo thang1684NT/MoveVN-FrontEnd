@@ -51,15 +51,10 @@ function formatCurrency(amount: number) {
   return new Intl.NumberFormat(getFormatLocale(), { style: "currency", currency: "VND" }).format(amount);
 }
 
-function isCreditTransaction(type: string) {
-  return ["TopUp", "BookingEarning", "Refund", "PayoutReversal", "DisputeCompensation", "PlatformFeeRevenue"].includes(type);
-}
-
-function getTransactionIcon(type: string) {
-  if (isCreditTransaction(type)) {
-    return <ArrowDownLeft className="h-5 w-5 text-emerald-500" />;
-  }
-  return <ArrowUpRight className="h-5 w-5 text-rose-500" />;
+function getTransactionIcon(isPositive: boolean) {
+  return isPositive
+    ? <ArrowDownLeft className="h-5 w-5 text-emerald-500" />
+    : <ArrowUpRight className="h-5 w-5 text-rose-500" />;
 }
 
 function getTransactionLabel(type: string, t: Translate) {
@@ -121,6 +116,7 @@ export default function WalletPage() {
   const [txTotalCount, setTxTotalCount] = useState(0);
   const [txPage, setTxPage] = useState(1);
   const [txIsLoading, setTxIsLoading] = useState(false);
+  const [txDirection, setTxDirection] = useState<"all" | "credit" | "debit">("all");
   const [bankDetails, setBankDetails] = useState<OwnerBankDetailsDto | null>(null);
   const [withdrawals, setWithdrawals] = useState<WithdrawalRequestDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,12 +160,13 @@ export default function WalletPage() {
       setLoading(true);
       const [walletData, txData] = await Promise.all([
         getMyWallet(),
-        getMyTransactions({ page: 1, pageSize: 20 })
+        getMyTransactions({ page: 1, pageSize: 20, direction: undefined })
       ]);
       setWallet(walletData);
       setTransactions(txData.items);
       setTxTotalCount(txData.totalCount);
       setTxPage(1);
+      setTxDirection("all");
 
       if (isOwner) {
         try {
@@ -200,10 +197,34 @@ export default function WalletPage() {
     setTxIsLoading(true);
     try {
       const nextPage = txPage + 1;
-      const txData = await getMyTransactions({ page: nextPage, pageSize: 20 });
+      const txData = await getMyTransactions({
+        page: nextPage,
+        pageSize: 20,
+        direction: txDirection === "all" ? undefined : txDirection,
+      });
       setTransactions(prev => [...prev, ...txData.items]);
       setTxTotalCount(txData.totalCount);
       setTxPage(nextPage);
+    } catch {
+      showToast({ type: "error", title: t("toasts.errorTitle"), message: t("loadMoreError") });
+    } finally {
+      setTxIsLoading(false);
+    }
+  };
+
+  const handleDirectionChange = async (direction: "all" | "credit" | "debit") => {
+    if (direction === txDirection || txIsLoading) return;
+    setTxDirection(direction);
+    setTxIsLoading(true);
+    try {
+      const txData = await getMyTransactions({
+        page: 1,
+        pageSize: 20,
+        direction: direction === "all" ? undefined : direction,
+      });
+      setTransactions(txData.items);
+      setTxTotalCount(txData.totalCount);
+      setTxPage(1);
     } catch {
       showToast({ type: "error", title: t("toasts.errorTitle"), message: t("loadMoreError") });
     } finally {
@@ -474,6 +495,27 @@ export default function WalletPage() {
               <span className="text-xs font-semibold text-text-muted dark:text-text-muted">{t("tx.count", { count: txTotalCount })}</span>
             </div>
 
+            <div className="px-6 py-3 border-b border-ui-border dark:border-ui-border flex flex-wrap items-center gap-2 bg-surface-base/30 dark:bg-surface-elevated/10">
+              {(["all", "credit", "debit"] as const).map((dir) => {
+                const active = txDirection === dir;
+                const activeClass = dir === "credit"
+                  ? "bg-emerald-600 text-white border-emerald-600"
+                  : dir === "debit"
+                    ? "bg-rose-600 text-white border-rose-600"
+                    : "bg-brand-600 text-white border-brand-600";
+                return (
+                  <button
+                    key={dir}
+                    onClick={() => void handleDirectionChange(dir)}
+                    disabled={txIsLoading && !active}
+                    className={`rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${active ? activeClass : "border-ui-border bg-surface-card text-text-secondary hover:bg-surface-base dark:bg-surface-elevated dark:text-text-secondary disabled:opacity-50"}`}
+                  >
+                    {t(`tx.filter.${dir}`)}
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="divide-y divide-ui-border dark:divide-ui-border">
               {transactions.length === 0 ? (
                 <div className="p-12 text-center text-text-muted dark:text-text-muted">
@@ -482,33 +524,36 @@ export default function WalletPage() {
                 </div>
               ) : (
                 transactions.map((tx) => {
-                  const isPositive = isCreditTransaction(tx.type);
+                  const isPositive = tx.amount >= 0;
                   return (
-                    <div key={tx.id} className="p-4 sm:p-6 flex items-center justify-between hover:bg-surface-base dark:hover:bg-surface-elevated/50 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isPositive ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
-                          {getTransactionIcon(tx.type)}
+                    <div key={tx.id} className="p-4 sm:p-6 flex items-start sm:items-center justify-between gap-4 hover:bg-surface-base dark:hover:bg-surface-elevated/50 transition-colors">
+                      <div className="flex items-start gap-4 min-w-0">
+                        <div className={`mt-0.5 w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isPositive ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-rose-100 dark:bg-rose-900/30'}`}>
+                          {getTransactionIcon(isPositive)}
                         </div>
-                        <div>
-                          <p className="font-semibold text-text-primary dark:text-white text-[15px]">
-                            {getTransactionLabel(tx.type, t)}
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs text-text-muted dark:text-text-muted">
-                              {new Date(tx.createdAt).toLocaleString(getFormatLocale())}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-text-primary dark:text-white text-[15px]">
+                              {getTransactionLabel(tx.type, t)}
+                            </p>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${isPositive ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'}`}>
+                              {isPositive ? t("tx.income") : t("tx.expense")}
                             </span>
-                            {tx.note && (
-                              <>
-                                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-surface-subtle" />
-                                <span className="text-xs text-text-muted dark:text-text-muted line-clamp-1">{formatWalletNote(tx.note, t)}</span>
-                              </>
-                            )}
                           </div>
+                          {tx.note && (
+                            <p className="text-xs text-text-secondary dark:text-text-secondary mt-1 break-words">{formatWalletNote(tx.note, t)}</p>
+                          )}
+                          <p className="text-[11px] text-text-muted dark:text-text-muted mt-0.5">
+                            {new Date(tx.createdAt).toLocaleString(getFormatLocale())}
+                          </p>
                         </div>
                       </div>
-                      <div className="text-right">
-                        <p className={`font-bold text-[15px] ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-text-primary dark:text-white'}`}>
-                          {isPositive ? '+' : '-'}{formatCurrency(tx.amount)}
+                      <div className="text-right shrink-0">
+                        <p className={`font-bold text-[15px] ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                          {isPositive ? '+' : ''}{formatCurrency(tx.amount)}
+                        </p>
+                        <p className="text-[11px] text-text-muted dark:text-text-muted mt-0.5">
+                          {t("tx.balanceAfter", { amount: formatCurrency(tx.balanceAfter) })}
                         </p>
                       </div>
                     </div>
