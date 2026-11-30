@@ -1,0 +1,75 @@
+.owner-income {
+  overflow: hidden;
+  border: 1px solid #d9c2f4;
+  border-radius: 1rem;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  box-shadow: 0 3px 16px rgb(31 20 62 / 4%);
+}
+.owner-income__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+}
+.owner-income__hero h2 { color: var(--color-text-secondary); }
+.owner-income__balance {
+  display: block;
+  margin-top: .6rem;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.owner-income__formula { margin-top: .5rem; font-size: .7rem; color: var(--color-text-muted); }
+.owner-income__comparison { min-width: 0; font-size: .7rem; color: var(--color-text-muted); }
+.owner-income__change { display: inline-flex; align-items: center; gap: .45rem; color: var(--color-text-secondary); font-weight: 600; }
+.owner-income__comparison-line { display: inline-flex; flex-shrink: 0; }
+.owner-income__comparison-line svg { color: inherit !important; }
+.owner-income__change--up { color: #15803d; }
+.owner-income__change--down { color: #b91c1c; }
+.dark .owner-income__change--up { color: #86efac; }
+.dark .owner-income__change--down { color: #fca5a5; }
+.owner-income__comparison p { margin-top: .5rem; font-variant-numeric: tabular-nums; }
+.owner-income__sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.owner-income__source { display: flex; min-width: 0; align-items: flex-start; gap: .8rem; padding: 1rem 1.5rem; }
+.owner-income__source--cancel { padding: 0; border-left: 1px solid var(--color-border); }
+.owner-income__icon { display: inline-flex; flex-shrink: 0; padding: .6rem; border-radius: .8rem; color: #6d28d9; background: #f3edff; }
+.owner-income__icon--cancel { color: #a15b0d; background: #fff5e5; }
+.owner-income__source-amount { display: block; margin-top: .35rem; font-size: 1.15rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.owner-income__cancellation-button { display: flex; width: 100%; min-height: 100%; align-items: flex-start; gap: .8rem; padding: 1rem 1.5rem; text-align: left; transition: background-color 140ms; }
+.owner-income__cancellation-button:hover { background: var(--color-surface-subtle); }
+.owner-income__cancellation-button:focus-visible { outline: 2px solid var(--chart-primary); outline-offset: -4px; border-radius: .75rem; }
+.owner-income__detail-link { display: inline-flex; align-items: center; gap: .15rem; margin-top: .4rem; font-size: .75rem; font-weight: 600; color: #7a4b15; }
+.owner-income__allocation { margin: 0 1.5rem; padding: 1.1rem 0 1.25rem; border-top: 1px solid var(--color-border); }
+.owner-income__channels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.owner-income__channels > section + section { padding-left: 1.5rem; border-left: 1px solid var(--color-border); }
+.owner-income__explanation { padding: .85rem 1.5rem; border-top: 1px solid var(--color-border); background: var(--color-surface-subtle); }
+.owner-income__explanation summary:focus-visible { outline: 2px solid var(--chart-primary); outline-offset: 4px; border-radius: .25rem; }
+.dark .owner-income { border-color: #68478c; }
+.dark .owner-income__icon { color: #d8b4fe; background: #302044; }
+.dark .owner-income__icon--cancel { color: #f5ce8b; background: #3c2d20; }
+.dark .owner-income__detail-link { color: #f5ce8b; }
+.owner-cancellation-dialog > div:first-child { padding: .85rem 1rem; }
+.owner-cancellation-dialog > div:first-child h2 { font-size: .875rem !important; }
+.owner-cancellation-dialog > div:nth-child(2) { padding: 1rem; }
+@media (max-width: 639px) {
+  .owner-income__hero { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; gap: .85rem; }
+  .owner-income__comparison { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
+  .owner-income__comparison p { margin-top: 0; }
+  .owner-income__sources, .owner-income__channels { grid-template-columns: minmax(0, 1fr); }
+  .owner-income__source, .owner-income__cancellation-button { padding: 1rem 1.25rem; }
+  .owner-income__source--cancel { padding: 0; border-top: 1px solid var(--color-border); border-left: 0; }
+  .owner-income__source-amount { font-size: 1.125rem; }
+  .owner-income__allocation { margin: 0 1.25rem; }
+  .owner-income__channels { gap: 1rem; }
+  .owner-income__channels > section + section { padding-top: 1rem; padding-left: 0; border-top: 1px solid var(--color-border); border-left: 0; }
+  .owner-income__explanation { padding: .85rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .owner-income__cancellation-button { transition: none; } }

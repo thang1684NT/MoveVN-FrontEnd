@@ -174,6 +174,8 @@ export default function OwnerVehicleDetailPage() {
   const [blockedDates, setBlockedDates] = useState<BlockedDateResponse[]>([]);
   const [blockedDatesLoading, setBlockedDatesLoading] = useState(false);
   const [busyPeriods, setBusyPeriods] = useState<BusyPeriod[]>([]);
+  const [calendarError, setCalendarError] = useState(false);
+  const [calendarRefresh, setCalendarRefresh] = useState(0);
   const [showAddBlocked, setShowAddBlocked] = useState(false);
   const [newDateFrom, setNewDateFrom] = useState("");
   const [newDateTo, setNewDateTo] = useState("");
@@ -193,21 +195,27 @@ export default function OwnerVehicleDetailPage() {
     if (!id) return;
     setIsLoading(true);
     setError(null);
+    let active = true;
     getVehicleById(Number(id))
       .then((data) => {
-        setVehicle(data);
-        setBlockedDatesLoading(true);
-        getBlockedDates(Number(id))
-          .then(setBlockedDates)
-          .catch(() => {})
-          .finally(() => setBlockedDatesLoading(false));
-        getVehicleAvailability(Number(id))
-          .then((data) => setBusyPeriods(data?.busyPeriods ?? []))
-          .catch(() => {});
+        if (active) setVehicle(data);
       })
-      .catch(() => setError(t("vehicles.detail.loadError")))
-      .finally(() => setIsLoading(false));
+      .catch(() => { if (active) setError(t("vehicles.detail.loadError")); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [id, t]);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    setBlockedDatesLoading(true); setCalendarError(false);
+    void Promise.all([getBlockedDates(Number(id)), getVehicleAvailability(Number(id))]).then(([blocks, availability]) => {
+      if (!active) return;
+      setBlockedDates(blocks); setBusyPeriods(availability?.busyPeriods ?? []);
+    }).catch(() => { if (active) setCalendarError(true); })
+      .finally(() => { if (active) setBlockedDatesLoading(false); });
+    return () => { active = false; };
+  }, [id, calendarRefresh]);
 
   async function handleAddBlockedDate() {
     if (!vehicle || !newDateFrom || !newDateTo) return;
@@ -475,7 +483,7 @@ export default function OwnerVehicleDetailPage() {
             </div>
           </div>
 
-          {showAddBlocked && (
+          {showAddBlocked && !calendarError && !blockedDatesLoading && (
             <div className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm">
               <div className="flex items-center gap-2 mb-4">
                 <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50">
@@ -517,14 +525,15 @@ export default function OwnerVehicleDetailPage() {
                 </div>
                 <h2 className="text-sm font-semibold text-text-primary">{t("vehicles.detail.blockedDates.title")}</h2>
               </div>
-              {!showAddBlocked && (
+              {!showAddBlocked && !calendarError && !blockedDatesLoading && (
                 <button type="button" onClick={() => setShowAddBlocked(true)} className="inline-flex items-center gap-1 rounded-lg border border-ui-border bg-surface-card px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-base">
                   <Plus className="h-3.5 w-3.5" /> {t("vehicles.detail.blockedDates.add")}
                 </button>
               )}
             </div>
 
-            <div className="mb-3 rounded-lg border border-ui-border bg-surface-base p-3">
+            {calendarError && <div role="alert" className="mb-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800"><p>{t("vehicles.detail.blockedDates.loadError")}</p><button type="button" className="mt-2 font-semibold underline" onClick={() => setCalendarRefresh(value => value + 1)}>{t("vehicles.list.retry")}</button></div>}
+            {!calendarError && !blockedDatesLoading && <div className="mb-3 rounded-lg border border-ui-border bg-surface-base p-3">
               <div className="flex items-center justify-between mb-2">
                 <button type="button" onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear((y) => y - 1); } else setCalMonth((m) => m - 1); }} className="rounded p-0.5 text-text-muted hover:bg-surface-subtle"><ChevronLeft className="h-3.5 w-3.5" /></button>
                 <span className="text-xs font-semibold text-text-secondary">{t(MONTH_KEYS[calMonth])} {calYear}</span>
@@ -537,7 +546,7 @@ export default function OwnerVehicleDetailPage() {
                 {(() => {
                   const firstDay = new Date(calYear, calMonth, 1).getDay();
                   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-                  const todayStr = new Date().toISOString().slice(0, 10);
+                  const todayStr = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
                   const blockedSet = new Set(blockedDates.flatMap((bd) => {
                     const dates: string[] = [];
                     const start = bd.startDate.slice(0, 10);
@@ -602,14 +611,14 @@ export default function OwnerVehicleDetailPage() {
                   {t("vehicles.detail.blockedDates.preparation", { from: new Date(period.endAt!).toLocaleString("vi-VN"), to: new Date(period.unavailableUntil!).toLocaleString("vi-VN") })}
                 </p>)}
               </div>
-            </div>
+            </div>}
 
             {blockedDatesLoading ? (
               <div className="space-y-2">
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
               </div>
-            ) : blockedDates.length === 0 ? (
+            ) : calendarError ? null : blockedDates.length === 0 ? (
               <p className="text-sm text-text-muted">{t("vehicles.detail.blockedDates.empty")}</p>
             ) : (
               <div className="space-y-2 max-h-64 overflow-y-auto">

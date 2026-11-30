@@ -4,7 +4,7 @@ import OperationsHero from "@/components/operations/OperationsHero";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
@@ -12,11 +12,12 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import {
   getAdminCmsPages,
   deleteAdminCmsPage,
+  indexAdminCmsPage,
   updateAdminCmsPage,
   type CmsPageListItem,
 } from "@/features/admin/services/adminCmsService";
 import { showToast } from "@/components/common/toastStore";
-import { getApiErrorCode } from "@/services/apiClient";
+import { getApiErrorCode, getApiErrorMessage } from "@/services/apiClient";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import { CATEGORY_LABELS, CATEGORY_OPTIONS, CONTENT_TYPE_LABELS, CONTENT_TYPE_OPTIONS } from "@/features/cms/utils/labels";
 
@@ -95,6 +96,7 @@ export default function AdminCmsPagesPage() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
+  const [embeddingId, setEmbeddingId] = useState<number | null>(null);
 
   const load = useCallback(async (p: number, kw: string, st: string, tp: string, cat: string) => {
     setIsLoading(true); setError(null);
@@ -164,6 +166,27 @@ export default function AdminCmsPagesPage() {
         setItems(result.items); setTotalCount(result.totalCount); setPage(result.page); setTotalPages(result.totalPages);
       }
       } catch { showToast({ type: "error", title: t("cmsPages.toasts.deleteFailed"), message: t("cmsPages.toasts.deleteFailedMessage") }); }
+  }
+
+  async function handleIndexEmbedding(item: CmsPageListItem) {
+    if (embeddingId !== null || item.status !== "PUBLISHED" || !item.isActive) return;
+    setEmbeddingId(item.id);
+    try {
+      await indexAdminCmsPage(item.id);
+      showToast({
+        type: "success",
+        title: t("cmsPages.toasts.embeddingQueuedTitle"),
+        message: t("cmsPages.toasts.embeddingQueuedMessage", { title: item.title }),
+      });
+    } catch (err) {
+      showToast({
+        type: "error",
+        title: t("cmsPages.toasts.embeddingFailedTitle"),
+        message: getApiErrorMessage(err, t("cmsPages.toasts.embeddingFailedMessage")),
+      });
+    } finally {
+      setEmbeddingId(null);
+    }
   }
 
   const pageNumbers = useMemo(() => {
@@ -294,6 +317,16 @@ export default function AdminCmsPagesPage() {
                     <div className="flex gap-1 justify-center">
                       <button type="button" onClick={() => navigate(`/admin/cms-pages/${item.id}/edit`)} title={t("ui.edit")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800">
                         <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleIndexEmbedding(item)}
+                        disabled={embeddingId !== null || item.status !== "PUBLISHED" || !item.isActive}
+                        title={t("cmsPages.embedding.index")}
+                        aria-label={t("cmsPages.embedding.index")}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-md text-violet-700 transition-colors hover:bg-violet-50 hover:text-violet-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <RefreshCw className={`h-4 w-4 ${embeddingId === item.id ? "animate-spin" : ""}`} />
                       </button>
                       <button type="button" onClick={() => setConfirmDelete(item.id)} title={t("ui.delete")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50 hover:text-red-700">
                         <Trash2 className="h-4 w-4" />

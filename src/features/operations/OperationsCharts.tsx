@@ -51,7 +51,13 @@ export function TrendChart({ data, formatValue = formatCount }: { data: Point[];
   </div>;
 }
 
-export function DonutChart({ data, totalLabel }: { data: ChartSlice[]; totalLabel: string }) {
+export function DonutChart({ data, totalLabel, formatValue = formatCount, formatTotal = formatValue, vertical = false }: {
+  data: ChartSlice[];
+  totalLabel: string;
+  formatValue?: (value: number) => string;
+  formatTotal?: (value: number) => string;
+  vertical?: boolean;
+}) {
   const { t } = useTranslation("operationsDashboard");
   const total = data.reduce((sum, item) => sum + item.value, 0);
   let angle = 0;
@@ -61,18 +67,18 @@ export function DonutChart({ data, totalLabel }: { data: ChartSlice[]; totalLabe
     return `${item.color} ${start}% ${Math.min(100, angle)}%`;
   });
 
-  return <div className="flex flex-wrap items-center justify-center gap-5 px-5 pb-5">
+  return <div className={cn("flex items-center justify-center gap-5", vertical ? "flex-col" : "flex-wrap px-5 pb-5")}>
     <div aria-hidden="true" className="relative grid size-36 shrink-0 place-items-center rounded-full" style={{ background: total ? `conic-gradient(${stops.join(",")})` : "var(--color-border)" }}>
       <div className="grid size-[108px] content-center gap-1 rounded-full bg-surface-card px-2 text-center">
-        <strong className="text-2xl font-bold leading-none tabular-nums text-text-primary">{formatCount(total)}</strong>
+        <strong className="text-2xl font-bold leading-none tabular-nums text-text-primary">{formatTotal(total)}</strong>
         <span className="text-[10px] font-medium leading-tight text-text-muted">{totalLabel}</span>
       </div>
     </div>
-    <ul aria-label={totalLabel} className="min-w-36 flex-1 space-y-2.5 text-xs text-text-secondary">
+    <ul aria-label={totalLabel} className={cn("min-w-36 flex-1 space-y-2.5 text-xs text-text-secondary", vertical && "w-full")}>
       {data.map((item) => <li key={item.key} className="flex items-center gap-2">
         <span aria-hidden="true" style={{ backgroundColor: item.color }} className="size-2 shrink-0 rounded-full" />
         <span className="min-w-0 flex-1">{item.label}</span>
-        <strong className="whitespace-nowrap tabular-nums text-text-primary">{formatCount(item.value)}</strong>
+        <strong className="whitespace-nowrap tabular-nums text-text-primary">{formatValue(item.value)}</strong>
         <span className="w-9 text-right tabular-nums text-text-muted">{total ? Math.round(item.value * 100 / total) : 0}%</span>
       </li>)}
       {!data.length && <li>{t("noChartData")}</li>}

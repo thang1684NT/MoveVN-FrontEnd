@@ -84,6 +84,13 @@ export async function deleteAdminCmsPage(id: number) {
   await apiClient.delete(endpoints.admin.cmsPageById(id));
 }
 
+export async function indexAdminCmsPage(id: number) {
+  const res = await apiClient.post<ApiResponse<{ pageId: number; queued: boolean }>>(
+    endpoints.admin.cmsPageEmbedding(id),
+  );
+  return res.data.data!;
+}
+
 // ---------- Bản dịch EN (CmsPageTranslations) ----------
 
 export type CmsPageTranslation = {

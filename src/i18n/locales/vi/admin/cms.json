@@ -57,6 +57,9 @@
     "page": "Trang {{page}} / {{total}}",
     "deleteMessage": "Bạn có chắc muốn xoá trang CMS này?",
     "loadError": "Không thể tải danh sách CMS.",
+    "embedding": {
+      "index": "Nạp embedding AI"
+    },
     "toasts": {
       "activated": "Đã kích hoạt",
       "deactivated": "Đã tắt",
@@ -69,7 +72,11 @@
       "deleted": "Đã xoá",
       "deletedMessage": "Trang CMS đã được xoá.",
       "deleteFailed": "Xoá thất bại",
-      "deleteFailedMessage": "Vui lòng thử lại."
+      "deleteFailedMessage": "Vui lòng thử lại.",
+      "embeddingQueuedTitle": "Đã xếp hàng",
+      "embeddingQueuedMessage": "Trang \"{{title}}\" đã được đưa vào hàng đợi nạp embedding.",
+      "embeddingFailedTitle": "Nạp embedding thất bại",
+      "embeddingFailedMessage": "Không thể đưa trang CMS vào hàng đợi nạp embedding."
     }
   },
   "cmsEdit": {
