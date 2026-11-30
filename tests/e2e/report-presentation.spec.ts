@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import vi from "../../src/i18n/locales/vi/reporting.json" with { type: "json" };
 import en from "../../src/i18n/locales/en/reporting.json" with { type: "json" };
 import { amounts, setupReport } from "../fixtures/report-presentation";
+import { chooseDropdown } from "./dropdownHelpers";
 
 const period = "fromDate=2026-11-01&toDate=2026-11-27&granularity=day";
 async function fits(page: Page) {
@@ -151,7 +152,7 @@ for (const language of ["vi", "en"] as const) {
     await customize.click();
     await expect(dialog.getByLabel(labels.statistical.period.fromDate, { exact: true })).toHaveValue("2026-11-01");
     await dialog.getByLabel(labels.statistical.period.toDate, { exact: true }).fill("2026-11-15");
-    await dialog.getByLabel(labels.statistical.period.granularity, { exact: true }).selectOption("week");
+    await chooseDropdown(dialog.getByLabel(labels.statistical.period.granularity, { exact: true }), labels.statistical.period.week);
     await dialog.getByRole("button", { name: labels.statistical.apply, exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL(/toDate=2026-11-15&granularity=week/);

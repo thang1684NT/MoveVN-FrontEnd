@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import type { OwnerAnalytics } from "../../src/features/ownerAnalytics/types";
+import { chooseDropdown } from "./dropdownHelpers";
 const fixture = JSON.parse(readFileSync(new URL("../fixtures/owner-analytics.json", import.meta.url), "utf8")) as OwnerAnalytics;
 
 const metric = (page: Page, label: string) => page.getByRole("article").filter({ has: page.getByText(label, { exact: true }) });
@@ -69,8 +70,8 @@ test("date, vehicle and grouping filters apply together and reset paging", async
   await expect(metric(page, "Thu nhập qua ví")).toBeVisible();
   await page.getByLabel("Từ ngày", { exact: true }).fill("2026-10-01");
   await page.getByLabel("Đến ngày", { exact: true }).fill("2026-10-07");
-  await page.getByLabel("Nhóm biểu đồ", { exact: true }).selectOption("day");
-  await page.getByLabel("Xe thống kê", { exact: true }).selectOption("2");
+  await chooseDropdown(page.getByLabel("Nhóm biểu đồ", { exact: true }), "Theo ngày");
+  await chooseDropdown(page.getByLabel("Xe thống kê", { exact: true }), "43A-67890 · Honda City");
   await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
   await expect.poll(() => state.queries.at(-1)).toContain("vehicleId=2");
   expect(state.queries.at(-1)).toContain("fromDate=2026-10-01"); expect(state.queries.at(-1)).toContain("granularity=day");
@@ -84,7 +85,7 @@ test("date, vehicle and grouping filters apply together and reset paging", async
 
 test("sorting and pagination change the query without changing the aggregate cards", async ({ page }) => {
   const { state } = await setup(page); state.paging = true; await page.goto("/owner/statistics");
-  await page.getByLabel("Sắp xếp xe", { exact: true }).selectOption("bookings");
+  await chooseDropdown(page.getByLabel("Sắp xếp xe", { exact: true }), "Được đặt nhiều nhất");
   await expect.poll(() => state.queries.at(-1)).toContain("sort=bookings");
   const pagination = page.getByRole("navigation", { name: "Phân trang", exact: true });
   await expect(pagination.getByRole("button", { name: "Trang trước", exact: true })).toBeDisabled();
@@ -102,7 +103,7 @@ test("sorting and pagination change the query without changing the aggregate car
   await pagination.getByRole("button", { name: "1", exact: true }).click();
   await expect.poll(() => state.queries.at(-1)).toContain("page=1");
   await expect(metric(page, "Thu nhập qua ví")).toContainText("675.000");
-  await page.getByLabel("Sắp xếp xe", { exact: true }).selectOption("utilization");
+  await chooseDropdown(page.getByLabel("Sắp xếp xe", { exact: true }), "Tỷ lệ lịch thuê cao nhất");
   await expect.poll(() => state.queries.at(-1)).toContain("page=1");
 });
 

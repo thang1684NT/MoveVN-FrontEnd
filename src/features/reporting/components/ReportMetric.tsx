@@ -10,7 +10,7 @@ const tones = {
 export default function ReportMetric({ label, value, icon: Icon, description, tone = "slate", highlight = false }: { label: string; value: ReactNode; icon: LucideIcon; description?: ReactNode; tone?: keyof typeof tones; highlight?: boolean }) {
   return <article aria-label={label} className={`ops-dash-card min-w-0 p-4 ${highlight ? "report-metric-highlight" : ""}`}>
     <div className="flex items-start gap-2.5"><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${tones[tone]}`}><Icon className="h-4 w-4" aria-hidden="true" /></span><p className="min-w-0 self-center text-xs font-medium leading-5 text-text-secondary">{label}</p></div>
-    <div className="mt-3 break-words text-[24px] font-bold leading-tight tabular-nums sm:text-[26px]">{value}</div>
+    <div className="mt-3 break-words text-3xl font-bold leading-tight tabular-nums">{value}</div>
     {description && <div className="mt-2 text-xs leading-5 text-text-secondary">{description}</div>}
   </article>;
 }

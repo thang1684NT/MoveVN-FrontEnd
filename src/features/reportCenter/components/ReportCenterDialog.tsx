@@ -46,7 +46,7 @@ export default function ReportCenterDialog({ isOpen, title, onClose, children, i
   return createPortal(<div className={dark ? "dark" : ""}><div className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm sm:items-center">
     <div ref={dialog} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="report-dialog ops-dash flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card text-text-primary shadow-2xl outline-none">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ui-border px-5 py-4"><h2 className="flex min-w-0 items-center gap-3 text-base font-bold"><span className="ops-dash-icon"><Icon className="h-[18px] w-[18px]" /></span>{title}</h2><button type="button" aria-label={t("reportCenterDialog.close")} onClick={onClose} className="ui-icon-button shrink-0"><X className="h-4 w-4" /></button></div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain p-5">{children}</div>
+      <div className="reports-compact min-h-0 overflow-y-auto overscroll-contain p-5">{children}</div>
     </div>
   </div></div>, document.body);
 }

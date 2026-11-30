@@ -1,4 +1,5 @@
 import { ChartNoAxesCombined, CircleHelp, Table2 } from "lucide-react";
+import FormDropdown from "@/components/common/FormDropdown";
 import ReportDialogButton from "./ReportDialogButton";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +27,7 @@ export default function ReportTrendChart({ points, title, metrics = ["bookingsCr
   const y = (value: number) => top + (max - value) / (max - min) * (height - top - bottom);
   const selected = active !== null ? points[active] : undefined;
   const format = (value: number) => metric === "recordedRevenue" ? moneyFormat.format(value) : numberFormat.format(value);
-  return <ReportPanel tone="teal" icon={ChartNoAxesCombined} title={title} description={t("reportUi.chartCaption")} action={<select aria-label={t("trendChart.metricAria", { title })} value={metric} onChange={e => setMetric(e.target.value as Metric)} className="ops-card rounded-md border border-ui-border bg-surface-card px-3 py-2 text-[16px] text-text-primary sm:text-sm">{metrics.map(key => <option key={key} value={key}>{metricName(key)}</option>)}</select>}>
+  return <ReportPanel tone="teal" icon={ChartNoAxesCombined} title={title} description={t("reportUi.chartCaption")} action={<FormDropdown menuClassName="reports-compact" aria-label={t("trendChart.metricAria", { title })} className="mt-0 w-full sm:w-52" value={metric} onChange={value => setMetric(value as Metric)} options={metrics.map(key => ({ value: key, label: metricName(key) }))} />}>
     <div className="mb-2 flex min-h-7 items-center justify-between gap-2 text-sm" aria-live="polite">
       <span className="text-text-secondary">{selected?.label ?? t("trendChart.total")}</span>
       <strong className="tabular-nums text-brand-700 dark:text-brand-300">{format(selected ? selected[metric] : values.reduce((sum, value) => sum + value, 0))}</strong>

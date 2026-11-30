@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { ReportCatalog, ReportDefinition, ReportForm, ReportJob, ReportSchedule, ReportTemplate } from "../../src/features/reportCenter/types";
+import { chooseDropdown } from "./dropdownHelpers";
 
 const time = "2026-10-08T02:00:00Z";
 const definition: ReportDefinition = { kind: "bookings", rangeMode: "previousWeek", granularity: "day", keyword: "", status: "", onlyWithoutBookings: false, columns: ["bookingCode", "customerName", "totalAmount"] };
@@ -88,20 +89,20 @@ test("booking money export link carries applied filters to the correct staff rou
   await page.goto(root.replace("/exports", "/bookings") + "?fromDate=2026-09-01&toDate=2026-09-30&granularity=week");
   await page.getByRole("button", { name: "Dòng tiền & chi tiết", exact: true }).click();
   await page.getByLabel("Tìm booking", { exact: true }).fill("BK-KIEMTHU");
-  await page.getByRole("combobox", { name: "Trạng thái booking", exact: true }).selectOption("Completed");
+  await chooseDropdown(page.getByLabel("Trạng thái booking", { exact: true }), "Hoàn tất");
   await page.getByRole("button", { name: "Áp dụng bộ lọc", exact: true }).click();
   await page.getByRole("link", { name: "Xuất Excel", exact: true }).click();
   await expect(page).toHaveURL(/\/staff\/reports\/exports\?/);
   await expect(page.getByLabel("Từ khóa", { exact: true })).toHaveValue("BK-KIEMTHU");
-  await expect(page.getByRole("combobox", { name: "Trạng thái booking", exact: true })).toHaveValue("Completed");
+  await expect(page.getByLabel("Trạng thái booking", { exact: true })).toContainText("Hoàn tất");
   await expect(page.getByLabel("Từ ngày", { exact: true })).toHaveValue("2026-09-01");
-  await expect(page.getByRole("combobox", { name: "Nhóm dữ liệu", exact: true })).toHaveValue("week"); expect(errors).toEqual([]);
+  await expect(page.getByLabel("Nhóm dữ liệu", { exact: true })).toContainText("Theo tuần"); expect(errors).toEqual([]);
 });
 
 test("staff can save and reuse templates and change report kind without leftover filters", async ({ page }) => {
   const { state, errors, root } = await setup(page, { staff: true, empty: true }); await page.goto(root);
   await page.getByLabel("Tên báo cáo", { exact: true }).fill("Xe chưa khai thác");
-  await page.getByRole("combobox", { name: "Loại báo cáo", exact: true }).selectOption("vehicles");
+  await chooseDropdown(page.getByLabel("Loại báo cáo", { exact: true }), "Xe & khai thác");
   await page.getByLabel("Chỉ xuất xe chưa có booking trong kỳ").check();
   await page.getByRole("button", { name: "Lưu thành mẫu" }).click();
   await expect(page.getByRole("heading", { name: "Xe chưa khai thác" })).toBeVisible();
@@ -114,8 +115,8 @@ test("schedule supports monthly day and Vietnam hour and preserves template in u
   const { state, root } = await setup(page); await page.goto(root + "?tab=templates");
   await page.getByRole("button", { name: "Tạo lịch", exact: true }).click();
   const modal = page.getByRole("dialog", { name: "Tạo lịch báo cáo" });
-  await modal.getByLabel("Tần suất").selectOption("monthly"); await modal.getByLabel("Ngày trong tháng").selectOption("28");
-  await modal.getByRole("combobox", { name: "Giờ tạo file (giờ Việt Nam)", exact: true }).selectOption("8");
+  await chooseDropdown(modal.getByLabel("Tần suất", { exact: true }), "Hàng tháng"); await chooseDropdown(modal.getByLabel("Ngày trong tháng", { exact: true }), "Ngày 28");
+  await chooseDropdown(modal.getByLabel("Giờ tạo file (giờ Việt Nam)", { exact: true }), "08:00");
   await modal.getByRole("button", { name: "Lưu lịch" }).click();
   await expect(page.getByText("Đang bật", { exact: true })).toBeVisible(); expect(state.schedules[0]).toMatchObject({ frequency: "monthly", day: 28, hour: 8 });
   await page.getByRole("button", { name: "Tạm dừng", exact: true }).click(); await expect(page.getByText("Tạm dừng", { exact: true }).first()).toBeVisible();
@@ -147,7 +148,7 @@ test("cancel request then reuse frozen dates and retry failed request", async ({
   await page.getByRole("button", { name: "Thử lại", exact: true }).click();
   await expect(page.getByRole("region").getByText("Đang chờ", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Dùng lại bộ lọc", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Kỳ báo cáo", exact: true })).toHaveValue("custom");
+  await expect(page.getByLabel("Kỳ báo cáo", { exact: true })).toContainText("Khoảng ngày tùy chọn");
   await expect(page.getByLabel("Từ ngày", { exact: true })).toHaveValue("2026-09-28");
 });
 

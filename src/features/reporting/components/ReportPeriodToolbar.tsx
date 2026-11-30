@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CalendarDays, Check, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
+import FormDropdown from "@/components/common/FormDropdown";
 import Modal from "@/components/common/Modal";
 import { formatDate, validateReportFilters, vietnamToday } from "../reportUtils";
 import type { ReportFilters, ReportGranularity } from "../types";
@@ -29,14 +30,14 @@ export default function ReportPeriodToolbar({ filters, onApply, onPreset, disabl
         <Button size="sm" variant="outline" disabled={disabled} aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setDraft({ ...filters }); setError(null); setOpen(true); }}><SlidersHorizontal className="h-4 w-4" />{t("reportUi.customPeriod")}</Button>
       </div>
     </section>
-    <Modal isOpen={open} title={t("statistical.period.title")} onClose={() => setOpen(false)} className="report-dialog ops-dash">
+    <Modal isOpen={open} title={t("statistical.period.title")} onClose={() => setOpen(false)} className="report-dialog reports-compact ops-dash">
       <p className="mb-5 text-sm leading-6 text-text-secondary">{t("statistical.period.description")}</p>
       <form onSubmit={event => { event.preventDefault(); const invalid = validateReportFilters(draft); setError(invalid); if (!invalid) { onApply(draft); setOpen(false); } }} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1.5">{t("statistical.period.fromDate")}<input type="date" min="2000-01-01" max={vietnamToday()} value={draft.fromDate} onChange={event => setDraft({ ...draft, fromDate: event.target.value })} className={control} required /></label>
           <label className="space-y-1.5">{t("statistical.period.toDate")}<input type="date" min="2000-01-01" max={vietnamToday()} value={draft.toDate} onChange={event => setDraft({ ...draft, toDate: event.target.value })} className={control} required /></label>
         </div>
-        <label className="block space-y-1.5">{t("statistical.period.granularity")}<select aria-label={t("statistical.period.granularity")} value={draft.granularity} onChange={event => setDraft({ ...draft, granularity: event.target.value as ReportGranularity })} className={control}>{(["day", "week", "month"] as const).map(key => <option key={key} value={key}>{t(`statistical.period.${key}`)}</option>)}</select></label>
+        <label className="block space-y-1.5">{t("statistical.period.granularity")}<FormDropdown menuClassName="reports-compact" aria-label={t("statistical.period.granularity")} className="mt-0 w-full" value={draft.granularity} onChange={value => setDraft({ ...draft, granularity: value as ReportGranularity })} options={(["day", "week", "month"] as const).map(key => ({ value: key, label: t(`statistical.period.${key}`) }))} /></label>
         {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{error}</p>}
         <div className="flex flex-wrap justify-end gap-2 border-t border-ui-border pt-4"><Button type="button" variant="outline" onClick={() => setOpen(false)}>{t("reportUi.cancel")}</Button><Button type="submit"><Check className="h-4 w-4" />{t("statistical.apply")}</Button></div>
       </form>

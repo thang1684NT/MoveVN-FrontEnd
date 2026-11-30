@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock3, Download, Flag, RefreshCw, Scale, Tags, Ticket, Users } from "lucide-react";
 import Button from "@/components/common/Button";
+import FormDropdown from "@/components/common/FormDropdown";
 import { DashboardMasthead } from "@/features/operations/OperationsDashboardUi";
 import ReportPanel from "@/features/reporting/components/ReportPanel";
 import StatCard from "@/features/reporting/components/ReportMetric";
@@ -25,7 +26,6 @@ import { ExplorerPagination } from "@/features/reporting/components/ExplorerComm
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
 import { getFormatLocale } from "@/i18n/formatLocale";
 
-const controlClass = "w-full rounded-md border border-ui-border bg-surface-card px-3 py-2.5 text-[16px] text-text-primary sm:text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20";
 const thClass = "whitespace-nowrap px-4 py-3 text-xs font-semibold text-text-secondary";
 const tdClass = "px-4 py-3 text-sm tabular-nums";
 export default function StatisticalReportsPage({ section = "overview" }: { section?: Exclude<ReportSection, "exports" | "vehicleDetails"> }) {
@@ -93,7 +93,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
   const hasActivity = s && (s.bookingsCreated + s.revenueTransactions + s.newUsers + s.newVehicles + s.ticketsCreated + s.ticketsResolved + s.disputesCreated + s.disputesResolved + s.completionEvents > 0);
 
   // Keep wide report tables from imposing their intrinsic width on the shared flex layout.
-  return <div className="reports-workspace ops-dash min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
+  return <div className="reports-compact reports-workspace ops-dash min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardMasthead icon={currentSection.icon} title={section === "bookings" ? t("reportUi.bookingsTitle") : currentSection.label} description={currentSection.description}>
       <div className="flex flex-wrap items-center gap-2">
       <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("statistical.refresh")}</Button>
@@ -135,7 +135,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
             <ReportBreakdownPanel icon={Flag} limit={4} title={t("statistical.operations.prioritiesTitle")} description={t("statistical.operations.prioritiesDescription")} items={report.ticketPriorities} />
             <ReportBreakdownPanel icon={Scale} limit={4} title={t("statistical.operations.disputesTitle")} description={t("statistical.operations.disputesDescription")} items={report.disputeStatuses} />
           </div>
-          <ReportPanel icon={Users} title={t("statistical.operations.staffTitle")} description={t("statistical.operations.staffDescription")} action={<select aria-label={t("statistical.operations.sortAria")} value={staffSort} onChange={e => { setStaffSort(e.target.value as typeof staffSort); setStaffPage(1); }} className={controlClass}><option value="resolvedInPeriod">{t("statistical.operations.sortResolved")}</option><option value="openTickets">{t("statistical.operations.sortOpen")}</option></select>}>
+          <ReportPanel icon={Users} title={t("statistical.operations.staffTitle")} description={t("statistical.operations.staffDescription")} action={<FormDropdown menuClassName="reports-compact" aria-label={t("statistical.operations.sortAria")} className="mt-0 w-full sm:w-56" value={staffSort} onChange={value => { setStaffSort(value as typeof staffSort); setStaffPage(1); }} options={[{ value: "resolvedInPeriod", label: t("statistical.operations.sortResolved") }, { value: "openTickets", label: t("statistical.operations.sortOpen") }]} />}>
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{[t("statistical.operations.headers.staff"), t("statistical.operations.headers.assigned"), t("statistical.operations.headers.open"), t("statistical.operations.headers.resolved"), t("statistical.operations.headers.average")].map(label => <th key={label} scope="col" className={reportHeaderClass(label)}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{visibleStaff.map(staff => <tr key={staff.staffId}><td className={tdClass}><strong>{staff.staffName}</strong><p className="mt-1 text-xs text-text-secondary">#{staff.staffId}</p></td><td className={tdClass}>{staff.assignedTickets}</td><td className={tdClass}>{staff.openTickets}</td><td className={`${tdClass} font-semibold text-emerald-600`}>{staff.resolvedInPeriod}</td><td className={`${tdClass} whitespace-nowrap`}>{staff.averageResolutionHours === null ? "—" : t("statistical.operations.hours", { value: numberFormat.format(staff.averageResolutionHours) })}</td></tr>)}{!visibleStaff.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">{t("statistical.operations.empty")}</td></tr>}</tbody></table></div>
             <ExplorerPagination page={staffPage} pageSize={10} totalCount={sortedStaff.length} onPage={setStaffPage} />
           </ReportPanel>

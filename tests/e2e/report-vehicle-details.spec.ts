@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import fixture from "../fixtures/owner-analytics.json" with { type: "json" };
 import type { OwnerAnalytics } from "../../src/features/ownerAnalytics/types";
 import { setupReport } from "../fixtures/report-presentation";
+import { chooseDropdown } from "./dropdownHelpers";
 
 for (const role of ["Admin", "Staff"]) for (const width of [320, 1440]) {
   test(`${role} vehicle details preserve filters, selected vehicle and export at ${width}px`, async ({ page }, info) => {
@@ -36,7 +37,7 @@ for (const role of ["Admin", "Staff"]) for (const width of [320, 1440]) {
     await expect(page.getByRole("heading", { name: "Xe được đặt nhiều nhất", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: info.outputPath("vehicle-details.png"), fullPage: true, animations: "disabled" });
-    await page.getByLabel("Xe thống kê", { exact: true }).selectOption("2");
+    await chooseDropdown(page.getByLabel("Xe thống kê", { exact: true }), "43A-67890 · Honda City");
     await page.getByLabel("Từ ngày", { exact: true }).fill("2026-10-02");
     await page.getByRole("button", { name: "Áp dụng", exact: true }).click();
     await expect.poll(() => requests.at(-1)?.searchParams.get("vehicleId")).toBe("2");

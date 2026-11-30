@@ -15,8 +15,8 @@ export function FinancialAmountList({ amounts, fields }: { amounts: BookingFinan
 
 export default function FinancialDetailsModal({ amounts, open, onClose, title, cancelled = false }: { amounts: BookingFinancialAmounts; open: boolean; onClose: () => void; title?: string; cancelled?: boolean }) {
   const { t } = useTranslation("reporting");
-  return <Modal isOpen={open} onClose={onClose} title={title ?? t("financial.title")} className="report-dialog ops-dash max-w-5xl">
-    <div className="space-y-5">
+  return <Modal isOpen={open} onClose={onClose} title={title ?? t("financial.title")} className="report-dialog ops-dash max-w-5xl" backdropBlur={false}>
+    <div className="reports-compact space-y-5">
       {cancelled && <p className="rounded-lg bg-amber-50 p-3 text-sm leading-6 text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">{t("financial.cancelledNote")}</p>}
       <p className="text-sm leading-6 text-text-secondary">{t("financial.scope")}</p>
       <section aria-label={t("financial.flowTitle")} className="rounded-xl border border-brand-100 bg-brand-50/50 p-4 dark:border-brand-900 dark:bg-brand-950/20">

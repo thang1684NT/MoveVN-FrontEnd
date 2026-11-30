@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { List, Search, SlidersHorizontal } from "lucide-react";
 import Button from "@/components/common/Button";
+import FormDropdown from "@/components/common/FormDropdown";
 import Modal from "@/components/common/Modal";
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
 import { getBookingExplorer } from "../reportService";
@@ -37,7 +38,7 @@ export default function BookingFinancialTab({ filters }: { filters: ReportFilter
       <div className="report-section-heading -mx-4 -mt-4 mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-4"><h2 id="financial-filters-title" className="flex items-center gap-3 text-base font-bold"><span className="ops-dash-icon"><SlidersHorizontal className="h-[18px] w-[18px]" /></span>{t("financial.filterTitle")}</h2><ReportExportLink kind="bookings" filters={filters} keyword={search.keyword} status={search.status} /></div>
       <form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_200px_auto_auto]" onSubmit={event => { event.preventDefault(); setPage(1); setSearch({ ...draft }); }}>
         <label className="relative block"><span className="sr-only">{t("bookingReport.searchAria")}</span><Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-text-muted" /><input maxLength={100} placeholder={t("bookingReport.searchPlaceholder")} value={draft.keyword} onChange={e => setDraft({ ...draft, keyword: e.target.value })} className={`${explorerControl} pl-9`} /></label>
-        <label className="block"><span className="sr-only">{t("bookingReport.statusAria")}</span><select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })} className={explorerControl}><option value="">{t("bookingReport.allStatuses")}</option>{statuses.map(status => <option key={status} value={status}>{bookingReportLabels[status] ?? status}</option>)}</select></label>
+        <label className="block"><span className="sr-only">{t("bookingReport.statusAria")}</span><FormDropdown menuClassName="reports-compact" aria-label={t("bookingReport.statusAria")} className="mt-0 w-full" value={draft.status} onChange={value => setDraft({ ...draft, status: value })} options={[{ value: "", label: t("bookingReport.allStatuses") }, ...statuses.map(status => ({ value: status, label: bookingReportLabels[status] ?? status }))]} /></label>
         <Button type="submit">{t("statistical.apply")}</Button>
         <Button variant="outline" type="button" onClick={() => { setPage(1); setDraft({ keyword: "", status: "" }); setSearch({ keyword: "", status: "" }); }}>{t("bookingReport.clear")}</Button>
       </form>
@@ -55,6 +56,6 @@ export default function BookingFinancialTab({ filters }: { filters: ReportFilter
       </section>
     </>}
     {selectedMoney?.financials && <FinancialDetailsModal amounts={selectedMoney.financials} open onClose={() => setSelectedMoney(null)} title={t("reportUi.bookingMoneyTitle", { code: selectedMoney.bookingCode })} cancelled={selectedMoney.status === "Cancelled" || selectedMoney.status === "Rejected"} />}
-    <Modal isOpen={!!selected} title={t("reportUi.bookingRecordTitle", { code: selected?.bookingCode ?? "" })} onClose={() => setSelected(null)} className="report-dialog ops-dash max-w-6xl">{selected && <ReportBookingDetail id={selected.id} customerName={selected.customerName} ownerName={selected.ownerName} onBack={() => setSelected(null)} />}</Modal>
+    <Modal isOpen={!!selected} title={t("reportUi.bookingRecordTitle", { code: selected?.bookingCode ?? "" })} onClose={() => setSelected(null)} className="report-dialog reports-compact ops-dash max-w-6xl">{selected && <ReportBookingDetail id={selected.id} customerName={selected.customerName} ownerName={selected.ownerName} onBack={() => setSelected(null)} />}</Modal>
   </div>;
 }
