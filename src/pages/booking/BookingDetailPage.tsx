@@ -57,7 +57,7 @@ import type { BookingTopUpPendingResponse } from "@/features/payments/services/p
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate } from "@/features/booking/bookingStatus";
+import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate, hasPaidDeposit } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -685,7 +685,19 @@ export default function BookingDetailPage() {
                     <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                       <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-sm font-bold text-text-primary">{t("inspection.checkInReport")}</span>
+                        <div>
+                          <span className="text-sm font-bold text-text-primary">{t("inspection.checkInReport")}</span>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs font-normal text-text-secondary">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-brand-600" />
+                            <span className="font-medium text-brand-700">{t("inspection.checkInTime")}:</span>
+                            <time dateTime={checkInReport.createdAt} className="font-normal tabular-nums">
+                              {new Date(checkInReport.createdAt).toLocaleTimeString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}
+                            </time>
+                            <time dateTime={checkInReport.createdAt} className="font-normal tabular-nums">
+                              {new Date(checkInReport.createdAt).toLocaleDateString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" })}
+                            </time>
+                          </div>
+                        </div>
                       </div>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
                         {checkInReport.requiresRevision ? t("inspection.statusRevisionRequested") : checkInReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
@@ -916,7 +928,24 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm">{t("inspection.handoverTime", { time: checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString(getFormatLocale()) : t("inspection.legacyReportNoTime") })}</p>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                      <Clock className="h-4 w-4 shrink-0" />
+                      {t("inspection.handoverTimeLabel")}
+                    </span>
+                    {checkOutReport.actualReturnAt ? (
+                      <>
+                        <time dateTime={checkOutReport.actualReturnAt} className="text-sm font-semibold tabular-nums text-text-primary">
+                          {new Date(checkOutReport.actualReturnAt).toLocaleTimeString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}
+                        </time>
+                        <time dateTime={checkOutReport.actualReturnAt} className="text-xs font-medium tabular-nums text-text-secondary">
+                          {new Date(checkOutReport.actualReturnAt).toLocaleDateString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" })}
+                        </time>
+                      </>
+                    ) : (
+                      <span className="text-xs font-medium text-text-secondary">{t("inspection.legacyReportNoTime")}</span>
+                    )}
+                  </div>
                   <InspectionPdfButton booking={booking} report={checkOutReport} />
                   <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <CheckoutReportHistory report={checkOutReport} />
@@ -1693,7 +1722,7 @@ export default function BookingDetailPage() {
               <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-4 space-y-3.5">
                 <div className="flex items-center justify-between border-b border-brand-100 pb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-700">{t("detail.paymentSchedule")}</span>
-                  {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status) ? (
+                  {hasPaidDeposit(booking.status) ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
                       <CheckCircle2 className="h-3 w-3" /> {booking.remainingAmount > 0 ? t("detail.depositPaid") : t("detail.fullyPaid")}
                     </span>
@@ -1709,7 +1738,7 @@ export default function BookingDetailPage() {
                   <div className="flex items-center justify-between p-3 bg-surface-card rounded-lg border border-brand-100 shadow-sm relative overflow-hidden">
                     <div className="space-y-0.5">
                       <p className="text-xs text-text-muted font-bold uppercase tracking-wider">
-                        {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
+                        {hasPaidDeposit(booking.status)
                           ? t("detail.depositPaidAmount")
                           : t("detail.depositDueAmount")}
                       </p>
@@ -1746,7 +1775,7 @@ export default function BookingDetailPage() {
                 <div className="flex gap-2 items-start text-caption text-brand-700 leading-relaxed pt-2 border-t border-brand-100/50">
                   <Info className="h-3.5 w-3.5 shrink-0 text-brand-650 mt-0.5" />
                   <span>
-                    {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
+                    {hasPaidDeposit(booking.status)
                       ? booking.remainingAmount > 0
                         ? t("detail.depositRemainingHint")
                         : t("detail.depositFullyPaidHint")

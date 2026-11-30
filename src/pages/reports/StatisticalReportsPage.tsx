@@ -4,6 +4,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, CalendarCheck, Car, CheckCircle2, Download, RefreshCw, Ticket, TrendingUp, Users } from "lucide-react";
 import Button from "@/components/common/Button";
+import { ReportDropdown as FormDropdown } from "@/features/reporting/components/ReportDropdown";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
@@ -12,7 +13,7 @@ import { downloadStatisticalReport, getStatisticalReport } from "@/features/repo
 import ReportBreakdownPanel from "@/features/reporting/components/ReportBreakdownPanel";
 import ReportTrendChart from "@/features/reporting/components/ReportTrendChart";
 import BookingsWorkspace from "@/features/reporting/components/BookingsWorkspace";
-import VehicleReportTab from "@/features/reporting/components/VehicleReportTab";
+import VehiclesWorkspace from "@/features/reporting/components/VehiclesWorkspace";
 import UserReportTab from "@/features/reporting/components/UserReportTab";
 import { formatDate, moneyFormat, numberFormat, reportLabels, shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
 import type { ReportFilters, ReportGranularity, StatisticalReport } from "@/features/reporting/types";
@@ -119,7 +120,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
       <form onSubmit={event => { event.preventDefault(); apply(); }} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
         <label className="space-y-1.5 text-sm font-medium">{t("statistical.period.fromDate")}<input type="date" min="2000-01-01" max={vietnamToday()} value={draft.fromDate} onChange={e => setDraft({ ...draft, fromDate: e.target.value })} className={controlClass} required /></label>
         <label className="space-y-1.5 text-sm font-medium">{t("statistical.period.toDate")}<input type="date" min="2000-01-01" max={vietnamToday()} value={draft.toDate} onChange={e => setDraft({ ...draft, toDate: e.target.value })} className={controlClass} required /></label>
-        <label className="space-y-1.5 text-sm font-medium">{t("statistical.period.granularity")}<select value={draft.granularity} onChange={e => setDraft({ ...draft, granularity: e.target.value as ReportGranularity })} className={controlClass}><option value="day">{t("statistical.period.day")}</option><option value="week">{t("statistical.period.week")}</option><option value="month">{t("statistical.period.month")}</option></select></label>
+        <label className="min-w-0 space-y-1.5 text-sm font-medium">{t("statistical.period.granularity")}<FormDropdown aria-label={t("statistical.period.granularity")} className="!mt-0" value={draft.granularity} onChange={value => setDraft({ ...draft, granularity: value as ReportGranularity })} options={(["day", "week", "month"] as const).map(value => ({ value, label: t(`statistical.period.${value}`) }))} /></label>
         <Button type="submit" disabled={exporting}>{t("statistical.apply")}</Button>
       </form>
       <div className="mt-4 flex flex-wrap gap-2">{([ ["7", t("statistical.presets.days7")], ["30", t("statistical.presets.days30")], ["month", t("statistical.presets.month")], ["previousMonth", t("statistical.presets.previousMonth")] ] as const).map(([key, label]) => <Button key={key} size="sm" variant="outline" disabled={exporting} onClick={() => preset(key)}>{label}</Button>)}</div>
@@ -171,11 +172,11 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
             <ReportBreakdownPanel title={t("statistical.operations.prioritiesTitle")} description={t("statistical.operations.prioritiesDescription")} items={report.ticketPriorities} />
             <ReportBreakdownPanel title={t("statistical.operations.disputesTitle")} description={t("statistical.operations.disputesDescription")} items={report.disputeStatuses} />
           </div>
-          <SectionPanel title={t("statistical.operations.staffTitle")} description={t("statistical.operations.staffDescription")} action={<select aria-label={t("statistical.operations.sortAria")} value={staffSort} onChange={e => { setStaffSort(e.target.value as typeof staffSort); setStaffPage(1); }} className={controlClass}><option value="resolvedInPeriod">{t("statistical.operations.sortResolved")}</option><option value="openTickets">{t("statistical.operations.sortOpen")}</option></select>}>
+          <SectionPanel title={t("statistical.operations.staffTitle")} description={t("statistical.operations.staffDescription")} action={<FormDropdown aria-label={t("statistical.operations.sortAria")} className="!mt-0 w-full sm:w-64" value={staffSort} onChange={value => { setStaffSort(value as typeof staffSort); setStaffPage(1); }} options={[{ value: "resolvedInPeriod", label: t("statistical.operations.sortResolved") }, { value: "openTickets", label: t("statistical.operations.sortOpen") }]} />}>
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{[t("statistical.operations.headers.staff"), t("statistical.operations.headers.assigned"), t("statistical.operations.headers.open"), t("statistical.operations.headers.resolved"), t("statistical.operations.headers.average")].map(label => <th key={label} scope="col" className={reportHeaderClass(label)}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{visibleStaff.map(staff => <tr key={staff.staffId}><td className={tdClass}><strong>{staff.staffName}</strong><p className="mt-1 text-xs text-text-secondary">#{staff.staffId}</p></td><td className={tdClass}>{staff.assignedTickets}</td><td className={tdClass}>{staff.openTickets}</td><td className={`${tdClass} font-semibold text-emerald-600`}>{staff.resolvedInPeriod}</td><td className={`${tdClass} whitespace-nowrap`}>{staff.averageResolutionHours === null ? "—" : t("statistical.operations.hours", { value: numberFormat.format(staff.averageResolutionHours) })}</td></tr>)}{!visibleStaff.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">{t("statistical.operations.empty")}</td></tr>}</tbody></table></div>
             <ExplorerPagination page={staffPage} pageSize={10} totalCount={sortedStaff.length} onPage={setStaffPage} />
           </SectionPanel>
-        </> : section === "bookings" ? <BookingsWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} report={report} filters={filters} /> : section === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
+        </> : section === "bookings" ? <BookingsWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} report={report} filters={filters} /> : section === "vehicles" ? <VehiclesWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
       </div>
       <SectionPanel title={t("statistical.snapshot.title")} description={t("statistical.snapshot.description")}>
         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[

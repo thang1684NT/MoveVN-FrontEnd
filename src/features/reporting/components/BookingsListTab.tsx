@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { CalendarCheck, Eye } from "lucide-react";
 import Button from "@/components/common/Button";
+import { ReportDropdown as FormDropdown } from "./ReportDropdown";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import SectionPanel from "@/components/dashboard/SectionPanel";
@@ -145,6 +146,9 @@ export default function BookingsListTab({ period, statusCounts, initialStatus = 
     <BookingListFilters
       value={draftFilters}
       statusOptions={statusOptions.map(option => ({ value: option.value, label: ts(option.key) }))}
+      statusControl={<FormDropdown aria-label={t("bookingReport.statusAria")} className="!mt-0 min-w-0" triggerClassName="h-10 !min-h-10" value={draftFilters.status}
+        options={statusOptions.map(option => ({ value: option.value, label: ts(option.key) }))}
+        onChange={value => setDraftFilters({ ...draftFilters, status: value })} />}
       resultCount={totalCount}
       searchPlaceholder={ts("bookings.searchPlaceholder")}
       onChange={setDraftFilters}
