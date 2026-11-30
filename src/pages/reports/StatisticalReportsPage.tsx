@@ -11,7 +11,7 @@ import { downloadStatisticalReport, getStatisticalReport } from "@/features/repo
 import ReportBreakdownPanel from "@/features/reporting/components/ReportBreakdownPanel";
 import ReportTrendChart from "@/features/reporting/components/ReportTrendChart";
 import BookingsWorkspace from "@/features/reporting/components/BookingsWorkspace";
-import VehicleReportTab from "@/features/reporting/components/VehicleReportTab";
+import VehiclesWorkspace from "@/features/reporting/components/VehiclesWorkspace";
 import UserReportTab from "@/features/reporting/components/UserReportTab";
 import { formatDate, numberFormat, shiftDate, validateReportFilters, vietnamToday } from "@/features/reporting/reportUtils";
 import type { ReportFilters, StatisticalReport } from "@/features/reporting/types";
@@ -139,7 +139,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
             <div className="overflow-x-auto"><table className="w-full"><thead className="bg-surface-subtle"><tr>{[t("statistical.operations.headers.staff"), t("statistical.operations.headers.assigned"), t("statistical.operations.headers.open"), t("statistical.operations.headers.resolved"), t("statistical.operations.headers.average")].map(label => <th key={label} scope="col" className={reportHeaderClass(label)}>{label}</th>)}</tr></thead><tbody className="divide-y divide-ui-border">{visibleStaff.map(staff => <tr key={staff.staffId}><td className={tdClass}><strong>{staff.staffName}</strong><p className="mt-1 text-xs text-text-secondary">#{staff.staffId}</p></td><td className={tdClass}>{staff.assignedTickets}</td><td className={tdClass}>{staff.openTickets}</td><td className={`${tdClass} font-semibold text-emerald-600`}>{staff.resolvedInPeriod}</td><td className={`${tdClass} whitespace-nowrap`}>{staff.averageResolutionHours === null ? "—" : t("statistical.operations.hours", { value: numberFormat.format(staff.averageResolutionHours) })}</td></tr>)}{!visibleStaff.length && <tr><td colSpan={5} className="p-8 text-center text-sm text-text-secondary">{t("statistical.operations.empty")}</td></tr>}</tbody></table></div>
             <ExplorerPagination page={staffPage} pageSize={10} totalCount={sortedStaff.length} onPage={setStaffPage} />
           </ReportPanel>
-        </> : section === "bookings" ? <BookingsWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} report={report} filters={filters} /> : section === "vehicles" ? <VehicleReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
+        </> : section === "bookings" ? <BookingsWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} report={report} filters={filters} /> : section === "vehicles" ? <VehiclesWorkspace key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} /> : <UserReportTab key={`${filters.fromDate}-${filters.toDate}-${filters.granularity}-${refresh}`} filters={filters} />}
       </div>
       <ReportReferenceTools report={report} showSnapshot={!isExplorerSection} />
     </>}

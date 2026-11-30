@@ -50,6 +50,10 @@ export default function ReportCenterPage() {
     initial.definition.keyword = search.get("keyword") || "";
     initial.definition.status = initial.definition.kind === "bookings" ? search.get("status") || "" : "";
     initial.definition.onlyWithoutBookings = initial.definition.kind === "vehicles" && search.get("onlyWithoutBookings") === "true";
+    if (initial.definition.kind === "vehicles") Object.assign(initial.definition, {
+      vehicleType: search.get("vehicleType") || undefined, brandId: search.get("brandId") ? Number(search.get("brandId")) : undefined,
+      modelId: search.get("modelId") ? Number(search.get("modelId")) : undefined, city: search.get("city") || undefined,
+    });
     return initial;
   });
   const [editingTemplate, setEditingTemplate] = useState<string | undefined>();

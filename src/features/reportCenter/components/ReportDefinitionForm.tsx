@@ -17,7 +17,8 @@ export default function ReportDefinitionForm({ form, catalog, setForm, busy, edi
   const range = resolveRange(definition);
   function patch(values: Partial<ReportDefinition>) { setForm({ ...form, definition: { ...definition, ...values } }); }
   function changeKind(id: ReportKindId) {
-    patch({ kind: id, keyword: "", status: "", onlyWithoutBookings: false, columns: catalog.kinds.find(x => x.id === id)?.columns.map(x => x.id) || [] });
+    patch({ kind: id, keyword: "", status: "", onlyWithoutBookings: false, vehicleType: undefined, brandId: undefined,
+      modelId: undefined, city: undefined, columns: catalog.kinds.find(x => x.id === id)?.columns.map(x => x.id) || [] });
   }
   return <ReportPanel icon={FileSpreadsheet} title={editing ? t("reportDefinition.editTitle") : t("reportDefinition.createTitle")} description={t("reportDefinition.description")}>
     <form className="space-y-5" onSubmit={event => { event.preventDefault(); onCreate(); }}>

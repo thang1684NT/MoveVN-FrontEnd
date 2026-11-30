@@ -11,6 +11,7 @@ import ProtectedRoute from "@/routes/ProtectedRoute";
 import RoleRoute from "@/routes/RoleRoute";
 
 const StatisticalReportsPage = lazy(() => import("@/pages/reports/StatisticalReportsPage"));
+const AdminDesignPage = lazy(() => import("@/pages/design/AdminDesignPage"));
 const AvailabilityAlertsPage = lazy(() => import("@/features/availabilityAlerts/AvailabilityAlertsPage"));
 const ReportCenterPage = lazy(() => import("@/pages/reports/ReportCenterPage"));
 const ViolationListPage = lazy(() => import("@/features/violations/ViolationListPage"));
@@ -158,6 +159,7 @@ export default function AppRoutes() {
     <Suspense fallback={<div role="status" className="flex min-h-[40vh] items-center justify-center text-sm text-text-muted">{t("loading")}</div>}>
     <div {...(authOpen ? { inert: "" } : {})}>
     <Routes location={authOpen ? background ?? "/" : location}>
+      <Route path="/design" element={<AdminDesignPage />} />
       <Route element={<PublicLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/vehicle" element={<VehicleListPage />} />

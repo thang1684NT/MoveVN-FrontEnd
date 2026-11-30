@@ -15,6 +15,7 @@ type FormDropdownProps = {
   disabled?: boolean;
   className?: string;
   triggerClassName?: string;
+  menuClassName?: string;
   id?: string;
   searchable?: boolean;
   "aria-label"?: string;
@@ -28,6 +29,7 @@ export default function FormDropdown({
   disabled = false,
   className,
   triggerClassName,
+  menuClassName,
   id,
   searchable = false,
   "aria-label": ariaLabel,
@@ -72,6 +74,7 @@ export default function FormDropdown({
         options={options}
         value={value}
         searchable={searchable}
+        menuClassName={menuClassName}
         listbox={!!operations}
         ariaLabel={operations ? ariaLabel ?? t("selectListAriaLabel") : undefined}
         onSelect={(next) => { onChange(next); setOpen(false); }}

@@ -1,4 +1,4 @@
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, useLocation } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { useTranslation } from "react-i18next";
 import ToastViewport from "@/components/common/ToastViewport";
@@ -9,17 +9,24 @@ import { useGpsPublisher } from "@/features/tracking/useGpsPublisher";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+function ConnectedFeatures() {
+  useGpsPublisher();
+  return <><PublicChatDock /><AssistantWidget /></>;
+}
+
+function RuntimeFeatures() {
+  const { pathname } = useLocation();
+  // The design sandbox uses local fixtures and must not start connected services.
+  return /^\/design\/?$/.test(pathname) ? null : <ConnectedFeatures />;
+}
+
 export default function App() {
   const { i18n } = useTranslation();
-  // Publish GPS của khách thuê: được kích hoạt khi mở trang chi tiết booking
-  // InProgress/Returning, chạy quanh app cho đến khi server từ chối (hết chuyến).
-  useGpsPublisher();
   const app = (
     <BrowserRouter>
       <AppRoutes />
       <ToastViewport />
-      <PublicChatDock />
-      <AssistantWidget />
+      <RuntimeFeatures />
     </BrowserRouter>
   );
 
