@@ -1,13 +1,52 @@
-import { CalendarCheck, Scale } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarCheck, CarFront, Scale } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AnalyticsPanel from "./AnalyticsPanel";
+import Button from "@/components/common/Button";
 import { BookingPagination } from "@/features/booking/components/BookingListControls";
 import { reportLabels } from "@/features/reporting/reportUtils";
-import { money, type OwnerAnalytics } from "./types";
+import { getOwnerAnalytics } from "./service";
+import { money, number, revenueChannels, type AnalyticsFilters, type OwnerAnalytics } from "./types";
 
 const date = (value: string) => new Date(value).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" });
 const cell = "whitespace-nowrap px-4 py-3 text-center text-sm";
+
+export function VehicleAnalyticsDetailPanel({ filters, initialData, system, basePath, vehicle, onBookingPage, onDisputePage }: {
+  filters: AnalyticsFilters; initialData?: OwnerAnalytics; system: boolean; basePath: string;
+  vehicle?: OwnerAnalytics["vehicleOptions"][number]; onBookingPage: (page: number) => void; onDisputePage: (page: number) => void;
+}) {
+  const { t } = useTranslation("owner");
+  const [data, setData] = useState<OwnerAnalytics | null>(initialData ?? null);
+  const [loading, setLoading] = useState(!initialData);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    if (initialData && (initialData.bookingHistory?.page ?? 1) === filters.bookingPage && (initialData.disputes?.page ?? 1) === filters.disputePage) {
+      setData(initialData); setLoading(false); setError("");
+      return;
+    }
+    const controller = new AbortController();
+    setLoading(true); setData(null); setError("");
+    getOwnerAnalytics(filters, controller.signal, system)
+      .then(result => { if (!controller.signal.aborted) setData(result); })
+      .catch(() => { if (!controller.signal.aborted) setError(t("analytics.errors.loadFailed")); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [filters, initialData, reload, system, t]);
+  return <section aria-label={t("analytics.details.title")} aria-busy={loading} className="space-y-5">
+    <AnalyticsPanel icon={CarFront} tone="brand" title={`${t("analytics.details.title")} · ${vehicle?.name ?? `#${filters.vehicleId}`}`} description={vehicle ? `${vehicle.licensePlate} · #${vehicle.vehicleId}` : undefined}>
+      {loading && <p role="status" className="py-4 text-sm text-text-secondary">{t("analytics.details.loading")}</p>}
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 text-sm text-rose-700"><p>{error}</p><Button variant="secondary" onClick={() => setReload(value => value + 1)}>{t("analytics.actions.retry")}</Button></div>}
+      {data && <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
+        [t(system ? "analytics.metrics.totalReceived" : "analytics.income.total"), system ? money(data.summary.totalReceived) : data.summary.revenue ? money(data.summary.revenue.afterFee) : "—"],
+        [t(system ? "analytics.metrics.walletIncome" : "analytics.income.wallet"), system ? money(data.summary.walletIncome) : data.summary.revenue ? money(revenueChannels(data.summary.revenue).wallet) : "—"],
+        [t("analytics.metrics.confirmedBookings"), number(data.summary.confirmedBookings)], [t("analytics.metrics.completedTrips"), number(data.summary.completedTrips)],
+      ].map(([label, value]) => <div key={label}><dt className="text-xs text-text-secondary">{label}</dt><dd className="mt-2 text-lg font-bold tabular-nums">{value}</dd></div>)}</dl>}
+    </AnalyticsPanel>
+    {data && <VehicleAnalyticsDetails data={data} basePath={basePath} onBookingPage={onBookingPage} onDisputePage={onDisputePage} />}
+  </section>;
+}
 
 export default function VehicleAnalyticsDetails({ data, basePath, onBookingPage, onDisputePage }: {
   data: OwnerAnalytics; basePath: string; onBookingPage: (page: number) => void; onDisputePage: (page: number) => void;

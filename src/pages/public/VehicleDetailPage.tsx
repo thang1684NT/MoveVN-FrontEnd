@@ -534,7 +534,7 @@ export default function VehicleDetailPage() {
     return <VehicleDetailSkeleton />;
   }
 
-  const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
+  const displayPrice = pricingQuote?.averageDailyPrice ?? vehicle.currentPricePerDay ?? vehicle.pricePerDay;
   const previewItems = vehicleImages.map((img, idx) => ({
     url: img.imageUrl,
     label: img.isPrimary ? t("photos.primary") : t("photos.numbered", { index: idx + 1 }),

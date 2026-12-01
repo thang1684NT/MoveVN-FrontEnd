@@ -14,9 +14,11 @@ type ModalProps = {
   onClose: () => void;
   className?: string;
   backdropBlur?: boolean;
+  placement?: "center" | "end";
+  footer?: ReactNode;
 };
 
-export default function Modal({ children, isOpen, onClose, title, className = "", backdropBlur = true }: ModalProps) {
+export default function Modal({ children, isOpen, onClose, title, className = "", backdropBlur = true, placement = "center", footer }: ModalProps) {
   const { t } = useTranslation();
   const panelRef = useDialogFocus(isOpen, onClose);
   const titleId = useId();
@@ -33,15 +35,22 @@ export default function Modal({ children, isOpen, onClose, title, className = ""
   }
 
   return createPortal(
-    <div className={cn("fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-slate-950/45 p-4 sm:items-center", backdropBlur && "backdrop-blur-sm")}>
-      <div ref={panelRef} tabIndex={-1} className={cn("flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ui-border bg-surface-modal shadow-dark-modal", operations && "ops-dialog", className)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className={cn("fixed inset-0 z-[100] flex bg-slate-950/45",
+      placement === "end" ? "items-end justify-center overflow-hidden sm:items-center sm:justify-end sm:p-3" : "items-start justify-center overflow-y-auto p-4 sm:items-center",
+      backdropBlur && "backdrop-blur-sm")}
+      onClick={placement === "end" ? event => { if (event.target === event.currentTarget) onClose(); } : undefined}>
+      <div ref={panelRef} tabIndex={-1} className={cn("flex w-full max-w-lg flex-col overflow-hidden border border-ui-border bg-surface-modal shadow-dark-modal",
+        operations && "ops-dialog",
+        placement === "end" ? "max-h-[90dvh] rounded-t-2xl !rounded-b-none sm:h-full sm:max-h-none sm:rounded-2xl sm:!rounded-b-2xl" : "max-h-[calc(100dvh-2rem)] rounded-xl",
+        className)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="flex shrink-0 items-center justify-between gap-4 border-b border-ui-border px-5 py-4 dark:border-ui-border">
           <h2 id={titleId} className={cn("text-lg font-semibold text-text-primary", operations && "ops-dialog-title")}>{DomainIcon && <span className="ops-dialog-icon"><DomainIcon size={20} aria-hidden="true" /></span>}{title}</h2>
           <button type="button" onClick={onClose} aria-label={t("dialogClose")} className="ui-icon-button shrink-0">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div className={cn("min-h-0 overflow-y-auto overscroll-contain px-5 py-5", placement === "end" && "sm:flex-1")}>{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-ui-border px-5 py-3">{footer}</div>}
       </div>
     </div>,
     document.body,

@@ -57,6 +57,9 @@
     "page": "Page {{page}} / {{total}}",
     "deleteMessage": "Are you sure you want to delete this CMS page?",
     "loadError": "Unable to load CMS pages.",
+    "embedding": {
+      "index": "Load AI embedding"
+    },
     "toasts": {
       "activated": "Activated",
       "deactivated": "Turned off",
@@ -69,7 +72,11 @@
       "deleted": "Deleted",
       "deletedMessage": "The CMS page has been deleted.",
       "deleteFailed": "Deletion failed",
-      "deleteFailedMessage": "Please try again."
+      "deleteFailedMessage": "Please try again.",
+      "embeddingQueuedTitle": "Queued",
+      "embeddingQueuedMessage": "Page \"{{title}}\" was queued for embedding.",
+      "embeddingFailedTitle": "Embedding failed",
+      "embeddingFailedMessage": "Unable to queue this CMS page for embedding."
     }
   },
   "cmsEdit": {

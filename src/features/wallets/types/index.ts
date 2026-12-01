@@ -1,4 +1,7 @@
 export interface WalletDto {
+  pendingWithdrawalAmount?: number;
+  completedWithdrawalAmount?: number;
+  rentalIncome?: number;
   id: number;
   userId: number;
   balance: number;

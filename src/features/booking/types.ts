@@ -147,6 +147,7 @@ export interface RejectBookingRequest {
 }
 
 export interface BookingListRequest {
+  financialStatus?: string;
   status?: string;
   keyword?: string;
   fromDate?: string;
@@ -205,3 +206,9 @@ export interface InspectionReportResponse {
 
 export interface CheckoutSurchargeSelection { termId: number; quantity: number; note: string }
 export interface CheckoutSurchargeItem extends CheckoutSurchargeSelection { name: string; unitPrice: number; amount: number }
+
+export interface OwnerFinancialAlerts {
+  heldBookings: number;
+  outstandingSurchargeBookings: number;
+  pendingWithdrawals: number;
+}
