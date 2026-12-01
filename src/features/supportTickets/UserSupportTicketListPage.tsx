@@ -58,7 +58,7 @@ function TicketList({ audience, userId }: { audience: TicketAudience; userId?: n
   return <div className="mx-auto w-full max-w-7xl space-y-6">
     <DashboardHeader eyebrow={audience === "Owner" ? t("list.eyebrowOwner") : t("list.eyebrowCustomer")} title={t("list.title")}
       description={audience === "Owner" ? t("list.descriptionOwner") : t("list.descriptionCustomer")}
-      actions={<Button variant="secondary" onClick={() => setRefresh(value => value + 1)} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("refresh")}</Button>} />
+      actions={<Button variant="secondary" onClick={() => setRefresh(value => value + 1)} disabled={loading}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}{t("refresh")}</Button>} />
     <div className="flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm text-teal-900 dark:border-teal-900 dark:bg-teal-950/30 dark:text-teal-200">
       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /><p>{t("list.privacyNotice")}</p>
     </div>

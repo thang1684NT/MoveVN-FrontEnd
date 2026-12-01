@@ -47,7 +47,7 @@ export function usePromotionQuery<T>(key: string, loader: (signal: AbortSignal) 
 
 export function QueryState({ loading, error, retry }: { loading: boolean; error: unknown; retry?: () => void }) {
   const { t } = useTranslation("promotionAdmin");
-  if (loading) return <div role="status" className="flex justify-center gap-3 p-12 text-sm text-text-muted"><LoadingSpinner className="h-5 w-5" />{t("loading")}</div>;
+  if (loading) return <div role="status" className="flex justify-center gap-3 p-12 text-sm text-text-muted"><LoadingSpinner variant="inline" className="h-5 w-5" />{t("loading")}</div>;
   if (error) return <Alert variant="error"><span>{getApiErrorMessage(error, t("loadError"))}</span>{retry && <button className="ml-3 underline" onClick={retry}>{t("retry")}</button>}</Alert>;
   return null;
 }

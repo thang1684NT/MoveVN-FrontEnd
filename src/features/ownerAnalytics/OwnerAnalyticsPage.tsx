@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import axios from "axios";
 import { Activity, ArrowDownToLine, ArrowLeft, ArrowRight, BarChart3, CalendarCheck, CarFront, CircleHelp, Coins, LayoutDashboard, Plus, ReceiptText, RefreshCw, Scale, SlidersHorizontal, Star, TicketPercent, TrendingUp, Trophy, Wallet, XCircle, type LucideIcon } from "lucide-react";
 import Button from "@/components/common/Button";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import FormDropdown from "@/components/common/FormDropdown";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import AnalyticsPanel from "./AnalyticsPanel";
@@ -135,7 +136,7 @@ function OwnerAnalyticsContent({ system }: { system: boolean }) {
         <Link to="/owner/vehicles/add" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300"><Plus size={16} />{t("analytics.actions.addVehicle")}</Link>
         <Link to="/owner/bookings" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-brand-200 bg-surface-card px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:text-brand-300">{t("analytics.actions.bookings")}<ArrowRight size={16} /></Link>
         </>}
-        <Button variant="secondary" disabled={loading} onClick={() => setReload(x => x + 1)} aria-label={t("analytics.actions.refreshAria")}><RefreshCw size={16} className={loading ? "animate-spin" : ""} />{t("analytics.actions.refresh")}</Button>
+        <Button variant="secondary" disabled={loading} onClick={() => setReload(x => x + 1)} aria-label={t("analytics.actions.refreshAria")}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw size={16} />}{t("analytics.actions.refresh")}</Button>
         <Button disabled={!data || loading} isLoading={exporting} onClick={() => { void download(); }}><ArrowDownToLine size={16} />{t("analytics.actions.export")}</Button>
     </AnalyticsHeader>
 

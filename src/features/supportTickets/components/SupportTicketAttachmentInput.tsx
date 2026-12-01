@@ -1,4 +1,5 @@
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { showToast } from "@/components/common/toastStore";
@@ -93,7 +94,7 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
           onClick={() => inputRef.current?.click()}
           className="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+          {isUploading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />}
           {t("attachments.add")}
         </button>
         <span className="text-xs text-text-muted">{t("attachments.counter", { count: value.length, max: MAX_ATTACHMENTS })}</span>

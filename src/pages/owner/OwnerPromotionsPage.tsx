@@ -1,4 +1,4 @@
-import { CheckCircle, XCircle, Tag, TicketPercent, DollarSign, Plus, X, Loader2 } from "lucide-react";
+import { CheckCircle, XCircle, Tag, TicketPercent, DollarSign, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -538,7 +538,7 @@ export default function OwnerPromotionsPage() {
               <div className="flex justify-end gap-3 pt-2">
                 <Button variant="secondary" onClick={() => setShowCreate(false)}>{t("promotions.form.cancel")}</Button>
                 <Button variant="primary" isLoading={creating} onClick={handleCreate} className="flex items-center gap-1.5">
-                  {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  {!creating && <Plus className="h-4 w-4" />}
                   {t("promotions.form.submit")}
                 </Button>
               </div>

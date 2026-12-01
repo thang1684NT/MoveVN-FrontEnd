@@ -1,16 +1,19 @@
 import type { HTMLAttributes } from "react";
+import ScooterIllustration from "./ScooterIllustration";
+import { cn } from "@/utils/cn";
 
-type LoadingSpinnerProps = HTMLAttributes<HTMLSpanElement>;
+type LoadingSpinnerProps = HTMLAttributes<HTMLSpanElement> & {
+  variant?: "inline" | "section";
+};
 
-export default function LoadingSpinner({ className = "h-5 w-5", ...props }: LoadingSpinnerProps) {
+export default function LoadingSpinner({ variant = "section", className, ...props }: LoadingSpinnerProps) {
   return (
     <span
       aria-hidden="true"
-      className={[
-        "inline-block animate-spin rounded-full border-2 border-current border-r-transparent text-violet-300",
-        className,
-      ].join(" ")}
+      className={cn("loading-spinner", variant === "section" && "scooter-loading-art", `loading-spinner--${variant}`, className)}
       {...props}
-    />
+    >
+      {variant === "section" && <ScooterIllustration />}
+    </span>
   );
 }

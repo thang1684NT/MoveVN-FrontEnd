@@ -1,10 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 
 // Spec cho card "Chấp nhận chờ" (LatePickupWaitCard) trên trang chi tiết booking khách hàng:
-// 3 trạng thái hiển thị (mời chấp nhận / đã đăng ký chờ / đã bù giờ) + ẩn ngoài cửa sổ 24h
+// 3 trạng thái hiển thị (mời chấp nhận / đã đăng ký chờ / đã bù giờ) + chỉ mời khi BE xác nhận nguy cơ trả muộn, ẩn ngoài cửa sổ 24h
 // và với trạng thái booking không liên quan.
 
 async function openCustomerBooking(page: Page, overrides: Record<string, unknown> = {}, options: { reports?: unknown[] } = {}) {
+  await page.addInitScript(() => localStorage.setItem("movevn-lang", "vi"));
   await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "late-pickup-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: 1, fullName: "Khách kiểm thử", email: "test@example.invalid", roles: ["Customer"], status: "Active", isEmailVerified: true },
@@ -16,7 +17,7 @@ async function openCustomerBooking(page: Page, overrides: Record<string, unknown
     status: "DepositPaid", totalDays: 2, totalAmount: 2400000, basePrice: 2400000, platformFee: 240000,
     depositAmount: 500000, escrowAmount: 500000, escrowStatus: "Held", depositPaymentMethod: "PayOS",
     pickupAddress: "TP HCM", returnAddress: "TP HCM", statusHistory: [], pricingDetails: [], surchargeTerms: [],
-    riskFactors: [], ...overrides,
+    riskFactors: [], hasLatePickupRisk: true, ...overrides,
   };
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
@@ -70,6 +71,7 @@ test("khách chấp nhận chờ: gọi API rồi chuyển sang banner đã đă
 test("khi đã bù giờ: hiển thị banner bù giờ với số giờ, giá trị và giờ trả mới", async ({ page }) => {
   const now = Date.now();
   await openCustomerBooking(page, {
+    hasLatePickupRisk: false,
     latePickupAcceptedAt: new Date(now - 3600000).toISOString(),
     latePickupCompensatedAt: new Date(now - 600000).toISOString(),
     latePickupCompensationHours: 3,
@@ -82,6 +84,15 @@ test("khi đã bù giờ: hiển thị banner bù giờ với số giờ, giá t
   await expect(page.getByText(/Giờ trả mới:/)).toBeVisible();
   await expect(page.getByText("Đã đăng ký chờ xe", { exact: true })).toHaveCount(0);
 });
+
+for (const risk of [false, undefined]) {
+  test(`xe không được xác nhận có nguy cơ trả muộn (${risk}): không hiện cảnh báo hay nút chờ`, async ({ page }) => {
+    await openCustomerBooking(page, { hasLatePickupRisk: risk });
+    await expect(page.getByText("BK-LATE", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/Chuyến trước của xe có thể trả muộn/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Chấp nhận chờ — tự bù giờ thuê", exact: true })).toHaveCount(0);
+  });
+}
 
 test("ngoài cửa sổ 24h trước giờ nhận: không hiển thị card", async ({ page }) => {
   await openCustomerBooking(page, { startDate: new Date(Date.now() + 48 * 3600000).toISOString() });

@@ -1076,7 +1076,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
                 </button>
               </>
             )}
-            {loading && <LoadingSpinner className="h-4 w-4" />}
+            {loading && <LoadingSpinner variant="inline" className="h-4 w-4" />}
           </div>
         </div>
       </div>
