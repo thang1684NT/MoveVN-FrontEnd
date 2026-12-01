@@ -1,4 +1,7 @@
 export interface WalletDto {
+  pendingWithdrawalAmount?: number;
+  completedWithdrawalAmount?: number;
+  rentalIncome?: number;
   id: number;
   userId: number;
   balance: number;
@@ -23,6 +26,7 @@ export interface WalletTransactionListRequest {
   page?: number;
   pageSize?: number;
   type?: string;
+  direction?: "credit" | "debit";
 }
 
 export interface WalletTransactionListResponse {

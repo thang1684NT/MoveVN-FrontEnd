@@ -78,6 +78,7 @@ export default function OwnerVehicleListPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
   const [keyword, setKeyword] = useState("");
+  const [appliedKeyword, setAppliedKeyword] = useState("");
   const [sortBy, setSortBy] = useState("");
   const [typeFilter, setTypeFilter] = useState(vehicleTypeParam ?? "");
   const [brandFilter, setBrandFilter] = useState("");
@@ -95,8 +96,10 @@ export default function OwnerVehicleListPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [brands, setBrands] = useState<CatalogBrand[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
+  const requestVersion = useRef(0);
 
   useEffect(() => {
+    setPage(1);
     getCatalogBrands().then(setBrands).catch(() => {});
   }, []);
 
@@ -106,64 +109,44 @@ export default function OwnerVehicleListPage() {
     } else {
       setTypeFilter("");
     }
+    setPage(1);
+    setBrandFilter(""); setModelFilter("");
+    setFuelTypeFilter(""); setSeatCountFilter(""); setTransmissionFilter(""); setBodyTypeFilter(""); setBikeTypeFilter(""); setEngineCapacityFilter("");
   }, [vehicleTypeParam]);
 
   useEffect(() => {
     if (brandFilter) {
-      getCatalogModels(Number(brandFilter)).then(setModels).catch(() => setModels([]));
-      setModelFilter("");
+      let active = true;
+      getCatalogModels(Number(brandFilter)).then(result => { if (active) setModels(result); }).catch(() => { if (active) setModels([]); });
+      return () => { active = false; };
     } else {
       setModels([]);
     }
   }, [brandFilter]);
 
-  function buildParams(p?: number, kw?: string, sort?: string, vt?: string, bf?: string, mf?: string, st?: string, ft?: string, sc?: string, tr?: string, bt?: string, bkT?: string, ec?: string) {
-    const params: Record<string, string | number | boolean | undefined> = { page: p ?? page, pageSize: 12 };
-    const effectiveType = vt !== undefined ? vt : typeFilter;
-    if (effectiveType) params.type = effectiveType;
-    const searchKw = kw !== undefined ? kw : keyword;
-    if (searchKw) params.keyword = searchKw;
-    const searchSort = sort !== undefined ? sort : sortBy;
-    if (searchSort) params.sortBy = searchSort;
-    const searchBrand = bf !== undefined ? bf : brandFilter;
-    if (searchBrand) params.brandId = Number(searchBrand);
-    const searchModel = mf !== undefined ? mf : modelFilter;
-    if (searchModel) params.modelId = Number(searchModel);
-    const searchStatus = st !== undefined ? st : statusFilter;
-    if (searchStatus) params.status = searchStatus;
-    const searchFuelType = ft !== undefined ? ft : fuelTypeFilter;
-    if (searchFuelType) params.fuelType = searchFuelType;
-    const searchSeatCount = sc !== undefined ? sc : seatCountFilter;
-    if (searchSeatCount) params.seatCount = searchSeatCount;
-    const searchTransmission = tr !== undefined ? tr : transmissionFilter;
-    if (searchTransmission) params.transmission = searchTransmission;
-    const searchBodyType = bt !== undefined ? bt : bodyTypeFilter;
-    if (searchBodyType) params.bodyType = searchBodyType;
-    const searchBikeType = bkT !== undefined ? bkT : bikeTypeFilter;
-    if (searchBikeType) params.bikeType = searchBikeType;
-    const searchEngineCapacity = ec !== undefined ? ec : engineCapacityFilter;
-    if (searchEngineCapacity) params.engineCapacity = searchEngineCapacity;
-    return params;
-  }
-
-  const load = useCallback(async (p?: number, kw?: string, sort?: string, vt?: string, bf?: string, mf?: string, st?: string, ft?: string, sc?: string, tr?: string, bt?: string, bkT?: string, ec?: string) => {
+  const load = useCallback(async () => {
+    const version = ++requestVersion.current;
     setIsLoading(true);
     setError(null);
     try {
-      const params = buildParams(p, kw, sort, vt, bf, mf, st, ft, sc, tr, bt, bkT, ec);
+      const params = { page, pageSize: 12, keyword: appliedKeyword || undefined, sortBy: sortBy || undefined,
+        type: typeFilter || undefined, brandId: brandFilter ? Number(brandFilter) : undefined, modelId: modelFilter ? Number(modelFilter) : undefined,
+        status: statusFilter || undefined, fuelType: fuelTypeFilter || undefined, seatCount: seatCountFilter || undefined,
+        transmission: transmissionFilter || undefined, bodyType: bodyTypeFilter || undefined, bikeType: bikeTypeFilter || undefined, engineCapacity: engineCapacityFilter || undefined };
       const result = await getMyVehicles(params);
+      if (version !== requestVersion.current) return;
+      if (result.totalPages > 0 && page > result.totalPages) { setPage(result.totalPages); return; }
       setItems(result.items);
       setTotalCount(result.totalCount);
       setTotalPages(result.totalPages);
-      setPage(result.page);
     } catch {
-      setError(t("vehicles.list.loadError"));
+      if (version === requestVersion.current) setError(t("vehicles.list.loadError"));
     } finally {
-      setIsLoading(false);
+      if (version === requestVersion.current) setIsLoading(false);
     }
-  }, [page, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter, t]);
+  }, [page, appliedKeyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter, t]);
 
-  useEffect(() => { void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }, [typeFilter, load]);
+  useEffect(() => { void load(); return () => { requestVersion.current += 1; }; }, [load]);
 
   const visibleBrands = brands.filter((b) => !typeFilter || b.vehicleType === typeFilter);
   const hasActiveFilters = sortBy !== "" || typeFilter !== "" || brandFilter !== "" || modelFilter !== "" || statusFilter !== ""
@@ -172,7 +155,7 @@ export default function OwnerVehicleListPage() {
 
   const handleSearch = () => {
     setPage(1);
-    void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter);
+    setAppliedKeyword(keyword.trim());
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -181,6 +164,7 @@ export default function OwnerVehicleListPage() {
 
   const clearAllFilters = () => {
     setKeyword("");
+    setAppliedKeyword("");
     setSortBy("");
     setTypeFilter(vehicleTypeParam ?? "");
     setBrandFilter("");
@@ -194,13 +178,11 @@ export default function OwnerVehicleListPage() {
     setEngineCapacityFilter("");
     setPage(1);
     if (searchRef.current) searchRef.current.value = "";
-    void load(1, "", "", vehicleTypeParam ?? "", "", "", "", "", "", "", "", "");
   };
 
   const goToPage = (p: number) => {
     if (p < 1 || p > totalPages) return;
     setPage(p);
-    void load(p, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter);
   };
 
   const pageNumbers = useMemo(() => {
@@ -219,7 +201,7 @@ export default function OwnerVehicleListPage() {
 
   const handleToggleStatus = async (id: number) => {
     await toggleVehicleStatus(id);
-    void load(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined);
+    void load();
   };
 
   if (error) {
@@ -230,7 +212,7 @@ export default function OwnerVehicleListPage() {
             <AlertCircle className="h-8 w-8 text-red-400" />
           </div>
           <p className="mt-4 text-sm text-red-600">{error}</p>
-          <button type="button" onClick={() => void load(undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined)} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 hover:shadow-md">{t("vehicles.list.retry")}</button>
+          <button type="button" onClick={() => void load()} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-brand-800 hover:shadow-md">{t("vehicles.list.retry")}</button>
         </div>
       </div>
     );
@@ -266,38 +248,38 @@ export default function OwnerVehicleListPage() {
 
       {showFilters && (
         <div className="flex flex-wrap items-center gap-3 border-b border-ui-border bg-surface-base px-4 py-3">
-          <FilterDropdown label={t("vehicles.list.sortBy")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); void load(1, keyword, v, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+          <FilterDropdown label={t("vehicles.list.sortBy")} value={sortBy} onChange={(v) => { setSortBy(v); setPage(1); }}
             options={[{ value: "", label: t("vehicles.list.sort.newest") }, { value: "price_asc", label: t("vehicles.list.sort.priceAsc") }, { value: "price_desc", label: t("vehicles.list.sort.priceDesc") }]} />
           {!vehicleTypeParam && (
-            <FilterDropdown label={t("vehicles.list.vehicleType")} value={typeFilter} onChange={(v) => { setTypeFilter(v); setBrandFilter(""); setModelFilter(""); setFuelTypeFilter(""); setSeatCountFilter(""); setTransmissionFilter(""); setBodyTypeFilter(""); setBikeTypeFilter(""); setEngineCapacityFilter(""); setPage(1); void load(1, keyword, sortBy, v, "", "", "", "", "", "", "", "", ""); }}
+            <FilterDropdown label={t("vehicles.list.vehicleType")} value={typeFilter} onChange={(v) => { setTypeFilter(v); setBrandFilter(""); setModelFilter(""); setFuelTypeFilter(""); setSeatCountFilter(""); setTransmissionFilter(""); setBodyTypeFilter(""); setBikeTypeFilter(""); setEngineCapacityFilter(""); setPage(1); }}
               options={[{ value: "", label: t("vehicles.common.all") }, { value: "Car", label: t("vehicles.common.car") }, { value: "Motorbike", label: t("vehicles.common.motorbike") }]} />
           )}
-          <FilterDropdown label={t("vehicles.list.brand")} value={brandFilter} onChange={(v) => { setBrandFilter(v); setModelFilter(""); setPage(1); void load(1, keyword, sortBy, typeFilter, v, "", statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+          <FilterDropdown label={t("vehicles.list.brand")} value={brandFilter} onChange={(v) => { setBrandFilter(v); setModelFilter(""); setPage(1); }}
             options={[{ value: "", label: t("vehicles.common.all") }, ...visibleBrands.map((b) => ({ value: String(b.id), label: b.name }))]} />
           {brandFilter && (
-            <FilterDropdown label={t("vehicles.list.model")} value={modelFilter} onChange={(v) => { setModelFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, v, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+            <FilterDropdown label={t("vehicles.list.model")} value={modelFilter} onChange={(v) => { setModelFilter(v); setPage(1); }}
               options={[{ value: "", label: t("vehicles.common.all") }, ...models.map((m) => ({ value: String(m.id), label: m.name }))]} />
           )}
           {(!typeFilter || typeFilter === "Car") && (
             <>
-              <FilterDropdown label={t("vehicles.list.seatCount")} value={seatCountFilter} onChange={(v) => { setSeatCountFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, v, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+              <FilterDropdown label={t("vehicles.list.seatCount")} value={seatCountFilter} onChange={(v) => { setSeatCountFilter(v); setPage(1); }}
                 options={[{ value: "", label: t("vehicles.list.seatCount") }, ...seatCounts.map((item) => ({ value: item, label: t("vehicles.list.seatCountOption", { seats: item }) }))]} />
-              <FilterDropdown label={t("vehicles.list.transmission")} value={transmissionFilter} onChange={(v) => { setTransmissionFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, v, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+              <FilterDropdown label={t("vehicles.list.transmission")} value={transmissionFilter} onChange={(v) => { setTransmissionFilter(v); setPage(1); }}
                 options={[{ value: "", label: t("vehicles.list.transmission") }, ...transmissionOptions.map((option) => ({ value: option.value, label: t(option.labelKey) }))]} />
-              <FilterDropdown label={t("vehicles.list.bodyType")} value={bodyTypeFilter} onChange={(v) => { setBodyTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, v, bikeTypeFilter, engineCapacityFilter); }}
+              <FilterDropdown label={t("vehicles.list.bodyType")} value={bodyTypeFilter} onChange={(v) => { setBodyTypeFilter(v); setPage(1); }}
                 options={[{ value: "", label: t("vehicles.list.bodyType") }, ...carBodyTypes.map((item) => ({ value: item, label: item }))]} />
             </>
           )}
           {(!typeFilter || typeFilter === "Motorbike") && (
             <>
-              <FilterDropdown label={t("vehicles.list.bikeType")} value={bikeTypeFilter} onChange={(v) => { setBikeTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, v, engineCapacityFilter); }}
+              <FilterDropdown label={t("vehicles.list.bikeType")} value={bikeTypeFilter} onChange={(v) => { setBikeTypeFilter(v); setPage(1); }}
                 options={[{ value: "", label: t("vehicles.list.bikeType") }, ...motorbikeTypeOptions]} />
-              <input type="text" value={engineCapacityFilter} onChange={(e) => { setEngineCapacityFilter(e.target.value); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, e.target.value); }} placeholder={t("vehicles.list.engineCapacityPlaceholder")} className="h-8 w-32 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm outline-none placeholder:text-text-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
+              <input type="text" value={engineCapacityFilter} onChange={(e) => { setEngineCapacityFilter(e.target.value); setPage(1); }} placeholder={t("vehicles.list.engineCapacityPlaceholder")} className="h-8 w-32 rounded-md border border-ui-border-strong bg-surface-card px-2.5 text-sm outline-none placeholder:text-text-muted focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />
             </>
           )}
-          <FilterDropdown label={t("vehicles.list.fuel")} value={fuelTypeFilter} onChange={(v) => { setFuelTypeFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, statusFilter, v, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+          <FilterDropdown label={t("vehicles.list.fuel")} value={fuelTypeFilter} onChange={(v) => { setFuelTypeFilter(v); setPage(1); }}
             options={[{ value: "", label: t("vehicles.list.fuel") }, ...fuelTypeOptions]} />
-          <FilterDropdown label={t("vehicles.list.status")} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); void load(1, keyword, sortBy, typeFilter, brandFilter, modelFilter, v, fuelTypeFilter, seatCountFilter, transmissionFilter, bodyTypeFilter, bikeTypeFilter, engineCapacityFilter); }}
+          <FilterDropdown label={t("vehicles.list.status")} value={statusFilter} onChange={(v) => { setStatusFilter(v); setPage(1); }}
             options={[{ value: "", label: t("vehicles.common.all") }, { value: "Pending", label: t("vehicles.status.pending") }, { value: "Approved", label: t("vehicles.status.approved") }, { value: "Rejected", label: t("vehicles.status.rejected") }, { value: "Hidden", label: t("vehicles.status.hidden") }]} />
           {hasActiveFilters && <button type="button" onClick={clearAllFilters} className="text-xs font-medium text-brand-700 hover:text-brand-800">{t("vehicles.list.clearFilters")}</button>}
         </div>

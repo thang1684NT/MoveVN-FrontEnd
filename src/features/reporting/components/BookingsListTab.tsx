@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { CalendarCheck, Eye } from "lucide-react";
 import Button from "@/components/common/Button";
+import { ReportDropdown as FormDropdown } from "./ReportDropdown";
 import EmptyState from "@/components/common/EmptyState";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import ReportPanel from "./ReportPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { BookingListFilters, BookingPagination, type BookingFilters } from "@/features/booking/components/BookingListControls";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
@@ -145,6 +146,9 @@ export default function BookingsListTab({ period, statusCounts, initialStatus = 
     <BookingListFilters
       value={draftFilters}
       statusOptions={statusOptions.map(option => ({ value: option.value, label: ts(option.key) }))}
+      statusControl={<FormDropdown aria-label={t("bookingReport.statusAria")} className="!mt-0 min-w-0" triggerClassName="h-10 !min-h-10" value={draftFilters.status}
+        options={statusOptions.map(option => ({ value: option.value, label: ts(option.key) }))}
+        onChange={value => setDraftFilters({ ...draftFilters, status: value })} />}
       resultCount={totalCount}
       searchPlaceholder={ts("bookings.searchPlaceholder")}
       onChange={setDraftFilters}
@@ -152,7 +156,7 @@ export default function BookingsListTab({ period, statusCounts, initialStatus = 
       onClear={clearFilters}
     />
 
-    <SectionPanel title={t("bookingsWorkspace.list.title")} description={t("bookingsWorkspace.list.description")} contentClassName="p-0">
+    <ReportPanel title={t("bookingsWorkspace.list.title")} description={t("bookingsWorkspace.list.description")} contentClassName="p-0">
       {isLoading ? (
         <div className="flex min-h-[240px] items-center justify-center">
           <LoadingSpinner />
@@ -217,7 +221,7 @@ export default function BookingsListTab({ period, statusCounts, initialStatus = 
           </table>
         </div>
       )}
-    </SectionPanel>
+    </ReportPanel>
 
     <BookingPagination page={page} totalPages={totalPages} onPageChange={goToPage} />
   </div>;

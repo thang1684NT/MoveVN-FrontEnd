@@ -403,7 +403,7 @@ export default function HomePage() {
 
           {/* Inputs Grid (Explicit single-row horizontal distribution on Desktop) */}
           <form
-            className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-[1.35fr_1.25fr_1.25fr_150px]"
+            className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1.25fr)_minmax(0,1.25fr)_150px]"
             onSubmit={(event) => {
               event.preventDefault();
               handleSearch();
@@ -415,7 +415,7 @@ export default function HomePage() {
                 <MapPin className="h-3.5 w-3.5" />
                 {t("search.locationLabel")}
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid min-w-0 grid-cols-1 gap-2 min-[480px]:grid-cols-2">
                 <select
                   id="homepage-search-location"
                   value={searchProvince}
@@ -424,7 +424,7 @@ export default function HomePage() {
                     setSearchDistrict("");
                     setSearchError("");
                   }}
-                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-ui-border/80 bg-surface-base/90 px-3 text-sm font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated"
+                  className="min-h-11 w-full min-w-0 cursor-pointer truncate rounded-xl border border-ui-border/80 bg-surface-base/90 px-3 text-[16px] font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
                 >
                   <option value="">{t("search.provincePlaceholder")}</option>
                   {provinceOptions.map((option) => (
@@ -441,7 +441,7 @@ export default function HomePage() {
                     setSearchError("");
                   }}
                   disabled={!searchProvince}
-                  className="min-h-11 w-full cursor-pointer truncate rounded-xl border border-ui-border/80 bg-surface-base/90 px-3 text-sm font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated"
+                  className="min-h-11 w-full min-w-0 cursor-pointer truncate rounded-xl border border-ui-border/80 bg-surface-base/90 px-3 text-[16px] font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
                 >
                   <option value="">{t("search.wardPlaceholder")}</option>
                   {searchProvince &&
@@ -468,7 +468,7 @@ export default function HomePage() {
                   setSearchStartDate(event.target.value);
                   setSearchError("");
                 }}
-                className="min-h-11 w-full cursor-pointer rounded-xl border border-ui-border/80 bg-surface-base/90 py-2 pl-10 pr-3 text-xs font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
+                className="native-date-control min-h-11 w-full min-w-0 max-w-full cursor-pointer appearance-none rounded-xl border border-ui-border/80 bg-surface-base/90 py-2 pl-10 pr-3 text-[16px] font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
               />
             </div>
 
@@ -487,7 +487,7 @@ export default function HomePage() {
                   setSearchEndDate(event.target.value);
                   setSearchError("");
                 }}
-                className="min-h-11 w-full cursor-pointer rounded-xl border border-ui-border/80 bg-surface-base/90 py-2 pl-10 pr-3 text-xs font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
+                className="native-date-control min-h-11 w-full min-w-0 max-w-full cursor-pointer appearance-none rounded-xl border border-ui-border/80 bg-surface-base/90 py-2 pl-10 pr-3 text-[16px] font-medium leading-normal text-text-secondary outline-none transition-all hover:bg-surface-subtle focus:bg-surface-card focus:ring-2 focus:ring-brand-400 dark:border-ui-border dark:bg-surface-elevated/90 dark:text-white dark:hover:bg-surface-elevated/80 dark:focus:bg-surface-elevated sm:text-sm"
               />
             </div>
 

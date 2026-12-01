@@ -1,6 +1,8 @@
+import { ChartNoAxesCombined, Table2 } from "lucide-react";
+import ReportDialogButton from "./ReportDialogButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import ReportPanel from "./ReportPanel";
 import { compactFormat, formatDate, numberFormat } from "../reportUtils";
 import { ExplorerTable, explorerCell } from "./ExplorerCommon";
 import useReportChartInteraction from "../useReportChartInteraction";
@@ -26,7 +28,7 @@ export default function ExplorerSeries({ title, points, firstLabel, secondLabel 
   const line = (key: "first" | "second") => points.map((p, i) => `${x(i)},${y(p[key] ?? 0)}`).join(" ");
   const { active, svgProps, pointProps } = useReportChartInteraction({ count: points.length, width, left, right, top: 40, bottom: 210, resetKey: points });
   const selected = active !== null ? points[active] : undefined;
-  return <SectionPanel title={title} description={t("trendChart.seriesDescription")}>
+  return <ReportPanel tone="teal" icon={ChartNoAxesCombined} title={title} description={t("trendChart.seriesDescription")}>
     <div className="mb-3 flex flex-wrap gap-4 text-xs"><span className="text-brand-600">● {firstLabel}</span>{secondLabel && <span className="text-emerald-600">● {secondLabel}</span>}</div>
     <div ref={container} className="relative"><svg {...svgProps} viewBox={`0 0 ${width} 250`} className="w-full" role="group" aria-label={title}>
       <title>{title}</title>
@@ -44,6 +46,6 @@ export default function ExplorerSeries({ title, points, firstLabel, secondLabel 
       {selected && active !== null && <ReportChartTooltip id={tooltipId} label={formatDate(selected.date)} xPercent={x(active) / width * 100} rows={[{ label: firstLabel, value: numberFormat.format(selected.first), color: "bg-violet-500" }, ...(secondLabel ? [{ label: secondLabel, value: numberFormat.format(selected.second ?? 0), color: "bg-emerald-500" }] : [])]} />}
     </div>
     {points.length > 0 && points.every(point => point.first === 0 && (point.second ?? 0) === 0) && <p className="text-sm text-text-secondary">{t("trendChart.seriesNoData")}</p>}
-    <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">{t("trendChart.viewTable")}</summary><div className="mt-3 max-h-80 overflow-y-auto"><ExplorerTable headers={[t("trendChart.period"), firstLabel, ...(secondLabel ? [secondLabel] : [])]}>{points.map(point => <tr key={point.date}><td className={explorerCell}>{formatDate(point.date)}</td><td className={explorerCell}>{numberFormat.format(point.first)}</td>{secondLabel && <td className={explorerCell}>{numberFormat.format(point.second ?? 0)}</td>}</tr>)}</ExplorerTable></div></details>
-  </SectionPanel>;
+    <div className="mt-3"><ReportDialogButton title={title} label={t("trendChart.viewTable")} icon={Table2}><div className="mt-3 max-h-80 overflow-y-auto"><ExplorerTable headers={[t("trendChart.period"), firstLabel, ...(secondLabel ? [secondLabel] : [])]}>{points.map(point => <tr key={point.date}><td className={explorerCell}>{formatDate(point.date)}</td><td className={explorerCell}>{numberFormat.format(point.first)}</td>{secondLabel && <td className={explorerCell}>{numberFormat.format(point.second ?? 0)}</td>}</tr>)}</ExplorerTable></div></ReportDialogButton></div>
+  </ReportPanel>;
 }

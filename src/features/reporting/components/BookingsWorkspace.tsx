@@ -1,23 +1,24 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { LayoutDashboard, List } from "lucide-react";
+import { LayoutDashboard, List, Wallet } from "lucide-react";
 import type { ReportFilters, StatisticalReport } from "../types";
 import BookingsOverviewTab from "./BookingsOverviewTab";
 import BookingsListTab from "./BookingsListTab";
+import BookingFinancialTab from "./BookingFinancialTab";
 
-type WorkspaceTab = "overview" | "list";
+type WorkspaceTab = "overview" | "list" | "financials";
 
 export default function BookingsWorkspace({ report, filters }: { report: StatisticalReport; filters: ReportFilters }) {
   const { t } = useTranslation("reporting");
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab: WorkspaceTab = searchParams.get("tab") === "list" ? "list" : "overview";
+  const tab: WorkspaceTab = searchParams.get("tab") === "financials" ? "financials" : searchParams.get("tab") === "list" ? "list" : "overview";
   const [listStatus, setListStatus] = useState("");
 
   function selectTab(next: WorkspaceTab) {
     setSearchParams(previous => {
       const params = new URLSearchParams(previous);
-      if (next === "list") params.set("tab", "list");
+      if (next !== "overview") params.set("tab", next);
       else params.delete("tab");
       return params;
     }, { replace: true });
@@ -30,27 +31,27 @@ export default function BookingsWorkspace({ report, filters }: { report: Statist
 
   const tabs: { id: WorkspaceTab; label: string; icon: typeof LayoutDashboard }[] = [
     { id: "overview", label: t("bookingsWorkspace.tabs.overview"), icon: LayoutDashboard },
+    { id: "financials", label: t("financial.tab"), icon: Wallet },
     { id: "list", label: t("bookingsWorkspace.tabs.list"), icon: List },
   ];
 
   return <div className="space-y-4">
-    <div role="tablist" aria-label={t("bookingsWorkspace.tabs.aria")} className="inline-flex rounded-lg border border-ui-border bg-surface-card p-1 shadow-xs">
+    <div role="group" aria-label={t("bookingsWorkspace.tabs.aria")} className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-ui-border bg-surface-card p-1 shadow-xs">
       {tabs.map(({ id, label, icon: Icon }) => <button
         key={id}
         type="button"
-        role="tab"
-        aria-selected={tab === id}
+        aria-pressed={tab === id}
         aria-controls={`bookings-workspace-${id}`}
         onClick={() => selectTab(id)}
-        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition ${tab === id ? "bg-brand-700 text-white shadow-xs" : "text-text-secondary hover:bg-surface-subtle"}`}
+        className={`inline-flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-brand-700 text-white shadow-xs" : "text-text-secondary hover:bg-surface-subtle"}`}
       >
         <Icon className="h-3.5 w-3.5" />{label}
       </button>)}
     </div>
-    <div id={`bookings-workspace-${tab}`} role="tabpanel">
+    <div id={`bookings-workspace-${tab}`}>
       {tab === "overview"
-        ? <BookingsOverviewTab report={report} onOpenList={openList} />
-        : <BookingsListTab key={listStatus} period={filters} statusCounts={report.bookingStatuses} initialStatus={listStatus} />}
+        ? <BookingsOverviewTab report={report} onOpenList={openList} onOpenFinancials={() => selectTab("financials")} />
+        : tab === "financials" ? <BookingFinancialTab filters={filters} /> : <BookingsListTab key={listStatus} period={filters} statusCounts={report.bookingStatuses} initialStatus={listStatus} />}
     </div>
   </div>;
 }

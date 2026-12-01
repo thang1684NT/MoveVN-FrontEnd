@@ -124,12 +124,14 @@ export default function FloatingDropdownMenu({
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
+      event.stopPropagation();
       onClose();
       focusAnchor();
       return;
     }
     if (event.key === "Tab") {
       onClose();
+      focusAnchor();
       return;
     }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;

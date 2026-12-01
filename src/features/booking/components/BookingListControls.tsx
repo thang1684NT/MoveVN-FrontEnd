@@ -1,5 +1,6 @@
 import { CalendarRange, ChevronLeft, ChevronRight, FilterX, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import { useOperationsScope } from "@/components/operations/operationsContext";
 import { useMemberScope } from "@/components/dashboard/memberContext";
@@ -21,6 +22,7 @@ interface FilterProps {
   resultCount: number;
   searchPlaceholder: string;
   statusOptions: { value: string; label: string }[];
+  statusControl?: ReactNode;
   value: BookingFilters;
 }
 
@@ -33,6 +35,7 @@ export function BookingListFilters({
   resultCount,
   searchPlaceholder,
   statusOptions,
+  statusControl,
   value,
 }: FilterProps) {
   const { t } = useTranslation("booking");
@@ -63,18 +66,18 @@ export function BookingListFilters({
 
         <label className="grid min-w-0 gap-1.5">
           <span className="text-caption text-text-secondary">{t("list.statusLabel")}</span>
-        <select
-          value={value.status}
-          onChange={(event) => onChange({ ...value, status: event.target.value })}
-          className="h-10 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
-          aria-label={t("list.filterByStatus")}
-        >
-          {statusOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          {statusControl ?? <select
+            value={value.status}
+            onChange={(event) => onChange({ ...value, status: event.target.value })}
+            className="h-10 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 dark:border-ui-border-strong dark:bg-surface-elevated dark:text-text-primary dark:[color-scheme:dark] dark:focus:border-brand-500 dark:focus:ring-brand-950"
+            aria-label={t("list.filterByStatus")}
+          >
+            {statusOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>}
         </label>
 
         <label className="relative">

@@ -1,8 +1,8 @@
-import type { ReportGranularity, ReportPage } from "@/features/reporting/types";
+import type { ReportGranularity, ReportPage, VehicleScopeFilters } from "@/features/reporting/types";
 
 export type ReportKindId = "overview" | "bookings" | "vehicles" | "users" | "operations";
 export type ReportRangeMode = "custom" | "last7days" | "last30days" | "previousWeek" | "previousMonth";
-export type ReportDefinition = {
+export type ReportDefinition = VehicleScopeFilters & {
   kind: ReportKindId; rangeMode: ReportRangeMode; fromDate?: string | null; toDate?: string | null;
   granularity: ReportGranularity; keyword?: string | null; status?: string | null; onlyWithoutBookings: boolean; columns: string[];
 };

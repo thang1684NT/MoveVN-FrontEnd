@@ -1,5 +1,6 @@
 import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
+import type { OwnerFinancialAlerts } from "./types";
 import type { ApiResponse } from "@/features/auth/types";
 import type { BookingResponse, BookingCancellationQuote, BookingListRequest, CreateBookingRequest, InspectionReportResponse, RejectBookingRequest } from "./types";
 
@@ -10,6 +11,11 @@ export async function createBooking(data: CreateBookingRequest): Promise<Booking
 
 export async function getBookingById(id: number): Promise<BookingResponse> {
   const res = await apiClient.get<ApiResponse<BookingResponse>>(endpoints.bookings.byId(id));
+  return res.data.data!;
+}
+
+export async function getOwnerFinancialAlerts(): Promise<OwnerFinancialAlerts> {
+  const res = await apiClient.get<ApiResponse<OwnerFinancialAlerts>>(`${endpoints.bookings.base}/owner/financial-alerts`);
   return res.data.data!;
 }
 

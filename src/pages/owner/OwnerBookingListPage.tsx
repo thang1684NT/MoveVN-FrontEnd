@@ -18,7 +18,7 @@ import type { BookingListRequest, BookingResponse } from "@/features/booking/typ
 
 const PAGE_SIZE = 10;
 
-const statusOptionValues = ["", "DepositPaid", "Pending", "Approved", "Confirmed", "InProgress", "Returning", "Returned", "Completed", "Rejected", "Cancelled"];
+const statusOptionValues = ["", "ReturnQueue", "DepositPaid", "Pending", "Approved", "Confirmed", "InProgress", "Returning", "Returned", "Completed", "Rejected", "Cancelled"];
 
 const emptyFilters: BookingFilters = { fromDate: "", keyword: "", status: "", toDate: "" };
 
@@ -42,7 +42,8 @@ export default function OwnerBookingListPage() {
   const { t } = useTranslation("owner");
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedStatus = searchParams.get("status") ?? "";
-  const statusOptions = statusOptionValues.map((value) => ({ value, label: value ? bookingStatusLabel(value) : t("bookings.status.all") }));
+  const statusOptions = statusOptionValues.map((value) => ({ value, label: value === "ReturnQueue" ? t("home.worklists.returned.title") : value ? bookingStatusLabel(value) : t("bookings.status.all") }));
+  const financialStatus = searchParams.get("financialStatus") ?? "";
   const routeStatus = statusOptions.some((option) => option.value === requestedStatus) ? requestedStatus : "";
   const requestVersion = useRef(0);
   const [items, setItems] = useState<BookingResponse[]>([]);
@@ -61,6 +62,7 @@ export default function OwnerBookingListPage() {
     if (!options?.silent) setIsLoading(true);
     try {
       const params: BookingListRequest = { page: nextPage, pageSize: PAGE_SIZE };
+      if (financialStatus) params.financialStatus = financialStatus;
       if (filters.status) params.status = filters.status;
       if (filters.keyword.trim()) params.keyword = filters.keyword.trim();
       if (filters.fromDate) params.fromDate = filters.fromDate;
@@ -79,7 +81,7 @@ export default function OwnerBookingListPage() {
     } finally {
       if (version === requestVersion.current) setIsLoading(false);
     }
-  }, []);
+  }, [financialStatus]);
 
   useEffect(() => {
     setPage(1);
@@ -123,6 +125,7 @@ export default function OwnerBookingListPage() {
     setAppliedFilters(emptyFilters);
     const next = new URLSearchParams(searchParams);
     next.delete("status");
+    next.delete("financialStatus");
     setSearchParams(next, { replace: true });
   }
 
@@ -144,6 +147,7 @@ export default function OwnerBookingListPage() {
         onApply={applyFilters}
         onClear={clearFilters}
       />
+      {financialStatus && <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"><p>{t(`home.finance.filter.${financialStatus}`, { defaultValue: t("home.finance.title") })}</p><Button variant="ghost" size="sm" onClick={clearFilters}>{t("analytics.actions.clearFilters")}</Button></div>}
 
       <SectionPanel
         title={t("bookings.list.sectionTitle")}

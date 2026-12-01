@@ -88,11 +88,12 @@ export function DashboardMetric({ icon: Icon, label, value, detail, tone = "bran
   );
 }
 
-export function DashboardPanel({ title, subtitle, action, icon: Icon, children, className }: {
+export function DashboardPanel({ title, subtitle, action, icon: Icon, children, className, tone }: {
   title: string; subtitle?: string; action?: ReactNode; icon: LucideIcon; children: ReactNode; className?: string;
+  tone?: "brand" | "teal" | "sky" | "amber" | "rose";
 }) {
   return (
-    <section className={cn("ops-dash-card min-w-0", className)}>
+    <section className={cn("ops-dash-card min-w-0", className)} data-tone={tone}>
       <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
           <span className="ops-dash-icon"><Icon size={18} aria-hidden="true" /></span>

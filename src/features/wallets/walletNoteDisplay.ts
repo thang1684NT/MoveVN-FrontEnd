@@ -9,7 +9,10 @@ type NoteRule = { pattern: RegExp; key: string; params: string[] };
 const NOTE_RULES: NoteRule[] = [
   { pattern: /^Thu nhập từ booking (.+?): \+(.+?) \(Phí nền tảng: (.+?)\)$/, key: "bookingEarning", params: ["code", "amount", "fee"] },
   { pattern: /^Phí nền tảng từ booking (.+?): (.+?) \(Chủ xe nhận: (.+?)\)$/, key: "platformFee", params: ["code", "fee", "ownerAmount"] },
-  { pattern: /^Bồi hoàn do khách hủy booking (.+)$/, key: "cancelCompensation", params: ["code"] },
+  { pattern: /^Thu phụ phí (.+?) (BK\d+) \(nhận từ (.+)\)$/, key: "surchargeFrom", params: ["name", "code", "person"] },
+  { pattern: /^Thu phụ phí (.+?) (BK\d+) \(chuyển cho (.+)\)$/, key: "surchargeTo", params: ["name", "code", "person"] },
+  { pattern: /^Thu phụ phí (.+?) (BK\d+)(?: \(surcharge #\d+\))?(?: \((?:trừ|nhận) của \d+\))?$/, key: "surcharge", params: ["name", "code"] },
+  { pattern: /^(?:Bồi hoàn|Hoàn đền) do khách hủy.*?booking (BK\d+)$/, key: "cancelCompensation", params: ["code"] },
   { pattern: /^Hoàn (\d+)% tiền cọc booking (.+)$/, key: "depositRefund", params: ["percent", "code"] },
   { pattern: /^Khách hủy booking: hoàn (\d+)% tiền cọc\.$/, key: "cancelRefund", params: ["percent"] },
   { pattern: /^Thanh toán cọc bằng ví cho booking (.+)$/, key: "walletDepositBooking", params: ["code"] },
@@ -35,5 +38,10 @@ export function formatWalletNote(note: string | null | undefined, t: Translate):
     const values = Object.fromEntries(rule.params.map((param, index) => [param, match[index + 1]]));
     return t(`notes.${rule.key}`, values);
   }
-  return note;
+  // Các giao dịch cũ (trước khi bỏ hậu tố) có thể còn ID kỹ thuật trong note:
+  // "(trừ của 8)" / "(nhận của 8)" là ID người trả/người nhận, "(surcharge #23)" là ID phụ phí.
+  return text
+    .replace(/\s*\(surcharge #\d+\)/g, "")
+    .replace(/\s*\((?:trừ|nhận) của \d+\)/g, "")
+    .trim();
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import OperationsHero from "@/components/operations/OperationsHero";
+import type { LucideIcon } from "lucide-react";
 
 type DashboardHeaderProps = {
   actions?: ReactNode;
@@ -8,6 +9,7 @@ type DashboardHeaderProps = {
   description: string;
   eyebrow: string;
   title: string;
+  icon?: LucideIcon;
 };
 
 export default function DashboardHeader({
@@ -15,8 +17,9 @@ export default function DashboardHeader({
   className = "",
   description,
   title,
+  icon,
 }: DashboardHeaderProps) {
-  return <OperationsHero className={className}>
+  return <OperationsHero className={className} icon={icon}>
     <div className="ops-page-heading-row">
       <div className="ops-page-heading-copy"><h1>{title}</h1><p>{description}</p></div>
       {actions && <div className="ops-page-heading-actions">{actions}</div>}

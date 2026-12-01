@@ -1,8 +1,11 @@
+import { ChartNoAxesCombined, CircleHelp, Table2 } from "lucide-react";
+import FormDropdown from "@/components/common/FormDropdown";
+import ReportDialogButton from "./ReportDialogButton";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chartScale } from "@/components/dashboard/chartScale";
 import useChartWidth from "@/components/dashboard/useChartWidth";
-import SectionPanel from "@/components/dashboard/SectionPanel";
+import ReportPanel from "./ReportPanel";
 import { compactFormat, moneyFormat, numberFormat } from "../reportUtils";
 import type { ReportTrendPoint } from "../types";
 import useReportChartInteraction from "../useReportChartInteraction";
@@ -24,7 +27,7 @@ export default function ReportTrendChart({ points, title, metrics = ["bookingsCr
   const y = (value: number) => top + (max - value) / (max - min) * (height - top - bottom);
   const selected = active !== null ? points[active] : undefined;
   const format = (value: number) => metric === "recordedRevenue" ? moneyFormat.format(value) : numberFormat.format(value);
-  return <SectionPanel title={title} description={t("trendChart.description")} action={<select aria-label={t("trendChart.metricAria", { title })} value={metric} onChange={e => setMetric(e.target.value as Metric)} className="ops-card rounded-md border border-ui-border bg-surface-card px-3 py-2 text-sm text-text-primary">{metrics.map(key => <option key={key} value={key}>{metricName(key)}</option>)}</select>}>
+  return <ReportPanel tone="teal" icon={ChartNoAxesCombined} title={title} description={t("reportUi.chartCaption")} action={<FormDropdown menuClassName="reports-compact" aria-label={t("trendChart.metricAria", { title })} className="mt-0 w-full sm:w-52" value={metric} onChange={value => setMetric(value as Metric)} options={metrics.map(key => ({ value: key, label: metricName(key) }))} />}>
     <div className="mb-2 flex min-h-7 items-center justify-between gap-2 text-sm" aria-live="polite">
       <span className="text-text-secondary">{selected?.label ?? t("trendChart.total")}</span>
       <strong className="tabular-nums text-brand-700 dark:text-brand-300">{format(selected ? selected[metric] : values.reduce((sum, value) => sum + value, 0))}</strong>
@@ -45,7 +48,7 @@ export default function ReportTrendChart({ points, title, metrics = ["bookingsCr
     </svg>
     {selected && active !== null && <ReportChartTooltip id={tooltipId} label={selected.label} xPercent={x(active) / width * 100} rows={[{ label: metricName(metric), value: format(selected[metric]), color: "bg-[var(--chart-primary)]" }]} />}
     </div>
-    <details className="mt-4 border-t border-ui-border pt-4"><summary className="cursor-pointer text-sm font-medium text-primary">{t("trendChart.viewTable")}</summary><div className="ops-table-scroll mt-3 overflow-x-auto"><table><caption className="sr-only">{t("trendChart.caption", { metric: metricName(metric) })}</caption><thead><tr><th scope="col" className="px-3 py-2 text-left">{t("trendChart.period")}</th><th scope="col" className="px-3 py-2 text-right">{metricName(metric)}</th></tr></thead><tbody>{points.map(point => <tr key={point.period}><th scope="row" className="px-3 py-2 text-left font-normal">{point.label}</th><td className="px-3 py-2 text-right">{format(point[metric])}</td></tr>)}</tbody></table></div></details>
+    <div className="mt-3 flex flex-wrap gap-2 border-t border-ui-border pt-3"><ReportDialogButton title={t("trendChart.caption", { metric: metricName(metric) })} label={t("trendChart.viewTable")} icon={Table2}><div className="ops-table-scroll mt-3 overflow-x-auto"><table><caption className="sr-only">{t("trendChart.caption", { metric: metricName(metric) })}</caption><thead><tr><th scope="col" className="px-3 py-2 text-left">{t("trendChart.period")}</th><th scope="col" className="px-3 py-2 text-right">{metricName(metric)}</th></tr></thead><tbody>{points.map(point => <tr key={point.period}><th scope="row" className="px-3 py-2 text-left font-normal">{point.label}</th><td className="px-3 py-2 text-right">{format(point[metric])}</td></tr>)}</tbody></table></div></ReportDialogButton><ReportDialogButton title={t("reportUi.chartHelp")} icon={CircleHelp}><p className="text-sm leading-6 text-text-secondary">{t("trendChart.description")}</p></ReportDialogButton></div>
     {values.every(value => value === 0) && <p className="mt-2 text-center text-xs text-text-secondary">{t("trendChart.noData", { metric: metricName(metric).toLowerCase() })}</p>}
-  </SectionPanel>;
+  </ReportPanel>;
 }

@@ -64,6 +64,16 @@ export function escrowHoldInfo(
   };
 }
 
+/**
+ * Statuses a booking can only reach after the deposit has been paid.
+ * Used to label the payment schedule (deposit paid vs. awaiting deposit).
+ */
+export const DEPOSIT_PAID_STATUSES = ["DepositPaid", "Confirmed", "InProgress", "Returning", "Returned", "Completed"] as const;
+
+export function hasPaidDeposit(status: string): boolean {
+  return (DEPOSIT_PAID_STATUSES as readonly string[]).includes(status);
+}
+
 export function canOwnerSettle(status: string, escrowStatus: string): boolean {
   return escrowStatus === "Held" && status === "Completed";
 }

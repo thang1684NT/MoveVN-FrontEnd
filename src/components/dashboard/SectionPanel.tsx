@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useMemberScope } from "@/components/dashboard/memberContext";
 import { cn } from "@/utils/cn";
 import OperationsPanel from "@/components/operations/OperationsPanel";
+import type { LucideIcon } from "lucide-react";
 import { useOperationsScope } from "@/components/operations/operationsContext";
 
 type SectionPanelProps = {
@@ -11,6 +12,7 @@ type SectionPanelProps = {
   contentClassName?: string;
   description?: string;
   title: string;
+  icon?: LucideIcon;
 };
 
 export default function SectionPanel({
@@ -20,11 +22,12 @@ export default function SectionPanel({
   contentClassName = "",
   description,
   title,
+  icon: Icon,
 }: SectionPanelProps) {
   const operationScope = useOperationsScope();
   const memberScope = useMemberScope();
   const operations = operationScope ?? memberScope;
-  if (operations) return <OperationsPanel title={title} description={description} action={action} className={className} contentClassName={contentClassName}>{children}</OperationsPanel>;
+  if (operations) return <OperationsPanel title={title} description={description} action={action} icon={Icon} className={className} contentClassName={contentClassName}>{children}</OperationsPanel>;
   return (
     <section
       className={cn(
@@ -34,7 +37,7 @@ export default function SectionPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ui-border px-5 py-4 dark:border-ui-border">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-text-primary">{Icon && <Icon className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />}{title}</h2>
           {description ? <p className="mt-1 text-sm leading-5 text-text-muted dark:text-text-secondary">{description}</p> : null}
         </div>
         {action ? <div className="flex max-w-full flex-wrap gap-2">{action}</div> : null}

@@ -9,7 +9,8 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
-import { getOwnerBookings } from "@/features/booking/bookingService";
+import { getOwnerBookings, getOwnerFinancialAlerts } from "@/features/booking/bookingService";
+import type { OwnerFinancialAlerts } from "@/features/booking/types";
 import { bookingStatusLabel } from "@/features/booking/bookingStatus";
 import { dateShift, dateTime, vietnamToday, type FleetCalendar } from "@/features/ownerCalendar/calendarModel";
 import { getFleetCalendar } from "@/features/ownerCalendar/service";
@@ -20,9 +21,10 @@ type Overview = {
   fleet: FleetCalendar | null;
   pending: BookingPage | null;
   returned: BookingPage | null;
-  errors: Partial<Record<"fleet" | "pending" | "returned", string>>;
+  finance: OwnerFinancialAlerts | null;
+  errors: Partial<Record<"fleet" | "pending" | "returned" | "finance", string>>;
 };
-const emptyOverview: Overview = { fleet: null, pending: null, returned: null, errors: {} };
+const emptyOverview: Overview = { fleet: null, pending: null, returned: null, finance: null, errors: {} };
 const shortcutClass = "flex min-w-0 items-center gap-3 rounded-xl border border-ui-border bg-surface-card p-4 text-sm font-semibold text-text-primary hover:border-brand-300 hover:bg-brand-50/40 dark:hover:bg-brand-950/30";
 
 export default function OwnerHomePage() {
@@ -43,17 +45,20 @@ function OwnerOverview() {
     void Promise.allSettled([
       getFleetCalendar({ fromDate: today, toDate: dateShift(today, 1), keyword: "", vehicleType: "", state: "", page: 1, pageSize: 1 }, controller.signal),
       getOwnerBookings({ status: "Pending", page: 1, pageSize: 5 }),
-      getOwnerBookings({ status: "Returned", page: 1, pageSize: 5 }),
-    ]).then(([fleet, pending, returned]) => {
+      getOwnerBookings({ status: "ReturnQueue", page: 1, pageSize: 5 }),
+      getOwnerFinancialAlerts(),
+    ]).then(([fleet, pending, returned, finance]) => {
       if (controller.signal.aborted) return;
       setData({
         fleet: fleet.status === "fulfilled" ? fleet.value : null,
         pending: pending.status === "fulfilled" ? pending.value : null,
         returned: returned.status === "fulfilled" ? returned.value : null,
+        finance: finance.status === "fulfilled" ? finance.value : null,
         errors: {
           ...(fleet.status === "rejected" ? { fleet: getApiErrorMessage(fleet.reason, t("home.errors.fleet")) } : {}),
           ...(pending.status === "rejected" ? { pending: getApiErrorMessage(pending.reason, t("home.errors.pending")) } : {}),
           ...(returned.status === "rejected" ? { returned: getApiErrorMessage(returned.reason, t("home.errors.returned")) } : {}),
+          ...(finance.status === "rejected" ? { finance: getApiErrorMessage(finance.reason, t("home.finance.error")) } : {}),
         },
       });
       setLoading(false);
@@ -65,7 +70,7 @@ function OwnerOverview() {
   const retry = () => setRefresh((value) => value + 1);
   const metrics = [
     { label: t("home.metrics.pending.label"), value: data.pending?.totalCount, icon: ClipboardCheck, tone: "amber", to: "/owner/bookings?status=Pending", description: t("home.metrics.pending.description") },
-    { label: t("home.metrics.returns.label"), value: data.returned?.totalCount, icon: RotateCcw, tone: "blue", to: "/owner/bookings?status=Returned", description: t("home.metrics.returns.description") },
+    { label: t("home.metrics.returns.label"), value: data.returned?.totalCount, icon: RotateCcw, tone: "blue", to: "/owner/bookings?status=ReturnQueue", description: t("home.metrics.returns.description") },
     { label: t("home.metrics.pickups.label"), value: summary?.pickupsNext24Hours, icon: Car, tone: "brand", to: "/owner/calendar", description: t("home.metrics.pickups.description") },
     { label: t("home.metrics.dueReturns.label"), value: summary?.returnsNext24Hours, icon: CalendarDays, tone: "emerald", to: "/owner/calendar", description: t("home.metrics.dueReturns.description") },
   ] as const;
@@ -99,8 +104,16 @@ function OwnerOverview() {
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <BookingWorklist title={t("home.worklists.pending.title")} description={t("home.worklists.pending.description")} status="Pending" data={data.pending} loading={loading} error={data.errors.pending} onRetry={retry} />
-        <BookingWorklist title={t("home.worklists.returned.title")} description={t("home.worklists.returned.description")} status="Returned" data={data.returned} loading={loading} error={data.errors.returned} onRetry={retry} />
+        <BookingWorklist title={t("home.worklists.returned.title")} description={t("home.worklists.returned.description")} status="ReturnQueue" data={data.returned} loading={loading} error={data.errors.returned} onRetry={retry} />
       </div>
+
+      <SectionPanel title={t("home.finance.title")} description={t("home.finance.description")}>
+        {loading ? <LoadingSpinner /> : data.errors.finance ? <LoadError message={data.errors.finance} onRetry={retry} /> : data.finance && <div className="grid gap-3 sm:grid-cols-2">{[
+          { key: "held", count: data.finance.heldBookings, to: "/owner/bookings?financialStatus=EscrowHeld" },
+          { key: "surcharge", count: data.finance.outstandingSurchargeBookings, to: "/owner/bookings?financialStatus=SurchargeOutstanding" },
+          { key: "withdrawal", count: data.finance.pendingWithdrawals, to: "/account/wallet?tab=withdrawals" },
+        ].map(item => <Link key={item.key} to={item.to} className={shortcutClass}><span className="flex-1">{t(`home.finance.${item.key}`)}</span><strong className="text-lg tabular-nums">{item.count}</strong><ArrowRight className="h-4 w-4" /></Link>)}</div>}
+      </SectionPanel>
 
       <SectionPanel title={t("home.shortcuts.title")} description={t("home.shortcuts.description")}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -122,7 +135,7 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
 }
 
 function BookingWorklist({ title, description, status, data, loading, error, onRetry }: {
-  title: string; description: string; status: "Pending" | "Returned"; data: BookingPage | null; loading: boolean; error?: string; onRetry: () => void;
+  title: string; description: string; status: "Pending" | "ReturnQueue"; data: BookingPage | null; loading: boolean; error?: string; onRetry: () => void;
 }) {
   const { t } = useTranslation("owner");
   return <SectionPanel title={title} description={description} action={<Link to={`/owner/bookings?status=${status}`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300">{t("home.worklists.viewAll")}<ArrowRight className="h-3.5 w-3.5" /></Link>}>

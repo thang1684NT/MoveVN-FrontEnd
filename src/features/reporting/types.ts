@@ -1,20 +1,46 @@
 export type ReportGranularity = "day" | "week" | "month";
 export type ReportFilters = { fromDate: string; toDate: string; granularity: ReportGranularity };
 export type ReportPage<T> = { items: T[]; totalCount: number; page: number; pageSize: number };
-export type ExplorerQuery = ReportFilters & { page: number; pageSize: number; keyword?: string; status?: string; onlyWithoutBookings?: boolean };
+export type VehicleScopeFilters = { vehicleType?: string; brandId?: number | null; modelId?: number | null; city?: string };
+export type VehicleScopeOptions = {
+  vehicleTypes: string[];
+  brands: { id: number; name: string; vehicleType: string }[];
+  models: { id: number; brandId: number; name: string }[];
+  cities: string[];
+};
+export type ExplorerQuery = ReportFilters & VehicleScopeFilters & { page: number; pageSize: number; keyword?: string; status?: string; onlyWithoutBookings?: boolean };
+export type BookingFinancialAmounts = {
+  bookingValue: number; depositRequired: number; directPaymentPlanned: number; securityDeposit: number;
+  platformFeePlanned: number; deliveryFee: number; promotionDiscount: number;
+  onlineCollected: number; onlineRefunded: number; onlineNet: number; escrowHeld: number;
+  platformFeeRecorded: number; ownerWalletNet: number; sponsorSubsidy: number;
+  surcharges: number; surchargesPaid: number; surchargesOutstanding: number;
+};
 export type BookingReportRow = {
   id: number; bookingCode: string; vehicleId: number; vehicleName: string; customerName: string; ownerName: string;
   status: string; createdAt: string; startDate: string; endDate: string; totalAmount: number;
+  financials?: BookingFinancialAmounts;
 };
 export type BookingExplorerReport = {
+  financials?: BookingFinancialAmounts;
   summary: { totalCreated: number; statusesInPeriod: { status: string; count: number; percentage: number }[] };
   history: ReportPage<BookingReportRow>;
 };
 export type VehicleUsageRow = { vehicleId: number; vehicleName: string; licensePlate: string; vehicleType: string; status: string; bookings: number; bookedDays: number };
+export type VehicleUsageSummary = {
+  key: string; name: string; vehicleCount: number; vehiclesWithBookings: number;
+  bookings: number; bookedDays: number; bookingValue: number;
+  brandName?: string; modelName?: string;
+};
 export type VehicleExplorerReport = {
   totalVehicles: number; vehiclesWithBookings: number; vehiclesWithoutBookings: number;
   daily: { date: string; vehiclesWithBookings: number; bookings: number }[];
   vehicles: ReportPage<VehicleUsageRow>;
+  brands: VehicleUsageSummary[];
+  models: VehicleUsageSummary[];
+  variants: VehicleUsageSummary[];
+  types: VehicleUsageSummary[];
+  filterOptions?: VehicleScopeOptions;
 };
 export type UserExplorerReport = {
   newAccounts: number; newAccountTrend: { period: string; newAccounts: number }[];
@@ -43,6 +69,7 @@ export type ReportTrendPoint = {
   recordedRevenue: number; newUsers: number; newVehicles: number; ticketsCreated: number;
 };
 export type StatisticalReport = {
+  bookingFinancials?: BookingFinancialAmounts;
   period: ReportFilters & { days: number }; comparisonPeriod: ReportFilters & { days: number };
   generatedAt: string; timeZone: string; summary: ReportMetrics; previousSummary: ReportMetrics;
   snapshot: {

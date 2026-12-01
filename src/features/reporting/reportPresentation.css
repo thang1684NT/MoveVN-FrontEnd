@@ -1,0 +1,12 @@
+.ops-dash-card.report-panel {
+  --report-accent: var(--ops-chart-brand);
+  border-top: 2px solid color-mix(in srgb, var(--report-accent) 54%, var(--color-border));
+}
+.report-panel[data-tone="teal"] { --report-accent: var(--ops-chart-teal); }
+.report-panel[data-tone="sky"] { --report-accent: var(--ops-chart-sky); }
+.report-panel[data-tone="amber"] { --report-accent: var(--ops-chart-amber); }
+.report-panel[data-tone="rose"] { --report-accent: var(--ops-chart-rose); }
+.report-panel > header { flex-shrink: 0; }
+.report-section-heading { border-bottom: 1px solid var(--color-border); }
+.report-dialog { border-top: 2px solid color-mix(in srgb, var(--ops-chart-brand) 54%, var(--color-border)); }
+.ops-dash-card.report-metric-highlight { border-color: color-mix(in srgb, var(--color-primary) 25%, var(--color-border)); }

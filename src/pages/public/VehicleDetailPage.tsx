@@ -113,7 +113,7 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
 
     const selectable = !isPast && !isBusy;
 
-    let cls = "relative flex h-9 w-9 items-center justify-center text-xs transition-colors ";
+    let cls = "relative flex h-9 w-full min-w-0 max-w-9 items-center justify-center text-xs transition-colors ";
     if (isStart) cls += "bg-brand-600 text-white font-bold rounded-l-full ";
     else if (isEnd) cls += "bg-brand-600 text-white font-bold rounded-r-full ";
     else if (inRange) cls += "bg-brand-100 text-brand-800 ";
@@ -125,7 +125,7 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
     if ((isStart || isEnd) && dateStr === formatDate(new Date())) cls += "ring-2 ring-white ";
 
     days.push(
-      <div key={d} className="flex justify-center">
+      <div key={d} className="flex min-w-0 justify-center">
         {selectable ? (
           <button type="button" onClick={() => onSelect(date)} className={cls}>
             {isStart && selection.start && selection.end && (
@@ -163,7 +163,7 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
         {weekDays.map((d) => <div key={d} className="text-xs font-medium text-text-muted dark:text-text-muted py-1">{d}</div>)}
         {days}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-ui-border pt-3 text-xs leading-5 text-text-secondary">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pt-3 text-xs leading-5 text-text-secondary">
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-brand-600" />{t("calendar.selectedDay")}</span>
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-brand-200 bg-brand-100 dark:border-brand-700 dark:bg-brand-900/40" />{t("calendar.inRange")}</span>
         <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full border border-red-200 bg-red-100 dark:border-red-700 dark:bg-red-900/40" />{t("calendar.busy")}</span>
@@ -183,7 +183,7 @@ function VehicleDetailSkeleton() {
             <Skeleton className="h-4 w-32" />
           </div>
         </div>
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-6">
             <Skeleton className="aspect-[16/9] w-full rounded-xl" />
             <div className="rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated p-5">
@@ -534,7 +534,7 @@ export default function VehicleDetailPage() {
     return <VehicleDetailSkeleton />;
   }
 
-  const displayPrice = vehicle.currentPricePerDay ?? vehicle.pricePerDay;
+  const displayPrice = pricingQuote?.averageDailyPrice ?? vehicle.currentPricePerDay ?? vehicle.pricePerDay;
   const previewItems = vehicleImages.map((img, idx) => ({
     url: img.imageUrl,
     label: img.isPrimary ? t("photos.primary") : t("photos.numbered", { index: idx + 1 }),
@@ -584,8 +584,8 @@ export default function VehicleDetailPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
+      <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-4">
           {imagesLoading ? (
             <Skeleton className="aspect-[16/9] w-full rounded-xl" />
           ) : vehicleImages.length > 0 ? (
@@ -779,11 +779,11 @@ export default function VehicleDetailPage() {
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated p-5 shadow-sm [&_label]:font-semibold [&_label]:text-text-primary">
-            <div className="flex items-center justify-between">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <h2 className="text-sm font-semibold text-[color:var(--color-action)] dark:text-brand-300">{t("pricing.rentPrice")}</h2>
-              <p className="text-2xl font-bold text-brand-700 dark:text-brand-400">
+              <p className="min-w-0 max-w-full break-words text-2xl font-bold text-brand-700 dark:text-brand-400">
                 {t("pricing.perDay", { price: money(displayPrice) })}
               </p>
             </div>

@@ -57,7 +57,7 @@ import type { BookingTopUpPendingResponse } from "@/features/payments/services/p
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-  import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate } from "@/features/booking/bookingStatus";
+import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate, hasPaidDeposit } from "@/features/booking/bookingStatus";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -657,6 +657,12 @@ export default function BookingDetailPage() {
   if (!booking) return <p className="text-sm text-red-600">{t("detail.notFound")}</p>;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
+  const actualPickupTime = checkInReport?.createdAt ?? null;
+  const actualReturnedTime = checkOutReport?.actualReturnAt ?? checkOutReport?.createdAt ?? booking.returnedAt ?? null;
+  // Owner nhận phần escrow còn lại sau khi sàn khấu trừ phí nền tảng (khớp SponsorSettlementCalculator).
+  const ownerEscrowHeld = Math.max(booking.escrowAmount, 0);
+  const ownerFeeFromEscrow = Math.min(booking.platformFee, ownerEscrowHeld);
+  const ownerNetReceive = Math.max(ownerEscrowHeld - ownerFeeFromEscrow, 0);
   const isOwner = primaryRole === "Owner" && user?.userId === booking.ownerId;
   const isCustomer = primaryRole === "Customer" && user?.userId === booking.customerId;
   const isStaffViewer = !isOwner && !isCustomer
@@ -685,7 +691,19 @@ export default function BookingDetailPage() {
                     <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                       <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-sm font-bold text-text-primary">{t("inspection.checkInReport")}</span>
+                        <div>
+                          <span className="text-sm font-bold text-text-primary">{t("inspection.checkInReport")}</span>
+                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs font-normal text-text-secondary">
+                            <Clock className="h-3.5 w-3.5 shrink-0 text-brand-600" />
+                            <span className="font-medium text-brand-700">{t("inspection.checkInTime")}:</span>
+                            <time dateTime={checkInReport.createdAt} className="font-normal tabular-nums">
+                              {new Date(checkInReport.createdAt).toLocaleTimeString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}
+                            </time>
+                            <time dateTime={checkInReport.createdAt} className="font-normal tabular-nums">
+                              {new Date(checkInReport.createdAt).toLocaleDateString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" })}
+                            </time>
+                          </div>
+                        </div>
                       </div>
                       <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkInReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
                         {checkInReport.requiresRevision ? t("inspection.statusRevisionRequested") : checkInReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
@@ -916,7 +934,24 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   </div>
-                  <p className="text-sm">{t("inspection.handoverTime", { time: checkOutReport.actualReturnAt ? new Date(checkOutReport.actualReturnAt).toLocaleString(getFormatLocale()) : t("inspection.legacyReportNoTime") })}</p>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-emerald-100 bg-emerald-50/60 px-3 py-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                      <Clock className="h-4 w-4 shrink-0" />
+                      {t("inspection.handoverTimeLabel")}
+                    </span>
+                    {checkOutReport.actualReturnAt ? (
+                      <>
+                        <time dateTime={checkOutReport.actualReturnAt} className="text-sm font-semibold tabular-nums text-text-primary">
+                          {new Date(checkOutReport.actualReturnAt).toLocaleTimeString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}
+                        </time>
+                        <time dateTime={checkOutReport.actualReturnAt} className="text-xs font-medium tabular-nums text-text-secondary">
+                          {new Date(checkOutReport.actualReturnAt).toLocaleDateString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" })}
+                        </time>
+                      </>
+                    ) : (
+                      <span className="text-xs font-medium text-text-secondary">{t("inspection.legacyReportNoTime")}</span>
+                    )}
+                  </div>
                   <InspectionPdfButton booking={booking} report={checkOutReport} />
                   <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <CheckoutReportHistory report={checkOutReport} />
@@ -1195,6 +1230,12 @@ export default function BookingDetailPage() {
                     <Clock className="h-4 w-4 shrink-0" />
                     <span>{formatTime(booking.startDate)}</span>
                   </div>
+                  {actualPickupTime && (
+                    <div className="flex items-center gap-1 text-sm font-semibold text-emerald-700 pt-0.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>{t("detail.actualPickupTime")}: {formatDateTime(actualPickupTime)}</span>
+                    </div>
+                  )}
                   <div className="flex items-start gap-1 text-sm text-text-secondary pt-0.5">
                     <MapPin className="h-4.5 w-4.5 text-text-muted shrink-0 mt-0.5" />
                     <span>{booking.pickupAddress}</span>
@@ -1210,6 +1251,12 @@ export default function BookingDetailPage() {
                     <Clock className="h-4 w-4 shrink-0" />
                     <span>{formatTime(booking.endDate)}</span>
                   </div>
+                  {actualReturnedTime && (
+                    <div className="flex items-center gap-1 text-sm font-semibold text-amber-700 pt-0.5">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>{t("detail.actualReturnTime")}: {formatDateTime(actualReturnedTime)}</span>
+                    </div>
+                  )}
                   <div className="flex items-start gap-1 text-sm text-text-secondary pt-0.5">
                     <MapPin className="h-4.5 w-4.5 text-text-muted shrink-0 mt-0.5" />
                     <span>{booking.returnAddress || booking.pickupAddress}</span>
@@ -1693,7 +1740,7 @@ export default function BookingDetailPage() {
               <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-4 space-y-3.5">
                 <div className="flex items-center justify-between border-b border-brand-100 pb-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-700">{t("detail.paymentSchedule")}</span>
-                  {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status) ? (
+                  {hasPaidDeposit(booking.status) ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
                       <CheckCircle2 className="h-3 w-3" /> {booking.remainingAmount > 0 ? t("detail.depositPaid") : t("detail.fullyPaid")}
                     </span>
@@ -1709,7 +1756,7 @@ export default function BookingDetailPage() {
                   <div className="flex items-center justify-between p-3 bg-surface-card rounded-lg border border-brand-100 shadow-sm relative overflow-hidden">
                     <div className="space-y-0.5">
                       <p className="text-xs text-text-muted font-bold uppercase tracking-wider">
-                        {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
+                        {hasPaidDeposit(booking.status)
                           ? t("detail.depositPaidAmount")
                           : t("detail.depositDueAmount")}
                       </p>
@@ -1746,7 +1793,7 @@ export default function BookingDetailPage() {
                 <div className="flex gap-2 items-start text-caption text-brand-700 leading-relaxed pt-2 border-t border-brand-100/50">
                   <Info className="h-3.5 w-3.5 shrink-0 text-brand-650 mt-0.5" />
                   <span>
-                    {["DepositPaid", "Confirmed", "InProgress", "Completed"].includes(booking.status)
+                    {hasPaidDeposit(booking.status)
                       ? booking.remainingAmount > 0
                         ? t("detail.depositRemainingHint")
                         : t("detail.depositFullyPaidHint")
@@ -1811,6 +1858,54 @@ export default function BookingDetailPage() {
                 <span className="text-sm font-bold text-text-primary">{t("detail.total")}</span>
                 <span className="text-lg font-bold text-text-primary">{formatCurrency(booking.totalAmount)}</span>
               </div>
+
+              {/* Owner: tiền escrow đang được sàn giữ và số thực nhận */}
+              {isOwner && ownerEscrowHeld > 0 && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+                      <Wallet className="h-4 w-4" /> {t("detail.ownerSettlementTitle")}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-bold border ${
+                        booking.escrowStatus === "Released"
+                          ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                          : booking.escrowStatus === "Refunded"
+                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                            : "bg-amber-50 text-amber-700 border-amber-200"
+                      }`}
+                    >
+                      {booking.escrowStatus === "Released"
+                        ? t("detail.escrowReleased")
+                        : booking.escrowStatus === "Refunded"
+                          ? t("detail.escrowRefunded")
+                          : t("detail.escrowHeld")}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5 text-sm">
+                    <div className="flex justify-between items-center">
+                      <span className="text-text-secondary">{t("detail.ownerEscrowHeld")}</span>
+                      <span className="font-semibold text-text-primary">{formatCurrency(ownerEscrowHeld)}</span>
+                    </div>
+                    {ownerFeeFromEscrow > 0 && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-text-secondary">{t("detail.ownerPlatformFeeDeducted")}</span>
+                        <span className="font-semibold text-rose-600">-{formatCurrency(ownerFeeFromEscrow)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between items-center border-t border-emerald-200/70 pt-1.5">
+                      <span className="font-bold text-emerald-800">{t("detail.ownerNetReceive")}</span>
+                      <span className="text-base font-bold text-emerald-800">{formatCurrency(ownerNetReceive)}</span>
+                    </div>
+                  </div>
+                  <p className="text-caption text-emerald-700 leading-relaxed">{t("detail.ownerSettlementNote")}</p>
+                  {booking.remainingAmount > 0 && (
+                    <p className="text-caption text-emerald-700 leading-relaxed">
+                      {t("detail.ownerDirectRemainingHint", { amount: formatCurrency(booking.remainingAmount) })}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {(booking.securityDepositAmount ?? 0) > 0 && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
