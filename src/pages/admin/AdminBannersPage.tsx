@@ -588,7 +588,7 @@ export default function AdminBannersPage() {
 
         {isLoading && (
           <div className="flex justify-center border-t border-ui-border py-4">
-            <LoadingSpinner className="h-5 w-5" />
+            <LoadingSpinner variant="inline" className="h-5 w-5" />
           </div>
         )}
 

@@ -266,7 +266,7 @@ export default function AssistantRolloutPanel() {
 
       {loading && !config ? (
         <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm font-medium text-text-muted">
-          <LoadingSpinner className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
+          <LoadingSpinner variant="inline" className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
         </div>
       ) : config ? (
         <div className="grid min-w-0 gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">

@@ -303,7 +303,7 @@ export default function AdminAiSystemPage() {
     if (loading && data === emptyAiSystemConfig) {
       return (
         <div className="flex min-h-[320px] items-center justify-center gap-2 rounded-2xl border border-ui-border bg-surface-card text-sm font-medium text-text-muted">
-          <LoadingSpinner className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
+          <LoadingSpinner variant="inline" className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
         </div>
       );
     }

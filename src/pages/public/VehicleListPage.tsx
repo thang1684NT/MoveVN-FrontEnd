@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import ScooterLoading from "@/components/common/ScooterLoading";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -1909,7 +1910,7 @@ export default function VehicleListPage() {
             <h1 className="mt-1 text-xl font-bold tracking-tight text-text-primary dark:text-white">
               {t("results.title", { area: selectedAreaLabel })}
             </h1>
-            {isSearchReady ? (
+            {isSearchReady && !isLoading ? (
               <p className="mt-1 text-sm font-medium text-text-muted dark:text-text-muted">
                 {selectedRentalDays > 0
                   ? t("results.countFoundDays", { total: totalCount, days: selectedRentalDays })
@@ -1918,7 +1919,7 @@ export default function VehicleListPage() {
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
+            {isLoading && viewMode === "map" ? <LoadingSpinner variant="inline" className="h-5 w-5 text-brand-600" /> : null}
             <div className="inline-flex rounded-lg border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-elevated" aria-label={t("results.viewModeAria")}>
               <button type="button" onClick={() => { setViewMode("list"); requestUrlSync(); }}
                 aria-pressed={viewMode === "list"}
@@ -1962,17 +1963,8 @@ export default function VehicleListPage() {
               center={customerLocation} pickupAddress={pickupAddress}
               radiusKm={parseBoundedNumber(radiusKm, 10, MIN_RADIUS_KM, MAX_RADIUS_KM)} queryString={vehicleSearchQuery} />
           </Suspense>
-        ) : isLoading && items.length === 0 ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: PAGE_SIZE }).map((_, index) => (
-              <div key={index}>
-                <div className="aspect-[4/3] rounded-md bg-surface-subtle dark:bg-surface-elevated" />
-                <div className="mt-3 h-4 w-2/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
-                <div className="mt-2 h-3 w-1/2 rounded bg-surface-subtle dark:bg-surface-elevated" />
-                <div className="mt-2 h-3 w-1/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
-              </div>
-            ))}
-          </div>
+        ) : isLoading ? (
+          <ScooterLoading className="min-h-[360px]" />
         ) : items.length === 0 ? (
           <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-12 text-center shadow-sm dark:border-ui-border dark:bg-surface-elevated">
             <Car className="h-16 w-16 text-slate-300 dark:text-text-muted" />
@@ -2010,7 +2002,7 @@ export default function VehicleListPage() {
           </div>
         )}
 
-        {viewMode === "list" && totalPages > 1 ? (
+        {viewMode === "list" && !isLoading && totalPages > 1 ? (
           <div className="mt-10 flex items-center justify-between border-t border-ui-border px-1 pt-6 dark:border-ui-border">
             <div className="text-xs font-medium text-text-muted dark:text-text-muted">
               {t("results.page", { page, total: totalPages })}

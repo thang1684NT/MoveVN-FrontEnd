@@ -996,7 +996,7 @@ export default function AdminPlatformFeeRulesPage() {
                 </table>
               </div>
 
-              {isLoading ? <div className="flex justify-center border-t border-ui-border py-4"><LoadingSpinner className="h-5 w-5" /></div> : null}
+              {isLoading ? <div className="flex justify-center border-t border-ui-border py-4"><LoadingSpinner variant="inline" className="h-5 w-5" /></div> : null}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border bg-surface-base px-4 py-3">
                 <span className="text-xs text-text-muted">
@@ -1163,7 +1163,7 @@ export default function AdminPlatformFeeRulesPage() {
                 </table>
               </div>
 
-              {ownersLoading ? <div className="flex justify-center border-t border-ui-border py-4"><LoadingSpinner className="h-5 w-5" /></div> : null}
+              {ownersLoading ? <div className="flex justify-center border-t border-ui-border py-4"><LoadingSpinner variant="inline" className="h-5 w-5" /></div> : null}
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border bg-surface-base px-4 py-3">
                 <span className="text-xs text-text-muted">

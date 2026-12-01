@@ -36,7 +36,7 @@ export default function LicenseCompatibilityModal({
           <div className="mb-2 text-sm font-medium text-text-secondary">{t("licenseModal.intro")}</div>
           {isLoading ? (
             <div className="flex items-center gap-2 py-4 text-sm text-text-muted">
-              <LoadingSpinner className="h-4 w-4" /> {t("licenseModal.loading")}
+              <LoadingSpinner variant="inline" className="h-4 w-4" /> {t("licenseModal.loading")}
             </div>
           ) : compatibleClasses.length > 0 ? (
             <div className="popup-scrollbar max-h-72 space-y-2 overflow-y-auto pr-1">

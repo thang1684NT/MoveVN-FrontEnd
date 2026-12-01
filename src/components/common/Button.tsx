@@ -62,7 +62,7 @@ export default function Button({
       aria-busy={isLoading || undefined}
       {...props}
     >
-      {isLoading ? <LoadingSpinner className="h-4 w-4" /> : null}
+      {isLoading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : null}
       {children}
     </button>
   );

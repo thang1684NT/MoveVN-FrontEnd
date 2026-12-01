@@ -556,7 +556,7 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
 
           <span className="pointer-events-none absolute left-3 top-3 z-[800] inline-flex items-center gap-2 rounded-full border border-ui-border bg-surface-card/95 px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-sm dark:border-ui-border dark:bg-surface-elevated/95 dark:text-text-muted">
             {t("map.mapCount", { located: vehicles.length, total: totalCount })}
-            {loading && <LoadingSpinner className="h-3.5 w-3.5" />}
+            {loading && <LoadingSpinner variant="inline" className="h-3.5 w-3.5" />}
           </span>
 
           {clusterIds && (

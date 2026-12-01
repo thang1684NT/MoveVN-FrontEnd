@@ -158,7 +158,7 @@ export default function AdminPricingRegionsPage() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between border-t border-ui-border px-4 py-3">
             <div className="text-sm text-text-muted">{t("pricingRegions.page", { page, total: totalPages })}</div>
-            {isLoading && <LoadingSpinner className="h-4 w-4" />}
+            {isLoading && <LoadingSpinner variant="inline" className="h-4 w-4" />}
             <div className="flex items-center gap-1">
               <button aria-label={t("ui.previous")} type="button" disabled={page <= 1} onClick={() => goToPage(page - 1)} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
               {pageNumbers.map((p, i) => p === "..." ? <span key={`e-${i}`} className="flex h-8 w-8 items-center justify-center text-sm text-text-muted">...</span> : (
