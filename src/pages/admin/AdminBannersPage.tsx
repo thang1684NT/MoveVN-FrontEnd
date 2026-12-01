@@ -2,7 +2,7 @@ import { OperationsFilterPanel } from "@/components/operations/OperationsPanel";
 import OperationsFilterField from "@/components/operations/OperationsFilterField";
 import OperationsField from "@/components/operations/OperationsField";
 import OperationsHero from "@/components/operations/OperationsHero";
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Pencil, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Pencil, Plus, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ActiveToggle from "@/components/common/ActiveToggle";
@@ -697,7 +697,7 @@ export default function AdminBannersPage() {
               )}
               <div>
                 <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-                  {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                  {uploading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />}
                   {uploading ? t("banners.uploading") : imageUrl ? t("banners.changeImage") : t("banners.uploadImage")}
                 </Button>
                 <p className="mt-1.5 text-xs text-text-muted">{t("banners.dragHint")}</p>

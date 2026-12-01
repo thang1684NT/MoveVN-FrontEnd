@@ -259,7 +259,7 @@ export default function AssistantRolloutPanel() {
             void load();
           }}
         >
-          <RefreshCw className={cn("h-3.5 w-3.5", (busy || loading) && "animate-spin")} />
+          {busy || loading ? <LoadingSpinner variant="inline" className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
           {t("aiSystem.rollout.reload")}
         </Button>
       </header>

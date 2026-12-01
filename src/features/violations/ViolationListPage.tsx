@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, ChevronLeft, ChevronRight, Clock3, Inbox, RefreshCw, Search, SlidersHorizontal, UserRound, X } from "lucide-react";
 import Button from "@/components/common/Button";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { fieldClass, listViolations, panelClass, reasons, statusLabels, targetLabels, violationError, type ViolationPage, type ViolationReason } from "./violationService";
 import { LoadingCards, StatusBadge, TargetIcon } from "./ViolationUI";
@@ -32,7 +33,7 @@ export default function ViolationListPage({ staff = false }: { staff?: boolean }
       eyebrow=""
       title={staff ? t("list.titleStaff") : t("list.titleMine")}
       description={staff ? t("list.descriptionStaff") : t("list.descriptionMine")}
-      actions={<Button variant="secondary" className="!rounded-xl" disabled={loading} onClick={() => setReload(x => x + 1)}><RefreshCw size={15} className={loading ? "animate-spin" : ""} />{t("list.refresh")}</Button>}
+      actions={<Button variant="secondary" className="!rounded-xl" disabled={loading} onClick={() => setReload(x => x + 1)}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw size={15} />}{t("list.refresh")}</Button>}
     />
     <section className={panelClass + " !p-0"} aria-label={t("list.filtersTitle")}><div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-border px-5 py-4 dark:border-ui-border"><h2 className="flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal size={16} className="text-brand-500" />{t("list.filtersTitle")}</h2>{filtered && <button type="button" onClick={() => { setSearch(""); setParams({}); }} className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-300"><X size={13} />{t("list.clearFilters")}</button>}</div>
       <form className={"grid items-end gap-4 p-5 sm:grid-cols-2 " + (staff ? "xl:grid-cols-[1fr_1fr_1fr_1.5fr_auto]" : "xl:grid-cols-[1fr_1fr_1.5fr_auto]")} onSubmit={e => { e.preventDefault(); filter("keyword", search.trim()); }}>

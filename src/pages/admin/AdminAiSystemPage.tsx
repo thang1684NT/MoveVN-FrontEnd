@@ -368,7 +368,7 @@ export default function AdminAiSystemPage() {
                 void load();
               }}
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+              {loading ? <LoadingSpinner variant="inline" className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
               {loading ? t("aiSystem.loading") : t("aiSystem.reload")}
             </Button>
             <Button type="button" size="sm" onClick={() => openCreate("config")}>

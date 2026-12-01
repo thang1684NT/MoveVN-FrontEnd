@@ -10,10 +10,10 @@ export default function LoadingSpinner({ variant = "section", className, ...prop
   return (
     <span
       aria-hidden="true"
-      className={cn("scooter-loading-art loading-spinner", `loading-spinner--${variant}`, className)}
+      className={cn("loading-spinner", variant === "section" && "scooter-loading-art", `loading-spinner--${variant}`, className)}
       {...props}
     >
-      <ScooterIllustration />
+      {variant === "section" && <ScooterIllustration />}
     </span>
   );
 }

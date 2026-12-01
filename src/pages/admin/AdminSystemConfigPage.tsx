@@ -334,7 +334,7 @@ export default function AdminSystemConfigPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="secondary" size="sm" isLoading={refreshing} onClick={() => void loadConfigs(true)}>
-              <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
+              {!refreshing && <RefreshCw className="h-3.5 w-3.5" />}
               {t("systemConfig.refresh")}
             </Button>
             <Button

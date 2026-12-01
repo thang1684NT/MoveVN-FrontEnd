@@ -61,14 +61,12 @@
 }
 
 .loading-spinner--inline {
-  width: 2rem;
-  height: 1.5rem;
-  min-width: 1.75rem;
-}
-
-.loading-spinner--inline .scooter-illustration__wind,
-.loading-spinner--inline .scooter-illustration__road {
-  display: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: loading-spinner-rotate .7s linear infinite;
 }
 
 .scooter-illustration__ride {
@@ -129,6 +127,8 @@
   45% { transform: scaleY(.15); }
 }
 
+@keyframes loading-spinner-rotate { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
-  .scooter-illustration * { animation: none !important; }
+  .scooter-illustration *, .loading-spinner--inline { animation: none !important; }
 }

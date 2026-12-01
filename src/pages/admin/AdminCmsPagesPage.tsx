@@ -326,7 +326,7 @@ export default function AdminCmsPagesPage() {
                         aria-label={t("cmsPages.embedding.index")}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-md text-violet-700 transition-colors hover:bg-violet-50 hover:text-violet-800 disabled:cursor-not-allowed disabled:opacity-40"
                       >
-                        <RefreshCw className={`h-4 w-4 ${embeddingId === item.id ? "animate-spin" : ""}`} />
+                        {embeddingId === item.id ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
                       </button>
                       <button type="button" onClick={() => setConfirmDelete(item.id)} title={t("ui.delete")} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-600 transition-colors hover:bg-red-50 hover:text-red-700">
                         <Trash2 className="h-4 w-4" />
