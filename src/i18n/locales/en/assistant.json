@@ -264,5 +264,7 @@
   "Cuộc trò chuyện hơi dài nên mình chưa tra cứu hết. Bạn nhắn lại câu hỏi ngắn gọn hoặc nhờ nhân viên nhé.": "This conversation is a bit long, so I could not complete the lookup. Please send a shorter question or ask staff.",
   "Trợ lý đang được chuyển về chế độ cơ bản. Bạn thử lại sau ít phút nhé.": "The assistant is switching to basic mode. Please try again in a few minutes.",
   "Kho dữ liệu trò chuyện tạm thời chưa khả dụng. Bạn thử lại sau nhé.": "The conversation storage is temporarily unavailable. Please try again shortly.",
-  "Trợ lý chưa được kết nối đủ công cụ tra cứu. Bạn thử lại sau hoặc liên hệ nhân viên nhé.": "The assistant is missing its lookup tools right now. Please retry shortly or contact staff."
+  "Trợ lý chưa được kết nối đủ công cụ tra cứu. Bạn thử lại sau hoặc liên hệ nhân viên nhé.": "The assistant is missing its lookup tools right now. Please retry shortly or contact staff.",
+  "Mình chưa hoàn tất câu trả lời lần này. Bạn có thể thử lại hoặc nhờ nhân viên hỗ trợ nhé.": "I could not finish this answer. Please try again or ask a staff member for help.",
+  "Mình hỗ trợ tư vấn về xe, tìm xe thuê, đơn thuê và chính sách MoveVN. Bạn muốn mình giúp phần nào nhé?": "I can help with vehicles, rental advice, bookings and MoveVN policies. What would you like help with?"
 }
