@@ -45,6 +45,10 @@ export async function saveAiTask(data: Partial<AiTask>) {
   return res.data.data;
 }
 
+export async function deleteAiModel(id: number) {
+  await apiClient.delete(`${endpoints.admin.aiModels}/${id}`);
+}
+
 export async function saveAiPromptTemplate(data: Partial<AiPromptTemplate>) {
   const url = data.id ? `${endpoints.admin.aiPromptTemplates}/${data.id}` : endpoints.admin.aiPromptTemplates;
   const method = data.id ? apiClient.put : apiClient.post;

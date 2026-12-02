@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Boxes, Pencil, Plus } from "lucide-react";
+import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
+import { isAxiosError } from "axios";
 import Button from "@/components/common/Button";
+import Modal from "@/components/common/Modal";
+import type { AiModel } from "@/features/aiSystem/types";
 import {
   CapabilityChip,
   DataTable,
@@ -16,12 +19,42 @@ import {
 import { compactNumber, modelUsageCount } from "@/features/aiSystem/aiSystemModel";
 import type { AiSectionSharedProps } from "@/features/aiSystem/sections/types";
 
-export default function ModelsSection({ data, maps, onCreate, onEdit }: AiSectionSharedProps) {
+const cerebrasModels = [
+  { code: "qwen-3.8-27b", name: "Qwen 3.8 27B", labelKey: "aiSystem.models.createCerebrasQwen" },
+  { code: "gpt-oss-120b", name: "GPT OSS 120B", labelKey: "aiSystem.models.createCerebrasOss" },
+];
+
+export default function ModelsSection({ data, maps, onCreate, onEdit, onDeleteModel }: AiSectionSharedProps) {
   const { t } = useTranslation("admin");
   const [query, setQuery] = useState("");
   const [providerId, setProviderId] = useState("all");
   const [type, setType] = useState("all");
   const [status, setStatus] = useState("all");
+  const [removing, setRemoving] = useState<AiModel | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const cerebras = data.providers.find((provider) => provider.code.toLowerCase() === "cerebras");
+  const affectedConfigs = removing ? data.taskConfigs.filter((config) => config.modelId === removing.id) : [];
+  const affectedSteps = removing ? data.taskConfigs.filter((config) => config.modelId !== removing.id &&
+    config.providerId === removing.providerId && config.stepModel === removing.modelCode) : [];
+  const tasksWithoutBackup = data.tasks.filter((task) => affectedConfigs.some((config) => config.taskId === task.id && config.isActive) &&
+    !data.taskConfigs.some((config) => config.taskId === task.id && config.modelId !== removing?.id && config.isActive &&
+      maps.modelById.get(config.modelId)?.isEnabled && maps.providerById.get(config.providerId)?.isEnabled));
+
+  async function confirmDelete() {
+    if (!removing || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDeleteModel(removing);
+      setRemoving(null);
+    } catch (error) {
+      const detail = isAxiosError(error) ? error.response?.data : null;
+      setDeleteError(Array.isArray(detail?.errors) ? detail.errors.join(" ") : detail?.message ?? t("aiSystem.models.deleteFailed"));
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const types = useMemo(
     () => [...new Set(data.models.map((model) => model.modelType))].sort(),
@@ -51,10 +84,21 @@ export default function ModelsSection({ data, maps, onCreate, onEdit }: AiSectio
         description={t("aiSystem.models.description")}
         count={data.models.length}
         actions={
-          <Button type="button" size="sm" onClick={() => onCreate("model")}>
-            <Plus className="h-4 w-4" />
-            {t("aiSystem.models.create")}
-          </Button>
+          <>
+            {cerebras ? cerebrasModels.filter((preset) => !data.models.some((model) =>
+              model.providerId === cerebras.id && model.modelCode === preset.code)).map((preset) => (
+              <Button key={preset.code} type="button" variant="secondary" size="sm" onClick={() => onCreate("model", {
+                providerId: cerebras.id, modelCode: preset.code, displayName: preset.name,
+                modelType: "chat", isEnabled: true, supportsJson: true, supportsTools: true, supportsStreaming: true,
+              })}>
+                <Plus className="h-4 w-4" /> {t(preset.labelKey)}
+              </Button>
+            )) : null}
+            <Button type="button" size="sm" onClick={() => onCreate("model")}>
+              <Plus className="h-4 w-4" />
+              {t("aiSystem.models.create")}
+            </Button>
+          </>
         }
       />
 
@@ -160,12 +204,34 @@ export default function ModelsSection({ data, maps, onCreate, onEdit }: AiSectio
                   <InlineButton onClick={() => onEdit("model", model)}>
                     <Pencil className="h-3.5 w-3.5" /> {t("ui.edit")}
                   </InlineButton>
+                  <InlineButton tone="danger" onClick={() => { setRemoving(model); setDeleteError(""); }}>
+                    <Trash2 className="h-3.5 w-3.5" /> {t("aiSystem.models.remove")}
+                  </InlineButton>
                 </RowActions>,
               ]
             ))}
           />
         </div>
       )}
+      <Modal
+        isOpen={!!removing}
+        title={t("aiSystem.models.remove")}
+        onClose={() => { if (!deleting) setRemoving(null); }}
+        footer={<div className="flex justify-end gap-2">
+          <Button variant="secondary" disabled={deleting} onClick={() => setRemoving(null)}>{t("ui.cancel")}</Button>
+          <Button variant="danger" isLoading={deleting} onClick={() => void confirmDelete()}>{t("aiSystem.models.remove")}</Button>
+        </div>}
+      >
+        <div className="space-y-3 text-sm text-text-secondary">
+          <p>{t("aiSystem.models.deleteConfirm", { name: removing?.displayName || removing?.modelCode })}</p>
+          <p>{t("aiSystem.models.deleteConfigs", { count: affectedConfigs.length })}</p>
+          {affectedSteps.length > 0 ? <p>{t("aiSystem.models.deleteSteps", { count: affectedSteps.length })}</p> : null}
+          {tasksWithoutBackup.length > 0 ? <p className="text-amber-700 dark:text-amber-300">
+            {t("aiSystem.models.noBackup", { tasks: tasksWithoutBackup.map((task) => task.name).join(", ") })}
+          </p> : null}
+          {deleteError ? <p role="alert" className="text-rose-700 dark:text-rose-300">{deleteError}</p> : null}
+        </div>
+      </Modal>
     </section>
   );
 }

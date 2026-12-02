@@ -11,6 +11,7 @@ import {
 } from "@/features/aiSystem/components/AiSystemUi";
 import {
   defaultConfigForm,
+  canTestAiFallback,
   type AiConfigTestState,
   type AiSystemMaps,
 } from "@/features/aiSystem/aiSystemModel";
@@ -104,12 +105,7 @@ export default function TaskConfigDrawer({
   );
 
   const selectedModel = form.modelId ? maps.modelById.get(form.modelId) : undefined;
-  const canTestFallback =
-    editing &&
-    isVehicleChatbot &&
-    data.taskConfigs.some(
-      (config) => config.taskId === form.taskId && config.isActive && config.id !== form.id,
-    );
+  const canTestFallback = editing && canTestAiFallback(data, form);
 
   function submit() {
     if (!form.taskId || !form.providerId || !form.modelId) {
@@ -239,7 +235,8 @@ export default function TaskConfigDrawer({
                 ))}
               </select>
             </Field>
-            <Field label={t("aiSystem.fields.provider")}>
+            <Field label={t("aiSystem.fields.provider")}
+              hint={isVehicleChatbot ? t("aiSystem.routing.chatbotProvidersHint") : undefined}>
               <select
                 className={inputClass}
                 value={form.providerId ?? ""}

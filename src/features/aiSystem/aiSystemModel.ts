@@ -285,7 +285,21 @@ export function providerUsage(data: AiSystemConfig, providerId: number) {
 }
 
 export function modelUsageCount(data: AiSystemConfig, modelId: number) {
-  return data.taskConfigs.filter((config) => config.modelId === modelId).length;
+  const model = data.models.find((item) => item.id === modelId);
+  return data.taskConfigs.filter((config) => config.modelId === modelId ||
+    (model && config.providerId === model.providerId && config.stepModel === model.modelCode)).length;
+}
+
+export function canTestAiFallback(data: AiSystemConfig, config: Partial<AiTaskConfig>) {
+  const task = data.tasks.find((item) => item.id === config.taskId);
+  if (!task?.isEnabled || !["vehicle_chatbot", "query_parser", "vehicle_reranker", "embedding"].includes(task.code)) return false;
+  const candidates = sortTaskConfigs(data.taskConfigs.filter((item) => item.taskId === task.id && item.isActive &&
+    data.models.some((model) => model.id === item.modelId && model.isEnabled) &&
+    data.providers.some((provider) => provider.id === item.providerId && provider.isEnabled)));
+  if (candidates[0]?.id !== config.id) return false;
+  return candidates.slice(1).some((backup) =>
+    (task.code !== "embedding" || (backup.providerId === config.providerId && backup.modelId === config.modelId)) &&
+    data.providerKeys.some((key) => key.providerId === backup.providerId && key.isActive && key.hasKey));
 }
 
 export function promptVariableNames(prompt: {
