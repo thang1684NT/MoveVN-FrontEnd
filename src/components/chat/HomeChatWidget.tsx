@@ -206,7 +206,7 @@ function HomeChatPanel({ embedded }: { embedded?: EmbeddedChat }) {
   return (
     <>
       {isOpen ? renderChat(
-        <section aria-label="Tin nhắn booking" className={embedded ? "flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-card dark:bg-surface-elevated" : "fixed bottom-56 left-4 right-4 z-50 flex h-[min(560px,calc(100dvh-15rem))] flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-2xl sm:bottom-[14.5rem] sm:left-auto sm:right-7 sm:w-[390px] dark:border-ui-border dark:bg-surface-elevated"}>
+        <section aria-label="Tin nhắn booking" className={embedded ? "assistant-booking-chat flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-card dark:bg-surface-elevated" : "fixed bottom-56 left-4 right-4 z-50 flex h-[min(560px,calc(100dvh-15rem))] flex-col overflow-hidden rounded-2xl border border-ui-border bg-surface-card shadow-2xl sm:bottom-[14.5rem] sm:left-auto sm:right-7 sm:w-[390px] dark:border-ui-border dark:bg-surface-elevated"}>
           <header className={`flex shrink-0 items-center justify-between ui-primary ${embedded ? "px-3 py-2" : "px-4 py-3"}`}>
             <div className="flex min-w-0 items-center gap-2">
               {selectedRoomId && rooms.length > 1 ? (
