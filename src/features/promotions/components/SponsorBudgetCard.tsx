@@ -76,7 +76,7 @@ export default function SponsorBudgetCard({ compact = false }: { compact?: boole
        <div className="p-4 sm:p-5">
         {loading ? (
           <div className="flex h-16 items-center justify-center">
-            <LoadingSpinner className="h-5 w-5" />
+            <LoadingSpinner variant="inline" className="h-5 w-5" />
           </div>
         ) : error || !snapshot ? (
           <p className="text-sm text-text-muted">{t("sponsorBudget.loadError")}</p>

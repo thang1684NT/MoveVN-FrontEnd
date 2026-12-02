@@ -62,6 +62,8 @@ export default function LatePickupWaitCard({ booking, hasCheckIn, onUpdated }: {
     </div>;
   }
 
+  if (booking.hasLatePickupRisk !== true) return null;
+
   return <>
     <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50 p-4">
       <p className="text-sm">

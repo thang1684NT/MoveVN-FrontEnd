@@ -2,6 +2,7 @@ import { AlertCircle, ArrowUpRight, RefreshCw, type LucideIcon } from "lucide-re
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/common/Skeleton";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { cn } from "@/utils/cn";
 import { dashboardButton, formatCount, formatWorkTime } from "./dashboardFormat";
 import "./operationsDashboard.css";
@@ -36,7 +37,7 @@ export function LiveDashboardControls({ connection, updatedAt, busy, error, refr
           {t(`connection.${state}`)}
         </span>
         <button type="button" onClick={refresh} disabled={busy} className={cn(dashboardButton, "!min-h-9 !text-xs")}>
-          <RefreshCw className={cn("size-3.5", busy && "motion-safe:animate-spin")} /> {t("refresh")}
+          {busy ? <LoadingSpinner variant="inline" className="h-3.5 w-3.5" /> : <RefreshCw className="size-3.5" />} {t("refresh")}
         </button>
       </div>
       {updatedAt !== null && <p className="text-xs text-text-muted">{t("updated", { time: formatWorkTime(updatedAt, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })}</p>}

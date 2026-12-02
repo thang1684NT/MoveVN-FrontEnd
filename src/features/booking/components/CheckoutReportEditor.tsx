@@ -1,4 +1,5 @@
 import { deviceHandoverTime } from "../handoverTime";
+import ReturnTimeField from "./ReturnTimeField";
 import CheckoutSurchargePicker from "./CheckoutSurchargePicker";
 import { validateSurchargeSelection } from "../checkoutSurcharges";
 import type { CheckoutSurchargeSelection } from "../types";
@@ -59,7 +60,7 @@ export default function CheckoutReportEditor({ booking, report, initialKm, onSav
     <Modal isOpen={open} onClose={() => { if (!busy) setOpen(false); }} title={t("checkout.editTitle")}>
       <div className="space-y-3 text-sm">
         <p>{t("checkout.editIntro")}</p>
-        <label className="block">{t("checkout.editActualReturnAt")}<input aria-label={t("checkout.editActualReturnAtAria")} type="datetime-local" value={at} onChange={e => setAt(e.target.value)} className="mt-1 w-full rounded border p-2" /><button type="button" onClick={() => setAt(deviceHandoverTime())} className="mt-2 text-brand-700 underline">{t("checkout.editUseCurrentTime")}</button></label>
+        <ReturnTimeField value={at} onChange={setAt} startDate={checkoutStartDate(booking)} disabled={busy} />
         <label className="block">{t("checkout.editOdometer")}<input aria-label={t("checkout.editOdometerAria")} type="number" min="0" value={km} onChange={e => setKm(e.target.value)} className="mt-1 w-full rounded border p-2" /></label>
         <MileageFeePreview booking={booking} initialKm={initialKm} finalKm={km} />
         <CheckoutSurchargePicker booking={booking} value={additionalSurcharges} onChange={setAdditionalSurcharges} disabled={busy} />

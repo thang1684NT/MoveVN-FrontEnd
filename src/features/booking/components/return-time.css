@@ -1,0 +1,42 @@
+.checkout-time-field { padding: .875rem; border: 1px solid var(--color-border); border-radius: .75rem; background: var(--color-surface-base); }
+.checkout-time-field .checkout-time-label { color: var(--color-text-primary); font-size: .75rem; font-weight: 600; margin-bottom: .625rem; }
+.checkout-time-fields { display: flex; gap: .5rem; }
+.checkout-time-fields > button { display: flex; align-items: center; justify-content: center; gap: .6rem; flex: 1; min-width: 0; min-height: 46px; border: 1px solid var(--color-border-strong); border-radius: .625rem; background: var(--color-surface-card); color: var(--color-text-primary); font-size: .8125rem; }
+.checkout-time-fields svg { color: #6b19ff; flex-shrink: 0; }
+.checkout-time-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .4rem; color: var(--color-text-muted); font-size: .6875rem; }
+.checkout-time-caption button { min-height: 36px; color: #6b19ff; font-size: inherit; }
+.checkout-time-field button:disabled { opacity: .45; cursor: not-allowed; }
+[role=dialog].checkout-time-dialog { max-width: 26rem; border-radius: 1rem; }
+.checkout-time-picker { display: grid; gap: 1rem; color: var(--color-text-primary); font-size: .8125rem; }
+.checkout-time-range { color: var(--color-text-muted); font-size: .6875rem; }
+.checkout-time-tabs { display: flex; padding: .25rem; gap: .25rem; border-radius: .625rem; background: var(--color-surface-subtle); }
+.checkout-time-tabs button { flex: 1; min-height: 40px; border-radius: .4rem; color: var(--color-text-muted); font-size: .8125rem; }
+.checkout-time-tabs button[aria-pressed=true] { background: var(--color-surface-card); color: #6b19ff; box-shadow: 0 1px 4px #20253608; }
+.checkout-time-month { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.checkout-time-month strong { font-weight: 600; font-size: .8125rem; }
+.checkout-time-month button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: .5rem; }
+.checkout-time-calendar { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: .2rem; text-align: center; }
+.checkout-time-weekday { padding-block: .5rem; color: var(--color-text-muted); font-size: .6875rem; }
+.checkout-time-calendar button { min-height: 38px; border-radius: 50%; color: var(--color-text-primary); font-size: .8125rem; }
+.checkout-time-calendar button[aria-pressed=true] { background: #6b19ff; color: white; }
+.checkout-time-calendar button:hover:not(:disabled):not([aria-pressed=true]), .checkout-time-month button:hover:not(:disabled) { background: var(--color-surface-subtle); }
+.checkout-time-picker button:disabled { opacity: .35; cursor: not-allowed; }
+.checkout-time-selects { display: flex; align-items: center; justify-content: center; gap: 1rem; padding-block: .75rem; }
+.checkout-time-unit { position: relative; flex: 1; min-width: 0; }
+.checkout-time-unit > label { display: block; margin-bottom: .5rem; color: var(--color-text-muted); font-size: .75rem; }
+.checkout-time-input { display: flex; border: 1px solid var(--color-border-strong); border-radius: .625rem; background: var(--color-surface-card); overflow: hidden; }
+.checkout-time-input:focus-within { border-color: #6b19ff; box-shadow: 0 0 0 3px #6b19ff15; }
+.checkout-time-input input { width: 100%; min-width: 0; min-height: 48px; border: 0; outline: none; background: transparent; color: var(--color-text-primary); font-size: 1rem; font-variant-numeric: tabular-nums; text-align: center; }
+.checkout-time-input button { display: grid; place-items: center; width: 36px; flex-shrink: 0; color: var(--color-text-muted); border-left: 1px solid var(--color-border); }
+.checkout-time-options { position: absolute; inset: calc(100% + .375rem) 0 auto; z-index: 2; max-height: 156px; overflow-y: auto; overscroll-behavior: contain; padding: .25rem; border: 1px solid var(--color-border); border-radius: .625rem; background: var(--color-surface-card); box-shadow: 0 8px 24px #161b2c1c; }
+.checkout-time-options button { display: block; width: 100%; min-height: 36px; border-radius: .375rem; color: var(--color-text-primary); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.checkout-time-options button:hover, .checkout-time-options button:focus-visible { background: var(--color-surface-subtle); }
+.checkout-time-options button[aria-selected=true] { background: #f3edff; color: #6b19ff; font-weight: 600; }
+.checkout-time-input-hint { color: var(--color-text-muted); font-size: .6875rem; }
+.checkout-time-selects > span { align-self: flex-end; padding-bottom: .8rem; }
+.checkout-time-summary { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .75rem; border-radius: .625rem; background: #f3edff; color: #6b19ff; font-weight: 500; font-size: .8125rem; }
+.checkout-time-error { color: var(--color-danger); font-size: .75rem; }
+.checkout-time-picker .checkout-time-apply { width: 100%; min-height: 44px; border-radius: .625rem; background: #6b19ff; color: white; font-size: .8125rem; }
+.dark .checkout-time-fields svg, .dark .checkout-time-caption button, .dark .checkout-time-tabs button[aria-pressed=true] { color: #ba9aff; }
+.dark .checkout-time-summary { background: #302442; color: #ba9aff; }
+.dark .checkout-time-options button[aria-selected=true] { background: #302442; color: #ba9aff; }

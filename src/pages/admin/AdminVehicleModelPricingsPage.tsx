@@ -275,7 +275,7 @@ export default function AdminVehicleModelPricingsPage() {
 
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
           <div className="text-sm font-medium text-text-secondary">{t("modelPricings.count", { count: totalCount })}</div>
-          {isLoading && <LoadingSpinner className="h-4 w-4" />}
+          {isLoading && <LoadingSpinner variant="inline" className="h-4 w-4" />}
         </div>
 
         <div className="ops-table-scroll overflow-x-auto">
@@ -309,7 +309,7 @@ export default function AdminVehicleModelPricingsPage() {
                     <tr>
                       <td colSpan={6} className="bg-surface-base px-6 py-4">
                         {loadingRegion ? (
-                          <LoadingSpinner className="mx-auto h-5 w-5" />
+                          <LoadingSpinner variant="inline" className="mx-auto h-5 w-5" />
                         ) : regionPrices.length === 0 ? (
                           <p className="text-center text-sm text-text-muted">{t("modelPricings.regionPrices.empty")}</p>
                         ) : (

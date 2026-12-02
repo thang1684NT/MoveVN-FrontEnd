@@ -59,6 +59,7 @@ export interface BookingResponse {
   promotionId?: number;
   promotionCode?: string;
   promotionDiscount: number;
+  hasLatePickupRisk?: boolean;
   latePickupAcceptedAt?: string | null;
   latePickupCompensatedAt?: string | null;
   latePickupCompensationHours: number;

@@ -1,4 +1,4 @@
-import { Loader2, Sparkles, TicketPercent, Zap } from "lucide-react";
+import { Sparkles, TicketPercent, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
@@ -270,7 +270,7 @@ export default function CustomerVoucherHuntPage() {
                     onOpenDetail={() => setSelected(toDetailSlide(item))}
                     action={{
                       label: t("hunt.claim"),
-                      icon: claimingId === item.promotionId ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />,
+                      icon: claimingId === item.promotionId ? <LoadingSpinner variant="inline" className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />,
                       pending: claimingId === item.promotionId,
                       onClick: () => handleClaim(item),
                     }}

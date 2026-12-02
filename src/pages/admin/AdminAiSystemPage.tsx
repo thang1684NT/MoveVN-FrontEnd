@@ -303,7 +303,7 @@ export default function AdminAiSystemPage() {
     if (loading && data === emptyAiSystemConfig) {
       return (
         <div className="flex min-h-[320px] items-center justify-center gap-2 rounded-2xl border border-ui-border bg-surface-card text-sm font-medium text-text-muted">
-          <LoadingSpinner className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
+          <LoadingSpinner variant="inline" className="h-5 w-5" /> {t("aiSystem.loadingConfig")}
         </div>
       );
     }
@@ -368,7 +368,7 @@ export default function AdminAiSystemPage() {
                 void load();
               }}
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+              {loading ? <LoadingSpinner variant="inline" className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
               {loading ? t("aiSystem.loading") : t("aiSystem.reload")}
             </Button>
             <Button type="button" size="sm" onClick={() => openCreate("config")}>

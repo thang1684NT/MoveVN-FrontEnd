@@ -197,7 +197,7 @@ export default function AdminAuthActivityPage() {
             {t("authActivity.history")}
           </div>
           {isLoading && items.length > 0
-            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />{t("authActivity.loading")}</span>
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner variant="inline" className="h-3 w-3" />{t("authActivity.loading")}</span>
             : <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{t("authActivity.count", { value: totalCount.toLocaleString("vi-VN") })}</span>}
         </div>
         {isFirstLoad ? (

@@ -474,7 +474,7 @@ export default function StaffUserDetailPage() {
 
             {sessionsError && <div className="px-6 pt-4"><Alert variant="error">{t(sessionsError)}</Alert></div>}
             {sessionsLoading ? (
-              <div className="flex justify-center py-10"><LoadingSpinner className="h-5 w-5" /></div>
+              <div className="flex justify-center py-10"><LoadingSpinner variant="inline" className="h-5 w-5" /></div>
             ) : sessions.length === 0 ? (
               <p className="px-6 py-8 text-center text-sm text-text-muted">{t("users.detail.sessionsEmpty")}</p>
             ) : (
@@ -664,7 +664,7 @@ export default function StaffUserDetailPage() {
       <Modal isOpen={auditLogsModalOpen} title={t("users.detail.auditLog")} onClose={() => setAuditLogsModalOpen(false)} className="max-w-2xl">
         <div className="space-y-4">
           {auditLogsLoading ? (
-            <div className="flex justify-center py-10"><LoadingSpinner className="h-5 w-5" /></div>
+            <div className="flex justify-center py-10"><LoadingSpinner variant="inline" className="h-5 w-5" /></div>
           ) : auditLogs.length === 0 ? (
             <p className="py-8 text-center text-sm text-text-muted">{t("users.detail.auditEmpty")}</p>
           ) : (

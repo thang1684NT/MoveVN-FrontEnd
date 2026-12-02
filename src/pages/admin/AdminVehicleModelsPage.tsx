@@ -227,7 +227,7 @@ export default function AdminVehicleModelsPage() {
 
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
           <div className="text-sm font-medium text-text-secondary">{t("models.count", { count: totalCount })}</div>
-          {isLoading && <LoadingSpinner className="h-4 w-4" />}
+          {isLoading && <LoadingSpinner variant="inline" className="h-4 w-4" />}
         </div>
 
         <div className="ops-table-scroll overflow-x-auto">
@@ -262,7 +262,7 @@ export default function AdminVehicleModelsPage() {
                     <tr>
                       <td colSpan={6} className="bg-surface-base px-4 py-4">
                         {rowVariantsLoading ? (
-                          <div className="flex items-center justify-center py-6"><LoadingSpinner className="h-5 w-5" /></div>
+                          <div className="flex items-center justify-center py-6"><LoadingSpinner variant="inline" className="h-5 w-5" /></div>
                         ) : rowVariants.length === 0 ? (
                           <div className="py-6 text-center text-sm text-text-muted">{t("models.emptyVariants")}</div>
                         ) : (
