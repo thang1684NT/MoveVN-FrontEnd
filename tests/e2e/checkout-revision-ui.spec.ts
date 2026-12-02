@@ -1,17 +1,121 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test("checkout time calendar, editable dropdowns and validation keep the draft until applied", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-02T03:35:45Z"));
+  await setup(page, "Owner", false, { booking: { status: "InProgress", startDate: "2026-12-01T02:00:00Z", endDate: "2026-12-03T02:00:00Z" }, reports: [] });
+  const field = page.getByRole("button", { name: "Chọn giờ trả xe", exact: true });
+  await expect(field).toHaveText("10:35");
+  await page.getByRole("button", { name: "Chọn ngày trả xe", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Thời gian trả thực tế", exact: true });
+  await expect(dialog.getByRole("button", { name: "03/12/2026", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "30/12/2026", exact: true })).toBeDisabled();
+  await dialog.getByRole("button", { name: "01/12/2026", exact: true }).click();
+  const hour = dialog.getByRole("combobox", { name: "Giờ", exact: true });
+  const minute = dialog.getByRole("combobox", { name: "Phút", exact: true });
+  await hour.fill("08"); await minute.fill("59");
+  await dialog.getByRole("button", { name: "Áp dụng thời gian", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(field).toHaveText("10:35");
+  await hour.fill("25"); await minute.fill("99");
+  await dialog.getByRole("button", { name: "Áp dụng thời gian", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await hour.fill("09"); await minute.fill("15");
+  await dialog.getByRole("button", { name: "Giờ", exact: true }).click();
+  await expect(dialog.getByRole("listbox", { name: "Giờ", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("option", { name: "08", exact: true })).toHaveCount(0);
+  await dialog.getByRole("option", { name: "09", exact: true }).click();
+  await dialog.getByRole("button", { name: "Phút", exact: true }).click();
+  await dialog.getByRole("option", { name: "20", exact: true }).click();
+  await minute.press("ArrowUp");
+  await expect(minute).toHaveValue("19");
+  await minute.fill("15");
+  await page.screenshot({ path: test.info().outputPath("web-return-time-input.png") });
+  await dialog.getByRole("button", { name: "Áp dụng thời gian", exact: true }).click();
+  await expect(field).toHaveText("09:15");
+  await expect(page.getByRole("button", { name: "Chọn ngày trả xe", exact: true })).toHaveText("01/12/2026");
+  await field.click(); await hour.fill("10");
+  await dialog.getByRole("button", { name: "Giờ", exact: true }).click();
+  await hour.focus(); await hour.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("listbox")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(field).toHaveText("09:15");
+  await page.getByRole("button", { name: "Lấy giờ hiện tại", exact: true }).click();
+  await expect(field).toHaveText("10:35");
+  await field.click(); await hour.fill("10"); await minute.fill("36");
+  await dialog.getByRole("button", { name: "Áp dụng thời gian", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+});
+
+for (const timezone of ["Asia/Ho_Chi_Minh", "America/New_York"]) {
+  test(`checkout time editor preserves the UTC payload from ${timezone}`, async ({ browser }) => {
+    const context = await browser.newContext({ timezoneId: timezone, locale: "vi-VN" });
+    const page = await context.newPage();
+    try {
+      await page.clock.setFixedTime(new Date("2026-12-02T03:35:45Z"));
+      const edits = await setup(page, "Owner", false, { booking: { startDate: "2026-12-01T02:00:00Z", endDate: "2026-12-03T02:00:00Z" } });
+      await page.getByRole("button", { name: "Sửa biên bản và tính lại phụ phí", exact: true }).click();
+      const editor = page.getByRole("dialog", { name: "Sửa biên bản trước khi khách xác nhận", exact: true });
+      await editor.getByRole("button", { name: "Chọn ngày trả xe", exact: true }).click();
+      const picker = page.getByRole("dialog", { name: "Thời gian trả thực tế", exact: true });
+      await picker.getByRole("button", { name: "01/12/2026", exact: true }).click();
+      await picker.getByRole("combobox", { name: "Giờ", exact: true }).fill("9");
+      await picker.getByRole("combobox", { name: "Phút", exact: true }).fill("15");
+      await picker.getByRole("button", { name: "Áp dụng thời gian", exact: true }).click();
+      await expect(editor).toBeVisible();
+      await expect(editor.getByRole("button", { name: "Chọn giờ trả xe", exact: true })).toHaveText("09:15");
+      await editor.getByLabel("Lý do sửa biên bản").fill("Đối chiếu giờ trả thực tế");
+      await editor.getByRole("button", { name: "Lưu phiên bản mới", exact: true }).click();
+      await expect.poll(() => edits.length).toBe(1);
+      expect(edits[0].actualReturnAt).toBe("2026-12-01T02:15:00.000Z");
+      expect(edits[0].expectedVersion).toBe(1);
+    } finally { await context.close(); }
+  });
+}
+
+test("checkout time dropdown stays usable at small widths and in dark mode", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-02T03:35:45Z"));
+  await setup(page, "Owner", false, { booking: { status: "InProgress", startDate: "2026-12-01T02:00:00Z" }, reports: [] });
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.evaluate(() => document.documentElement.classList.toggle("dark", innerWidth === 390));
+    await page.getByRole("button", { name: "Chọn giờ trả xe", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Thời gian trả thực tế", exact: true });
+    await picker.getByRole("button", { name: "Phút", exact: true }).click();
+    await expect(picker.locator('[role="option"][aria-selected="true"]')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    await page.screenshot({ path: test.info().outputPath(`web-return-time-dropdown-${width}.png`) });
+    await picker.getByRole("option", { name: "20", exact: true }).click();
+    await picker.getByRole("button", { name: "Áp dụng thời gian", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Chọn giờ trả xe", exact: true })).toHaveText("10:20");
+  }
+});
+
 test.use({ launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }, permissions: ["camera"] });
+
+async function openHandoverStep(page: Page, step: 1 | 2 | 3) {
+  await page.locator('.handover-workspace').waitFor({ state: "visible" });
+  const draft = page.locator('.handover-workspace[data-handover-draft="true"]');
+  if (await draft.count()) await draft.locator(`.handover-steps [data-step="${step}"]`).click();
+}
+
+async function openFrontPhoto(page: Page) {
+  await page.getByRole('button', { name: /^(Thêm ảnh|Xem hoặc thay ảnh) Mặt trước$/ }).click();
+}
 
 async function failCameraRequests(page: Page, name: string, count: number) {
   await page.addInitScript(({ name, count }) => {
     const state = { requests: 0, failures: count, errors: [] as string[] };
     Object.assign(window, { inspectionCameraTest: state });
-    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    navigator.mediaDevices.getUserMedia = async constraints => {
+    navigator.mediaDevices.getUserMedia = async () => {
       state.requests++;
       if (state.failures > 0) { state.failures--; state.errors.push(name); throw new DOMException("Simulated camera failure", name); }
-      try { return await original(constraints); }
-      catch (cause) { state.errors.push(cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause)); throw cause; }
+      // Supply real video frames without depending on the OS camera service.
+      const canvas = document.createElement("canvas"); canvas.width = 1000; canvas.height = 750;
+      const context = canvas.getContext("2d")!; context.fillStyle = "#2574b8"; context.fillRect(0, 0, 1000, 750);
+      return canvas.captureStream(30);
     };
   }, { name, count });
 }
@@ -32,17 +136,22 @@ test.afterEach(async ({ page }, info) => {
 test("camera recovers automatically when the device is temporarily busy", async ({ page }) => {
   await failCameraRequests(page, "NotReadableError", 2);
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
-  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await openHandoverStep(page, 2);
+  await openFrontPhoto(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
   await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeEnabled();
   expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBeGreaterThanOrEqual(3);
   await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
-  await expect(page.getByLabel("Ảnh đã chọn", { exact: true }).getByRole("img")).toHaveCount(1);
+  await expect(page.locator(".handover-photo-tile img")).toHaveCount(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("camera permission denial offers a deliberate retry without repeated permission requests", async ({ page }) => {
   await failCameraRequests(page, "NotAllowedError", 1);
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
-  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await openHandoverStep(page, 2);
+  await openFrontPhoto(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBe(1);
   await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeDisabled();
@@ -53,7 +162,9 @@ test("camera permission denial offers a deliberate retry without repeated permis
 test("camera retries stop after the limit and the owner can retry manually", async ({ page }) => {
   await failCameraRequests(page, "NotReadableError", 4);
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
-  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await openHandoverStep(page, 2);
+  await openFrontPhoto(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBe(4);
   await page.getByRole("button", { name: "Thử mở lại camera", exact: true }).click();
@@ -64,15 +175,18 @@ test("camera releases a stream that arrives after the modal is closed", async ({
   await page.addInitScript(() => {
     const state = { stream: null as MediaStream | null, release: null as (() => void) | null };
     Object.assign(window, { inspectionCameraTest: state });
-    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    navigator.mediaDevices.getUserMedia = async constraints => {
-      const stream = await original(constraints);
+    navigator.mediaDevices.getUserMedia = async () => {
+      // Control arrival independently of the OS camera service.
+      const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 480;
+      const stream = canvas.captureStream();
       state.stream = stream;
       return new Promise<MediaStream>(resolve => { state.release = () => resolve(stream); });
     };
   });
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [] });
-  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await openHandoverStep(page, 2);
+  await openFrontPhoto(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
   await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { inspectionCameraTest: { release: unknown } }).inspectionCameraTest.release))).toBe(true);
   await page.getByRole("dialog").getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
   await page.evaluate(() => (window as unknown as { inspectionCameraTest: { release: () => void } }).inspectionCameraTest.release());
@@ -80,35 +194,134 @@ test("camera releases a stream that arrives after the modal is closed", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+for (const closing of ["button", "Escape"] as const) {
+  test(`closing a photo dialog with ${closing} cancels encoding without affecting the next angle`, async ({ page }) => {
+    await failCameraRequests(page, "NotReadableError", 0);
+    await page.addInitScript(() => {
+      const state = { release: null as (() => void) | null, held: false };
+      Object.assign(window, { delayedPhotoEncoding: state });
+      const original = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function(callback, type, quality) {
+        if (state.held) return original.call(this, callback, type, quality);
+        state.held = true;
+        original.call(this, blob => { state.release = () => callback(blob); }, type, quality);
+      };
+    });
+    await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true, vehicleType: "Car" }, reports: [] });
+    await openHandoverStep(page, 2);
+    await openFrontPhoto(page);
+    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+    await expect.poll(() => page.evaluate(() => Boolean((window as unknown as { delayedPhotoEncoding: { release: unknown } }).delayedPhotoEncoding.release))).toBe(true);
+    if (closing === "Escape") await page.keyboard.press("Escape");
+    else await page.getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Thêm ảnh Mặt sau", exact: true }).click();
+    await page.evaluate(async () => {
+      (window as unknown as { delayedPhotoEncoding: { release: () => void } }).delayedPhotoEncoding.release();
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await expect(page.getByRole("dialog", { name: "Mặt sau", exact: true })).toBeVisible();
+    await expect(page.locator(".handover-photo-tile img")).toHaveCount(0);
+    await page.getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
+    // Cancelling a capture must not prevent taking and retaking this angle afterwards.
+    await openFrontPhoto(page);
+    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
+    await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+    const photo = page.locator(".handover-photo-tile img");
+    await expect(photo).toHaveCount(1);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const firstSource = await photo.getAttribute("src");
+    await openFrontPhoto(page);
+    await page.getByRole("button", { name: "Chụp lại", exact: true }).click();
+    await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(photo).toHaveCount(1);
+    await expect(photo).not.toHaveAttribute("src", firstSource!);
+  });
+}
+
+for (const type of ["CheckIn", "CheckOut"] as const) {
+  test(`${type} keeps Other and Damage photos separate while damage is noted`, async ({ page }) => {
+    const id = type === "CheckIn" ? "checkin" : "checkout";
+    const width = type === "CheckIn" ? 390 : 1280;
+    await page.setViewportSize({ width, height: 900 });
+    await setup(page, "Owner", false, { booking: { status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true, vehicleType: "Car" }, reports: [] });
+    await page.locator(`#${id}-odometer`).fill("1250");
+    await page.locator(".handover-damage-toggle input").check();
+    await page.locator(`#${id}-description`).fill("Vết xước bên trái; ảnh phụ kiện được ghi nhận riêng.");
+    await openHandoverStep(page, 2);
+    const file = { name: "accessories.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") };
+    await page.getByRole("button", { name: "Thêm ảnh khác", exact: true }).click();
+    await page.getByLabel("Chọn ảnh · Ảnh bổ sung", { exact: true }).setInputFiles(file);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Thêm ảnh hư hỏng", exact: true }).click();
+    await page.getByLabel("Chọn ảnh · Trầy xước / hư hỏng", { exact: true }).setInputFiles({ ...file, name: "scratch.png" });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const extra = page.locator(".handover-photo-extra-grid");
+    await expect(extra.locator(".handover-photo-label")).toHaveText(["Ảnh bổ sung 1", "Trầy xước / hư hỏng 2"]);
+    await extra.locator(".handover-photo-open").first().click();
+    await page.getByLabel("Chọn ảnh · Ảnh bổ sung", { exact: true }).setInputFiles({ ...file, name: "accessories-replaced.png" });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(extra.locator(".handover-photo-label")).toHaveText(["Ảnh bổ sung 1", "Trầy xước / hư hỏng 2"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    await page.locator(".handover-photo-extra").screenshot({ path: test.info().outputPath(`photo-category-actions-${width}.png`) });
+    let categories: FormDataEntryValue[] | undefined;
+    await page.route(`**/api/bookings/51/${type === "CheckIn" ? "check-in" : "check-out"}`, async route => {
+      const body = await new Response(new Uint8Array(route.request().postDataBuffer()!), { headers: { "Content-Type": route.request().headers()["content-type"] } }).formData();
+      categories = body.getAll("photoCategories");
+      await route.fulfill({ json: { success: true, data: { id: 99, type, images: [] } } });
+    });
+    await openHandoverStep(page, 3);
+    await page.getByRole("button", { name: "Gửi khách xác nhận", exact: true }).click();
+    await page.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
+    await expect.poll(() => categories).toEqual(["Other", "Damage"]);
+  });
+}
+
 for (const width of [390, 1280]) {
   for (const vehicleType of ["Car", "Motorbike"]) {
     test(`photo guidance permits missing angles and previews replacements (${vehicleType}, ${width})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 850 });
       await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true, vehicleType }, reports: [] });
+      await openHandoverStep(page, 2);
       const guide = page.getByRole("region", { name: "Hướng dẫn chụp xe", exact: true });
       await expect(guide).toBeVisible();
-      await expect(guide.getByRole("heading", { name: "Tổng quan nội thất", exact: true })).toHaveCount(vehicleType === "Car" ? 1 : 0);
+      await page.getByRole("button", { name: vehicleType === "Car" ? "Đồng hồ & nội thất · 2 góc" : "Đồng hồ · 1 góc", exact: true }).click();
+      await expect(guide.getByRole("button", { name: "Thêm ảnh Tổng quan nội thất", exact: true })).toHaveCount(vehicleType === "Car" ? 1 : 0);
+      await page.getByRole("button", { name: "Ngoại thất · 8 góc", exact: true }).click();
+      await openFrontPhoto(page);
       const photo = { name: "front.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") };
       await page.getByLabel("Chọn ảnh · Mặt trước", { exact: true }).setInputFiles(photo);
-      await expect(guide.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
-      await guide.getByRole("button", { name: "Phóng to ảnh đã chọn 1", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(guide.locator(".handover-photo-tile img")).toHaveCount(1);
+      await openFrontPhoto(page);
+      await expect(page.getByRole("dialog").getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
+      await page.getByRole("dialog").getByRole("button", { name: "Phóng to ảnh đã chọn 1", exact: true }).click();
       const viewer = page.getByRole("dialog").last();
       await expect(viewer.locator("img")).toBeVisible();
       await viewer.getByRole("button", { name: /Đóng/ }).click();
       await page.getByLabel("Chọn ảnh · Mặt trước", { exact: true }).setInputFiles({ ...photo, name: "replacement.png" });
-      await expect(guide.getByText("replacement.png", { exact: true })).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(guide.locator(".handover-photo-tile img")).toHaveCount(1);
+      await openFrontPhoto(page);
+      await expect(page.getByRole("dialog").getByText("replacement.png", { exact: true })).toBeVisible();
+      await page.getByRole("dialog").getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
       let submitted = "";
       await page.route("**/api/bookings/51/check-in", async route => {
         submitted = route.request().postData() ?? "";
         await route.fulfill({ json: { success: true, data: { id: 99, images: [] } } });
       });
-      const send = page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true });
+      const send = page.getByRole("button", { name: "Gửi khách xác nhận", exact: true });
+      await openHandoverStep(page, 3);
       await send.click();
       const prompt = page.getByRole("dialog", { name: /góc chưa chụp/ });
       await expect(prompt).toBeVisible();
       expect(submitted).toBe("");
       await prompt.getByRole("button", { name: "Chụp bổ sung", exact: true }).click();
-      await expect(guide.getByText("replacement.png", { exact: true })).toBeVisible();
+      await expect(guide.getByRole("button", { name: "Xem hoặc thay ảnh Mặt trước", exact: true })).toBeVisible();
+      await openHandoverStep(page, 3);
       await send.click();
       await prompt.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
       await expect.poll(() => submitted).toContain('name="photoCategories"');
@@ -117,7 +330,7 @@ for (const width of [390, 1280]) {
   }
 }
 
-async function setup(page: Page, role: "Owner" | "Customer" | "Staff" | "Admin", completed = false, options: { booking?: Record<string, unknown>; reports?: unknown[] } = {}) {
+async function setup(page: Page, role: "Owner" | "Customer" | "Staff" | "Admin", completed = false, options: { booking?: Record<string, unknown>; reports?: unknown[]; publicConfig?: Record<string, unknown>; vehicleImages?: unknown[]; imageStatus?: number } = {}) {
   await page.addInitScript(({ role }) => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "checkout-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: role === "Owner" ? 2 : 1, fullName: "Người kiểm thử", email: "test@example.invalid", roles: [role], status: "Active", isEmailVerified: true },
@@ -143,13 +356,90 @@ async function setup(page: Page, role: "Owner" | "Customer" | "Staff" | "Admin",
       data = report;
     } else if (path.endsWith("/inspection-reports")) data = options.reports ?? [report];
     else if (path.endsWith("/bookings/51")) data = booking;
+    else if (path.endsWith("/public/vehicles/91/images")) {
+      if (options.imageStatus) return route.fulfill({ status: options.imageStatus, json: { success: false } });
+      data = options.vehicleImages ?? [];
+    }
     else if (path.includes("notifications")) data = { items: [], totalCount: 0, unreadCount: 0 };
-    else if (path.includes("config")) data = { items: [] };
+    else if (path.includes("config")) data = { items: [], ...options.publicConfig };
     await route.fulfill({ json: { success: true, data } });
   });
   const view = completed || ["Pending", "Approved", "Cancelled", "Rejected"].includes(String(booking.status)) ? "" : booking.status === "DepositPaid" ? "/check-in" : "/check-out";
   await page.goto(`/${role.toLowerCase()}/bookings/51${view}`);
   return edits;
+}
+
+for (const type of ["CheckIn", "CheckOut"] as const) {
+  test(`${type} photo popup keeps tiles compact and bakes a watermark into the selected image`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(() => {
+      const state = { requests: 0 };
+      Object.assign(window, { inspectionCameraTest: state });
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = constraints => { state.requests++; return original(constraints); };
+    });
+    await setup(page, "Owner", false, { booking: { status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true, vehicleType: "Car" }, reports: [] });
+    await openHandoverStep(page, 2);
+    const tiles = page.locator(".handover-photo-tile:visible");
+    const before = await tiles.first().boundingBox();
+    await openFrontPhoto(page);
+    const dialog = page.getByRole("dialog", { name: "Mặt trước", exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(".handover-camera-stage")).toHaveCSS("height", "220px");
+    await expect(dialog.getByRole("button", { name: "Chụp ảnh xe", exact: true })).toBeVisible();
+    await expect(dialog.getByText("Chọn ảnh trên thiết bị", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { inspectionCameraTest: { requests: number } }).inspectionCameraTest.requests)).toBe(0);
+    expect((await tiles.first().boundingBox())!.height).toBe(before!.height);
+    await dialog.screenshot({ path: test.info().outputPath("photo-popup.png") });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(tiles.first().getByRole("button")).toBeFocused();
+    await openFrontPhoto(page);
+    const source = await page.evaluate(() => {
+      const canvas = document.createElement("canvas"); canvas.width = 1000; canvas.height = 750;
+      const context = canvas.getContext("2d")!; context.fillStyle = "#2574b8"; context.fillRect(0, 0, 1000, 750);
+      return canvas.toDataURL("image/png").split(",")[1]!;
+    });
+    await dialog.getByLabel("Chọn ảnh · Mặt trước", { exact: true }).setInputFiles({ name: "vehicle.png", mimeType: "image/png", buffer: Buffer.from(source, "base64") });
+    await expect(dialog).toHaveCount(0);
+    await expect(tiles.first().getByRole("img")).toHaveCount(1);
+    await expect(tiles.first().getByRole("img")).toHaveCSS("object-fit", "contain");
+    await expect(tiles.first().getByRole("button")).toHaveCount(1);
+    expect((await tiles.first().boundingBox())!.height).toBe(before!.height);
+    const watermark = await tiles.first().getByRole("img").evaluate(async element => {
+      const image = element as HTMLImageElement; await image.decode();
+      const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d")!; context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 600, 1000, 150).data;
+      let white = 0; for (let i = 0; i < pixels.length; i += 4) if (pixels[i]! > 220 && pixels[i + 1]! > 220 && pixels[i + 2]! > 220) white++;
+      const blob = await (await fetch(image.src)).blob();
+      return { white, type: blob.type };
+    });
+    expect(watermark.type).toBe("image/jpeg");
+    expect(watermark.white).toBeGreaterThan(100);
+    await tiles.first().screenshot({ path: test.info().outputPath("single-watermarked-tile.png") });
+    await openFrontPhoto(page);
+    await expect(dialog.getByRole("img")).toHaveCount(1);
+    await expect(dialog.getByRole("img")).toHaveCSS("object-fit", "contain");
+    await expect(dialog.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
+    const stage = await dialog.locator(".handover-camera-stage").boundingBox();
+    const fitted = await dialog.getByRole("img").boundingBox();
+    expect(fitted!.y).toBeGreaterThanOrEqual(stage!.y);
+    expect(fitted!.y + fitted!.height).toBeLessThanOrEqual(stage!.y + stage!.height + 1);
+    expect(fitted!.x).toBeGreaterThanOrEqual(stage!.x);
+    expect(fitted!.x + fitted!.width).toBeLessThanOrEqual(stage!.x + stage!.width + 1);
+    await dialog.screenshot({ path: test.info().outputPath("photo-popup-with-watermark.png") });
+    const stampedSource = await dialog.getByRole("img").getAttribute("src");
+    await dialog.getByRole("button", { name: "Phóng to ảnh đã chọn 1", exact: true }).click();
+    const viewer = page.getByRole("dialog").last();
+    await expect(viewer).toHaveAccessibleName("Mặt trước");
+    await expect(viewer.getByRole("img")).toHaveAttribute("src", stampedSource!);
+    await expect(viewer.getByRole("img")).toHaveCSS("object-fit", "contain");
+    await viewer.screenshot({ path: test.info().outputPath("full-watermarked-photo.png") });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Phóng to ảnh đã chọn 1", exact: true })).toBeFocused();
+  });
 }
 
 for (const role of ["Staff", "Admin"] as const) {
@@ -198,8 +488,11 @@ test("customer requests a check-in revision with a reason and cannot confirm the
 
 test("owner can create a replacement for a rejected check-in report", async ({ page }) => {
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true }, reports: [{ id: 59, bookingId: 51, type: "CheckIn", version: 4, requiresRevision: true, revisionReason: "Sai số km", createdAt: new Date().toISOString(), images: [] }] });
+  await page.getByText("Xem biên bản cần chỉnh sửa", { exact: true }).click();
   await expect(page.getByText("Khách yêu cầu lập lại", { exact: true })).toBeVisible();
+  await openHandoverStep(page, 3);
   await expect(page.getByRole("button", { name: "Gửi lại biên bản đã sửa" })).toBeVisible();
+  await openHandoverStep(page, 1);
   await expect(page.getByRole("spinbutton").first()).toBeVisible();
 });
 
@@ -227,9 +520,10 @@ test("owner edits with expected version and can inspect the new revision history
 test("owner can start an available early check-in and sees the backend reason when blocked", async ({ page }) => {
   const startDate = new Date(Date.now() + 3600000).toISOString();
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: true }, reports: [] });
-  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toBeVisible();
+  await openHandoverStep(page, 3);
+  await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toBeVisible();
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: false, checkInUnavailableReason: "Xe chưa trống" }, reports: [] });
-  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toHaveCount(0);
   await expect(page.getByText("Xe chưa trống", { exact: false })).toBeVisible();
 });
 
@@ -273,7 +567,7 @@ test("owner can confirm receipt when the returned trip has no other sidebar acti
     expect(route.request().method()).toBe("POST"); calls++;
     await route.fulfill({ json: { success: true, data: { id: 51, ownerId: 2, customerId: 1, status: "Completed", escrowStatus: "Held", statusHistory: [], pricingDetails: [], surchargeTerms: [], riskFactors: [] } } });
   });
-  await expect(page.getByRole("heading", { name: "Trả xe · Check-out", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nhận lại xe. Khép lại chuyến đi.", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true }).click();
   await expect.poll(() => calls).toBe(1);
   await expect(page.getByRole("button", { name: "Xác nhận đã nhận xe", exact: true })).toHaveCount(0);
@@ -323,23 +617,99 @@ test("owner sees mileage fee update while editing and both parties can download 
 });
 
 
-test("inspection photos fit their frames and open a full-size view", async ({ page }) => {
+test("inspection photos show the full watermarked image in a compact customer popup", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.route("https://res.cloudinary.com/test-cloud/image/upload/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="#365d70"/><rect x="25" y="470" width="350" height="100" fill="#12202a"/><text x="40" y="510" fill="white" font-size="18">MoveVN CHECK-OUT</text></svg>' }));
   const report = { id: 60, type: "CheckOut", version: 1, createdAt: new Date().toISOString(), damageNoted: false,
     images: [{ id: 52, imageUrl: "https://res.cloudinary.com/test-cloud/image/upload/v1/portrait.png" }] };
   await setup(page, "Customer", false, { reports: [report] });
   const gallery = page.getByLabel("Ảnh biên bản", { exact: true }).first();
   const img = gallery.getByRole("img").first();
-  await expect(img).toHaveAttribute("src", /e_trim:10:white/);
+  await expect(img).toHaveAttribute("src", report.images[0].imageUrl);
   await expect(img).toHaveCSS("object-fit", "contain");
-  const box = await img.boundingBox(); expect(box!.width).toBeGreaterThan(200); expect(box!.height).toBeGreaterThan(150);
+  const box = await img.boundingBox();
+  const galleryBox = await gallery.boundingBox();
+  // The compact desktop gallery has four columns and keeps each thumbnail at 4:3.
+  expect(box!.width).toBeGreaterThan(100);
+  expect(box!.width).toBeLessThan(galleryBox!.width / 3);
+  expect(box!.width / box!.height).toBeCloseTo(4 / 3, 1);
   await gallery.screenshot({ path: test.info().outputPath("inspection-photo-gallery.png") });
   await gallery.getByRole("button", { name: "Xem ảnh biên bản 1", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Ảnh biên bản 1/1", exact: true });
-  await expect(dialog.getByRole("img", { name: "Ảnh biên bản phóng to" })).toBeVisible();
-  await expect(dialog.getByRole("link", { name: "Mở ảnh gốc", exact: true })).toHaveAttribute("href", report.images[0].imageUrl);
-  await dialog.screenshot({ path: test.info().outputPath("inspection-photo-large.png") });
+  const photo = dialog.getByRole("img", { name: "Ảnh biên bản 1", exact: true });
+  await expect(photo).toBeVisible();
+  await expect(photo).toHaveAttribute("src", report.images[0].imageUrl);
+  await expect(photo).toHaveCSS("object-fit", "contain");
+  const enlarged = await photo.boundingBox();
+  expect(enlarged!.width).toBeGreaterThan(box!.width * 2);
+  expect(enlarged!.height).toBeGreaterThan(box!.height * 2);
+  expect((await dialog.boundingBox())!.width).toBeLessThanOrEqual(720);
+  expect(enlarged!.height).toBeLessThanOrEqual(420);
+  await expect(dialog.getByRole("link", { name: "Mở ảnh gốc", exact: true })).toHaveCount(0);
+  await expect(dialog.getByText("Mở ảnh gốc", { exact: true })).toHaveCount(0);
+  await photo.evaluate(image => (image as HTMLImageElement).decode());
+  await dialog.screenshot({ path: test.info().outputPath("inspection-photo-compact.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const narrow = await dialog.boundingBox();
+  expect(narrow!.x).toBeGreaterThanOrEqual(0);
+  expect(narrow!.x + narrow!.width).toBeLessThanOrEqual(390);
+  expect(narrow!.height).toBeLessThan(844);
+  await expect(photo).toHaveCSS("object-fit", "contain");
+  await dialog.screenshot({ path: test.info().outputPath("inspection-photo-narrow.png") });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(gallery.getByRole("button", { name: "Xem ảnh biên bản 1", exact: true })).toBeFocused();
 });
+
+for (const role of ["Customer", "Owner"] as const) {
+  test(`${role} inspection popup names the angle and opens a larger photo without losing its watermark`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const source = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200"><rect width="800" height="1200" fill="#365d70"/><text x="40" y="1140" fill="white" font-size="30">MoveVN CHECK-OUT</text></svg>')}`;
+    const images = [
+      { id: 52, imageUrl: source, photoCategory: "Front" },
+      { id: 53, imageUrl: `${source}#rear`, photoCategory: "Rear" },
+    ];
+    await setup(page, role, false, { reports: [{ id: 60, type: "CheckOut", version: 1, createdAt: new Date().toISOString(), damageNoted: false, images }] });
+    const gallery = page.getByLabel("Ảnh biên bản", { exact: true }).first();
+    await gallery.getByRole("button", { name: "Xem ảnh biên bản 1", exact: true }).click();
+    const dialog = page.getByRole("dialog").first();
+    await expect(dialog).toHaveAccessibleName("Ảnh biên bản 1/2 · Mặt trước");
+    const zoom = dialog.getByRole("button", { name: "Phóng to ảnh Mặt trước", exact: true });
+    const compact = await dialog.getByRole("img", { name: "Mặt trước", exact: true }).boundingBox();
+    await zoom.click();
+    const viewer = page.getByRole("dialog").last();
+    await expect(viewer).toHaveAccessibleName("Mặt trước");
+    const full = viewer.getByRole("img", { name: "Mặt trước", exact: true });
+    await expect(full).toHaveAttribute("src", source);
+    await expect(full).toHaveCSS("object-fit", "contain");
+    await full.evaluate(image => (image as HTMLImageElement).decode());
+    expect((await full.boundingBox())!.height).toBeGreaterThan(compact!.height);
+    await viewer.screenshot({ path: test.info().outputPath("named-full-photo.png") });
+    await viewer.getByRole("button", { name: "Ảnh sau", exact: true }).click();
+    await expect(viewer).toHaveAccessibleName("Mặt sau");
+    await expect(viewer.getByRole("img", { name: "Mặt sau", exact: true })).toHaveAttribute("src", images[1].imageUrl);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(dialog).toHaveAccessibleName("Ảnh biên bản 2/2 · Mặt sau");
+    await expect(dialog.getByRole("button", { name: "Phóng to ảnh Mặt sau", exact: true })).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await dialog.getByRole("button", { name: "Phóng to ảnh Mặt sau", exact: true }).click();
+    await expect(viewer).toHaveAccessibleName("Mặt sau");
+    const narrowPhoto = viewer.getByRole("img", { name: "Mặt sau", exact: true });
+    await narrowPhoto.evaluate(image => (image as HTMLImageElement).decode());
+    const narrow = await narrowPhoto.boundingBox();
+    expect(narrow!.x).toBeGreaterThanOrEqual(0);
+    expect(narrow!.x + narrow!.width).toBeLessThanOrEqual(390);
+    expect(narrow!.y + narrow!.height).toBeLessThanOrEqual(844);
+    await viewer.screenshot({ path: test.info().outputPath("named-full-photo-narrow.png") });
+    await viewer.getByRole("button", { name: "Đóng ảnh", exact: true }).click();
+    await expect(dialog).toHaveAccessibleName("Ảnh biên bản 2/2 · Mặt sau");
+    await dialog.getByRole("button", { name: "Ảnh trước", exact: true }).click();
+    await expect(dialog).toHaveAccessibleName("Ảnh biên bản 1/2 · Mặt trước");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+}
 
 test("legacy late checkout requires an explicit policy proposal in a new report version", async ({ page }) => {
   const report = { id: 60, type: "CheckOut", version: 1, odometerKm: 1200, actualReturnAt: new Date(Date.now() - 60000).toISOString(), createdAt: new Date().toISOString(), damageNoted: false,
@@ -363,8 +733,10 @@ test("owner can checkout immediately after an early confirmed pickup", async ({ 
     status: "InProgress", startDate: new Date(now + 3600000).toISOString(), endDate: new Date(now + 90000000).toISOString(),
     statusHistory: [{ toStatus: "InProgress", createdAt: new Date(now - 1000).toISOString() }],
   }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now - 2000).toISOString(), isCustomerConfirmed: true, images: [] }] });
-  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true })).toBeVisible();
-  await expect(page.locator('input[type="datetime-local"]')).toBeVisible();
+  await openHandoverStep(page, 3);
+  await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toBeVisible();
+  await openHandoverStep(page, 1);
+  await expect(page.getByRole("button", { name: "Chọn ngày trả xe", exact: true })).toBeVisible();
 });
 
 test("customer can confirm checkout before scheduled pickup after early handover", async ({ page }) => {
@@ -422,21 +794,27 @@ test("owner submits selected fees alongside checkout odometer readings", async (
     upload = route.request().postDataBuffer()?.toString() ?? "";
     await route.fulfill({ json: { success: true, data: { id: 60, type: "CheckOut" } } });
   });
-  await page.locator('input[type="datetime-local"]').fill(new Date(now - 60000).toISOString().slice(0, 16));
+  await page.getByRole("button", { name: "Lấy giờ hiện tại", exact: true }).click();
   await page.getByPlaceholder("Ví dụ: 15800", { exact: true }).fill("1250");
-  await expect(page.getByText("Đồng hồ nhận xe: 1.000 km · Đồng hồ trả xe: 1.250 km", { exact: true })).toBeVisible();
-  await expect(page.getByText("Phí vượt km dự tính: 750.000đ (5.000đ/km)", { exact: true })).toBeVisible();
+  const conditionStage = page.locator('.handover-stage:not([hidden])');
+  await expect(conditionStage.getByText("Đồng hồ nhận xe: 1.000 km · Đồng hồ trả xe: 1.250 km", { exact: true })).toBeVisible();
+  await expect(conditionStage.getByText("Phí vượt km dự tính: 750.000đ (5.000đ/km)", { exact: true })).toBeVisible();
   await page.getByRole("checkbox", { name: /Vệ sinh xe/ }).check();
+  await openHandoverStep(page, 2);
+  await openFrontPhoto(page);
   await expect(page.getByLabel("Chọn ảnh · Mặt trước", { exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
   await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
 
-  await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
+  await openHandoverStep(page, 3);
+  await page.getByRole("button", { name: "Gửi khách xác nhận", exact: true }).click();
   await page.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
   await expect(page.getByText("Phụ thu cần số lượng hợp lệ và lý do phát sinh (tối đa 1000 ký tự).", { exact: true })).toBeVisible();
   expect(upload).toBe("");
+  await openHandoverStep(page, 1);
   await page.getByLabel("Lý do Vệ sinh xe", { exact: true }).fill("Bùn đất trong xe");
-  await page.getByRole("button", { name: "Xác nhận tạo biên bản Check-out", exact: true }).click();
+  await openHandoverStep(page, 3);
+  await page.getByRole("button", { name: "Gửi khách xác nhận", exact: true }).click();
   await page.getByRole("button", { name: "Vẫn gửi", exact: true }).click();
   await expect.poll(() => upload.length).toBeGreaterThan(0);
   expect(upload).toContain('name="additionalSurcharges[0].termId"');
@@ -469,28 +847,25 @@ test("shared booking page lets the owner create an early check-in and respects s
   const startDate = new Date(Date.now() + 3600000).toISOString();
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: true }, reports: [] });
   await page.goto("/booking/51/check-in");
-  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toBeVisible();
+  await openHandoverStep(page, 3);
+  await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toBeVisible();
   await setup(page, "Owner", false, { booking: { status: "DepositPaid", startDate, canCheckInNow: false, checkInUnavailableReason: "Xe chưa trống" }, reports: [] });
   await page.goto("/booking/51/check-in");
-  await expect(page.getByRole("button", { name: "Xác nhận tạo biên bản Check-in", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toHaveCount(0);
   await expect(page.getByText("Xe chưa trống", { exact: false })).toBeVisible();
 });
 
 
-test("shared checkout defaults to device time and supports multiple helmets", async ({ page }) => {
+test("shared checkout defaults to Vietnam time and supports multiple helmets", async ({ page }) => {
   const now = Date.now();
   await setup(page, "Owner", false, { booking: { status: "InProgress", surchargeTerms: [
     { id: 401, feeType: "Custom", name: "Mất mũ bảo hiểm", calculationMethod: "Fixed", unitPrice: 100000 },
   ] }, reports: [{ id: 12, type: "CheckIn", createdAt: new Date(now - 86400000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
   await page.goto("/booking/51/check-out");
-  const time = page.locator('input[type="datetime-local"]');
-  const defaultTime = await time.inputValue();
-  expect(defaultTime).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-  const difference = await time.evaluate(input => Math.abs(Date.now() - new Date((input as HTMLInputElement).value).getTime()));
-  expect(difference).toBeLessThan(120000);
-  await time.fill("2020-01-01T10:00");
+  const expectedTime = await page.evaluate(() => new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()));
+  await expect(page.getByRole("button", { name: "Chọn giờ trả xe", exact: true })).toHaveText(expectedTime);
+  await expect(page.getByText("Giờ Việt Nam · UTC+7", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Lấy giờ hiện tại", exact: true }).click();
-  expect(await time.inputValue()).not.toBe("2020-01-01T10:00");
   await page.getByRole("checkbox", { name: /Mất mũ bảo hiểm/ }).check();
   await page.getByLabel("Số lượng Mất mũ bảo hiểm", { exact: true }).fill("3");
   await page.getByLabel("Lý do Mất mũ bảo hiểm", { exact: true }).fill("Thiếu 3 mũ");
@@ -630,33 +1005,44 @@ test("uploaded inspection photo contains a baked-in watermark", async ({ page })
 
 for (const type of ["CheckIn", "CheckOut"] as const) {
   test(`${type} shows selected photos with watermark before submitting`, async ({ page }) => {
+    await failCameraRequests(page, "NotReadableError", 0);
     const now = Date.now();
     await setup(page, "Owner", false, { booking: {
       status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true,
       startDate: new Date(now - 3600000).toISOString(), endDate: new Date(now + 86400000).toISOString(),
     }, reports: type === "CheckIn" ? [] : [{ id: 12, type: "CheckIn", createdAt: new Date(now - 3600000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
-    await page.getByRole("button", { name: "Chụp ảnh xe", exact: true }).first().click();
+    await openHandoverStep(page, 2);
+    await openFrontPhoto(page);
+    await page.getByRole("dialog").getByRole("button", { name: "Chụp ảnh xe", exact: true }).click();
     await page.getByRole("button", { name: "Chụp và lưu ảnh", exact: true }).click();
-    const previews = page.getByLabel("Ảnh đã chọn", { exact: true });
-    await expect(previews.getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
-    const image = previews.getByRole("img", { name: "Ảnh đã chọn 1", exact: true });
+    const previews = page.getByRole("region", { name: "Hướng dẫn chụp xe", exact: true });
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const image = previews.getByRole("img", { name: "Mặt trước", exact: true });
     await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await openFrontPhoto(page);
+    await expect(page.getByRole("dialog").getByText("Đã gắn watermark · Bấm ảnh để phóng to", { exact: true })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
     await previews.screenshot({ path: `test-results/${type}-selected-preview.png` });
     const photo = { name: "extra.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLnoAAAAASUVORK5CYII=", "base64") };
+    await page.getByRole("button", { name: "Thêm ảnh khác", exact: true }).click();
     await page.getByLabel("Chọn ảnh · Ảnh bổ sung", { exact: true }).setInputFiles(Array.from({ length: 20 }, (_, i) => ({ ...photo, name: `extra-${i}.png` })));
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(previews.getByRole("img")).toHaveCount(20);
-    await expect(page.getByLabel("Chọn ảnh · Ảnh bổ sung", { exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Thêm ảnh khác", exact: true })).toBeDisabled();
     for (let remaining = 20; remaining > 0; remaining--) {
-      await previews.getByRole("button", { name: /X\u00f3a \u1ea3nh \u0111\u00e3 ch\u1ecdn/ }).first().click();
+      await previews.locator(".handover-photo-tile.is-filled .handover-photo-open").first().click();
+      await page.getByRole("dialog").getByRole("button", { name: /Xóa ảnh đã chọn/ }).click();
     }
-    await expect(previews).toHaveCount(0);
-    await expect(page.getByRole("button", { name: `Xác nhận tạo biên bản ${type === "CheckIn" ? "Check-in" : "Check-out"}`, exact: true })).toBeDisabled();
+    await expect(previews.getByRole("img")).toHaveCount(0);
+    await openHandoverStep(page, 3);
+    await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toBeDisabled();
   });
 }
 
 for (const role of ["Owner", "Customer"] as const) {
   test(`${role} overview keeps handover compact and opens a dedicated report page`, async ({ page }) => {
-    await setup(page, role);
+    // This scenario explicitly exercises consent when the GPS feature is enabled.
+    await setup(page, role, false, { publicConfig: { gpsTrackingEnabled: true } });
     await page.goto(`/${role === "Owner" ? "owner" : "customer"}/bookings/51`);
     if (role === "Customer") {
       const consent = page.getByRole("dialog", { name: "Chia sẻ vị trí với chủ xe?", exact: true });
@@ -674,5 +1060,132 @@ for (const role of ["Owner", "Customer"] as const) {
     await page.screenshot({ path: test.info().outputPath("booking-checkout.png"), fullPage: true });
     await page.getByRole("button", { name: "Quay lại", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/${role === "Owner" ? "owner" : "customer"}/bookings/51$`));
+  });
+}
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`handover UI keeps both owner forms usable without horizontal overflow at ${width}px`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height: 900 });
+    const errors: string[] = [];
+    page.on("pageerror", error => errors.push(error.message));
+    for (const type of ["CheckIn", "CheckOut"] as const) {
+      await setup(page, "Owner", false, { booking: {
+        status: type === "CheckIn" ? "DepositPaid" : "InProgress", canCheckInNow: true, vehicleType: "Car",
+        vehicleName: "VinFast VF 3", bookingCode: "MV-261201", ownerName: "Minh Trần", customerName: "Hoàng Anh",
+      }, reports: type === "CheckIn" ? [] : [{ id: 12, type: "CheckIn", createdAt: new Date(Date.now() - 3600000).toISOString(), odometerKm: 1000, isCustomerConfirmed: true, images: [] }] });
+      const id = type === "CheckIn" ? "checkin" : "checkout";
+      await expect(page.locator('.handover-workspace')).toBeVisible();
+      await expect(page.locator(`#${id}-odometer`)).toBeVisible();
+      await page.locator(`#${id}-odometer`).fill("1250");
+      await page.getByRole("button", { name: "75%", exact: true }).click();
+      await expect(page.locator(`#${id}-fuel`)).toHaveValue("75%");
+      await page.locator('.handover-custom-fuel summary').click();
+      await page.locator(`#${id}-fuel`).fill("80% — ghi nhận thực tế");
+      await expect(page.locator(`#${id}-fuel`)).toHaveValue("80% — ghi nhận thực tế");
+      expect(await page.locator(`label[for="${id}-odometer"]`).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(12);
+      expect(await page.locator(`#${id}-odometer`).evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBe(13);
+      expect(await page.locator('.handover-aside').evaluate(el => Math.max(...Array.from(el.querySelectorAll('h2,p,dt,dd,li,strong,time,span')).map(item => parseFloat(getComputedStyle(item).fontSize))))).toBeLessThanOrEqual(13);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+      await page.locator(`#${id}-fuel`).fill("75%");
+      await page.locator(`#${id}-fuel`).blur();
+      if (width === 1280 || width === 390) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: test.info().outputPath(`${id}-${width}.png`) });
+      }
+      await page.getByRole("navigation", { name: "Đi tới phần biên bản" }).getByRole("button", { name: "Hình ảnh", exact: true }).click();
+      await expect(page.locator('.handover-workspace')).toHaveAttribute('data-handover-step', '2');
+      await expect(page.locator(`#${id}-odometer`)).not.toBeVisible();
+      await expect(page.getByRole("region", { name: "Hướng dẫn chụp xe", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Thêm ảnh Mặt trước", exact: true })).toHaveCount(1);
+      const tiles = page.locator('.handover-photo-tile:visible');
+      await expect(tiles).toHaveCount(8);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      const tile = await tiles.first().boundingBox();
+      expect(tile!.height).toBeLessThan(190);
+      if (width === 1280) {
+        const fourth = await tiles.nth(3).boundingBox();
+        expect(Math.abs(tile!.y - fourth!.y)).toBeLessThan(2);
+      }
+      if (width === 1280) await page.screenshot({ path: test.info().outputPath(`${id}-photos.png`) });
+      await openHandoverStep(page, 3);
+      await expect(page.locator('.handover-workspace')).toHaveAttribute('data-handover-step', '3');
+      await expect(page.getByRole("button", { name: "Gửi khách xác nhận", exact: true })).toBeDisabled();
+      await expect(page.locator('.handover-submit-group')).toBeInViewport();
+      await expect(page.locator(`#${id}-odometer`)).toHaveValue("1250");
+      if (width === 320) await page.screenshot({ path: test.info().outputPath(`${id}-review-320.png`) });
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("handover UI keeps the customer checkout dispute action and its existing destination", async ({ page }) => {
+  await setup(page, "Customer");
+  const dispute = page.locator(".handover-dispute-link");
+  await expect(dispute).toBeVisible();
+  await expect(dispute).toHaveAttribute("href", "/customer/disputes?bookingId=51&reportType=Damage");
+  await expect(page.getByRole("button", { name: "Kiểm tra biên bản và xác nhận trả xe", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Không đồng ý biên bản / Yêu cầu lập lại" })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("customer-checkout.png"), fullPage: true });
+  await page.locator(".handover-record-actions").screenshot({ path: test.info().outputPath("checkout-dispute-actions.png") });
+  await dispute.click();
+  await expect(page).toHaveURL(/\/customer\/disputes\?bookingId=51&reportType=Damage$/);
+});
+
+test("handover UI does not expose customer dispute controls to the owner or after confirmation", async ({ page }) => {
+  await setup(page, "Owner");
+  await expect(page.locator(".handover-dispute-link")).toHaveCount(0);
+  await setup(page, "Customer", false, { booking: { status: "Returned" }, reports: [{ id: 60, type: "CheckOut", version: 1, isCustomerConfirmed: true, createdAt: new Date().toISOString(), images: [] }] });
+  await expect(page.locator(".handover-dispute-link")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Kiểm tra biên bản và xác nhận trả xe", exact: true })).toHaveCount(0);
+});
+
+test("handover UI supports English and dark mode at narrow widths", async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem("movevn-lang", "en"); localStorage.setItem("theme", "dark"); });
+  await page.setViewportSize({ width: 320, height: 900 });
+  await setup(page, "Owner", false, { booking: { status: "DepositPaid", canCheckInNow: true, vehicleType: "Motorbike" }, reports: [] });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.getByRole("navigation", { name: "Go to report section" })).toBeVisible();
+  await expect(page.locator(".handover-workspace")).not.toContainText("handover.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  await expect(page.locator(".handover-photo-grid > div")).toHaveCount(9);
+  await page.screenshot({ path: test.info().outputPath("english-dark-320.png") });
+});
+
+for (const type of ["CheckIn", "CheckOut"] as const) {
+  test(`${type} loads the primary vehicle photo when booking details omit vehicleImage`, async ({ page }) => {
+    const primary = 'https://images.example.invalid/primary.png';
+    await page.route('https://images.example.invalid/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"><rect width="400" height="240" fill="purple"/></svg>' }));
+    await setup(page, "Owner", false, { booking: { status: type === 'CheckIn' ? 'DepositPaid' : 'InProgress', canCheckInNow: true }, reports: [], vehicleImages: [
+      { id: 1, imageUrl: 'https://images.example.invalid/secondary.png', isPrimary: false, sortOrder: 0 },
+      { id: 2, imageUrl: primary, isPrimary: true, sortOrder: 5 },
+    ] });
+    const image = page.locator('.handover-vehicle-image img');
+    await expect(image).toHaveAttribute('src', primary);
+    await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  });
+}
+
+test('handover uses an existing booking photo without an extra vehicle API request', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', request => { if (request.url().includes('/public/vehicles/91/images')) requests.push(request.url()); });
+  await page.route('https://images.example.invalid/existing.png', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240"/>' }));
+  await setup(page, 'Owner', false, { booking: { vehicleImage: 'https://images.example.invalid/existing.png' } });
+  const image = page.locator('.handover-vehicle-image img');
+  await expect(image).toHaveAttribute('src', 'https://images.example.invalid/existing.png');
+  await expect.poll(() => image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  expect(requests).toEqual([]);
+});
+
+for (const imageStatus of [undefined, 404]) {
+  test(`handover keeps checkout usable when vehicle photos are ${imageStatus ? 'unavailable' : 'empty'}`, async ({ page }) => {
+    let requested = false;
+    page.on('requestfinished', request => { if (request.url().includes('/public/vehicles/91/images')) requested = true; });
+    await setup(page, 'Customer', false, { imageStatus });
+    await expect.poll(() => requested).toBe(true);
+    await expect(page.locator('.handover-vehicle-image img')).toHaveCount(0);
+    await expect(page.locator('.handover-vehicle-image > svg')).toBeVisible();
+    await expect(page.locator('.handover-dispute-link')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kiểm tra biên bản và xác nhận trả xe', exact: true })).toBeEnabled();
   });
 }
