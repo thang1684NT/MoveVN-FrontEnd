@@ -218,7 +218,7 @@ export default function AdminVehicleCatalogPage() {
 
         <div className="flex items-center justify-between border-b border-ui-border px-4 py-3">
           <div className="text-sm font-medium text-text-secondary">{t("catalog.count", { count: totalCount })}</div>
-          {isLoading && <LoadingSpinner className="h-4 w-4" />}
+          {isLoading && <LoadingSpinner variant="inline" className="h-4 w-4" />}
         </div>
 
         <div className="ops-table-scroll overflow-x-auto">

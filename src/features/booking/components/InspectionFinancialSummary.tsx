@@ -19,7 +19,7 @@ export default function InspectionFinancialSummary({ booking, report }: { bookin
     [t("inspection.summary.awaitingConfirm"), pending, false],
     [report.lateReturnFeeStatus === "MissingPolicy" ? t("inspection.summary.remainingEstimated") : t("inspection.summary.remainingTotal"), outstanding + pending, false],
   ];
-  return <div className="space-y-2 rounded-md border border-ui-border bg-surface-card p-4 text-sm" aria-label={t("inspection.summary.aria")}>
+  return <div className="inspection-financial-summary space-y-2 rounded-md border border-ui-border bg-surface-card p-4 text-sm" aria-label={t("inspection.summary.aria")}>
     <p className="font-semibold text-text-primary">{t("inspection.summary.title")}</p>
     {checkout && report.initialOdometerKm != null && <p>{t("inspection.summary.odometer", { start: fmt(report.initialOdometerKm), end: report.odometerKm == null ? "undefined" : fmt(report.odometerKm) })}</p>}
     {checkout && report.travelledKm != null && <p>{t("inspection.summary.travelled", { travelled: fmt(report.travelledKm) })} · {report.includedKm != null ? t("inspection.summary.included", { included: fmt(report.includedKm), excess: fmt(report.excessKm ?? 0) }) : t("inspection.summary.noExcessPolicy")}</p>}

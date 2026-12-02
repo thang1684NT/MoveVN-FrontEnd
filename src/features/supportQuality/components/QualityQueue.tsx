@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { RefreshCw, Search } from "lucide-react";
 import Button from "@/components/common/Button";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import { EmptyExplorerRow, ExplorerPagination, ExplorerState, ExplorerTable, explorerCell as cell, explorerControl as control } from "@/features/reporting/components/ExplorerCommon";
 import { supportTicketPriorityLabels, supportTicketStatusLabels } from "@/features/supportTickets/supportTicketConstants";
@@ -23,7 +24,7 @@ export default function QualityQueue({ admin, root }: { admin: boolean; root: st
   function change(values: Partial<QualityQuery>) { setQuery(previous => ({ ...previous, ...values, page: 1 })); }
   return <SectionPanel title={admin ? t("quality.queueTitleAdmin") : t("quality.queueTitleStaff")}
     description={t("quality.queueDescription")}
-    action={<Button variant="outline" size="sm" disabled={loading} onClick={reload}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("quality.refresh")}</Button>}>
+    action={<Button variant="outline" size="sm" disabled={loading} onClick={reload}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}{t("quality.refresh")}</Button>}>
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("quality.filterAria")}>{[{ value: undefined, label: t("quality.stateInProgress") }, { value: "DueSoon", label: t("quality.stateDueSoon") }, { value: "Overdue", label: t("quality.stateOverdue") }, { value: "Pending", label: t("quality.statePending") }, { value: "Resolved", label: t("quality.stateResolved") }].map(item => <Button key={item.label} size="sm" variant={query.state === item.value ? "primary" : "outline"} aria-pressed={query.state === item.value} onClick={() => change({ state: item.value })}>{item.label}</Button>)}</div>
       <form onSubmit={event => { event.preventDefault(); change({ keyword: keyword.trim() || undefined }); }} className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_180px_220px_auto]">

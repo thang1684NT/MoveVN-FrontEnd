@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock3, Download, Flag, RefreshCw, Scale, Tags, Ticket, Users } from "lucide-react";
 import Button from "@/components/common/Button";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import FormDropdown from "@/components/common/FormDropdown";
 import { DashboardMasthead } from "@/features/operations/OperationsDashboardUi";
 import ReportPanel from "@/features/reporting/components/ReportPanel";
@@ -96,7 +97,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
   return <div className="reports-compact reports-workspace ops-dash min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardMasthead icon={currentSection.icon} title={section === "bookings" ? t("reportUi.bookingsTitle") : currentSection.label} description={currentSection.description}>
       <div className="flex flex-wrap items-center gap-2">
-      <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("statistical.refresh")}</Button>
+      <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}{t("statistical.refresh")}</Button>
       <ReportDialogButton title={t("reportUi.exportTitle")} label={t("reportUi.exportTitle")} icon={Download}>
         <p className="mb-4 text-sm leading-6 text-text-secondary">{isExplorerSection ? t("statistical.csvScope") : t("reportUi.exportDescription")}</p>
         <p className="mb-5 rounded-lg bg-surface-subtle p-3 text-sm font-semibold tabular-nums">{formatDate(filters.fromDate)} – {formatDate(filters.toDate)}</p>
@@ -112,7 +113,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
       </nav>
     </details>
     <ReportPeriodToolbar filters={filters} onApply={apply} onPreset={preset} disabled={exporting} />
-    {loading && <div role="status" aria-live="polite" className="space-y-4"><p className="flex items-center gap-2 text-sm text-text-secondary"><RefreshCw className="h-4 w-4 animate-spin" />{t("statistical.loading")}</p><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map(key => <div key={key} className="h-36 animate-pulse rounded-lg bg-surface-subtle dark:bg-surface-elevated" />)}</div></div>}
+    {loading && <div role="status" aria-live="polite" className="space-y-4"><p className="flex items-center gap-2 text-sm text-text-secondary"><LoadingSpinner variant="inline" className="h-4 w-4" />{t("statistical.loading")}</p><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map(key => <div key={key} className="h-36 animate-pulse rounded-lg bg-surface-subtle dark:bg-surface-elevated" />)}</div></div>}
     {!loading && error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-5 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"><AlertCircle className="h-5 w-5" /><p className="flex-1">{error}</p><Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>{t("statistical.retry")}</Button></div>}
     {!loading && report && s && p && <>
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-text-secondary">

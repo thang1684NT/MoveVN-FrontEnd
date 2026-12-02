@@ -147,7 +147,7 @@ export default function AdminDashboardAnalyticsPage() {
             onClick={() => void loadStats(true)}
             className="inline-flex items-center gap-2"
           >
-            <RefreshCw className={refreshing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+            {!refreshing && <RefreshCw className="h-4 w-4" />}
             {t("home.refresh")}
           </Button>
         }

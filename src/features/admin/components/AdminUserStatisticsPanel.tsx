@@ -2,6 +2,7 @@ import { Activity, CalendarDays, ChartColumn, CircleHelp, Maximize2, RefreshCw, 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Modal from "@/components/common/Modal";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { Skeleton } from "@/components/common/Skeleton";
 import { chartScale } from "@/components/dashboard/chartScale";
 import { getAdminUserStatistics } from "@/features/admin/services/adminUserService";
@@ -232,7 +233,7 @@ export default function AdminUserStatisticsPanel({ roleFilter, onRoleChange }: {
         </div>
         <button type="button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}
           className="admin-user-stats-button">
-          <RefreshCw className={`h-4 w-4 ${loading ? "motion-safe:animate-spin" : ""}`} aria-hidden="true" /> {t("userStats.refresh")}
+          {loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />} {t("userStats.refresh")}
         </button>
       </div>
       <div className="admin-user-stats-filters">

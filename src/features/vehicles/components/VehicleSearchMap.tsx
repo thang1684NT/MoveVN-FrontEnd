@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Circle, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import ScooterLoading from "@/components/common/ScooterLoading";
 import {
   CARTO_BASEMAP_ATTRIBUTION,
   CARTO_BASEMAP_MAX_ZOOM,
@@ -399,7 +400,9 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
   const [vehicles, setVehicles] = useState<LocatedVehicle[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
   const [clusterIds, setClusterIds] = useState<number[] | null>(null);
   const [focusTarget, setFocusTarget] = useState<LocatedVehicle | null>(null);
@@ -414,15 +417,18 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
   }, [selectedVehicleId]);
 
   useEffect(() => {
-    if (aiSearching) return;
+    if (aiSearching) { setError(false); return; }
     const completePreview = aiQuery && aiPreview && aiPreview.totalCount <= aiPreview.items.length
       ? aiPreview : null;
     if (completePreview) saveMapCache(cacheKey, completePreview);
     const cached = completePreview ?? readMapCache(cacheKey)?.result;
     const immediate = cached ?? (aiQuery ? aiPreview : null);
-    setVehicles(immediate?.items.filter(isLocated) ?? []);
-    setTotalCount(immediate?.totalCount ?? 0);
-    setLoading(!cached && (!aiPreview || aiPreview.totalCount > aiPreview.items.length));
+    if (immediate) {
+      setVehicles(immediate.items.filter(isLocated));
+      setTotalCount(immediate.totalCount);
+      setHasLoaded(true);
+    }
+    setLoading(!cached);
     setError(false);
     setSelectedVehicleId(null);
     setClusterIds(null);
@@ -436,13 +442,15 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
           if (!active) return;
           setVehicles(result.items.filter(isLocated));
           setTotalCount(result.totalCount);
+          setHasLoaded(true);
         })
         .catch(() => { if (active) setError(true); })
         .finally(() => { if (active) setLoading(false); });
     }, aiQuery ? 0 : 300);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [cacheKey, params, aiQuery, aiFilters, aiSearching, aiPreview]);
+  }, [cacheKey, params, aiQuery, aiFilters, aiSearching, aiPreview, retryVersion]);
 
+  const isBusy = loading || aiSearching;
   const railVehicles = clusterIds ? vehicles.filter((vehicle) => clusterIds.includes(vehicle.id)) : vehicles;
   const typeLabel = (vehicle: LocatedVehicle) => vehicle.vehicleType === "Motorbike" ? t("common:motorbike") : t("common:car");
 
@@ -454,13 +462,14 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
 
   return (
     <div className="relative isolate z-0 overflow-hidden rounded-xl border border-ui-border bg-surface-card dark:border-ui-border dark:bg-surface-elevated">
-      {error && <p className="border-b border-ui-border px-4 py-2 text-sm text-red-600 dark:border-ui-border">{t("map.loadError")}</p>}
+      {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-b border-ui-border px-4 py-3 text-sm text-red-600 dark:border-ui-border"><p>{t("map.loadError")}</p><button type="button" onClick={() => setRetryVersion(version => version + 1)} className="rounded-md border border-ui-border px-3 py-2 font-semibold text-text-primary hover:bg-surface-subtle">{t("common:retry")}</button></div>}
       <div className="flex flex-col lg:h-[calc(100dvh-420px)] lg:min-h-[480px] lg:max-h-[900px] lg:flex-row">
-        <aside className="order-2 flex min-h-0 flex-col border-t border-ui-border dark:border-ui-border lg:order-1 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-t-0">
+        <aside aria-label={t("map.listTitle")} className="order-2 flex min-h-0 flex-col border-t border-ui-border dark:border-ui-border lg:order-1 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-t-0">
           <div className="flex items-center justify-between gap-2 border-b border-ui-border px-4 py-3 dark:border-ui-border">
             <p className="text-sm font-semibold text-text-primary dark:text-white">{t("map.listTitle")}</p>
-            <span className="text-xs text-text-muted dark:text-text-muted">
-              {t("map.mapCount", { located: vehicles.length, total: totalCount })}
+            <span className="inline-flex items-center gap-2 text-xs text-text-muted dark:text-text-muted">
+              {isBusy && hasLoaded && <span role="status" aria-label={t("results.updating")}><LoadingSpinner variant="inline" className="h-4 w-4" /></span>}
+              {hasLoaded && t("map.mapCount", { located: vehicles.length, total: totalCount })}
             </span>
           </div>
 
@@ -480,7 +489,8 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
             </div>
           )}
 
-          <div className="max-h-[58vh] min-h-0 flex-1 space-y-2 overflow-y-auto p-3 lg:max-h-none">
+          <div aria-busy={isBusy} {...(isBusy && hasLoaded ? { inert: "" } : {})} className={`max-h-[58vh] min-h-0 flex-1 space-y-2 overflow-y-auto p-3 lg:max-h-none ${isBusy && hasLoaded ? "pointer-events-none opacity-60" : ""}`}>
+            {isBusy && !hasLoaded && !error && <ScooterLoading size="md" className="min-h-[280px] lg:min-h-[360px]" />}
             {railVehicles.map((vehicle) => {
               const selected = vehicle.id === selectedVehicleId;
               return (
@@ -522,7 +532,7 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
                 </div>
               );
             })}
-            {!loading && !error && railVehicles.length === 0 && <p className="px-2 py-4 text-sm text-text-secondary">{t("map.empty")}</p>}
+            {!isBusy && !error && railVehicles.length === 0 && <p className="px-2 py-4 text-sm text-text-secondary">{t("map.empty")}</p>}
           </div>
         </aside>
 
@@ -554,10 +564,9 @@ export default function VehicleSearchMap({ params, aiQuery, aiFilters, aiSearchi
           </MapContainer>
           <MapControls mapRef={mapRef} vehicles={vehicles} />
 
-          <span className="pointer-events-none absolute left-3 top-3 z-[800] inline-flex items-center gap-2 rounded-full border border-ui-border bg-surface-card/95 px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-sm dark:border-ui-border dark:bg-surface-elevated/95 dark:text-text-muted">
+          {hasLoaded && <span className="pointer-events-none absolute left-3 top-3 z-[800] inline-flex items-center gap-2 rounded-full border border-ui-border bg-surface-card/95 px-3 py-1.5 text-xs font-semibold text-text-secondary shadow-sm dark:border-ui-border dark:bg-surface-elevated/95 dark:text-text-muted">
             {t("map.mapCount", { located: vehicles.length, total: totalCount })}
-            {loading && <LoadingSpinner className="h-3.5 w-3.5" />}
-          </span>
+          </span>}
 
           {clusterIds && (
             <span className="absolute left-1/2 top-3 z-[800] hidden -translate-x-1/2 items-center gap-2 rounded-full bg-violet-900 px-3 py-1.5 text-xs font-semibold text-white shadow-lg sm:inline-flex">

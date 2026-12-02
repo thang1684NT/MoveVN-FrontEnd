@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight, BarChart3, CalendarDays, Car, ClipboardCheck, Clock3, Plus, RefreshCw, RotateCcw } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import { Skeleton } from "@/components/common/Skeleton";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatCard from "@/components/dashboard/StatCard";
@@ -78,7 +79,7 @@ function OwnerOverview() {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6" aria-busy={loading}>
       <DashboardHeader eyebrow={t("home.header.eyebrow")} title={t("home.header.title")} description={t("home.header.description")}
-        actions={<><Button type="button" variant="secondary" disabled={loading} onClick={retry}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{t("home.actions.refresh")}</Button><Link to="/owner/vehicles/add" className="ui-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold"><Plus className="h-4 w-4" />{t("home.actions.addVehicle")}</Link></>} />
+        actions={<><Button type="button" variant="secondary" disabled={loading} onClick={retry}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}{t("home.actions.refresh")}</Button><Link to="/owner/vehicles/add" className="ui-primary inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold"><Plus className="h-4 w-4" />{t("home.actions.addVehicle")}</Link></>} />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((item) => <Link key={item.label} to={item.to} className="block min-w-0 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"><StatCard className="h-full" label={item.label} value={loading ? "…" : item.value ?? "—"} icon={item.icon} tone={item.tone} description={item.description} /></Link>)}
@@ -86,7 +87,7 @@ function OwnerOverview() {
 
       <SectionPanel title={t("home.fleet.title")} description={t("home.fleet.description")}
         action={<Link to="/owner/calendar" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-300">{t("home.fleet.openCalendar")}<ArrowRight className="h-4 w-4" /></Link>}>
-        {loading ? <div role="status" aria-label={t("home.fleet.loading")} className="flex min-h-24 items-center justify-center"><LoadingSpinner /></div>
+        {loading ? <div role="status" aria-label={t("home.fleet.loading")} className="grid min-h-24 grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map(key => <Skeleton key={key} className="h-20" />)}</div>
           : data.errors.fleet ? <LoadError message={data.errors.fleet} onRetry={retry} />
           : summary && <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -108,7 +109,7 @@ function OwnerOverview() {
       </div>
 
       <SectionPanel title={t("home.finance.title")} description={t("home.finance.description")}>
-        {loading ? <LoadingSpinner /> : data.errors.finance ? <LoadError message={data.errors.finance} onRetry={retry} /> : data.finance && <div className="grid gap-3 sm:grid-cols-2">{[
+        {loading ? <div role="status" aria-label={t("common:loading")} className="grid gap-3 sm:grid-cols-2">{[0, 1, 2].map(key => <Skeleton key={key} className="h-16" />)}</div> : data.errors.finance ? <LoadError message={data.errors.finance} onRetry={retry} /> : data.finance && <div className="grid gap-3 sm:grid-cols-2">{[
           { key: "held", count: data.finance.heldBookings, to: "/owner/bookings?financialStatus=EscrowHeld" },
           { key: "surcharge", count: data.finance.outstandingSurchargeBookings, to: "/owner/bookings?financialStatus=SurchargeOutstanding" },
           { key: "withdrawal", count: data.finance.pendingWithdrawals, to: "/account/wallet?tab=withdrawals" },
@@ -139,7 +140,7 @@ function BookingWorklist({ title, description, status, data, loading, error, onR
 }) {
   const { t } = useTranslation("owner");
   return <SectionPanel title={title} description={description} action={<Link to={`/owner/bookings?status=${status}`} className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-300">{t("home.worklists.viewAll")}<ArrowRight className="h-3.5 w-3.5" /></Link>}>
-    {loading ? <div role="status" aria-label={t("home.worklists.loading", { name: title.toLowerCase() })} className="flex min-h-32 items-center justify-center"><LoadingSpinner /></div>
+    {loading ? <div role="status" aria-label={t("home.worklists.loading", { name: title.toLowerCase() })} className="min-h-32 space-y-4">{[0, 1].map(key => <div key={key} className="flex gap-3"><Skeleton className="h-11 w-14 shrink-0" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/2" /></div></div>)}</div>
       : error ? <LoadError message={error} onRetry={onRetry} />
       : data && data.items.length === 0 ? <div className="rounded-xl bg-surface-base/60 p-6 text-center"><ClipboardCheck className="mx-auto h-7 w-7 text-emerald-600" /><p className="mt-3 text-sm font-semibold text-text-primary">{status === "Pending" ? t("home.worklists.emptyPending") : t("home.worklists.emptyReturned")}</p><p className="mt-1 text-xs leading-6 text-text-secondary">{t("home.worklists.emptyHint")}</p></div>
       : data && <><ul className="divide-y divide-ui-border">

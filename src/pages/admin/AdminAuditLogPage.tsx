@@ -241,7 +241,7 @@ export default function AdminAuditLogPage() {
             {t("auditLog.historyTitle")}
           </div>
           {isLoading && items.length > 0
-            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner className="h-3 w-3" />{t("auditLog.loading")}</span>
+            ? <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text-muted dark:bg-surface-elevated dark:text-text-secondary"><LoadingSpinner variant="inline" className="h-3 w-3" />{t("auditLog.loading")}</span>
             : <span className="rounded-full bg-surface-subtle px-2 py-0.5 text-[11px] font-medium tabular-nums text-text-muted dark:bg-surface-elevated dark:text-text-secondary">{t("auditLog.recordCount", { value: totalCount.toLocaleString(getFormatLocale()) })}</span>}
         </div>
         {isFirstLoad ? (

@@ -2,6 +2,8 @@ import OperationsHero from "@/components/operations/OperationsHero";
 import { useOperationsScope } from "@/components/operations/operationsContext";
 import { bookingActions } from "@/features/booking/bookingActions";
 import InspectionGuide from "@/features/booking/components/InspectionGuide";
+import HandoverWorkspace, { HandoverSectionHeading } from "@/features/booking/components/HandoverWorkspace";
+import { HandoverDraftFooter, HandoverDraftReview, HandoverPanelHeading, HandoverPreviousReport, HandoverStage, type HandoverStep } from "@/features/booking/components/HandoverDraft";
 import { missingInspectionAngles } from "@/features/booking/inspectionGuide";
 import { useInspectionPhotoUploads } from "@/features/booking/useInspectionPhotoUploads";
 import InspectionImageGallery from "@/features/booking/components/InspectionImageGallery";
@@ -13,6 +15,7 @@ import MileageFeePreview from "@/features/booking/components/MileageFeePreview";
 import { appendSurcharges, validateSurchargeSelection } from "@/features/booking/checkoutSurcharges";
 import type { CheckoutSurchargeSelection } from "@/features/booking/types";
 import { deviceHandoverTime } from "@/features/booking/handoverTime";
+import ReturnTimeField from "@/features/booking/components/ReturnTimeField";
 import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
 import BookingFlowGuide from "@/features/booking/components/BookingFlowGuide";
@@ -171,6 +174,7 @@ export default function BookingDetailPage() {
       : user?.roles.includes("Staff") ? `/staff/users/${userId}` : `/users/${userId}`;
   const pendingAutoCancelHours = usePendingAutoCancelHours();
   const [checkoutToConfirm, setCheckoutToConfirm] = useState<InspectionReportResponse | null>(null);
+  const [handoverStep, setHandoverStep] = useState<HandoverStep>(1);
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   // Dashboard routes select their own role. Public booking links instead use
   // the user's relationship to this booking, independent of role array order.
@@ -679,15 +683,13 @@ export default function BookingDetailPage() {
   const bookingPath = location.pathname.replace(/\/check-(in|out)$/, "");
   const checkInSection = <>
 {/* Inspection & Check-in Details */}
-          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">{t("inspection.checkInTitle")}</h2>
-            </div>
+          <Card className="handover-report-card overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <HandoverPanelHeading type="CheckIn" step={handoverStep} draft={isOwner && canCheckInNow && (!checkInReport || checkInReport.requiresRevision === true)} />
 
-              <div className="p-5 space-y-4">
+              <div className="handover-report-body p-5 space-y-4">
                 {checkInReport ? (
-                  <div className="space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
+                  <HandoverPreviousReport collapsed={isOwner && canCheckInNow && checkInReport.requiresRevision === true}>
+                  <div className="handover-existing-report space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
                     <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                       <div className="flex items-center gap-2">
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -710,7 +712,7 @@ export default function BookingDetailPage() {
                       </span>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="handover-report-stats grid gap-3 sm:grid-cols-3" data-handover-section="condition">
                       <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
                         <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">{t("inspection.odometer")}</p>
                         <p className="text-base font-bold text-text-primary mt-0.5">{checkInReport.odometerKm !== undefined ? `${checkInReport.odometerKm} km` : "-"}</p>
@@ -728,7 +730,6 @@ export default function BookingDetailPage() {
                     </div>
 
                     <InspectionPdfButton booking={booking} report={checkInReport} />
-                    <InspectionFinancialSummary booking={booking} report={checkInReport} />
                     {checkInReport.damageDescription && (
                       <div className="bg-surface-card p-3.5 rounded-lg border border-ui-border shadow-sm">
                         <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">{t("inspection.description")}</p>
@@ -737,12 +738,15 @@ export default function BookingDetailPage() {
                     )}
 
                     {checkInReport.images && checkInReport.images.length > 0 && (
-                      <div className="space-y-2">
+                      <div className="space-y-2" data-handover-section="photos">
                         <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("inspection.checkInPhotos")}</p>
 <InspectionImageGallery images={checkInReport.images} />
                       </div>
                     )}
 
+                    <InspectionFinancialSummary booking={booking} report={checkInReport} />
+
+                    <div className="handover-record-actions" data-handover-section="actions">
                     {isCustomer && !checkInReport.requiresRevision && !checkInReport.isCustomerConfirmed && ["DepositPaid", "Confirmed"].includes(booking.status) && canCheckInNow && (
                       <Button variant="primary" onClick={handleConfirmCheckIn} disabled={isRequestingRevision || revisionReport !== null} isLoading={isConfirmingCheckIn} className="w-full font-bold shadow-md">
                         <Check className="h-4 w-4 mr-1.5" /> {t("inspection.agreeAndPickup")}
@@ -764,24 +768,21 @@ export default function BookingDetailPage() {
                         </p>
                       </div>
                     )}
+                    </div>
                   </div>
+                  </HandoverPreviousReport>
                 ) : null}
                 {(!checkInReport || checkInReport.requiresRevision) && (booking.status === "DepositPaid" || booking.status === "Confirmed") ? (
                   <div className="space-y-4">
                     {isOwner && canCheckInNow && (
-                    <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
-                    <div className="flex gap-2.5 items-start">
-                      <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-sm font-bold text-text-primary">{t("inspection.createCheckInTitle")}</h4>
-                        <p className="text-xs text-text-muted mt-0.5">{t("inspection.createCheckInHint")}</p>
-                      </div>
-                    </div>
+                    <div className="handover-create-form space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
+                    <HandoverStage active={handoverStep === 1}><div data-handover-section="condition">
 
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="handover-fields grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-text-secondary">{t("inspection.odometerLabel")}</label>
+                        <label htmlFor="checkin-odometer" className="text-xs font-bold text-text-secondary">{t("inspection.odometerLabel")}</label>
                         <input
+                          id="checkin-odometer"
                           type="number"
                           min="0"
                           value={odometerKm}
@@ -791,19 +792,25 @@ export default function BookingDetailPage() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-bold text-text-secondary">{t("inspection.fuelLabel")}</label>
+                        <label htmlFor="checkin-fuel" className="text-xs font-bold text-text-secondary">{t("inspection.fuelLabel")}</label>
+                        <details className="handover-custom-fuel" open={fuelLevel !== "" && !["25%", "50%", "75%", "100%"].includes(fuelLevel)}><summary>{t("handover.customFuel")}</summary>
                         <input
+                          id="checkin-fuel"
                           type="text"
                           value={fuelLevel}
                           onChange={(e) => setFuelLevel(e.target.value)}
                           placeholder={t("inspection.fuelPlaceholder")}
                           className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
+                        </details>
+                        <div className="handover-fuel-options" role="group" aria-label={t("handover.fuelPresets")}>
+                          {["25%", "50%", "75%", "100%"].map(value => <button key={value} type="button" aria-pressed={fuelLevel === value} onClick={() => setFuelLevel(value)}>{value}</button>)}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="space-y-3 pt-1">
-                      <label className="flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
+                    <div className="handover-damage space-y-3 pt-1">
+                      <label className="handover-damage-toggle flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
                         <input
                           type="checkbox"
                           checked={damageNoted}
@@ -813,20 +820,23 @@ export default function BookingDetailPage() {
                         <span>{t("inspection.damageCheckIn")}</span>
                       </label>
 
-                      <div className="space-y-1">
-                        <label className="text-xs font-bold text-text-secondary">{t("inspection.descLabel")}</label>
+                      <details className="handover-damage-note" open={damageNoted || !!damageDescription}><summary>{t("inspection.descLabel")}</summary><div className="space-y-1">
+                        <label htmlFor="checkin-description" className="text-xs font-bold text-text-secondary">{t("inspection.descLabel")}</label>
                         <textarea
+                          id="checkin-description"
                           value={damageDescription}
                           onChange={(e) => setDamageDescription(e.target.value)}
                           rows={3}
                           placeholder={t("inspection.descPlaceholderCheckIn")}
                           className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
                         />
-                      </div>
+                      </div></details>
                     </div>
 
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-text-secondary">{t("inspection.photosLabelCheckIn")}</label>
+                    </div></HandoverStage>
+                    <HandoverStage active={handoverStep === 2}>
+                    <div className="handover-photo-group space-y-2">
+                      <HandoverSectionHeading section="photos" title={t("inspection.photosLabelCheckIn")} />
                       <InspectionGuide upload={checkInUpload} vehicleType={booking.vehicleType} disabled={isProcessing} damageNoted={damageNoted} />
 
                     {checkInImages.length > 0 && (
@@ -845,6 +855,13 @@ export default function BookingDetailPage() {
                       )}
                     </div>
 
+                    </HandoverStage>
+                    <HandoverStage active={handoverStep === 3}>
+                      <HandoverDraftReview booking={booking} odometer={odometerKm} fuel={fuelLevel} damage={damageNoted} description={damageDescription} photos={checkInUpload.photos} onEdit={setHandoverStep} />
+                    </HandoverStage>
+                    <HandoverDraftFooter step={handoverStep} onStepChange={setHandoverStep} busy={isProcessing}>
+                    <div className="handover-submit-group" data-handover-section="actions">
+                    <HandoverSectionHeading section="actions" title={t("handover.confirmation")} description={t("handover.checkinNote")} />
                     <Button
                       variant="primary"
                       onClick={() => void handleCreateCheckInReport()}
@@ -852,8 +869,10 @@ export default function BookingDetailPage() {
                       disabled={checkInImages.length === 0 || checkInUpload.preparing}
                       className="w-full shadow-md font-bold"
                     >
-                      {checkInReport?.requiresRevision ? t("inspection.resendRevised") : t("inspection.createCheckInConfirm")}
+                      {checkInReport?.requiresRevision ? t("inspection.resendRevised") : t("handover.sendReport")}
                     </Button>
+                    </div>
+                    </HandoverDraftFooter>
                   </div>
                     )}
                     {isOwner && !canCheckInNow && (
@@ -901,14 +920,11 @@ export default function BookingDetailPage() {
   </>;
   const checkOutSection = <>
 {/* Inspection & Check-out Details */}
-          <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
-            <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-4 border-b border-ui-border flex items-center gap-2">
-              <ClipboardCheck className="h-5 w-5 text-brand-600" />
-              <h2 className="text-base font-bold text-text-primary">{t("inspection.checkOutTitle")}</h2>
-            </div>
-            <div className="p-5 space-y-4">
+          <Card className="handover-report-card overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
+            <HandoverPanelHeading type="CheckOut" step={handoverStep} draft={actions.createCheckOut} />
+            <div className="handover-report-body p-5 space-y-4">
               {checkOutReport ? (
-                <div className="space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
+                <div className="handover-existing-report space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
                   <div className="flex items-center justify-between border-b border-ui-border/60 pb-3">
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -918,7 +934,7 @@ export default function BookingDetailPage() {
                       {checkOutReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
                     </span>
                   </div>
-                  <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="handover-report-stats grid gap-3 sm:grid-cols-3" data-handover-section="condition">
                     <div className="bg-surface-card p-3 rounded-lg border border-ui-border shadow-sm">
                       <p className="text-xs text-text-muted font-semibold uppercase tracking-wider">Odometer</p>
                       <p className="text-base font-bold text-text-primary mt-0.5">{checkOutReport.odometerKm !== undefined ? `${checkOutReport.odometerKm} km` : "-"}</p>
@@ -953,7 +969,6 @@ export default function BookingDetailPage() {
                     )}
                   </div>
                   <InspectionPdfButton booking={booking} report={checkOutReport} />
-                  <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <CheckoutReportHistory report={checkOutReport} />
                   {isOwner && <CheckoutReportEditor booking={booking} report={checkOutReport} initialKm={checkInReport?.odometerKm} onSaved={load} />}
                   {checkOutReport.damageDescription && (
@@ -963,11 +978,13 @@ export default function BookingDetailPage() {
                     </div>
                   )}
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
-                    <div className="space-y-2">
+                    <div className="space-y-2" data-handover-section="photos">
                       <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("inspection.checkOutPhotos")}</p>
 <InspectionImageGallery images={checkOutReport.images} />
                     </div>
                   )}
+                  <InspectionFinancialSummary booking={booking} report={checkOutReport} />
+                  <div className="handover-record-actions" data-handover-section="actions">
                   {isOwner && booking.status === "Returning" && (
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                       <Clock className="h-5 w-5 text-amber-600 shrink-0" />
@@ -976,7 +993,7 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   )}
-                  {actions.disputeCheckOut && <Link className="block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}>{t("inspection.disputeLink")}</Link>}
+                  {actions.disputeCheckOut && <Link className="handover-dispute-link block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}><AlertTriangle className="h-5 w-5" aria-hidden="true" />{t("inspection.disputeLink")}</Link>}
                   {actions.confirmCheckOut && (
                     <Button variant="primary" onClick={() => setCheckoutToConfirm(checkOutReport)} disabled={isConfirmingCheckOut} className="w-full font-bold">{t("inspection.reviewAndConfirmReturn")}</Button>
                   )}
@@ -988,41 +1005,43 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   )}
+                  </div>
                 </div>
               ) : actions.createCheckOut ? (
-                <div className="space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
-                  <div className="flex gap-2.5 items-start">
-                    <Info className="h-5 w-5 text-brand-600 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-sm font-bold text-text-primary">{t("inspection.createCheckOutTitle")}</h4>
-                      <label className="block text-sm">{t("inspection.actualReturnAt")}<input type="datetime-local" value={actualReturnAt} onChange={e => setActualReturnAt(e.target.value)} className="mt-1 block w-full rounded-md border p-2" /><button type="button" onClick={() => setActualReturnAt(deviceHandoverTime())} className="mt-2 text-sm font-medium text-brand-700 underline">{t("inspection.useCurrentTime")}</button></label>
-                      <MileageFeePreview booking={booking} initialKm={checkInReport?.odometerKm} finalKm={odometerOutKm} />
-                      <CheckoutSurchargePicker booking={booking} value={additionalSurcharges} onChange={setAdditionalSurcharges} disabled={isProcessing} />
-                      <p className="text-xs text-text-muted mt-0.5">{t("inspection.checkOutHint")}</p>
-                    </div>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
+                <div className="handover-create-form space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
+                  <HandoverStage active={handoverStep === 1}><div data-handover-section="condition">
+                  <ReturnTimeField id="checkout-return-at" value={actualReturnAt} onChange={setActualReturnAt} startDate={checkoutStartDate(booking)} disabled={isProcessing} />
+                  <div className="handover-fields grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-text-secondary">{t("inspection.odometerLabel")}</label>
-                      <input type="number" min="0" value={odometerOutKm} onChange={(e) => setOdometerOutKm(e.target.value)} placeholder={t("inspection.odometerPlaceholderOut")} className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label htmlFor="checkout-odometer" className="text-xs font-bold text-text-secondary">{t("inspection.odometerLabel")}</label>
+                      <input id="checkout-odometer" type="number" min="0" value={odometerOutKm} onChange={(e) => setOdometerOutKm(e.target.value)} placeholder={t("inspection.odometerPlaceholderOut")} className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-xs font-bold text-text-secondary">{t("inspection.fuelLabel")}</label>
-                      <input type="text" value={fuelOutLevel} onChange={(e) => setFuelOutLevel(e.target.value)} placeholder={t("inspection.fuelPlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      <label htmlFor="checkout-fuel" className="text-xs font-bold text-text-secondary">{t("inspection.fuelLabel")}</label>
+                      <details className="handover-custom-fuel" open={fuelOutLevel !== "" && !["25%", "50%", "75%", "100%"].includes(fuelOutLevel)}><summary>{t("handover.customFuel")}</summary>
+                      <input id="checkout-fuel" type="text" value={fuelOutLevel} onChange={(e) => setFuelOutLevel(e.target.value)} placeholder={t("inspection.fuelPlaceholder")} className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                      </details>
+                      <div className="handover-fuel-options" role="group" aria-label={t("handover.fuelPresets")}>
+                        {["25%", "50%", "75%", "100%"].map(value => <button key={value} type="button" aria-pressed={fuelOutLevel === value} onClick={() => setFuelOutLevel(value)}>{value}</button>)}
+                      </div>
                     </div>
                   </div>
-                  <div className="space-y-3 pt-1">
-                    <label className="flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
+                  <MileageFeePreview booking={booking} initialKm={checkInReport?.odometerKm} finalKm={odometerOutKm} />
+                  <div className="handover-damage space-y-3 pt-1">
+                    <label className="handover-damage-toggle flex items-center gap-2 text-sm font-medium text-text-secondary cursor-pointer">
                       <input type="checkbox" checked={damageOutNoted} onChange={(e) => setDamageOutNoted(e.target.checked)} className="h-4.5 w-4.5 rounded border-ui-border-strong text-brand-600 focus:ring-brand-500" />
                       <span>{t("inspection.damageCheckOut")}</span>
                     </label>
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-text-secondary">{t("inspection.descLabel")}</label>
-                      <textarea value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder={t("inspection.descPlaceholderCheckOut")} className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
-                    </div>
+                    <details className="handover-damage-note" open={damageOutNoted || !!damageOutDescription}><summary>{t("inspection.descLabel")}</summary><div className="space-y-1">
+                      <label htmlFor="checkout-description" className="text-xs font-bold text-text-secondary">{t("inspection.descLabel")}</label>
+                      <textarea id="checkout-description" value={damageOutDescription} onChange={(e) => setDamageOutDescription(e.target.value)} rows={3} placeholder={t("inspection.descPlaceholderCheckOut")} className="w-full rounded-lg border border-ui-border-strong bg-surface-card px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition" />
+                    </div></details>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold text-text-secondary">{t("inspection.photosLabelCheckOut")}</label>
+                  <div className="handover-fee-group"><CheckoutSurchargePicker booking={booking} value={additionalSurcharges} onChange={setAdditionalSurcharges} disabled={isProcessing} /></div>
+                  </div></HandoverStage>
+                  <HandoverStage active={handoverStep === 2}>
+                  <div className="handover-photo-group space-y-2">
+                    <HandoverSectionHeading section="photos" title={t("inspection.photosLabelCheckOut")} />
                     <InspectionGuide upload={checkOutUpload} vehicleType={booking.vehicleType} disabled={isProcessing} damageNoted={damageOutNoted} references={inspectionReports.find(report => report.type === "CheckIn")?.images} />
 
                     {checkOutImages.length > 0 && (
@@ -1032,9 +1051,18 @@ export default function BookingDetailPage() {
                       </div>
                     )}
                   </div>
+                  </HandoverStage>
+                  <HandoverStage active={handoverStep === 3}>
+                    <HandoverDraftReview booking={booking} odometer={odometerOutKm} fuel={fuelOutLevel} damage={damageOutNoted} description={damageOutDescription} photos={checkOutUpload.photos} onEdit={setHandoverStep} initialKm={checkInReport?.odometerKm} returnAt={actualReturnAt} surcharges={additionalSurcharges} />
+                  </HandoverStage>
+                  <HandoverDraftFooter step={handoverStep} onStepChange={setHandoverStep} busy={isProcessing}>
+                  <div className="handover-submit-group" data-handover-section="actions">
+                  <HandoverSectionHeading section="actions" title={t("handover.confirmation")} description={t("handover.checkoutNote")} />
                   <Button variant="primary" onClick={() => void handleCreateCheckOutReport()} isLoading={isProcessing} disabled={checkOutImages.length === 0 || checkOutUpload.preparing} className="w-full shadow-md font-bold">
-                    {t("inspection.createCheckOutConfirm")}
+                    {t("handover.sendReport")}
                   </Button>
+                  </div>
+                  </HandoverDraftFooter>
                 </div>
               ) : isCustomer && booking.status === "InProgress" && pickupReached ? (
                 <div className="flex gap-2.5 items-center rounded-xl bg-brand-50 p-4 border border-brand-200">
@@ -1075,11 +1103,11 @@ export default function BookingDetailPage() {
   </>;
 
   return (
-    <div className="booking-detail-compact mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
+    <div className={`booking-detail-compact ${handoverView ? "handover-page " : ""}mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6`}>
       <Modal isOpen={missingPhotoPrompt !== null} title={t("bookingGuide:missingTitle", { count: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).length })} onClose={() => setMissingPhotoPrompt(null)}>
         <p className="text-sm text-text-secondary">{t("bookingGuide:missingMessage", { angles: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).map(angle => t(`bookingGuide:labels.${angle}`)).join(", ") })}</p>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button variant="secondary" onClick={() => setMissingPhotoPrompt(null)}>{t("bookingGuide:supplement")}</Button>
+          <Button variant="secondary" onClickCapture={() => setHandoverStep(2)} onClick={() => setMissingPhotoPrompt(null)}>{t("bookingGuide:supplement")}</Button>
           <Button onClick={() => { const type = missingPhotoPrompt; setMissingPhotoPrompt(null); if (type === "CheckIn") void handleCreateCheckInReport(true); else if (type === "CheckOut") void handleCreateCheckOutReport(true); }}>{t("bookingGuide:sendAnyway")}</Button>
         </div>
       </Modal>
@@ -1104,10 +1132,11 @@ export default function BookingDetailPage() {
         </div>
       </div>
 
-      {handoverView ? <div className="mx-auto max-w-3xl space-y-5">
-        <OperationsHero><div><h1 className={operations ? "ops-hero-content " : "text-xl font-bold text-text-primary"}>{handoverView === "CheckIn" ? t("detail.handoverCheckIn") : t("detail.handoverCheckOut")}</h1><p className="mt-1 text-sm text-text-muted">{t("detail.handoverSubtitle", { code: booking.bookingCode })}</p></div></OperationsHero>
+      {handoverView ? <HandoverWorkspace booking={booking} type={handoverView} report={handoverView === "CheckIn" ? checkInReport : checkOutReport} status={statusLabel(booking.status)}
+        draft={handoverView === "CheckIn" ? isOwner && canCheckInNow && (!checkInReport || checkInReport.requiresRevision === true) : actions.createCheckOut} step={handoverStep} onStepChange={setHandoverStep}
+        photoCount={handoverView === "CheckIn" ? isOwner && canCheckInNow && checkInReport?.requiresRevision ? checkInUpload.photos.length : checkInUpload.photos.length || checkInReport?.images.length || 0 : checkOutUpload.photos.length || checkOutReport?.images.length || 0}>
         {handoverView === "CheckIn" ? checkInSection : checkOutSection}
-      </div> : <>
+      </HandoverWorkspace> : <>
       {/* Hero Header Card */}
       <OperationsHero><div className="ops-page-heading-row">
           <div className="ops-page-heading-copy">

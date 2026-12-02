@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Camera } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
 
-export default function InspectionCamera({ onCapture, disabled, remaining, title, guidance, single = false }: {
+export default function InspectionCamera({ onCapture, disabled, remaining, title, guidance, single = false, inline = false, placeholder, hasPhoto = false }: {
   onCapture: (files: File[]) => Promise<void>; disabled?: boolean; remaining: number; title?: string; guidance?: string; single?: boolean;
+  inline?: boolean; placeholder?: ReactNode; hasPhoto?: boolean;
 }) {
   const { t } = useTranslation("booking");
   const [open, setOpen] = useState(false);
@@ -78,6 +80,8 @@ export default function InspectionCamera({ onCapture, disabled, remaining, title
   }, [open, cameraAttempt, t]);
   async function capture() {
     if (!video.current || !ready || lock.current || remaining <= 0) return;
+    // The shutter becomes disabled while encoding; keep Escape/Tab inside its dialog.
+    if (inline) video.current.closest<HTMLElement>('[role="dialog"]')?.focus();
     lock.current = true; setBusy(true); setError("");
     try {
       const canvas = document.createElement("canvas");
@@ -91,12 +95,25 @@ export default function InspectionCamera({ onCapture, disabled, remaining, title
     } catch { setError(t("inspection.camera.captureError")); }
     finally { lock.current = false; setBusy(false); }
   }
+  const preview = <video ref={video} autoPlay playsInline muted aria-label={t("inspection.camera.aria")} onLoadedData={() => setReady(true)} onCanPlay={() => setReady(true)} className="max-h-[55dvh] w-full rounded-lg bg-black" />;
+  if (inline) return <div className="handover-camera">
+    <div className={`handover-camera-stage${open ? " is-live" : ""}${hasPhoto && !open ? " has-photo" : ""}`}>
+      {open ? preview : placeholder}
+      {!hasPhoto || open ? <><span className="handover-camera-tag"><Camera size={14} aria-hidden="true" />{t("bookingGuide:frame")}</span><span className="handover-camera-frame" aria-hidden="true" /><p className="handover-camera-hint">{t("bookingGuide:frameHint")}</p></> : null}
+    </div>
+    {opening ? <p role="status" className="handover-camera-status">{t("inspection.camera.starting")}</p> : null}
+    {error ? <p role="alert" className="handover-camera-error">{error}</p> : null}
+    {error ? <Button variant="secondary" disabled={opening || busy} onClick={() => setCameraAttempt(attempt => attempt + 1)}>{t("inspection.camera.retry")}</Button> : null}
+    <Button className="handover-photo-capture" disabled={disabled || remaining <= 0 || (open && !ready)} isLoading={busy} onClick={() => open ? void capture() : setOpen(true)}>
+      <Camera size={18} aria-hidden="true" />{open ? t("inspection.camera.capture") : hasPhoto ? t("bookingGuide:retake") : t("inspection.camera.button")}
+    </Button>
+  </div>;
   return <>
     <Button variant="secondary" disabled={disabled || remaining <= 0} onClick={() => setOpen(true)}>{t("inspection.camera.button")}</Button>
     <Modal isOpen={open} title={title ?? t("inspection.camera.title")} onClose={() => { if (!busy) setOpen(false); }}>
       <div className="space-y-4">
         {guidance ? <p className="text-sm text-text-secondary">{guidance}</p> : null}
-        <video ref={video} autoPlay playsInline muted aria-label={t("inspection.camera.aria")} onLoadedData={() => setReady(true)} onCanPlay={() => setReady(true)} className="max-h-[55dvh] w-full rounded-lg bg-black" />
+        {preview}
         {opening ? <p role="status" className="text-sm text-text-secondary">{t("inspection.camera.starting")}</p> : null}
         <p className="text-sm text-text-secondary">{t("inspection.camera.hint", { count: remaining })}</p>
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

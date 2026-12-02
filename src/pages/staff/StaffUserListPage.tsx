@@ -367,7 +367,7 @@ export default function StaffUserListPage({ title, subtitle, roleFilter, showRol
             <UsersRound className="h-4 w-4 text-brand-700" />
             {t("users.list.userCount", { count: totalCount })}
           </div>
-          {isLoading && <LoadingSpinner className="h-4 w-4" />}
+          {isLoading && <LoadingSpinner variant="inline" className="h-4 w-4" />}
         </div>
 
         <div className="ops-table-scroll overflow-x-auto">

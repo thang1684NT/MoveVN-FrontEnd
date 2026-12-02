@@ -1,9 +1,9 @@
 import {
+  AlertCircle,
   Car,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   List,
   Map,
   MapPin,
@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
+import ScooterLoading from "@/components/common/ScooterLoading";
 import VehicleCard from "@/components/vehicles/VehicleCard";
 import RentalPeriodPicker from "@/components/vehicles/RentalPeriodPicker";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -573,6 +574,9 @@ export default function VehicleListPage() {
   const [totalPages, setTotalPages] = useState(0);
   const [viewMode, setViewMode] = useState<"list" | "map">(() => searchParams.get("view") === "map" ? "map" : "list");
   const [isLoading, setIsLoading] = useState(true);
+  const [hasListResult, setHasListResult] = useState(false);
+  const [listError, setListError] = useState<"standard" | "ai" | null>(null);
+  const failedAiSearchRef = useRef<{ page: number; query: string } | null>(null);
   const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set());
   const [favoriteLoadingId, setFavoriteLoadingId] = useState<number | null>(null);
 
@@ -1158,6 +1162,14 @@ export default function VehicleListPage() {
     setAiSemanticQuery("");
     setAiMatched(null);
     setAiResultSignature("");
+    setListError(null);
+    failedAiSearchRef.current = null;
+  }
+
+  function clearAiQuery() {
+    setAiQuery("");
+    clearAiSearchState();
+    if (listError === "ai") void load(page);
   }
 
   const runAiSearch = useCallback(
@@ -1177,6 +1189,8 @@ export default function VehicleListPage() {
       aiSearchingRef.current = true;
       setAiSearching(true);
       setIsLoading(true);
+      setListError(null);
+      failedAiSearchRef.current = null;
       setLocationError("");
 
       try {
@@ -1190,7 +1204,8 @@ export default function VehicleListPage() {
           },
           controller.signal,
         );
-        if (controller.signal.aborted || !response) return;
+        if (controller.signal.aborted) return;
+        if (!response) throw new Error("Missing AI search response");
 
         const applied = response.appliedFilters;
         requestUrlSync();
@@ -1216,6 +1231,7 @@ export default function VehicleListPage() {
 
         const result = response.result;
         setItems(result.items);
+        setHasListResult(true);
         setTotalCount(result.totalCount);
         setTotalPages(result.totalPages);
         setPage(result.page);
@@ -1231,7 +1247,8 @@ export default function VehicleListPage() {
           setItems([]);
           setTotalCount(0);
           setTotalPages(0);
-          setLocationError(t("ai.error"));
+          failedAiSearchRef.current = { page: targetPage, query };
+          setListError("ai");
         }
       } finally {
         if (requestAbortRef.current === controller) {
@@ -1275,8 +1292,10 @@ export default function VehicleListPage() {
       if (inFlightFilterRef.current?.key === requestKey
         && !inFlightFilterRef.current.controller.signal.aborted) return;
       requestAbortRef.current?.abort();
+      setListError(null);
       if (!isSearchReady) {
         setItems([]);
+        setHasListResult(false);
         setTotalCount(0);
         setTotalPages(0);
         setPage(1);
@@ -1287,6 +1306,7 @@ export default function VehicleListPage() {
       const cached = getCachedListResult(requestKey);
       if (cached) {
         setItems(cached.items);
+        setHasListResult(true);
         setTotalCount(cached.totalCount);
         setTotalPages(cached.totalPages);
         setPage(cached.page);
@@ -1303,6 +1323,7 @@ export default function VehicleListPage() {
         if (controller.signal.aborted) return;
         cacheListResult(requestKey, result);
         setItems(result.items);
+        setHasListResult(true);
         setTotalCount(result.totalCount);
         setTotalPages(result.totalPages);
         setPage(result.page);
@@ -1311,6 +1332,7 @@ export default function VehicleListPage() {
         setItems([]);
         setTotalCount(0);
         setTotalPages(0);
+        setListError("standard");
       } finally {
         if (inFlightFilterRef.current?.controller === controller) inFlightFilterRef.current = null;
         if (!controller.signal.aborted) setIsLoading(false);
@@ -1322,6 +1344,8 @@ export default function VehicleListPage() {
   useEffect(() => {
     if (aiActiveQuery || !areasLoaded) return;
     requestAbortRef.current?.abort();
+    if (isSearchReady) setIsLoading(true);
+    setListError(null);
     if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     searchTimerRef.current = window.setTimeout(() => {
       void load(page);
@@ -1329,7 +1353,7 @@ export default function VehicleListPage() {
     return () => {
       if (searchTimerRef.current !== null) window.clearTimeout(searchTimerRef.current);
     };
-  }, [aiActiveQuery, areasLoaded, load, page]);
+  }, [aiActiveQuery, areasLoaded, isSearchReady, load, page]);
 
   useEffect(() => () => {
     requestAbortRef.current?.abort();
@@ -1552,10 +1576,7 @@ export default function VehicleListPage() {
                 {aiQuery ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      setAiQuery("");
-                      clearAiSearchState();
-                    }}
+                    onClick={clearAiQuery}
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-muted transition hover:bg-surface-card hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white"
                     aria-label={t("ai.clearAria")}
                   >
@@ -1568,13 +1589,13 @@ export default function VehicleListPage() {
                 disabled={!aiQuery.trim() || aiSearching || !hasValidRentalPeriod}
                 className="ui-primary inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {aiSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+                {aiSearching ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <Search className="h-4 w-4" />}
                 AI Search
               </button>
             </form>
             {aiSearching && isLoading ? (
               <p className="mt-2 flex items-center gap-2 px-1 text-xs font-semibold text-text-muted dark:text-text-muted">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
+                <LoadingSpinner variant="inline" className="h-3.5 w-3.5" />
                 {t("ai.searching", { seconds: aiElapsed })}
               </p>
             ) : aiActiveQuery ? (
@@ -1627,10 +1648,7 @@ export default function VehicleListPage() {
               {aiQuery ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setAiQuery("");
-                    clearAiSearchState();
-                  }}
+                  onClick={clearAiQuery}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-muted transition hover:bg-surface-card hover:text-text-secondary dark:hover:bg-surface-elevated dark:hover:text-white"
                   aria-label={t("ai.clearAria")}
                 >
@@ -1643,7 +1661,7 @@ export default function VehicleListPage() {
                 className="ui-primary inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition disabled:cursor-not-allowed disabled:opacity-45"
                 aria-label={t("ai.submitAria")}
               >
-                {aiSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
+                {aiSearching ? <LoadingSpinner variant="inline" className="h-3.5 w-3.5" /> : <Search className="h-3.5 w-3.5" />}
               </button>
             </form>
 
@@ -1747,7 +1765,7 @@ export default function VehicleListPage() {
 
           {aiSearching && isLoading ? (
             <p className="flex items-center gap-1.5 px-1 text-xs font-semibold text-text-muted dark:text-text-muted">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-brand-500" />
+              <LoadingSpinner variant="inline" className="h-3.5 w-3.5" />
               {t("ai.searching", { seconds: aiElapsed })}
             </p>
           ) : aiActiveQuery ? (
@@ -1909,7 +1927,7 @@ export default function VehicleListPage() {
             <h1 className="mt-1 text-xl font-bold tracking-tight text-text-primary dark:text-white">
               {t("results.title", { area: selectedAreaLabel })}
             </h1>
-            {isSearchReady ? (
+            {isSearchReady && !isLoading && !listError ? (
               <p className="mt-1 text-sm font-medium text-text-muted dark:text-text-muted">
                 {selectedRentalDays > 0
                   ? t("results.countFoundDays", { total: totalCount, days: selectedRentalDays })
@@ -1918,7 +1936,7 @@ export default function VehicleListPage() {
             ) : null}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {isLoading ? <LoadingSpinner className="h-5 w-5 text-brand-600" /> : null}
+            {isSearchReady && isLoading && (hasListResult || viewMode === "map") ? <span role="status" aria-label={t("results.updating")}><LoadingSpinner variant="inline" className="h-5 w-5" /></span> : null}
             <div className="inline-flex rounded-lg border border-ui-border bg-surface-card p-1 dark:border-ui-border dark:bg-surface-elevated" aria-label={t("results.viewModeAria")}>
               <button type="button" onClick={() => { setViewMode("list"); requestUrlSync(); }}
                 aria-pressed={viewMode === "list"}
@@ -1962,17 +1980,21 @@ export default function VehicleListPage() {
               center={customerLocation} pickupAddress={pickupAddress}
               radiusKm={parseBoundedNumber(radiusKm, 10, MIN_RADIUS_KM, MAX_RADIUS_KM)} queryString={vehicleSearchQuery} />
           </Suspense>
-        ) : isLoading && items.length === 0 ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: PAGE_SIZE }).map((_, index) => (
-              <div key={index}>
-                <div className="aspect-[4/3] rounded-md bg-surface-subtle dark:bg-surface-elevated" />
-                <div className="mt-3 h-4 w-2/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
-                <div className="mt-2 h-3 w-1/2 rounded bg-surface-subtle dark:bg-surface-elevated" />
-                <div className="mt-2 h-3 w-1/3 rounded bg-surface-subtle dark:bg-surface-elevated" />
-              </div>
-            ))}
+        ) : listError ? (
+          <div role="alert" className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-8 text-center">
+            <AlertCircle className="h-10 w-10 text-text-muted" aria-hidden="true" />
+            <p className="mt-4 text-base font-semibold text-text-primary">{t("results.loadErrorTitle")}</p>
+            <p className="mt-2 max-w-md text-sm text-text-secondary">{listError === "ai" ? t("ai.error") : t("results.loadErrorDescription")}</p>
+            <button type="button" onClick={() => {
+              const failedSearch = failedAiSearchRef.current;
+              if (listError === "ai" && failedSearch) void runAiSearch(failedSearch.page, failedSearch.query);
+              else void load(page);
+            }} className="ui-primary mt-6 inline-flex min-h-11 items-center justify-center rounded-md px-5 text-sm font-semibold">{t("common:retry")}</button>
           </div>
+        ) : isLoading && !hasListResult ? (
+          <ScooterLoading className="min-h-[360px]" />
+        ) : isLoading && items.length === 0 ? (
+          <div role="status" className="flex min-h-[360px] items-center justify-center text-sm text-text-secondary">{t("results.updating")}</div>
         ) : items.length === 0 ? (
           <div className="flex min-h-[360px] flex-col items-center justify-center rounded-md border border-ui-border bg-surface-card p-12 text-center shadow-sm dark:border-ui-border dark:bg-surface-elevated">
             <Car className="h-16 w-16 text-slate-300 dark:text-text-muted" />
@@ -1987,7 +2009,7 @@ export default function VehicleListPage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div aria-busy={isLoading} {...(isLoading ? { inert: "" } : {})} className={cx("grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4", isLoading && "pointer-events-none opacity-60")}>
             {items.map((vehicle) => {
               const detailTarget = `/vehicle/${vehicle.id}${vehicleSearchQuery ? `?${vehicleSearchQuery}` : ""}`;
               const bookingTarget = token && user
@@ -2010,7 +2032,7 @@ export default function VehicleListPage() {
           </div>
         )}
 
-        {viewMode === "list" && totalPages > 1 ? (
+        {viewMode === "list" && !isLoading && totalPages > 1 ? (
           <div className="mt-10 flex items-center justify-between border-t border-ui-border px-1 pt-6 dark:border-ui-border">
             <div className="text-xs font-medium text-text-muted dark:text-text-muted">
               {t("results.page", { page, total: totalPages })}

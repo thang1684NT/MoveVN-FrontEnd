@@ -15,7 +15,7 @@ export default function CheckoutConfirmation({ booking, report, busy, onClose, o
   const [method, setMethod] = useState<"Wallet" | "External" | null>(null);
   useEffect(() => { setReturned(false); setMethod(null); }, [report?.id, report?.version]);
   const hasSurcharges = (report?.pendingSurchargeAmount ?? ((report?.lateReturnFee ?? 0) + (report?.excessMileageFee ?? 0) + (report?.additionalSurcharges ?? []).reduce((sum, fee) => sum + fee.amount, 0))) > 0;
-  return <Modal isOpen={!!report} title={returned ? t("checkout.step2Title") : t("checkout.step1Title")} onClose={() => { if (!busy) onClose(); }}>
+  return <Modal className="handover-confirmation" isOpen={!!report} title={returned ? t("checkout.step2Title") : t("checkout.step1Title")} onClose={() => { if (!busy) onClose(); }}>
     {report && <div className="space-y-4">
       <p className="text-sm text-text-secondary">{t("checkout.reportIntro", { version: report.version ?? 1 })}</p>
       <InspectionFinancialSummary booking={booking} report={report} />
