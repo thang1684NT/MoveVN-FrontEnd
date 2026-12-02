@@ -43,7 +43,9 @@ export default function ProviderDrawer({
 
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
   const editing = !!form.id;
-  const urlInvalid = !isValidHttpUrl(form.baseUrl);
+  const isOrcaRouter = form.code?.trim().toLowerCase() === "orcarouter";
+  const isCerebras = form.code?.trim().toLowerCase() === "cerebras";
+  const urlInvalid = !isValidHttpUrl(form.baseUrl) || ((isOrcaRouter || isCerebras) && !form.baseUrl?.trim());
 
   function submit() {
     if (!form.code?.trim() || !form.name?.trim()) {
@@ -107,7 +109,9 @@ export default function ProviderDrawer({
         </Field>
         <Field
           label={t("aiSystem.fields.baseUrl")}
-          hint={urlInvalid ? <span className="text-rose-600 dark:text-rose-400">{t("aiSystem.providers.invalidUrl")}</span> : null}
+          hint={urlInvalid ? <span className="text-rose-600 dark:text-rose-400">{t("aiSystem.providers.invalidUrl")}</span>
+            : isOrcaRouter ? t("aiSystem.providers.orcaUrlHint")
+              : isCerebras ? t("aiSystem.providers.cerebrasUrlHint") : null}
         >
           <input
             className={inputClass}

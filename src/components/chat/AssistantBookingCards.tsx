@@ -7,7 +7,7 @@ import { confirmAction, getAssistantPaymentStatus, getDraft, getDraftPaymentLink
 import { assistantFailure } from "@/features/assistant/assistantService";
 import { actionIsExpired } from "@/features/assistant/assistantProtocol";
 
-const button = "mt-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white disabled:opacity-40";
+const button = "mt-2 rounded-lg bg-brand-700 px-3 py-2 text-sm text-white disabled:opacity-40";
 
 export function QuoteCard({ quote, slots }: { quote: AssistantQuote; slots?: DraftSlots }) {
   const { text, money, date, locale } = useAssistantText();
@@ -45,9 +45,9 @@ export function BookingPaymentCard({ conversationId, bookingId, initial }: { con
   }
   let safeCheckout: string | null = null;
   try { const url = new URL(payment?.checkoutUrl ?? ""); if (url.protocol === "https:") safeCheckout = url.href; } catch { /* invalid provider URL */ }
-  return <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs">
+  return <div className="mt-2 rounded-lg border border-brand-200 bg-brand-50 p-3 text-xs">
     <Link to={`/customer/bookings/${bookingId}`} className="font-semibold underline">{text("Xem đơn #")}{bookingId}</Link>
-    {safeCheckout ? <><a href={safeCheckout} target="_blank" rel="noopener noreferrer" className="mt-2 block font-semibold text-emerald-800">{text("Mở trang thanh toán")} </a>
+    {safeCheckout ? <><a href={safeCheckout} target="_blank" rel="noopener noreferrer" className="mt-2 block font-semibold text-brand-800">{text("Mở trang thanh toán")} </a>
       {payment?.qrCode && <QRCodeSVG value={payment.qrCode} size={144} className="mx-auto my-3" aria-label={text("Mã QR thanh toán")} />}</>
       : <button disabled={busy} onClick={() => void act(false)} className={button}>{text("Lấy đường dẫn thanh toán")} </button>}
     <button disabled={busy} onClick={() => void act(true)} className="mt-2 block underline">{text("Tôi đã thanh toán — kiểm tra")} </button>
@@ -105,7 +105,7 @@ export function ConfirmationCard({ conversationId, proposal, onChanged, onBooked
       {result.message && locale === "vi" && <p>{result.message}</p>}
       {result.status === "PaymentPending" && result.bookingId && <BookingPaymentCard conversationId={conversationId} bookingId={result.bookingId} initial={result.payment} />}</>
       : <>{(disabled || actionIsExpired(current)) && <p className="mt-2 text-text-muted">{text("Thông tin đã thay đổi hoặc hết hạn. Hãy báo giá lại trước khi xác nhận.")} </p>}<button disabled={disabled || actionIsExpired(current) || busy || !current.confirmToken || Boolean(rose && !ack)} onClick={() => void confirm()} className={button}>{busy ? <Loader2 size={16} className="animate-spin" /> : cancel ? text("Xác nhận hủy đơn") : text("Xác nhận đặt xe")}</button>
-      {!cancel && <button disabled={busy} onClick={() => void requote()} className="ml-3 text-emerald-700 underline">{text("Báo giá lại")} </button>}</>}
+      {!cancel && <button disabled={busy} onClick={() => void requote()} className="ml-3 text-brand-700 underline">{text("Báo giá lại")} </button>}</>}
   </div>;
 }
 

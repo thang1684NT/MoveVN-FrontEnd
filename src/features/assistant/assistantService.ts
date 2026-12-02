@@ -72,7 +72,7 @@ export function assistantError(code?: string | null, locale?: AssistantLocale) {
   const text = (message: string) => translate(message, locale);
   const messages: Record<string, string> = {
     AI_SCHEMA_NOT_READY: text("Trợ lý đang được cập nhật và tạm thời chưa sẵn sàng. Bạn thử lại sau ít phút nhé."),
-    AI_OUT_OF_SCOPE: text("Mình hỗ trợ tìm xe, booking, thanh toán và chính sách MoveVN. Bạn muốn mình giúp phần nào?"),
+    AI_OUT_OF_SCOPE: text("Mình hỗ trợ tư vấn về xe, tìm xe thuê, đơn thuê và chính sách MoveVN. Bạn muốn mình giúp phần nào nhé?"),
     ASSISTANT_CONFLICT: text("Hội thoại vừa thay đổi hoặc còn tin nhắn đang xử lý. Bạn kiểm tra trạng thái rồi thử lại nhé."),
     AI_STATE_SYNC_PENDING: text("Kết quả đang được đồng bộ. Bạn hãy kiểm tra trạng thái trước khi gửi lại."),
     AI_QUEUE_DEADLINE_EXCEEDED: text("Hàng đợi đang mất nhiều thời gian. Tin nhắn chưa được nhận; bạn thử gửi lại sau nhé."),
@@ -80,6 +80,7 @@ export function assistantError(code?: string | null, locale?: AssistantLocale) {
     AI_UNAVAILABLE: text("Trợ lý chưa được kết nối với AI. Bạn có thể thử lại sau hoặc liên hệ nhân viên."),
     AI_INVALID_KEY: text("Trợ lý đang gặp sự cố kết nối. Bạn thử lại sau hoặc liên hệ nhân viên nhé."),
     AI_RATE_LIMITED: text("Mình đang nhận nhiều yêu cầu nên chưa trả lời được ngay. Bạn chờ một chút rồi thử lại nhé."),
+    AI_CALL_BUDGET_EXCEEDED: text("Mình chưa hoàn tất câu trả lời lần này. Bạn có thể thử lại hoặc nhờ nhân viên hỗ trợ nhé."),
     AI_TIMEOUT: text("Mình xử lý lâu hơn dự kiến nên chưa trả lời kịp. Bạn thử lại nhé; các điều kiện thuê vẫn còn trong cuộc trò chuyện."),
     AI_SOURCE_STALE: text("Chính sách đã được cập nhật. Hãy hỏi lại để nhận thông tin mới nhất."),
     AI_NO_EVIDENCE: text("Mình chưa có đủ thông tin xác thực để trả lời câu này. Bạn cho mình thêm chi tiết về xe, booking hoặc chính sách cần tìm nhé."),

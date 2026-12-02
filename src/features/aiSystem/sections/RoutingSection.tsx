@@ -23,6 +23,7 @@ import {
 } from "@/features/aiSystem/components/AiSystemUi";
 import {
   buildTaskGroups,
+  canTestAiFallback,
   compactNumber,
   configProviderModelLabel,
   type AiConfigTestState,
@@ -343,10 +344,7 @@ export default function RoutingSection({
                       const missingKey = !!config.providerKeyId && key && !key.hasKey;
                       const disabledModel = !!model && !model.isEnabled;
                       const test = tests[config.id];
-                      const canTestFallback =
-                        isPrimary &&
-                        group.task?.code === "vehicle_chatbot" &&
-                        group.activeConfigs.length > 1;
+                      const canTestFallback = canTestAiFallback(data, config);
                       return (
                         <div
                           key={config.id}
