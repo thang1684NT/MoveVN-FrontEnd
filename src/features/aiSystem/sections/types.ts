@@ -28,5 +28,6 @@ export type AiSectionSharedProps = {
   onEdit: (kind: AiEntityKind, entity: AiEntity) => void;
   onCreate: (kind: AiEntityKind, seed?: AiEntitySeed) => void;
   onTestConfig: (configId: number, fallback?: boolean) => void;
+  onDeleteModel: (model: AiModel) => Promise<void>;
   onNavigate: (section: AiSectionKey, options?: { taskId?: number }) => void;
 };

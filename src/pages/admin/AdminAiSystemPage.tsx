@@ -46,6 +46,7 @@ import {
 } from "@/features/aiSystem/aiSystemModel";
 import {
   getAiSystemConfig,
+  deleteAiModel,
   saveAiModel,
   saveAiPromptTemplate,
   saveAiProvider,
@@ -223,6 +224,20 @@ export default function AdminAiSystemPage() {
     [testConfig],
   );
 
+  const handleDeleteModel = useCallback(async (model: AiModel) => {
+    await deleteAiModel(model.id);
+    setData((current) => ({
+      ...current,
+      models: current.models.filter((item) => item.id !== model.id),
+      taskConfigs: current.taskConfigs.filter((config) => config.modelId !== model.id).map((config) =>
+        config.providerId === model.providerId && config.stepModel === model.modelCode
+          ? { ...config, stepModel: null } : config),
+    }));
+    setTests({});
+    showToast({ type: "success", message: t("aiSystem.models.deleteSuccess") });
+    await load(false);
+  }, [load, t]);
+
   const sharedProps = useMemo(
     () => ({
       data,
@@ -231,9 +246,10 @@ export default function AdminAiSystemPage() {
       onEdit: openEdit,
       onCreate: openCreate,
       onTestConfig: handleTestConfig,
+      onDeleteModel: handleDeleteModel,
       onNavigate: navigate,
     }),
-    [data, maps, tests, openEdit, openCreate, handleTestConfig, navigate],
+    [data, maps, tests, openEdit, openCreate, handleTestConfig, handleDeleteModel, navigate],
   );
 
   const healthTone: StatusTone =

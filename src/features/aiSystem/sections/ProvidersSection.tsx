@@ -53,10 +53,19 @@ export default function ProvidersSection({
         description={t("aiSystem.providers.description")}
         count={data.providers.length}
         actions={
-          <Button type="button" size="sm" onClick={() => onCreate("provider")}>
-            <Plus className="h-4 w-4" />
-            {t("aiSystem.providers.create")}
-          </Button>
+          <>
+            {!data.providers.some((provider) => provider.code.toLowerCase() === "cerebras") ? (
+              <Button type="button" variant="secondary" size="sm" onClick={() => onCreate("provider", {
+                code: "cerebras", name: "Cerebras", baseUrl: "https://api.cerebras.ai/v1", isEnabled: true,
+              })}>
+                <Plus className="h-4 w-4" /> {t("aiSystem.providers.createCerebras")}
+              </Button>
+            ) : null}
+            <Button type="button" size="sm" onClick={() => onCreate("provider")}>
+              <Plus className="h-4 w-4" />
+              {t("aiSystem.providers.create")}
+            </Button>
+          </>
         }
       />
 
