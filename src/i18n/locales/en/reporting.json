@@ -24,7 +24,7 @@
     "resultCount": "Matching bookings: {{count}}"
   },
   "financial": {
-    "tab": "Money & details",
+    "tab": "Cash flow",
     "title": "Booking money overview",
     "scope": "Bookings created in the selected period, valued now, including transactions outside that period. Planned totals exclude cancelled/rejected bookings; actual collections and refunds include them. Overview revenue is separately based on transaction dates.",
     "breakdownTitle": "Show collection, refund, allocation and surcharge totals",
