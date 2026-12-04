@@ -22,7 +22,7 @@ export default function BookingFinancialSummary({ amounts }: { amounts?: Booking
       <Button size="sm" variant="outline" aria-haspopup="dialog" onClick={event => { event.currentTarget.focus(); setOpen(true); }}>{t("reportUi.moneyDetails")}<ArrowUpRight className="h-4 w-4" /></Button>
     </div>
     <dl className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">{metrics.map(({ key, icon: Icon, color }, index) => <div key={key} className={`min-w-0 px-4 py-4 sm:px-5 ${index ? "border-t border-ui-border xl:border-l xl:border-t-0" : ""} ${index % 2 ? "sm:border-l" : ""} ${index > 1 ? "sm:border-t" : "sm:border-t-0"}`}>
-      <dt className="flex items-start gap-2 text-xs font-medium text-text-secondary"><Icon className={`h-4 w-4 shrink-0 ${color}`} aria-hidden="true" />{t(`financial.fields.${key}`)}</dt>
+      <dt className="flex items-start gap-2 text-sm font-medium text-text-secondary"><Icon className={`h-4 w-4 shrink-0 ${color}`} aria-hidden="true" />{t(`financial.fields.${key}`)}</dt>
       <dd className="mt-2 break-words text-2xl font-bold tabular-nums">{moneyFormat.format(amounts[key])}</dd>
     </div>)}</dl>
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-border bg-surface-base/60 px-4 py-2.5 text-xs sm:px-5"><span className="text-text-secondary">{t("financial.fields.bookingValue")}</span><strong className="tabular-nums">{moneyFormat.format(amounts.bookingValue)}</strong></div>
