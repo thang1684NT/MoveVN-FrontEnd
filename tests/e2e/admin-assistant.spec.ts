@@ -21,14 +21,14 @@ test("admin selects chatbot model and key, saves priority and sees model test re
       topP: 1, maxTokens: 4096, timeoutSeconds: 30, isActive: true, priority: 10 }],
   };
   let saved: Record<string, unknown> | undefined;
-  let rolloutSaved: Record<string, unknown> | undefined;
+  let rolloutRequests = 0;
   await page.route("**/api/**", async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     let response: unknown = {};
     if (path.endsWith("/assistant/admin/rollout")) {
-      if (request.method() === "PUT") rolloutSaved = request.postDataJSON();
-      response = rolloutSaved ?? { enabled: true, rolloutPercent: 5, killSwitch: false };
+      rolloutRequests++;
+      response = { enabled: true, rolloutPercent: 5, killSwitch: false };
     } else if (path.endsWith("/assistant/admin/metrics")) response = { windowMinutes: 60, accepted: 12, completed: 10, failed: 0, queued: 2, projecting: 0, admissionRejected: 0, p95NormalMs: 12000, p95ComplexMs: null, p95SmallTalkMs: 1000 };
     else if (path.endsWith("/system-config")) response = data;
     else if (path.endsWith("/task-configs/1/test")) response = {
@@ -40,11 +40,8 @@ test("admin selects chatbot model and key, saves priority and sees model test re
     await route.fulfill({ contentType: "application/json", body: JSON.stringify({ status: true, data: response }) });
   });
   await page.goto("/admin/ai-system");
-  await expect(page.getByRole("region", { name: "Triển khai chatbot V3" })).toContainText("12.0s");
-  await page.getByRole("spinbutton", { name: "Tỷ lệ hội thoại V3 (%)" }).fill("25");
-  await page.getByRole("button", { name: "Lưu triển khai chatbot", exact: true }).click();
-  await expect(page.getByText("Đã lưu triển khai chatbot.", { exact: true })).toBeVisible();
-  expect(rolloutSaved).toEqual({ enabled: true, rolloutPercent: 25, killSwitch: false });
+  await expect(page.getByRole("region", { name: "Triển khai chatbot V3" })).toHaveCount(0);
+  await expect(page.getByRole("spinbutton", { name: "Tỷ lệ hội thoại V3 (%)" })).toHaveCount(0);
   await page.getByRole("button", { name: "Xem định tuyến", exact: true }).click();
   await page.getByRole("button", { name: "Sửa", exact: true }).click();
   const models = page.getByRole("combobox", { name: /^Model hoàn tất/ });
@@ -61,4 +58,5 @@ test("admin selects chatbot model and key, saves priority and sees model test re
   await expect(page.getByText("OK · 123ms · groq/openai/gpt-oss-120b", { exact: true })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("admin-chatbot-config.png"), fullPage: true });
+  expect(rolloutRequests).toBe(0);
 });
