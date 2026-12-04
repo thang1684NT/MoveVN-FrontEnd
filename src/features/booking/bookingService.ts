@@ -116,13 +116,25 @@ export async function getBookingCancellationQuote(id: number): Promise<BookingCa
   return res.data.data!;
 }
 
-export async function cancelBooking(id: number, reason?: string): Promise<BookingResponse> {
-  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.cancel(id), { reason });
+export async function cancelBooking(id: number, reason?: string, quote?: BookingCancellationQuote): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.cancel(id), {
+    reason, expectedRefundAmount: quote?.refundAmount, expectedForfeitedAmount: quote?.forfeitedAmount,
+  });
   return res.data.data!;
 }
 
 export async function acceptLatePickup(id: number): Promise<BookingResponse> {
   const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/accept-late-pickup`);
+  return res.data.data!;
+}
+
+export async function staffConfirmCheckOut(id: number, expectedVersion: number, reason: string): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/staff-confirm-checkout`, { expectedVersion, reason });
+  return res.data.data!;
+}
+
+export async function resolveRestrictedBooking(id: number, reason: string, customerFault: boolean): Promise<BookingResponse> {
+  const res = await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/resolve-restriction`, { reason, customerFault });
   return res.data.data!;
 }
 
