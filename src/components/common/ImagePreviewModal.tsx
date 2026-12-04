@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, X, FileQuestion } from "lucide-react";
+  import { ChevronLeft, ChevronRight, X, FileQuestion } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
