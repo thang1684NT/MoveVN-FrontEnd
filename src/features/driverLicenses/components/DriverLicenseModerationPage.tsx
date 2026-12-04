@@ -10,6 +10,7 @@ import { AlertCircle, BarChart3, Check, CheckCircle, ChevronDown, Clock, Eye, Fi
 import Button from "@/components/common/Button";
 import EmptyState from "@/components/common/EmptyState";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import DocumentImage from "@/components/common/DocumentImage";
 import { Skeleton } from "@/components/common/Skeleton";
 import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -630,7 +631,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
               <div>
                 {detail.frontImageUrl ? (
                   <button type="button" onClick={() => setImageOpen(true)} className="block overflow-hidden rounded-lg border border-ui-border">
-                    <img src={detail.frontImageUrl} alt={t("driverLicense.documentLabel")} className="h-60 w-full object-cover" />
+                    <DocumentImage src={detail.frontImageUrl} alt={t("driverLicense.documentLabel")} className="h-60 w-full object-cover" />
                   </button>
                 ) : (
                   <div className="flex h-60 items-center justify-center rounded-lg border border-ui-border bg-surface-base text-text-muted"><FileBadge className="h-10 w-10" /></div>

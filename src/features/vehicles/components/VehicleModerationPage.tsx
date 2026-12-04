@@ -13,6 +13,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
+import DocumentImage from "@/components/common/DocumentImage";
 import type { ImagePreviewItem } from "@/components/common/ImagePreviewModal";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
 import Modal from "@/components/common/Modal";
@@ -415,7 +416,7 @@ function CavetReviewModal({
         <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[minmax(0,1.35fr)_380px]">
           <div className="min-h-[320px] overflow-auto bg-slate-950 p-4">
             <div className="flex min-h-full items-center justify-center">
-              <img src={document.fileUrl} alt={t("vehicle.cavet.imageAlt")} className="max-h-[76vh] max-w-full rounded-lg object-contain shadow-xl" />
+              <DocumentImage src={document.fileUrl} alt={t("vehicle.cavet.imageAlt")} className="max-h-[76vh] max-w-full rounded-lg object-contain shadow-xl" />
             </div>
           </div>
 
