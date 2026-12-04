@@ -30,12 +30,7 @@ export interface ViewDocumentPlaintextResponse {
   documentType: PinDocumentType;
 }
 
-export interface PinForgotRequestOtpRequest {
-  email: string;
-}
-
 export interface PinForgotResetRequest {
-  email: string;
   otpCode: string;
   newPinCode: string;
 }

@@ -8,6 +8,7 @@ import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { escalateDispute, requestMoreDisputeEvidence, getDisputeById, updateTrafficFine, uploadDisputeEvidenceImages, type TrafficFineAction } from "./disputeService";
 import type { DisputeDetailResponse, EvidenceRequestedFrom } from "./types";
+import OwnerPaymentCard from "./OwnerPaymentCard";
 import { getFormatLocale } from "@/i18n/formatLocale";
 
 export function getTrafficFineStatusLabels(t: TFunction): Record<string, string> {
@@ -115,6 +116,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange }: {
       <Button isLoading={busy} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: true })}>{t("trafficFine.accept")}</Button>
       <Button variant="secondary" isLoading={busy} disabled={!note.trim()} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: false })}>{t("trafficFine.dispute")}</Button></div></div>}
     {customer && fine.status === "AwaitingPayment" && <div className="space-y-3 rounded-md bg-surface-base p-4">
+      {fine.paymentMode === "ReimburseOwner" && <OwnerPaymentCard payment={dispute.ownerPayment} />}
       <h4 className="font-semibold">{t("trafficFine.submitProofTitle", { mode: fine.paymentMode === "ReimburseOwner" ? t("trafficFine.submitProofModeReimburse") : t("trafficFine.submitProofModeDirect") })}</h4><p className="text-sm">{t("trafficFine.amountToProve", { amount: money(fine.amount) })}</p>
       <label className="block text-sm">{t("trafficFine.paidAtLabel")}<input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} className={input} /></label>
       <label className="block text-sm">{t("trafficFine.referenceLabel")}<input value={reference} maxLength={150} onChange={e => setReference(e.target.value)} className={input} /></label>

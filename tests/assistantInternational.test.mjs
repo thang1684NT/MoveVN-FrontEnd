@@ -60,3 +60,17 @@ test("later informational replies cannot erase corrected dates when an old car i
   ];
   assert.deepEqual(protocol.conversationBookingPeriod(items, { startAt: "2090-06-20" }), { startAt: "2090-06-21", endAt: "2090-06-23" });
 });
+
+test("short booking replies progressively fill the form even without repeated vehicle cards", () => {
+  const periods = [
+    { startAt: "2090-06-21", endAt: "2090-06-23" },
+    { startAt: "2090-06-21T12:00:00+07:00", endAt: "2090-06-23" },
+    { startAt: "2090-06-21T12:00:00+07:00", endAt: "2090-06-23T12:00:00+07:00" },
+  ];
+  const items = periods.map(rentalPeriod => ({ role: "assistant", status: "Completed", answer: protocol.decodeAnswer({
+    content: "Selected rental schedule", cards: [], sources: [], actions: [], rentalPeriod,
+  }) }));
+  assert.deepEqual(protocol.conversationBookingPeriod(items), periods[2]);
+  assert.deepEqual(time.rentalDateParts(protocol.conversationBookingPeriod(items).startAt), { date: "2090-06-21", time: "12:00" });
+  assert.deepEqual(time.rentalDateParts(protocol.conversationBookingPeriod(items).endAt), { date: "2090-06-23", time: "12:00" });
+});

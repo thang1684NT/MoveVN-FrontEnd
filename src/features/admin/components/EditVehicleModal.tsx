@@ -1,9 +1,11 @@
+import { uploadAdminVehicleDocument } from "@/features/admin/services/adminPostManagementService";
 import OperationsField from "@/components/operations/OperationsField";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { X, Upload, Loader2, CheckCircle, AlertCircle, Check, Camera } from "lucide-react";
 import FormDropdown from "@/components/common/FormDropdown";
+import DocumentImage from "@/components/common/DocumentImage";
 import AddressAutocomplete, { type SelectedAddress } from "@/features/locations/components/AddressAutocomplete";
 import { getCatalogBrands, getCatalogModels, getCatalogVariants, getCatalogFeatures, getCatalogAreas, getPricingSuggestion, uploadVehicleImage } from "@/features/vehicles/services/vehicleService";
 import { getAdminVehicleDetail, updateAdminVehicle } from "@/features/admin/services/adminPostManagementService";
@@ -218,7 +220,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
       const url = URL.createObjectURL(cavetFile);
       setCavetPreview(url);
       setCavetUploading(true);
-      uploadVehicleImage(cavetFile).then((uploadedUrl) => {
+      uploadAdminVehicleDocument(cavetFile).then((uploadedUrl) => {
         if (uploadedUrl) setDocumentFileUrl(uploadedUrl);
       }).catch(() => {}).finally(() => setCavetUploading(false));
       return () => URL.revokeObjectURL(url);
@@ -417,7 +419,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
   }
 
   async function handleSubmit() {
-    if (imageUploading) {
+    if (imageUploading || cavetUploading) {
       setError("editVehicle.waitForUpload");
       return;
     }
@@ -634,7 +636,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
                       {cavetUploading ? (
                         <Loader2 className="h-8 w-8 animate-spin" />
                       ) : cavetPreview ? (
-                        <img src={cavetPreview} alt={t("editVehicle.cavet.previewAlt")} className="h-full w-full rounded-md object-cover" />
+                        <DocumentImage src={cavetPreview} alt={t("editVehicle.cavet.previewAlt")} className="h-full w-full rounded-md object-cover" />
                       ) : (
                         <>
                           <Camera className="h-8 w-8" />
@@ -906,7 +908,7 @@ export default function EditVehicleModal({ vehicleId, onClose, onUpdated }: Prop
               {t("editVehicle.footer.next")}
             </button>
           ) : (
-            <button type="button" onClick={handleSubmit} disabled={submitting || imageUploading}
+            <button type="button" onClick={handleSubmit} disabled={submitting || imageUploading || cavetUploading}
               className="inline-flex items-center gap-2 rounded-md bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-50">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? t("editVehicle.footer.updating") : t("editVehicle.footer.update")}

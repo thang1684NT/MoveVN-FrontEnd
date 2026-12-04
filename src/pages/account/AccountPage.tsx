@@ -12,9 +12,11 @@ import type { DriverLicenseStatusResponse } from "@/features/driverLicenses/type
 import { getMyApplication } from "@/features/owner/services/ownerService";
 import type { OwnerApplicationDto } from "@/features/owner/types";
 import PinChangeModal from "@/features/pin/components/PinChangeModal";
+import PinForgotModal from "@/features/pin/components/PinForgotModal";
 import PinSetupModal from "@/features/pin/components/PinSetupModal";
 import { getPinStatus } from "@/features/pin/services/pinService";
 import type { VerifyPinResult } from "@/features/pin/hooks/usePinReveal";
+import { showToast } from "@/components/common/toastStore";
 
 const roleLabels: Record<string, string> = {
   Admin: "roles.Admin",
@@ -43,6 +45,7 @@ function VerifiedBadge({ verified }: { verified: boolean }) {
 
 export default function AccountPage() {
   const { t } = useTranslation("account");
+  const { t: tSecurity } = useTranslation("accountSecurity");
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const [apiError, setApiError] = useState("");
@@ -51,6 +54,7 @@ export default function AccountPage() {
   const [driverLicense, setDriverLicense] = useState<DriverLicenseStatusResponse | null>(null);
   const [isPinSet, setIsPinSet] = useState<boolean | null>(null);
   const [showChangePin, setShowChangePin] = useState(false);
+  const [showForgotPin, setShowForgotPin] = useState(false);
   const [showSetupPin, setShowSetupPin] = useState(false);
 
   useEffect(() => {
@@ -207,6 +211,23 @@ export default function AccountPage() {
         isOpen={showChangePin}
         onClose={() => setShowChangePin(false)}
         onSuccess={() => void refreshPinStatus()}
+        onForgotPin={() => {
+          setShowChangePin(false);
+          setShowForgotPin(true);
+        }}
+      />
+      <PinForgotModal
+        open={showForgotPin}
+        onClose={() => setShowForgotPin(false)}
+        onResetDone={() => {
+          setShowForgotPin(false);
+          void refreshPinStatus();
+          showToast({
+            type: "success",
+            title: tSecurity("pin.forgot.title"),
+            message: tSecurity("pin.forgot.success"),
+          });
+        }}
       />
       <PinSetupModal
         documentType="CCCD"

@@ -13,11 +13,12 @@ interface PinChangeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  onForgotPin?: () => void;
 }
 
 const PIN_INVALID_CODE = "PIN_1103";
 
-export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChangeModalProps) {
+export default function PinChangeModal({ isOpen, onClose, onSuccess, onForgotPin }: PinChangeModalProps) {
   const { t } = useTranslation("accountSecurity");
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
@@ -182,6 +183,18 @@ export default function PinChangeModal({ isOpen, onClose, onSuccess }: PinChange
           {errorMessage !== null && (
             <p className="text-center text-sm font-medium text-red-600" role="alert">
               {errorMessage}
+            </p>
+          )}
+
+          {onForgotPin !== undefined && (
+            <p className="text-center">
+              <button
+                type="button"
+                onClick={onForgotPin}
+                className="text-sm text-brand-600 hover:underline dark:text-brand-400"
+              >
+                {t("pin.change.forgot")}
+              </button>
             </p>
           )}
 

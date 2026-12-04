@@ -78,6 +78,8 @@
   }
   .booking-detail-compact .ops-hero h1 { font-size: 1.25rem; }
   .booking-detail-compact .ops-hero h1 + p { font-size: .75rem; }
+  .dashboard-shell #main-content:has(.booking-detail-compact) { padding-top: .75rem; }
+  .dashboard-shell .booking-detail-compact { padding-top: 0; }
   .booking-list-compact {
     --font-size-caption: .6875rem;
     --font-size-small: .75rem;

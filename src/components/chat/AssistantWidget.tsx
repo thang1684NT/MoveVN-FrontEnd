@@ -10,7 +10,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { assistantError, assistantFailure as failure, createConversation, getHistory, getMessage, handoff, listConversations, sendFeedback, sendQuestion } from "@/features/assistant/assistantService";
 import type { AssistantAnswer, Conversation, MessageResult, ResourceCard, TimelineItem, AssistantSendOptions, AssistantReferenceContext } from "@/features/assistant/assistantService";
-import { answerActionsAllowed, assistantRequestKey, applyMessageResult, assistantSendCanRetry, bookingPeriodFromCard, conversationBookingPeriod, isPendingMessage, pendingNotice } from "@/features/assistant/assistantProtocol";
+import { answerActionsAllowed, conversationSelectedVehicle, assistantRequestKey, applyMessageResult, assistantSendCanRetry, bookingPeriodFromCard, conversationBookingPeriod, isPendingMessage, pendingNotice } from "@/features/assistant/assistantProtocol";
 import { subscribeAssistant } from "@/features/assistant/assistantConnection";
 import { formatPromoDiscount } from "@/features/assistant/promoDiscount";
 import { AssistantMarkdown } from "@/features/assistant/assistantMarkdown";
@@ -47,6 +47,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [items, setItems] = useState<TimelineItem[]>([]);
+  const selectedVehicle = conversationSelectedVehicle(items);
   const languageItem = [...items].reverse().find(item => item.answer?.replyLocale || item.replyLocale);
   const replyLocale = languageItem?.answer?.replyLocale ?? languageItem?.replyLocale;
   const { text, locale, date } = useAssistantText(replyLocale);
@@ -264,7 +265,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const send = useCallback(async (content = draftRef.current, reference?: AssistantReferenceContext) => {
     if (!user || loading || conversation?.status === "Closed" || !content.trim() || content.trim().length > 2000 || sendLock.current) return;
     const pageVehicle = /^\/vehicle\/([1-9]\d*)\/?$/.exec(location.pathname);
-    const context = reference ?? (pageVehicle && Number.isSafeInteger(Number(pageVehicle[1])) ? { vehicleId: Number(pageVehicle[1]), source: "vehicle_detail" as const } : undefined);
+    const context = reference ?? (!selectedVehicle && pageVehicle && Number.isSafeInteger(Number(pageVehicle[1])) ? { vehicleId: Number(pageVehicle[1]), source: "vehicle_detail" as const } : undefined);
     sendLock.current = true;
     setBusy(true); setError(null);
     followBottom.current = true; setAtBottom(true);
@@ -286,7 +287,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       if (!alive.current || epoch !== generation.current) return;
       acceptedConversation = current;
       attempt.current = null; attempts.current.delete(attemptKey); retryAction.current = null;
-      const userMessage: TimelineItem = { ...result, id: `user:${result.id}`, requestId: result.id, role: "user", content: request.content, createdAt: result.acceptedAt ?? new Date().toISOString(), answer: null };
+      const userMessage: TimelineItem = { ...result, id: `user:${result.id}`, requestId: result.id, role: "user", context: request.options.context, content: request.content, createdAt: result.acceptedAt ?? new Date().toISOString(), answer: null };
       optimisticKeys.current.set(result.id, optimisticKey);
       acceptedMessages.current.set(result.id, userMessage);
       setSendingMessage(null);
@@ -307,7 +308,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       setError(assistantFailure(err, text("Chưa xác nhận tin nhắn đã được nhận. Thử gửi lại sẽ giữ nguyên mã tin nhắn.")));
     }
     finally { sendLock.current = false; if (alive.current && epoch === generation.current) { setBusy(false); if (openRef.current) input.current?.focus({ preventScroll: true }); } }
-  }, [user, loading, conversation, refresh, storageKey, location.pathname, locale, text, assistantFailure]);
+  }, [user, loading, conversation, refresh, storageKey, location.pathname, selectedVehicle, locale, text, assistantFailure]);
 
   const openBooking = useCallback((vehicle: ResourceCard, period: { startAt?: string; endAt?: string } = {}) => {
     if (!conversation || sendLock.current || pending || staff || closed || !user?.roles.includes("Customer")) return;
@@ -420,6 +421,10 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
         {confirmStaff ? <div className="shrink-0 border-t border-ui-border p-4"><p className="text-sm font-semibold">{text("Chuyển sang nhân viên?")} </p><p className="mt-1 text-xs leading-5 text-text-muted">{text("Nhân viên sẽ được xem nội dung cuộc trò chuyện để hỗ trợ bạn.")} </p><textarea aria-label={text("Nội dung cần nhân viên hỗ trợ")} placeholder={text("Bạn cần hỗ trợ vấn đề gì?")} value={staffNote} onChange={(event) => setStaffNote(event.target.value)} maxLength={4000} rows={2} className="mt-3 w-full resize-none rounded-lg border border-ui-border p-2 text-sm outline-none focus:border-brand-600" /><div className="mt-2 flex justify-end gap-2"><button disabled={busy} onClick={() => setConfirmStaff(false)} className="px-3 py-2 text-sm text-text-secondary">{text("Quay lại")} </button><button disabled={busy || !staffNote.trim()} onClick={() => void transfer()} className="inline-flex items-center gap-2 rounded-lg bg-brand-700 px-3 py-2 text-sm text-white disabled:opacity-40">{busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}{text("Đồng ý chuyển")} </button></div></div>
         : closed ? <div className="border-t p-4"><button onClick={newConversation} className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-700 p-3 text-sm text-white"><Plus size={16} />{text("Bắt đầu trò chuyện mới")} </button></div>
         : <form className="assistant-composer-form shrink-0 border-t border-ui-border px-4 pb-3 pt-3" onSubmit={(event) => { event.preventDefault(); void send(); }}>
+          {!staff && selectedVehicle && <div className="mb-2 flex items-center gap-2 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800" aria-label={locale === "en" ? "Selected vehicle" : "Xe đang chọn"}>
+            <div className="min-w-0 flex-1"><p className="text-text-muted">{locale === "en" ? "Discussing" : "Đang trao đổi về xe"}</p><p className="truncate font-semibold">{selectedVehicle.name}</p></div>
+            <button type="button" disabled={busy || pending || loading} aria-label={locale === "en" ? "Clear selected vehicle" : "Bỏ chọn xe"} onClick={() => void send(locale === "en" ? "Clear selected vehicle" : "Bỏ chọn xe")} className="rounded p-1 hover:bg-brand-100 disabled:opacity-40"><X size={15} /></button>
+          </div>}
           {!staff && items.length > 0 && <QuickReplies disabled={busy || pending || loading} onPick={(text) => void send(text)} serverReplies={[...items].reverse().find(item => item.answer)?.answer?.quickReplies} />}
           <div className="assistant-composer flex items-end gap-2 rounded-lg border border-ui-border bg-surface-base p-2 focus-within:border-brand-600"><textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} maxLength={2000} rows={embedded ? 1 : 2} aria-label={text("Tin nhắn cho trợ lý")} placeholder={staff ? text("Nhắn cho nhân viên…") : text("Hỏi MoveVN…")} className="min-w-0 flex-1 resize-none bg-transparent px-1 text-base leading-5 sm:text-sm outline-none placeholder:text-text-muted" /><button type="submit" aria-label={text("Gửi tin nhắn")} title={text("Gửi tin nhắn")} disabled={busy || loading || !draft.trim()} className="assistant-send-button flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-700 text-white transition hover:bg-brand-800 active:scale-95 disabled:bg-surface-subtle disabled:text-text-muted">{busy ? <Loader2 size={17} className="animate-spin" /> : <ArrowUp size={18} />}</button></div>
           <div className="mt-2 flex items-center justify-between"><span className="text-caption text-text-muted">{draft.length > 1800 ? `${draft.length}/2000` : "MoveVN"}</span>{user.roles.includes("Customer") && !staff && <button type="button" disabled={busy} onClick={() => { setStaffNote(lastQuestion ?? ""); setConfirmStaff(true); }} className="flex items-center gap-1.5 text-xs font-medium text-text-muted hover:text-brand-700"><Headphones size={13} />{text("Gặp nhân viên")} </button>}</div>
@@ -462,7 +467,7 @@ const AssistantMessage = memo(function AssistantMessage({ item, vote, onVote, on
     {item.role === "user" && item.status === "Failed" && <div aria-label={text("Phản hồi chưa hoàn tất")} className="text-sm">
       <p className="assistant-message-label mb-1.5 flex items-center gap-1.5 text-xs font-medium text-brand-700 dark:text-brand-400"><Mascot size={32} mood="oops" />MoveVN AI</p>
       <p className="leading-6">{assistantError(item.errorCode, locale)}</p>
-      {(!item.errorCode || ["AI_TIMEOUT", "AI_RATE_LIMITED", "AI_PROVIDER_ERROR", "AI_UNAVAILABLE", "AI_PROCESSING_ERROR"].includes(item.errorCode)) && <button type="button" disabled={disabled} onClick={() => void onSend(item.content)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-400 disabled:opacity-40"><RotateCcw size={12} />{text("Thử lại yêu cầu")} </button>}
+      {(!item.errorCode || ["AI_TIMEOUT", "AI_RATE_LIMITED", "AI_PROVIDER_ERROR", "AI_UNAVAILABLE", "AI_PROCESSING_ERROR"].includes(item.errorCode)) && <button type="button" disabled={disabled} onClick={() => void onSend(item.content, item.context)} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 dark:text-brand-400 disabled:opacity-40"><RotateCcw size={12} />{text("Thử lại yêu cầu")} </button>}
     </div>}
   </div></AssistantLocaleProvider>;
 });
@@ -499,6 +504,8 @@ function AnswerDetails({ answer, onNavigate, onMore, onBook, disabled, onHandoff
             <span className="mt-1 inline-block text-xs text-text-muted">{text("Xem chi tiết")} </span>
           </div><ExternalLink size={13} className="shrink-0 text-text-muted" />
         </Link>
+        {group.name === "vehicles.detail" && card.description && <p className="px-3 pb-3 text-xs leading-5 text-text-secondary whitespace-pre-wrap">{card.description}</p>}
+        {group.name === "vehicles.detail" && !!card.features?.length && <p className="px-3 pb-3 text-xs text-text-secondary">{card.features.join(" · ")}</p>}
         {onBook && ["vehicles.search", "vehicles.detail"].includes(group.name) && group.data.lookupStatus !== "unavailable" && <div className="border-t border-ui-border px-2.5 py-2"><button type="button" disabled={disabled} onClick={() => onBook(card, { ...bookingPeriodFromCard(group.data), ...answer.rentalPeriod })} className="assistant-book-button inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-brand-800 disabled:opacity-40"><CalendarCheck size={15} />{text("Đặt xe nhanh")} </button></div>}
         {onAsk && ["vehicles.search", "vehicles.detail"].includes(group.name) && <button type="button" disabled={disabled} onClick={() => onAsk(card.id)} className="assistant-ask-button w-full border-t border-ui-border px-3 py-2 text-xs text-brand-700 dark:text-brand-400 disabled:opacity-40">{text("Hỏi về xe này")}</button>}
         </article>)}

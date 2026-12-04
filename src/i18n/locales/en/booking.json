@@ -1,4 +1,30 @@
 {
+  "bookedVehicle": {
+    "view": "View vehicle details",
+    "year": "Model year",
+    "variant": "Variant",
+    "plate": "License plate",
+    "photo": "Vehicle photo {{number}}",
+    "listing": "View public listing",
+    "photosUnavailable": "No vehicle photos available."
+  },
+  "restriction": {
+    "confirmReturn": "Confirm vehicle return for the renter",
+    "title": "Booking needs assistance",
+    "Vehicle": "Vehicle handover is restricted.",
+    "Owner": "The owner’s account is restricted.",
+    "Customer": "The renter’s account is restricted.",
+    "ReviewRequired": "Staff need to review the vehicle documents.",
+    "refund": "You can cancel for free and receive a full refund of the funds held.",
+    "ongoing": "You can still return the vehicle. Contact support for handover assistance.",
+    "edit": "Some edits temporarily hide this vehicle for review. Please honour existing bookings under their original terms.",
+    "resolve": "Cancel and refund in full",
+    "fault": "Renter fault verified. Apply the time-based cancellation policy.",
+    "reason": "Staff decision and reason",
+    "confirm": "Confirm cancellation under policy",
+    "failed": "Unable to resolve the booking. Please refresh.",
+    "assist": "Record return for the owner"
+  },
   "timePicker": {
     "title": "Actual return time",
     "chooseDate": "Choose return date",
@@ -330,10 +356,10 @@
     "cancelBooking": "Cancel booking",
     "cancelReasonTitle": "Rejection / cancellation reason:",
     "costTitle": "Cost details",
-    "paymentSchedule": "Actual payment schedule",
+    "paymentSchedule": "Payment",
     "depositPaid": "Deposit paid",
     "fullyPaid": "Fully paid",
-    "awaitingDeposit": "Awaiting deposit payment",
+    "awaitingDeposit": "Deposit due",
     "depositPaidAmount": "Deposit amount paid",
     "depositDueAmount": "Deposit amount due",
     "depositViaWallet": "Deposit paid via MoveVN wallet",
@@ -574,6 +600,42 @@
       "externalPaid": "Paid directly, confirmed by vehicle owner: {{amount}}.",
       "surchargeNote": "Includes return surcharges only, excluding rental and security deposit.",
       "footnote": "(*) Direct payments are not deducted because the system has not recorded them. Both parties should reconcile receipts to avoid double charging. Surcharges awaiting confirmation have not been collected."
+    },
+    "photos": {
+      "returnPhotos": "Return photos",
+      "compare": "Compare pickup / return",
+      "hint": "Select a photo to see the details.",
+      "modes": "Inspection photo views"
+    },
+    "comparison": {
+      "title": "Compare pickup and return photos",
+      "hint": "Choose the same camera angle to compare the vehicle at pickup and return.",
+      "before": "At pickup",
+      "after": "At return",
+      "missing": "No photo for this angle",
+      "unclassified": "Unclassified",
+      "count": "{{count}} photos",
+      "cameraOnly": "Take photos directly with the camera. Library uploads are unavailable.",
+      "angle": "Choose camera angle",
+      "zoom": "Enlarge photo",
+      "previous": "Previous photo · {{side}}",
+      "next": "Next photo · {{side}}",
+      "close": "Close",
+      "angles": {
+        "Front": "Front",
+        "Rear": "Rear",
+        "Left": "Left",
+        "Right": "Right",
+        "FrontLeft": "Front left",
+        "FrontRight": "Front right",
+        "RearLeft": "Rear left",
+        "RearRight": "Rear right",
+        "Dashboard": "Dashboard",
+        "Interior": "Interior",
+        "Damage": "Damage details",
+        "Other": "Additional angle",
+        "Unclassified": "Unclassified"
+      }
     }
   },
   "checkout": {
@@ -701,8 +763,22 @@
     "waitTitle": "Waiting",
     "doneTitle": "Completed",
     "closedTitle": "Booking ended",
-    "stepsOwner": ["Approve", "Deposit", "Pickup", "Renting", "Return", "Done"],
-    "stepsCustomer": ["Approval", "Deposit", "Pickup", "Renting", "Return", "Done"],
+    "stepsOwner": [
+      "Approve",
+      "Deposit",
+      "Pickup",
+      "Renting",
+      "Return",
+      "Done"
+    ],
+    "stepsCustomer": [
+      "Approval",
+      "Deposit",
+      "Pickup",
+      "Renting",
+      "Return",
+      "Done"
+    ],
     "next": {
       "approve": "Tap “Approve booking” so the customer can pay the deposit.",
       "waitApproval": "Waiting for the owner to approve the booking request.",

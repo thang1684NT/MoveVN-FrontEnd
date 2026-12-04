@@ -1,5 +1,7 @@
 import OperationsHero from "@/components/operations/OperationsHero";
+import PayOsQrModal, { type PayOsQrPayment } from "@/features/payments/components/PayOsQrModal";
 import { useOperationsScope } from "@/components/operations/operationsContext";
+import BookingRestrictionNotice from "@/features/booking/components/BookingRestrictionNotice";
 import { bookingActions } from "@/features/booking/bookingActions";
 import InspectionGuide from "@/features/booking/components/InspectionGuide";
 import HandoverWorkspace, { HandoverSectionHeading } from "@/features/booking/components/HandoverWorkspace";
@@ -7,6 +9,7 @@ import { HandoverDraftFooter, HandoverDraftReview, HandoverPanelHeading, Handove
 import { missingInspectionAngles } from "@/features/booking/inspectionGuide";
 import { useInspectionPhotoUploads } from "@/features/booking/useInspectionPhotoUploads";
 import InspectionImageGallery from "@/features/booking/components/InspectionImageGallery";
+import CheckoutInspectionPhotos from "@/features/booking/components/CheckoutInspectionPhotos";
 import InspectionPdfButton from "@/features/booking/components/InspectionPdfButton";
 import InspectionFinancialSummary from "@/features/booking/components/InspectionFinancialSummary";
 import CheckoutConfirmation from "@/features/booking/components/CheckoutConfirmation";
@@ -95,8 +98,8 @@ function BookingDetailSkeleton() {
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-48" />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+        <div className="xl:col-span-2 space-y-6">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm space-y-3">
               <Skeleton className="h-5 w-40" />
@@ -208,11 +211,14 @@ export default function BookingDetailPage() {
   const [isReportingReturn, setIsReportingReturn] = useState(false);
   const [isPayingWithWallet, setIsPayingWithWallet] = useState(false);
   const [showOwnerCancelModal, setShowOwnerCancelModal] = useState(false);
+  const [showVehicleDetails, setShowVehicleDetails] = useState(false);
   const [ownerCancelReason, setOwnerCancelReason] = useState("");
   const [showStaffCheckInModal, setShowStaffCheckInModal] = useState(false);
   const [staffCheckInReason, setStaffCheckInReason] = useState("");
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
+  const [qrPayment, setQrPayment] = useState<PayOsQrPayment | null>(null);
+  useEffect(() => { setQrPayment(null); }, [id]);
   const [contractRefresh, setContractRefresh] = useState(0);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [alreadyReviewed, setAlreadyReviewed] = useState(false);
@@ -328,12 +334,7 @@ export default function BookingDetailPage() {
     setIsProcessing(true);
     try {
       const result = await createPaymentLink(booking.id, window.location.href);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-      } else {
-        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.paidMessage") });
-        void load();
-      }
+      setQrPayment({ ...result, title: t("payments:qr.depositTitle") });
     } catch (err) {
       showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.paymentLinkError")) });
     } finally {
@@ -533,12 +534,7 @@ export default function BookingDetailPage() {
     setIsPayingTopUp(true);
     try {
       const result = await createBookingTopUpLink(booking.id, window.location.href);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-      } else {
-        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.topUpPaidMessage") });
-        void load();
-      }
+      setQrPayment({ ...result, title: t("payments:qr.extensionTitle") });
     } catch (err) {
       showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.topUpLinkError")) });
     } finally {
@@ -672,6 +668,8 @@ export default function BookingDetailPage() {
   const isStaffViewer = !isOwner && !isCustomer
     && Boolean(user?.roles.some((role) => role === "Staff" || role === "Admin"));
   const actions = bookingActions(booking, inspectionReports, isOwner ? "Owner" : isCustomer ? "Customer" : undefined);
+  const staffReturn = isStaffViewer && booking.restrictionCode === "Owner" && !checkOutReport
+    && ["InProgress", "Returning"].includes(booking.status);
   const escrowSettling = canOwnerSettle(booking.status, booking.escrowStatus);
   const { withinHoldWindow, remainingHours: holdRemainingHours } = escrowHoldInfo(checkOutReport, booking.completedAt);
   const canCancelByOwner = canOwnerCancelBooking(booking.status, booking.startDate);
@@ -755,7 +753,7 @@ export default function BookingDetailPage() {
                     {checkInReport.requiresRevision && (
                       <Alert variant="warning">{t("inspection.revisionRequestedAlert", { reason: checkInReport.revisionReason })}</Alert>
                     )}
-                    {isCustomer && booking.status === "DepositPaid" && !checkInReport.isCustomerConfirmed && !checkInReport.requiresRevision && (
+                    {isCustomer && !booking.restrictionCode && booking.status === "DepositPaid" && !checkInReport.isCustomerConfirmed && !checkInReport.requiresRevision && (
                       <Button variant="outline" className="w-full" disabled={isConfirmingCheckIn || isRequestingRevision} onClick={() => { setRevisionReport(checkInReport); setRevisionReason(""); setRevisionError(""); }}>
                         {t("inspection.disagree")}
                       </Button>
@@ -900,7 +898,7 @@ export default function BookingDetailPage() {
                     </p>
                   </div>
                 ) : null}
-                {isStaffViewer && booking.status === "DepositPaid" && checkInReport && !checkInReport.isCustomerConfirmed && (
+                {isStaffViewer && !booking.restrictionCode && booking.status === "DepositPaid" && checkInReport && !checkInReport.isCustomerConfirmed && (
                   <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                     <div className="flex gap-2.5 items-start">
                       <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
@@ -921,7 +919,7 @@ export default function BookingDetailPage() {
   const checkOutSection = <>
 {/* Inspection & Check-out Details */}
           <Card className="handover-report-card overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
-            <HandoverPanelHeading type="CheckOut" step={handoverStep} draft={actions.createCheckOut} />
+            <HandoverPanelHeading type="CheckOut" step={handoverStep} draft={(actions.createCheckOut || staffReturn)} />
             <div className="handover-report-body p-5 space-y-4">
               {checkOutReport ? (
                 <div className="handover-existing-report space-y-4 rounded-xl border border-ui-border bg-surface-base/60 p-4">
@@ -978,10 +976,7 @@ export default function BookingDetailPage() {
                     </div>
                   )}
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
-                    <div className="space-y-2" data-handover-section="photos">
-                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("inspection.checkOutPhotos")}</p>
-<InspectionImageGallery images={checkOutReport.images} />
-                    </div>
+                    <CheckoutInspectionPhotos before={checkInReport?.images ?? []} after={checkOutReport.images} />
                   )}
                   <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <div className="handover-record-actions" data-handover-section="actions">
@@ -1007,7 +1002,7 @@ export default function BookingDetailPage() {
                   )}
                   </div>
                 </div>
-              ) : actions.createCheckOut ? (
+              ) : (actions.createCheckOut || staffReturn) ? (
                 <div className="handover-create-form space-y-4 rounded-xl border border-dashed border-brand-200 bg-brand-50/10 p-5">
                   <HandoverStage active={handoverStep === 1}><div data-handover-section="condition">
                   <ReturnTimeField id="checkout-return-at" value={actualReturnAt} onChange={setActualReturnAt} startDate={checkoutStartDate(booking)} disabled={isProcessing} />
@@ -1104,6 +1099,30 @@ export default function BookingDetailPage() {
 
   return (
     <div className={`booking-detail-compact ${handoverView ? "handover-page " : ""}mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6`}>
+      <PayOsQrModal payment={qrPayment} onClose={() => setQrPayment(null)} onSettled={() => { setQrPayment(null); void load(); }} />
+      <Modal isOpen={showVehicleDetails} title={t("detail.vehicleTitle")} onClose={() => setShowVehicleDetails(false)}>
+        <div className="space-y-4">
+          <h3 className="font-semibold text-text-primary">{booking.vehicleName ?? t("detail.vehicleFallback", { id: booking.vehicleId })}</h3>
+          {booking.vehicleDetails && (
+            <dl className="grid grid-cols-2 gap-3 text-sm text-text-secondary sm:grid-cols-3">
+              {booking.vehicleDetails.year > 0 && <div><dt>{t("bookedVehicle.year")}</dt><dd className="font-semibold text-text-primary">{booking.vehicleDetails.year}</dd></div>}
+              {booking.vehicleDetails.variantName && <div><dt>{t("bookedVehicle.variant")}</dt><dd className="font-semibold text-text-primary">{booking.vehicleDetails.variantName}</dd></div>}
+              {booking.vehicleDetails.licensePlate && <div><dt>{t("bookedVehicle.plate")}</dt><dd className="font-semibold text-text-primary">{booking.vehicleDetails.licensePlate}</dd></div>}
+            </dl>
+          )}
+          {(booking.vehicleDetails?.imageUrls.length || booking.vehicleImage) ? (
+            <div className="grid grid-cols-2 gap-3">
+              {(booking.vehicleDetails?.imageUrls.length ? booking.vehicleDetails.imageUrls : booking.vehicleImage ? [booking.vehicleImage] : []).map((url, index) => (
+                <img key={`${url}-${index}`} src={url} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-contain bg-surface-base" alt={t("bookedVehicle.photo", { number: index + 1 })} />
+              ))}
+            </div>
+          ) : <p className="text-sm text-text-muted">{t("bookedVehicle.photosUnavailable")}</p>}
+          {booking.vehicleDetails?.isPublicListing && (
+            <Link to={`/vehicle/${booking.vehicleId}`} className="text-sm font-semibold text-brand-700 underline">{t("bookedVehicle.listing")}</Link>
+          )}
+        </div>
+      </Modal>
+
       <Modal isOpen={missingPhotoPrompt !== null} title={t("bookingGuide:missingTitle", { count: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).length })} onClose={() => setMissingPhotoPrompt(null)}>
         <p className="text-sm text-text-secondary">{t("bookingGuide:missingMessage", { angles: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).map(angle => t(`bookingGuide:labels.${angle}`)).join(", ") })}</p>
         <div className="mt-4 flex flex-wrap gap-3">
@@ -1132,8 +1151,10 @@ export default function BookingDetailPage() {
         </div>
       </div>
 
+      <BookingRestrictionNotice key={booking.id} booking={booking} staff={isStaffViewer} customer={isCustomer} checkoutVersion={checkOutReport?.version} onResolved={setBooking} />
+      {staffReturn && !handoverView && <Link className="font-semibold text-brand-700 underline" to={`${bookingPath}/check-out`}>{t("restriction.assist")}</Link>}
       {handoverView ? <HandoverWorkspace booking={booking} type={handoverView} report={handoverView === "CheckIn" ? checkInReport : checkOutReport} status={statusLabel(booking.status)}
-        draft={handoverView === "CheckIn" ? isOwner && canCheckInNow && (!checkInReport || checkInReport.requiresRevision === true) : actions.createCheckOut} step={handoverStep} onStepChange={setHandoverStep}
+        draft={handoverView === "CheckIn" ? isOwner && canCheckInNow && (!checkInReport || checkInReport.requiresRevision === true) : (actions.createCheckOut || staffReturn)} step={handoverStep} onStepChange={setHandoverStep}
         photoCount={handoverView === "CheckIn" ? isOwner && canCheckInNow && checkInReport?.requiresRevision ? checkInUpload.photos.length : checkInUpload.photos.length || checkInReport?.images.length || 0 : checkOutUpload.photos.length || checkOutReport?.images.length || 0}>
         {handoverView === "CheckIn" ? checkInSection : checkOutSection}
       </HandoverWorkspace> : <>
@@ -1190,13 +1211,13 @@ export default function BookingDetailPage() {
       )}
 
       {/* Main Two-Column Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
 
-        {/* Left Column - Main Content (lg:col-span-2) */}
-        <div className="lg:col-span-2 space-y-6">
+        {/* Left Column - Main Content */}
+        <div className="xl:col-span-2 space-y-6">
 
           {/* Hướng dẫn bước tiếp theo (chỉ cho 2 bên trong đơn) */}
-          {isOwner || isCustomer ? (
+          {(isOwner || isCustomer) && !booking.restrictionCode ? (
             <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} />
           ) : null}
 
@@ -1223,9 +1244,9 @@ export default function BookingDetailPage() {
               )}
               <div className="space-y-1.5">
                 <h3 className="text-lg font-bold text-text-primary leading-tight">
-                  <Link to={`/vehicle/${booking.vehicleId}`} className="hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+                  <button type="button" onClick={() => setShowVehicleDetails(true)} className="text-left hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
                     {booking.vehicleName ?? t("detail.vehicleFallback", { id: booking.vehicleId })}
-                  </Link>
+                  </button>
                 </h3>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-text-muted">
                   <div className="flex items-center gap-1.5">
@@ -1598,13 +1619,13 @@ export default function BookingDetailPage() {
 
         </div>
 
-        {/* Right Column - Sidebar Panels (lg:col-span-1) */}
+        {/* Right Column - Sidebar Panels */}
         <div className="space-y-6">
 
           {/* Context Actions Sidebar Panel */}
           {((isOwner && booking.status === "Pending") ||
             (actions.confirmReceipt) ||
-            (isCustomer && booking.status === "Approved") ||
+            (isCustomer && !booking.restrictionCode && booking.status === "Approved") ||
             escrowSettling ||
             canCancelByOwner ||
             booking.cancelReason) && (
@@ -1620,7 +1641,7 @@ export default function BookingDetailPage() {
                       {t("detail.ownerRespondBy", { time: formatDateTime(new Date(new Date(booking.createdAt).getTime() + pendingAutoCancelHours * 60 * 60 * 1000).toISOString()), hours: pendingAutoCancelHours })}
                     </span>
                   </div>
-                  <Button variant="primary" onClick={handleApprove} isLoading={isProcessing} className="w-full font-bold shadow-md">
+                  <Button variant="primary" disabled={!actions.approve} onClick={handleApprove} isLoading={isProcessing} className="w-full font-bold shadow-md">
                     <Check className="h-4.5 w-4.5 mr-1" /> {t("detail.approveBooking")}
                   </Button>
 
@@ -1647,7 +1668,7 @@ export default function BookingDetailPage() {
               )}
 
               {/* Customer Payment Form */}
-              {isCustomer && booking.status === "Approved" && (() => {
+              {isCustomer && !booking.restrictionCode && booking.status === "Approved" && (() => {
                 const now = Date.now();
                 const dueAt = booking.paymentDueAt ? new Date(booking.paymentDueAt).getTime() : null;
                 const depositExpired = !dueAt || dueAt <= now;
@@ -1751,8 +1772,8 @@ export default function BookingDetailPage() {
           {/* Customer Cancellation Request */}
           {isCustomer && (
             <div className="w-full">
-              <LatePickupWaitCard booking={booking} hasCheckIn={!!checkInReport} onUpdated={setBooking} />
-              <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={setBooking} />
+              {!booking.restrictionCode && <LatePickupWaitCard booking={booking} hasCheckIn={!!checkInReport} onUpdated={setBooking} />}
+              {!booking.restrictionCode && <UnavailablePickupCard booking={booking} hasCheckIn={!!checkInReport} onCancelled={setBooking} />}
               <BookingCancellationCard booking={booking} onCancelled={setBooking} />
             </div>
           )}
@@ -1764,17 +1785,17 @@ export default function BookingDetailPage() {
               <h2 className="text-base font-bold text-text-primary">{t("detail.costTitle")}</h2>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-3 space-y-4 sm:p-4">
               {/* Payment Schedule / Deposit Summary at the top */}
-              <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-4 space-y-3.5">
-                <div className="flex items-center justify-between border-b border-brand-100 pb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-brand-700">{t("detail.paymentSchedule")}</span>
+              <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-3 space-y-3.5">
+                <div className="flex items-center justify-between gap-1.5 border-b border-brand-100 pb-2 sm:gap-2">
+                  <span className="whitespace-nowrap text-xs font-bold text-brand-700">{t("detail.paymentSchedule")}</span>
                   {hasPaidDeposit(booking.status) ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
                       <CheckCircle2 className="h-3 w-3" /> {booking.remainingAmount > 0 ? t("detail.depositPaid") : t("detail.fullyPaid")}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
                       {t("detail.awaitingDeposit")}
                     </span>
                   )}

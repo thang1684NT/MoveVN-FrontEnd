@@ -34,6 +34,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
   const confirmPinGroupRef = useRef<PinDigitBoxesHandle | null>(null);
 
   const email = getAuthUser()?.email ?? "";
+  const emailLabel = email ? maskEmail(email) : t("pin.forgot.accountEmail");
 
   useEffect(() => {
     if (open) {
@@ -76,8 +77,10 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
     }
     setIsSubmitting(true);
     setErrorMessage(null);
+    setInfoMessage(null);
     try {
-      await requestPinForgotOtp({ email });
+      await requestPinForgotOtp();
+      setInfoMessage(t("pin.forgot.otpSent", { email: emailLabel }));
       setStep("enter-otp");
     } catch (error) {
       setErrorMessage(getFriendlyPinMessage(error));
@@ -94,7 +97,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
     setErrorMessage(null);
     setInfoMessage(null);
     try {
-      await requestPinForgotOtp({ email });
+      await requestPinForgotOtp();
       setInfoMessage(t("pin.forgot.resendInfo"));
     } catch (error) {
       setErrorMessage(getFriendlyPinMessage(error));
@@ -123,7 +126,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
     setErrorMessage(null);
     setOtpHasError(false);
     try {
-      await resetPinForgot({ email, otpCode: otp, newPinCode: newPin });
+      await resetPinForgot({ otpCode: otp, newPinCode: newPin });
       setSuccessMessage(t("pin.forgot.success"));
       setTimeout(() => onResetDone(), 1200);
     } catch (error) {
@@ -150,7 +153,7 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
         {step === "request-otp" && (
           <div className="space-y-4">
             <div className="rounded-lg bg-surface-base px-3 py-2 text-center text-sm text-text-secondary dark:bg-surface-elevated dark:text-text-secondary">
-              {maskEmail(email)}
+              {emailLabel}
             </div>
 
             {errorMessage !== null && (
@@ -172,6 +175,15 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
 
         {step === "enter-otp" && (
           <form onSubmit={handleReset} className="space-y-4">
+            {infoMessage !== null && (
+              <p
+                className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+                role="status"
+                aria-live="polite"
+              >
+                {infoMessage}
+              </p>
+            )}
             <PinDigitBoxes
               label={t("pin.forgot.otpLabel")}
               value={otp}
@@ -218,9 +230,6 @@ export default function PinForgotModal({ open, onClose, onResetDone }: PinForgot
                   {t("pin.forgot.errorMismatch")}
                 </p>
               )}
-            {infoMessage !== null && (
-              <p className="text-center text-sm text-text-secondary dark:text-text-secondary">{infoMessage}</p>
-            )}
             {errorMessage !== null && (
               <p className="text-center text-sm font-medium text-red-600" role="alert">
                 {errorMessage}

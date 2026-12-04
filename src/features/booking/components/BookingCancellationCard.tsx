@@ -21,8 +21,9 @@ export default function BookingCancellationCard({ booking, onCancelled }: { book
   const [isCancelling, setIsCancelling] = useState(false);
   const [reason, setReason] = useState("");
 
-  const canRequestCancellation = ["Pending", "Approved", "DepositPaid", "Confirmed"].includes(booking.status)
-    && new Date(booking.startDate).getTime() > Date.now();
+  const canRequestCancellation = booking.canCancelForRestriction || (
+    !(booking.restrictionCode && booking.status === "DepositPaid") && ["Pending", "Approved", "DepositPaid", "Confirmed"].includes(booking.status)
+    && new Date(booking.startDate).getTime() > Date.now());
   if (!canRequestCancellation) return null;
 
   async function openModal() {
@@ -41,7 +42,7 @@ export default function BookingCancellationCard({ booking, onCancelled }: { book
     if (!quote?.canCancel) return;
     setIsCancelling(true);
     try {
-      const updated = await cancelBooking(booking.id, reason.trim() || undefined);
+      const updated = await cancelBooking(booking.id, reason.trim() || undefined, quote);
       onCancelled(updated);
       setIsOpen(false);
       showToast({
@@ -62,7 +63,7 @@ export default function BookingCancellationCard({ booking, onCancelled }: { book
       <Card className="flex flex-col gap-4 rounded-md border border-red-100 bg-red-50/50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-bold text-text-primary">{t("cancel.wantToCancelTitle")}</h2>
-          <p className="mt-1 text-sm text-text-secondary">{t("cancel.wantToCancelDescription")}</p>
+          <p className="mt-1 text-sm text-text-secondary">{t(booking.canCancelForRestriction ? "restriction.refund" : "cancel.wantToCancelDescription")}</p>
         </div>
         <Button variant="secondary" className="border-red-200 text-red-700 hover:bg-red-50" onClick={openModal} isLoading={isLoading}>
           <XCircle className="h-4 w-4" /> {t("cancel.cancelBooking")}
@@ -80,11 +81,13 @@ export default function BookingCancellationCard({ booking, onCancelled }: { book
                 <div className="flex justify-between"><span className="text-text-secondary">{t("cancel.forfeited")}</span><strong className="text-red-700">{formatCurrency(quote.forfeitedAmount)}</strong></div>
               </div>
             </div>
+            {!booking.canCancelForRestriction && (
             <div className="rounded-lg bg-surface-base p-3 text-xs leading-5 text-text-secondary">
               <p>• {t("cancel.policy1")}</p>
               <p>• {t("cancel.policy2")}</p>
               <p>• {t("cancel.policy3")}</p>
             </div>
+            )}
             <label className="block">
               <span className="mb-1 block text-sm font-medium text-text-secondary">{t("cancel.reasonLabel")} <span className="font-normal text-text-muted">{t("cancel.optional")}</span></span>
               <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} maxLength={500} placeholder={t("cancel.reasonPlaceholder")} className="w-full rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500" />

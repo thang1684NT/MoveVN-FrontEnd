@@ -99,9 +99,9 @@ export async function verifyPinViewDocument(payload: PinVerifyViewDocumentReques
   }
 }
 
-export async function requestPinForgotOtp(payload: { email: string }): Promise<void> {
+export async function requestPinForgotOtp(): Promise<void> {
   try {
-    const { data } = await apiClient.post<ApiResponse<null>>(PIN_FORGOT_OTP_URL, payload);
+    const { data } = await apiClient.post<ApiResponse<null>>(PIN_FORGOT_OTP_URL);
     unwrap(data);
   } catch (error) {
     throw toPinError(error);

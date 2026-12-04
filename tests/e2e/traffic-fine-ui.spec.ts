@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { makeVietQRContent } from "../../src/lib/vietqr";
 
 const png = { name: "bien-lai.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=", "base64") };
 async function setup(page: Page, role: "Customer" | "Owner" | "Staff" | "Admin", status = "AwaitingCustomerResponse", mode = "CustomerPaysAuthority", legacy = false) {
@@ -45,8 +46,34 @@ async function setup(page: Page, role: "Customer" | "Owner" | "Staff" | "Admin",
     await route.fulfill({ json: { status: true, data } });
   });
   await page.goto(`/${role.toLowerCase()}/disputes?disputeId=77`);
-  return { writes, queries, fine };
+  return { writes, queries, fine, detail };
 }
+
+test("accepted reimbursement shows current owner bank and QR without recording payment", async ({ page }) => {
+  const state = await setup(page, "Customer", "AwaitingPayment", "ReimburseOwner");
+  state.detail.ownerPayment = {
+    bankName: "Vietcombank", bankAccountNumber: "0123456789", bankAccountHolderName: "LE HOANG NAM",
+    amount: 500000, transferContent: "MOVEVN TC 77 BK 88",
+    qrCode: makeVietQRContent({ bankId: "970436", accountId: "0123456789", amount: 500000, description: "MOVEVN TC 77 BK 88" }),
+  };
+  await page.reload();
+  const card = page.getByRole("region", { name: "Chuyển khoản cho chủ xe", exact: true });
+  await expect(card.getByText("0123456789", { exact: true })).toBeVisible();
+  await expect(card.getByText("LE HOANG NAM", { exact: true })).toBeVisible();
+  await expect(card.getByText("MOVEVN TC 77 BK 88", { exact: true })).toBeVisible();
+  await expect(card.getByRole("img", { name: "Mã QR chuyển khoản cho chủ xe" })).toBeVisible();
+  expect(state.writes).toEqual([]);
+});
+
+test("direct authority payment does not offer owner QR and missing bank has a contact fallback", async ({ page }) => {
+  const state = await setup(page, "Customer", "AwaitingPayment");
+  await expect(page.getByRole("region", { name: "Chuyển khoản cho chủ xe", exact: true })).toHaveCount(0);
+  state.fine.paymentMode = "ReimburseOwner";
+  await page.reload();
+  await expect(page.getByText("Chủ xe chưa có đủ thông tin ngân hàng.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Mã QR chuyển khoản cho chủ xe" })).toHaveCount(0);
+  expect(state.writes).toEqual([]);
+});
 
 test("customer acceptance keeps payment outstanding; uploading receipt keeps case waiting for review", async ({ page }) => {
   const { writes } = await setup(page, "Customer");

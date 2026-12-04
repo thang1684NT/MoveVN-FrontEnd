@@ -245,6 +245,10 @@
   background-color: var(--assistant-field);
 }
 .assistant-ui .assistant-booking-funnel [type=checkbox] { accent-color: var(--assistant-primary); }
+/* Preserve room for the location icon and loading indicator in address fields. */
+.assistant-ui .assistant-booking-funnel input.address-autocomplete-input {
+  padding-inline: 2.25rem;
+}
 .assistant-ui .assistant-booking-chat>header { background: var(--assistant-primary); color: #fff; }
 .assistant-launcher.assistant-ui {
   width: 2.75rem;
