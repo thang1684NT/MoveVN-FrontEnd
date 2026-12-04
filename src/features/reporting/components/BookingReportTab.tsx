@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
 import { CalendarCheck, CheckCircle2, Clock, XCircle } from "lucide-react";
 import Button from "@/components/common/Button";
-import FormDropdown from "@/components/common/FormDropdown";
+import { ReportDropdown as FormDropdown } from "./ReportDropdown";
 import ReportPanel from "./ReportPanel";
 import StatCard from "@/components/dashboard/StatCard";
 import { getBookingExplorer } from "../reportService";
