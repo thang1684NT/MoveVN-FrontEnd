@@ -1,5 +1,8 @@
 {
   "nationalId.documentLabel": "National ID",
+  "nationalId.imageLoadFailed": "Unable to load the national ID image.",
+  "nationalId.imageUnavailable": "No national ID image is available.",
+  "nationalId.unreadableData": "Some encrypted data could not be read. Check the encryption version and key on the server.",
   "driverLicense.documentLabel": "Driver's license",
   "vehicle.logCount": "History ({{count}})",
   "nationalId.title": "National ID Verification",

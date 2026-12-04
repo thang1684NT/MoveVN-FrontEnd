@@ -24,7 +24,7 @@
     "resultCount": "{{count}} đơn theo bộ lọc"
   },
   "financial": {
-    "tab": "Dòng tiền & chi tiết",
+    "tab": "Dòng tiền",
     "title": "Tổng quan dòng tiền đặt xe",
     "scope": "Theo đơn tạo trong kỳ, cập nhật đến hiện tại, kể cả giao dịch ngoài kỳ. Tổng dự kiến loại đơn hủy/từ chối; thu và hoàn thực tế vẫn bao gồm các đơn này. Doanh thu tổng quan được tính riêng theo ngày giao dịch.",
     "breakdownTitle": "Xem tổng hợp thu, hoàn, phân bổ và phụ thu",

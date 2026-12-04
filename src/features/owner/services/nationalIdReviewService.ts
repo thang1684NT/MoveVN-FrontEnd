@@ -14,6 +14,7 @@ export type NationalIdVerificationListItem = {
 };
 
 export type NationalIdVerificationDetailDto = {
+  hasUnreadableData?: boolean;
   id: number;
   userId: number;
   userFullName: string;
