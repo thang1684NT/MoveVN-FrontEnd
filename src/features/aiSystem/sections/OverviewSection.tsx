@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import Button from "@/components/common/Button";
-import AssistantRolloutPanel from "@/features/assistant/AssistantRolloutPanel";
 import { CapabilityChip, Pill, SectionHeader } from "@/features/aiSystem/components/AiSystemUi";
 import {
   buildAiSystemHealth,
@@ -273,7 +272,6 @@ export default function OverviewSection({ data, maps, onCreate, onNavigate }: Ai
           </div>
         </div>
 
-        <AssistantRolloutPanel />
       </div>
     </section>
   );

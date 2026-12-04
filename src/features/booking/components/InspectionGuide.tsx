@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Camera, Check, CircleCheck, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import InspectionPhotoDialog from "./InspectionPhotoDialog";
+import InspectionComparison from "./InspectionComparison";
 import { inspectionAngles, missingInspectionAngles, MAX_INSPECTION_PHOTOS, type PhotoCategory } from "../inspectionGuide";
 import type { useInspectionPhotoUploads } from "../useInspectionPhotoUploads";
 import type { CheckInOutImageResponse } from "../types";
@@ -47,6 +48,7 @@ export default function InspectionGuide({ upload, vehicleType, references = [], 
       </div>
     </div>
     {upload.photos.some(photo => !angles.some(angle => angle === photo.photoCategory)) ? <div className="handover-photo-grid handover-photo-extra-grid">{upload.photos.filter(photo => !angles.some(angle => angle === photo.photoCategory)).map((photo, index) => <div className="handover-photo-tile is-filled" key={photo.id}><button type="button" className="handover-photo-open" aria-haspopup="dialog" aria-label={t("view", { index: index + 1 })} onClick={() => setSelected({ category: photo.photoCategory ?? "Other", id: photo.id })}><span className="handover-angle-preview"><img src={photo.url} alt={t(`labels.${photo.photoCategory ?? "Other"}`)} /><span className="handover-photo-check"><Check size={13} aria-hidden="true" /></span></span><span className="handover-photo-label"><span>{t(`labels.${photo.photoCategory ?? "Other"}`)} {index + 1}</span><CircleCheck size={14} aria-hidden="true" /></span></button>{photo.error ? <p role="alert" className="handover-photo-tile-error">{photo.error}</p> : null}</div>)}</div> : null}
+    {references.length > 0 ? <InspectionComparison before={references} after={upload.photos.map(photo => ({ id: photo.id, imageUrl: photo.url, photoCategory: photo.photoCategory }))} /> : null}
     {selected ? <InspectionPhotoDialog key={`${selected.category}-${selected.id ?? "new"}`} category={selected.category} photo={selectedPhoto} reference={references.find(photo => photo.photoCategory === selected.category)?.imageUrl} vehicleType={vehicleType} disabled={disabled || upload.preparing} remaining={selectedPhoto ? 1 : MAX_INSPECTION_PHOTOS - upload.photos.length} onSelect={files => upload.select(files, selected.category, selected.id)} onRemove={() => { if (selected.id != null) upload.remove(selected.id); }} onClose={() => setSelected(null)} /> : null}
   </section>;
 }

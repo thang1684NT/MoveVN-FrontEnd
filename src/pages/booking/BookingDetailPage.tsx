@@ -9,6 +9,7 @@ import { HandoverDraftFooter, HandoverDraftReview, HandoverPanelHeading, Handove
 import { missingInspectionAngles } from "@/features/booking/inspectionGuide";
 import { useInspectionPhotoUploads } from "@/features/booking/useInspectionPhotoUploads";
 import InspectionImageGallery from "@/features/booking/components/InspectionImageGallery";
+import CheckoutInspectionPhotos from "@/features/booking/components/CheckoutInspectionPhotos";
 import InspectionPdfButton from "@/features/booking/components/InspectionPdfButton";
 import InspectionFinancialSummary from "@/features/booking/components/InspectionFinancialSummary";
 import CheckoutConfirmation from "@/features/booking/components/CheckoutConfirmation";
@@ -975,10 +976,7 @@ export default function BookingDetailPage() {
                     </div>
                   )}
                   {checkOutReport.images && checkOutReport.images.length > 0 && (
-                    <div className="space-y-2" data-handover-section="photos">
-                      <p className="text-xs font-bold uppercase tracking-wider text-text-muted">{t("inspection.checkOutPhotos")}</p>
-<InspectionImageGallery images={checkOutReport.images} />
-                    </div>
+                    <CheckoutInspectionPhotos before={checkInReport?.images ?? []} after={checkOutReport.images} />
                   )}
                   <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <div className="handover-record-actions" data-handover-section="actions">
