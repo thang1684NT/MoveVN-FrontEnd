@@ -12,7 +12,6 @@ import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getBookingById } from "@/features/booking/bookingService";
 import { getApiErrorMessage } from "@/services/apiClient";
 import SupportTicketAttachmentInput from "./components/SupportTicketAttachmentInput";
-import SupportTicketNumber from "./components/SupportTicketNumber";
 import { serializeSupportTicketAttachmentUrls } from "./supportTicketAttachments";
 import { formatSupportTicketDateTime, supportTicketCategoryOptions, supportTicketPriorityOptions, supportTicketStatusOptions, ticketCategory } from "./supportTicketConstants";
 import { createSupportTicket, getMySupportTickets } from "./supportTicketService";
@@ -83,7 +82,7 @@ function TicketList({ audience, userId }: { audience: TicketAudience; userId?: n
               <p className="mt-2 text-sm text-text-secondary">{query.status || query.keyword ? t("list.emptyFilteredText") : t("list.emptyNoneText")}</p>
             </div> : <div className="space-y-3">
               {data.items.map(item => <Link key={item.id} to={`${root}/${item.id}`} className="group block rounded-xl border border-ui-border bg-surface-card p-4 transition hover:border-brand-400 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
-                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-xs font-bold text-brand-700 dark:text-brand-300"><SupportTicketNumber value={item.ticketNumber} /></span><TicketStatus status={item.status} /></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-xs font-bold text-brand-700 dark:text-brand-300">{item.ticketNumber}</span><TicketStatus status={item.status} /></div>
                 <h3 className="mt-3 break-words font-semibold text-text-primary group-hover:text-brand-600 dark:group-hover:text-brand-300">{item.subject}</h3>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-text-secondary"><span>{ticketCategory(item.category)}</span><span>·</span><TicketPriority priority={item.priority} /><span>· {t("list.messageCount", { count: item.messageCount })}</span></div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pt-3 text-xs text-text-secondary"><span>{t("list.updatedAt", { date: formatSupportTicketDateTime(item.lastMessageAt ?? item.createdAt) })}</span><span className="inline-flex items-center gap-1 font-semibold text-brand-700 dark:text-brand-300">{t("list.viewThread")}<ArrowRight className="h-3.5 w-3.5" /></span></div>

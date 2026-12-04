@@ -8,7 +8,7 @@ type DashboardHeaderProps = {
   compact?: boolean;
   description: string;
   eyebrow: string;
-  title: ReactNode;
+  title: string;
   icon?: LucideIcon;
 };
 

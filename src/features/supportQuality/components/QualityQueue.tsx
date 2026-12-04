@@ -7,7 +7,6 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import { EmptyExplorerRow, ExplorerPagination, ExplorerState, ExplorerTable, explorerCell as cell, explorerControl as control } from "@/features/reporting/components/ExplorerCommon";
 import { supportTicketPriorityLabels, supportTicketStatusLabels } from "@/features/supportTickets/supportTicketConstants";
-import SupportTicketNumber from "@/features/supportTickets/components/SupportTicketNumber";
 import { getQualityQueue, getQualityStaff } from "../api";
 import { useQualityLoad } from "../useQualityLoad";
 import type { QualityQuery } from "../types";
@@ -37,7 +36,7 @@ export default function QualityQueue({ admin, root }: { admin: boolean; root: st
       {admin && staff.error && <p role="alert" className="text-xs text-rose-600">{t("quality.staffLoadError")} <button type="button" onClick={staff.reload} className="underline">{t("quality.retry")}</button></p>}
       <ExplorerState loading={loading && !data} error={error} retry={reload} />
       {data && !error && <><ExplorerTable headers={[t("quality.colTicket"), t("quality.colStaff"), t("quality.colResponseDue"), t("quality.colResolutionDue"), t("quality.colActions")]}>
-        {data.items.map(item => <tr key={item.sla.id}><td className={cell}><Link to={`${root}/${item.ticketId}`} className="font-semibold text-brand-700 hover:underline dark:text-brand-300"><SupportTicketNumber value={item.ticketNumber} /></Link><p className="mt-1 max-w-64 whitespace-normal break-words text-text-primary">{item.subject}</p><p className="mt-1 text-xs text-text-secondary">{item.customerName} · {t("quality.cycleLabel", { number: item.sla.number })}</p><p className="mt-1 text-xs text-text-secondary">{supportTicketPriorityLabels[item.sla.priority]} · {supportTicketStatusLabels[item.status] || item.status}</p></td>
+        {data.items.map(item => <tr key={item.sla.id}><td className={cell}><Link to={`${root}/${item.ticketId}`} className="font-semibold text-brand-700 hover:underline dark:text-brand-300">{item.ticketNumber}</Link><p className="mt-1 max-w-64 whitespace-normal break-words text-text-primary">{item.subject}</p><p className="mt-1 text-xs text-text-secondary">{item.customerName} · {t("quality.cycleLabel", { number: item.sla.number })}</p><p className="mt-1 text-xs text-text-secondary">{supportTicketPriorityLabels[item.sla.priority]} · {supportTicketStatusLabels[item.status] || item.status}</p></td>
           <td className={cell}>{item.staffName || t("quality.unassigned")}</td>
           <td className={cell}><QualityBadge state={item.sla.responseState} /><p className="mt-2 text-xs text-text-secondary">{qualityTimestamp(item.sla.responseDueAt)}</p>{item.sla.firstResponseAt && <p className="mt-1 text-xs text-text-secondary">{t("quality.respondedAt", { time: qualityTimestamp(item.sla.firstResponseAt) })}</p>}</td>
           <td className={cell}><QualityBadge state={item.sla.resolutionState} /><p className="mt-2 text-xs text-text-secondary">{qualityTimestamp(item.sla.resolutionDueAt)}</p></td>

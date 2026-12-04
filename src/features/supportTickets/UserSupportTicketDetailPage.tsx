@@ -12,7 +12,6 @@ import TicketQualityPanel from "@/features/supportQuality/components/TicketQuali
 import { getApiErrorMessage } from "@/services/apiClient";
 import SupportTicketAttachmentGallery from "./components/SupportTicketAttachmentGallery";
 import SupportTicketAttachmentInput from "./components/SupportTicketAttachmentInput";
-import SupportTicketNumber from "./components/SupportTicketNumber";
 import { serializeSupportTicketAttachmentUrls } from "./supportTicketAttachments";
 import { formatSupportTicketDateTime, ticketCategory } from "./supportTicketConstants";
 import { addSupportTicketMessage, getSupportTicketById } from "./supportTicketService";
@@ -91,7 +90,7 @@ function TicketDetail({ id, audience, userId }: { id: string; audience: TicketAu
     <Link to={root} className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-text-secondary hover:text-brand-600"><ArrowLeft className="h-4 w-4" />{t("detail.back")}</Link>
     {error && <TicketError message={error} retry={valid ? () => void load(!ticket) : undefined} />}
     {loading && !ticket ? <div role="status" aria-label={t("loadingAria")} className="flex min-h-60 items-center justify-center"><LoadingSpinner /></div> : ticket && <>
-      <DashboardHeader eyebrow={audience === "Owner" ? t("list.eyebrowOwner") : t("list.eyebrowCustomer")} title={<><SupportTicketNumber value={ticket.ticketNumber} /> · {ticket.subject}</>}
+      <DashboardHeader eyebrow={audience === "Owner" ? t("list.eyebrowOwner") : t("list.eyebrowCustomer")} title={`${ticket.ticketNumber} · ${ticket.subject}`}
         description={t("detail.description")}
         actions={<><TicketStatus status={ticket.status} /><TicketPriority priority={ticket.priority} /><Button variant="secondary" size="sm" disabled={loading || sending} onClick={() => void load()}><RefreshCw className="h-4 w-4" />{t("refresh")}</Button></>} />
       <SectionPanel title={t("detail.infoTitle")} contentClassName="space-y-4">

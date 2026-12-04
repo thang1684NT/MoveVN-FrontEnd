@@ -1,8 +1,5 @@
 {
   "nationalId.documentLabel": "CCCD",
-  "nationalId.imageLoadFailed": "Không tải được ảnh CCCD.",
-  "nationalId.imageUnavailable": "Ảnh CCCD hiện chưa khả dụng.",
-  "nationalId.unreadableData": "Không đọc được một phần dữ liệu đã mã hóa. Cần kiểm tra phiên bản mã hóa và khóa trên máy chủ.",
   "driverLicense.documentLabel": "GPLX",
   "vehicle.logCount": "Lịch sử ({{count}})",
   "nationalId.title": "Xác minh CCCD",

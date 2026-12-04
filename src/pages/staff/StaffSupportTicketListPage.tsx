@@ -15,7 +15,6 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import { SupportNavigation } from "@/features/supportQuality/components/QualityCommon";
 import SectionPanel from "@/components/dashboard/SectionPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
-import SupportTicketNumber from "@/features/supportTickets/components/SupportTicketNumber";
 import {
   formatSupportTicketDateTime,
   supportTicketCategoryOptions,
@@ -309,7 +308,7 @@ export default function StaffSupportTicketListPage() {
                 {items.map((item) => (
                   <tr key={item.id} className="transition hover:bg-surface-base/70">
                     <td className="px-3 py-4 align-top font-mono text-xs font-bold text-text-primary">
-                      <p className="truncate"><SupportTicketNumber value={item.ticketNumber} /></p>
+                      <p className="truncate">{item.ticketNumber}</p>
                     </td>
                     <td className="px-3 py-4 align-top text-text-secondary">
                       <p className="line-clamp-2">{item.customerName}</p>

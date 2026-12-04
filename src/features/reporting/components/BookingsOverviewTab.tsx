@@ -36,7 +36,7 @@ export default function BookingsOverviewTab({ report, onOpenList, onOpenFinancia
     return () => { cancelled = true; };
   }, []);
 
-  return <div className="space-y-4">
+  return <div className="space-y-5">
     <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4">
       <StatCard label={t("statistical.metrics.bookingsCreated")} icon={CalendarCheck} tone="blue" value={numberFormat.format(s.bookingsCreated)} description={<Comparison current={s.bookingsCreated} previous={p.bookingsCreated} />} />
       <StatCard highlight label={t("statistical.metrics.recordedRevenue")} icon={TrendingUp} tone="emerald" value={moneyFormat.format(s.recordedRevenue)} description={<Comparison current={s.recordedRevenue} previous={p.recordedRevenue} />} />
