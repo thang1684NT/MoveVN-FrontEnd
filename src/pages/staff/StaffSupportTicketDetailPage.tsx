@@ -12,6 +12,7 @@ import SectionPanel from "@/components/dashboard/SectionPanel";
 import TicketQualityPanel from "@/features/supportQuality/components/TicketQualityPanel";
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import SupportTicketAttachmentGallery from "@/features/supportTickets/components/SupportTicketAttachmentGallery";
+import SupportTicketNumber from "@/features/supportTickets/components/SupportTicketNumber";
 import SupportTicketAttachmentInput from "@/features/supportTickets/components/SupportTicketAttachmentInput";
 import { serializeSupportTicketAttachmentUrls } from "@/features/supportTickets/supportTicketAttachments";
 import {
@@ -165,7 +166,7 @@ export default function StaffSupportTicketDetailPage() {
 
       <DashboardHeader
         eyebrow={t("tickets.eyebrow")}
-        title={`${ticket.ticketNumber} · ${ticket.subject}`}
+        title={<><SupportTicketNumber value={ticket.ticketNumber} /> · {ticket.subject}</>}
         description={t("tickets.detail.description")}
         actions={
           <>

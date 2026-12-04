@@ -36,16 +36,16 @@ export default function BookingsWorkspace({ report, filters }: { report: Statist
   ];
 
   return <div className="space-y-4">
-    <div role="group" aria-label={t("bookingsWorkspace.tabs.aria")} className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-ui-border bg-surface-card p-1 shadow-xs">
+    <div role="group" aria-label={t("bookingsWorkspace.tabs.aria")} className="grid max-w-full grid-cols-3 gap-1 rounded-lg border border-ui-border bg-surface-card p-1 shadow-xs sm:inline-flex sm:flex-wrap">
       {tabs.map(({ id, label, icon: Icon }) => <button
         key={id}
         type="button"
         aria-pressed={tab === id}
         aria-controls={`bookings-workspace-${id}`}
         onClick={() => selectTab(id)}
-        className={`inline-flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-semibold transition ${tab === id ? "bg-brand-700 text-white shadow-xs" : "text-text-secondary hover:bg-surface-subtle"}`}
+        className={`inline-flex min-w-0 items-center justify-center gap-2 rounded-md px-2 py-2.5 text-sm font-semibold transition sm:justify-start sm:px-3 ${tab === id ? "bg-brand-700 text-white shadow-xs" : "text-text-secondary hover:bg-surface-subtle"}`}
       >
-        <Icon className="h-3.5 w-3.5" />{label}
+        <Icon className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0">{label}</span>
       </button>)}
     </div>
     <div id={`bookings-workspace-${tab}`}>
