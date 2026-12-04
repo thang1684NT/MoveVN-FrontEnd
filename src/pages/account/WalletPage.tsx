@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PayOsQrModal, { type PayOsQrPayment } from "@/features/payments/components/PayOsQrModal";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { 
@@ -140,6 +141,7 @@ export default function WalletPage() {
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState<number | "">("");
   const [isSubmittingTopUp, setIsSubmittingTopUp] = useState(false);
+  const [qrPayment, setQrPayment] = useState<PayOsQrPayment | null>(null);
 
   // Withdrawal Modal
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
@@ -265,6 +267,7 @@ export default function WalletPage() {
   });
 
   const handleTopUp = async () => {
+    if (isSubmittingTopUp) return;
     if (!topUpAmount || Number(topUpAmount) < 10000) {
       showToast({ type: "error", title: t("toasts.errorTitle"), message: t("topUpMinAmount") });
       return;
@@ -273,9 +276,8 @@ export default function WalletPage() {
       setIsSubmittingTopUp(true);
       const { createTopUpPaymentLink } = await import("@/features/payments/services/paymentService");
       const res = await createTopUpPaymentLink(Number(topUpAmount), window.location.href);
-      if (res.checkoutUrl) {
-        window.location.href = res.checkoutUrl;
-      }
+      setIsTopUpOpen(false);
+      setQrPayment({ ...res, title: t("payments:qr.topUpTitle") });
     } catch (err) {
       showToast({ type: "error", title: t("paymentErrorTitle"), message: t("paymentErrorMessage") });
     } finally {
@@ -392,6 +394,7 @@ export default function WalletPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
+      <PayOsQrModal payment={qrPayment} onClose={() => setQrPayment(null)} onSettled={() => { setQrPayment(null); setTopUpAmount(""); void loadData(); }} />
       <div className="member-page-banner member-page-banner--stacked">
         <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white">{t("title")}</h1>
         <p className="text-text-muted dark:text-text-muted mt-1">{t("subtitle")}</p>
