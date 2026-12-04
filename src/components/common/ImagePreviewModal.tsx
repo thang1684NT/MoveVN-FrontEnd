@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useDialogFocus from "@/hooks/useDialogFocus";
+import useDocumentImage from "@/hooks/useDocumentImage";
 
 export type ImagePreviewItem = {
   url: string;
@@ -37,6 +38,7 @@ export default function ImagePreviewModal({
   const safeImages = Array.isArray(modalImages) ? modalImages.filter((image) => image?.url) : [];
   const safeIndex = Number.isInteger(index) && index >= 0 && index < safeImages.length ? index : 0;
   const image = safeImages[safeIndex];
+  const resolvedUrl = useDocumentImage(image?.url);
   const panelRef = useDialogFocus(isOpen && !!image, onClose);
   useEffect(() => { setImgError(false); setLoading(true); }, [image?.url, isOpen]);
   if (!isOpen || !image) return null;
@@ -62,8 +64,10 @@ export default function ImagePreviewModal({
             <p className="text-sm text-text-muted">{t("imagePreview.loadError")}</p>
             <button type="button" className="mt-3 min-h-11 rounded border border-white/40 px-4 text-white" onClick={() => { setImgError(false); setLoading(true); setAttempt(value => value + 1); }}>{t("bookingGuide:retry")}</button>
           </div>
+        ) : resolvedUrl ? (
+          <><span role="status" className="text-sm text-white">{loading ? t("bookingGuide:loading") : ""}</span><img key={`${resolvedUrl}-${attempt}`} src={resolvedUrl} alt={image.label ?? ""} onLoad={() => setLoading(false)} onError={() => { setImgError(true); setLoading(false); }} className="max-h-[82dvh] max-w-full rounded-lg object-contain shadow-2xl" /></>
         ) : (
-          <><span role="status" className="text-sm text-white">{loading ? t("bookingGuide:loading") : ""}</span><img key={`${image.url}-${attempt}`} src={image.url} alt={image.label ?? ""} onLoad={() => setLoading(false)} onError={() => { setImgError(true); setLoading(false); }} className="max-h-[82dvh] max-w-full rounded-lg object-contain shadow-2xl" /></>
+          <span role="status" className="text-sm text-white">{t("bookingGuide:loading")}</span>
         )}
         {canNavigate && (
           <button type="button" aria-label={t("imagePreview.next")} onClick={next} className="absolute right-0 top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-text-secondary shadow hover:bg-surface-card">

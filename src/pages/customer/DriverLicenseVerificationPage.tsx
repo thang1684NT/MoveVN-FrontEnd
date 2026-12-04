@@ -14,6 +14,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import DocumentImage from "@/components/common/DocumentImage";
 import MaskedDocumentValue from "@/features/pin/components/MaskedDocumentValue";
 import Button from "@/components/common/Button";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -409,7 +410,7 @@ export default function DriverLicenseVerificationPage() {
               <div className="relative overflow-hidden rounded-md border-2 border-dashed border-ui-border-strong bg-surface-base transition hover:border-brand-400 hover:bg-brand-50/30">
                 {displayImageUrl ? (
                   <div className="relative">
-                    <img src={displayImageUrl} alt={t("driverLicense.previewTitle")} className="h-[320px] w-full object-contain p-3" />
+                    <DocumentImage src={displayImageUrl} alt={t("driverLicense.previewTitle")} className="h-[320px] w-full object-contain p-3" />
                     <div className="absolute right-3 top-3 flex gap-2">
                       <button
                         type="button"

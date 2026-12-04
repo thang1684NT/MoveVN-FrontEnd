@@ -55,3 +55,13 @@ export async function updateAdminVehicle(vehicleId: number, request: UpdateAdmin
   const res = await apiClient.put<ApiResponse<VehicleResponse>>(endpoints.admin.postUpdateVehicle(vehicleId), request);
   return res.data;
 }
+
+export async function uploadAdminVehicleDocument(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await apiClient.post<ApiResponse<{ ticket: string }>>("/api/admin/posts/documents", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  if (!res.data.data?.ticket) throw new Error("Missing document upload ticket");
+  return res.data.data.ticket;
+}

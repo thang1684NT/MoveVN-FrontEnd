@@ -1,3 +1,4 @@
+import { uploadAdminVehicleDocument } from "@/features/admin/services/adminPostManagementService";
 import OperationsField from "@/components/operations/OperationsField";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -153,7 +154,7 @@ export default function CreateVehicleModal({ ownerId, ownerName, onClose, onCrea
       const url = URL.createObjectURL(cavetFile);
       setCavetPreview(url);
       setCavetUploading(true);
-      uploadVehicleImage(cavetFile).then((uploadedUrl) => {
+      uploadAdminVehicleDocument(cavetFile).then((uploadedUrl) => {
         if (uploadedUrl) setDocumentFileUrl(uploadedUrl);
       }).catch(() => {}).finally(() => setCavetUploading(false));
       return () => URL.revokeObjectURL(url);
