@@ -8,6 +8,7 @@ import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
 import TrafficFinePanel, { validProofFiles, getTrafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
+import OwnerPaymentCard from "@/features/disputes/OwnerPaymentCard";
 import TrafficFineCreateFields, { emptyTrafficFineForm } from "@/features/disputes/TrafficFineCreateFields";
 import { formatAuditAction, formatAuditDetail, formatAuditRole } from "@/features/admin/auditLogLabels";
 import { useSearchParams, useLocation } from "react-router-dom";
@@ -1014,6 +1015,7 @@ export default function DisputePage() {
                 </button>
                 {openSections.has("settlement") && (
                   <div className="border-t border-fuchsia-100 p-5 space-y-2 text-sm">
+                    {selected.compensationDirection === "CustomerPaysOwner" && partyRole === "Customer" && !selected.customerExternalConfirmed && <OwnerPaymentCard payment={selected.ownerPayment} />}
                     {selected.compensationDirection === "CustomerPaysOwner" && partyRole === "Customer" && !selected.customerExternalConfirmed && (
                       <p className="text-fuchsia-800">
                         {t("settlementConfirm.externalFullAmount", { amount: formatCurrency(selected.externalSettlementAmount) })}
