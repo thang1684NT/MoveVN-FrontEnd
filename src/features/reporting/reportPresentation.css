@@ -10,34 +10,3 @@
 .report-section-heading { border-bottom: 1px solid var(--color-border); }
 .report-dialog { border-top: 2px solid color-mix(in srgb, var(--ops-chart-brand) 54%, var(--color-border)); }
 .ops-dash-card.report-metric-highlight { border-color: color-mix(in srgb, var(--color-primary) 25%, var(--color-border)); }
-
-/* Reports need readable labels while fitting several metrics in the same view. */
-:is(.reports-workspace, .report-dialog, .report-menu) {
-  --font-size-caption: .8125rem;
-  --font-size-small: .875rem;
-  --font-size-body: .875rem;
-  --font-size-body-lg: 1rem;
-  --font-size-section: 1rem;
-  font-size: .875rem;
-  line-height: 1.5;
-}
-:is(.reports-workspace, .report-dialog, .report-menu) :is(.text-xs, .text-caption, .text-\[11px\], .text-\[12px\]) { font-size: .8125rem; line-height: 1.5; }
-:is(.reports-workspace, .report-dialog, .report-menu) :is(.text-sm, .text-body, input, select, textarea) { font-size: .875rem; line-height: 1.5; }
-:is(.reports-workspace, .report-dialog, .report-menu) .text-base { font-size: 1rem; }
-:is(.reports-workspace, .report-dialog, .report-menu) .text-lg { font-size: 1.125rem; }
-:is(.reports-workspace, .report-dialog, .report-menu) .text-xl { font-size: 1.25rem; }
-:is(.reports-workspace, .report-dialog, .report-menu) .text-2xl { font-size: 1.5rem; }
-:is(.reports-workspace, .report-dialog, .report-menu) .text-3xl { font-size: 1.75rem; }
-:is(.reports-workspace, .report-dialog, .report-menu) :is(label, legend, th) { font-size: .8125rem; }
-:is(.reports-workspace, .report-dialog, .report-menu) td { font-size: .875rem; }
-:is(.reports-workspace, .report-dialog) .text-text-muted { color: var(--color-text-secondary); }
-.reports-workspace .ops-dash-masthead { gap: .75rem; padding: 1rem; }
-.reports-workspace .ops-dash-masthead h1 { font-size: 1.375rem; }
-.reports-workspace .ops-dash-masthead p { max-width: 65ch; }
-.reports-workspace :is(.report-panel > header, .report-section-heading) { padding-block: .75rem; }
-.reports-workspace .report-section-heading + dl > div { padding-block: .75rem; }
-@media (max-width: 639px) {
-  .reports-workspace .ops-dash-masthead { padding: .875rem; }
-  .reports-workspace .ops-dash-masthead h1 { font-size: 1.25rem; }
-  :is(.reports-workspace, .report-dialog) :is(input, select, textarea) { font-size: 1rem; }
-}

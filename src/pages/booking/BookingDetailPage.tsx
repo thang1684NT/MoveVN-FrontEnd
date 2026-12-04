@@ -98,8 +98,8 @@ function BookingDetailSkeleton() {
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-48" />
       </div>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-        <div className="xl:col-span-2 space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2 space-y-6">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="rounded-xl border border-ui-border bg-surface-card p-5 shadow-sm space-y-3">
               <Skeleton className="h-5 w-40" />
@@ -1211,10 +1211,10 @@ export default function BookingDetailPage() {
       )}
 
       {/* Main Two-Column Grid Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
-        {/* Left Column - Main Content */}
-        <div className="xl:col-span-2 space-y-6">
+        {/* Left Column - Main Content (lg:col-span-2) */}
+        <div className="lg:col-span-2 space-y-6">
 
           {/* Hướng dẫn bước tiếp theo (chỉ cho 2 bên trong đơn) */}
           {(isOwner || isCustomer) && !booking.restrictionCode ? (
@@ -1619,7 +1619,7 @@ export default function BookingDetailPage() {
 
         </div>
 
-        {/* Right Column - Sidebar Panels */}
+        {/* Right Column - Sidebar Panels (lg:col-span-1) */}
         <div className="space-y-6">
 
           {/* Context Actions Sidebar Panel */}
@@ -1785,17 +1785,17 @@ export default function BookingDetailPage() {
               <h2 className="text-base font-bold text-text-primary">{t("detail.costTitle")}</h2>
             </div>
 
-            <div className="p-3 space-y-4 sm:p-4">
+            <div className="p-5 space-y-4">
               {/* Payment Schedule / Deposit Summary at the top */}
-              <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-3 space-y-3.5">
-                <div className="flex items-center justify-between gap-1.5 border-b border-brand-100 pb-2 sm:gap-2">
-                  <span className="whitespace-nowrap text-xs font-bold text-brand-700">{t("detail.paymentSchedule")}</span>
+              <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-4 space-y-3.5">
+                <div className="flex items-center justify-between border-b border-brand-100 pb-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-700">{t("detail.paymentSchedule")}</span>
                   {hasPaidDeposit(booking.status) ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-caption font-bold text-emerald-700 border border-emerald-200">
                       <CheckCircle2 className="h-3 w-3" /> {booking.remainingAmount > 0 ? t("detail.depositPaid") : t("detail.fullyPaid")}
                     </span>
                   ) : (
-                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-caption font-bold text-amber-700 border border-amber-200">
                       {t("detail.awaitingDeposit")}
                     </span>
                   )}

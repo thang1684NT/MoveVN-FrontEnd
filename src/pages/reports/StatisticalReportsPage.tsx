@@ -4,7 +4,7 @@ import { NavLink, useLocation, useSearchParams } from "react-router-dom";
 import { AlertCircle, CheckCircle2, Clock3, Download, Flag, RefreshCw, Scale, Tags, Ticket, Users } from "lucide-react";
 import Button from "@/components/common/Button";
 import LoadingSpinner from "@/components/common/LoadingSpinner";
-import { ReportDropdown as FormDropdown } from "@/features/reporting/components/ReportDropdown";
+import FormDropdown from "@/components/common/FormDropdown";
 import { DashboardMasthead } from "@/features/operations/OperationsDashboardUi";
 import ReportPanel from "@/features/reporting/components/ReportPanel";
 import StatCard from "@/features/reporting/components/ReportMetric";
@@ -25,6 +25,7 @@ import Comparison from "@/features/reporting/components/ReportComparison";
 import { reportSections, type ReportSection } from "@/features/reporting/reportNavigation";
 import { ExplorerPagination } from "@/features/reporting/components/ExplorerCommon";
 import ReportExportLink from "@/features/reportCenter/components/ReportExportLink";
+import { getFormatLocale } from "@/i18n/formatLocale";
 
 const thClass = "whitespace-nowrap px-4 py-3 text-xs font-semibold text-text-secondary";
 const tdClass = "px-4 py-3 text-sm tabular-nums";
@@ -93,7 +94,7 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
   const hasActivity = s && (s.bookingsCreated + s.revenueTransactions + s.newUsers + s.newVehicles + s.ticketsCreated + s.ticketsResolved + s.disputesCreated + s.disputesResolved + s.completionEvents > 0);
 
   // Keep wide report tables from imposing their intrinsic width on the shared flex layout.
-  return <div className="reports-compact reports-workspace ops-dash min-w-0 space-y-4 text-text-primary" style={{ contain: "inline-size" }}>
+  return <div className="reports-compact reports-workspace ops-dash min-w-0 space-y-5 text-text-primary" style={{ contain: "inline-size" }}>
     <DashboardMasthead icon={currentSection.icon} title={section === "bookings" ? t("reportUi.bookingsTitle") : currentSection.label} description={currentSection.description}>
       <div className="flex flex-wrap items-center gap-2">
       <Button variant="secondary" disabled={loading || exporting} onClick={() => setRefresh(value => value + 1)}>{loading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}{t("statistical.refresh")}</Button>
@@ -111,12 +112,16 @@ export default function StatisticalReportsPage({ section = "overview" }: { secti
         {reportSections.map(({ id, path, label, icon: Icon }) => <NavLink key={id} end to={reportsPath + path + location.search} className={({ isActive }) => `flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-sm ${isActive ? "bg-brand-50 font-semibold text-brand-700 dark:bg-brand-950/50 dark:text-brand-300" : "text-text-secondary hover:bg-surface-subtle"}`}><Icon className="h-4 w-4 shrink-0" />{label}</NavLink>)}
       </nav>
     </details>
-    <ReportPeriodToolbar filters={filters} onApply={apply} onPreset={preset} disabled={exporting} comparisonPeriod={report?.comparisonPeriod} updatedAt={report?.generatedAt} />
+    <ReportPeriodToolbar filters={filters} onApply={apply} onPreset={preset} disabled={exporting} />
     {loading && <div role="status" aria-live="polite" className="space-y-4"><p className="flex items-center gap-2 text-sm text-text-secondary"><LoadingSpinner variant="inline" className="h-4 w-4" />{t("statistical.loading")}</p><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map(key => <div key={key} className="h-36 animate-pulse rounded-lg bg-surface-subtle dark:bg-surface-elevated" />)}</div></div>}
     {!loading && error && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-5 text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"><AlertCircle className="h-5 w-5" /><p className="flex-1">{error}</p><Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>{t("statistical.retry")}</Button></div>}
     {!loading && report && s && p && <>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-text-secondary">
+        <p>{t("statistical.viewing")} <strong className="text-text-primary">{formatDate(report.period.fromDate)} – {formatDate(report.period.toDate)}</strong> · {t("statistical.compare")} {formatDate(report.comparisonPeriod.fromDate)} – {formatDate(report.comparisonPeriod.toDate)}</p>
+        <p>{t("statistical.updatedAt", { time: new Date(report.generatedAt).toLocaleString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh" }) })}</p>
+      </div>
       {!hasActivity && <p role="status" className="rounded-md border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200">{t("statistical.noActivity")}</p>}
-      <div id="report-content" role="region" aria-label={currentSection.label} className="space-y-4">
+      <div id="report-content" role="region" aria-label={currentSection.label} className="space-y-5">
         {section === "overview" ? <ReportOverview report={report} /> : section === "operations" ? <>
           <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4">
             <StatCard label={t("statistical.operations.ticketsCreated")} icon={Ticket} value={s.ticketsCreated} tone="blue" description={<Comparison current={s.ticketsCreated} previous={p.ticketsCreated} />} />

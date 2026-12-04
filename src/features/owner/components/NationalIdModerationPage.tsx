@@ -144,15 +144,11 @@ function StatusChart({ overview }: { overview: { pending: number; verified: numb
   );
 }
 
-function readableValue(value?: string | null) {
-  return typeof value === "string" && value && !/^"?mvn\d+:/.test(value.trim()) ? value : null;
-}
-
 function Info({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="min-w-0 rounded-md border border-ui-border bg-surface-base px-3 py-2 [overflow-wrap:anywhere]">
+    <div className="rounded-md border border-ui-border bg-surface-base px-3 py-2">
       <p className="text-xs text-text-muted">{label}</p>
-      <p className="mt-1 font-medium text-text-primary">{readableValue(value) || "-"}</p>
+      <p className="mt-1 font-medium text-text-primary">{value || "-"}</p>
     </div>
   );
 }
@@ -186,7 +182,6 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
   const [detail, setDetail] = useState<NationalIdVerificationDetailDto | null>(null);
   const detailRef = useDialogFocus(!!detail, () => setDetail(null));
   const [imageOpen, setImageOpen] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
   const [actionReason, setActionReason] = useState("");
   const [isActing, setIsActing] = useState(false);
   const [ocrTest, setOcrTest] = useState<NationalIdOcrTestResult | null>(null);
@@ -245,8 +240,6 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
   async function openDetail(id: number) {
     try {
       const data = await getNationalIdVerificationById(scope, id);
-      setImageFailed(false);
-      setImageOpen(false);
       setDetail(data);
       setActionReason("");
       setOcrTest(null);
@@ -283,9 +276,8 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
   }
 
   const rawJson = useMemo(() => {
-    const json = readableValue(detail?.externalResultJson);
-    if (!json) return null;
-    try { return JSON.parse(json); } catch { return null; }
+    if (!detail?.externalResultJson) return null;
+    try { return JSON.parse(detail.externalResultJson); } catch { return null; }
   }, [detail]);
 
   async function runOcrTest() {
@@ -301,11 +293,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
     }
   }
 
-  const frontImageUrl = readableValue(detail?.frontImageUrl);
-  const decisionReason = readableValue(detail?.decisionReason);
-  const hasUnreadableData = detail?.hasUnreadableData || [detail?.frontImageUrl, detail?.decisionReason, detail?.rejectionReason]
-    .some(value => !!value && !readableValue(value)) || (!!detail?.externalResultJson && !rawJson);
-  const aiFlags: string[] = Array.isArray(rawJson?.flags) ? rawJson.flags.filter((flag: unknown): flag is string => typeof flag === "string" && !!readableValue(flag)) : [];
+  const aiFlags: string[] = rawJson?.flags ?? [];
   const workload = (overview?.pending ?? 0) + (overview?.needMoreInfo ?? 0) + (overview?.failed ?? 0);
 
   return (
@@ -431,24 +419,23 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       {/* Detail modal */}
       {detail && (
         createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("nationalId.detailAriaLabel")} className="ops-dialog flex max-h-[90dvh] min-w-0 w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-surface-card shadow-xl">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-ui-border px-5 py-4">
-              <div className="min-w-0 [overflow-wrap:anywhere]">
+          <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("nationalId.detailAriaLabel")} className="ops-dialog max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-surface-card shadow-xl">
+            <div className="flex items-center justify-between border-b border-ui-border px-5 py-4">
+              <div>
                 <h2 className="font-semibold text-text-primary">{t("nationalId.documentLabel")} #{detail.id}</h2>
                 <p className="text-sm text-text-muted">{detail.userFullName} · {detail.userEmail}</p>
               </div>
-              <button type="button" aria-label={t("nationalId.closeAriaLabel")} onClick={() => setDetail(null)} className="shrink-0 rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
+              <button type="button" aria-label={t("nationalId.closeAriaLabel")} onClick={() => setDetail(null)} className="rounded-md p-2 text-text-muted hover:bg-surface-subtle"><X className="h-5 w-5" /></button>
             </div>
-            <div className="grid min-h-0 gap-5 overflow-x-hidden overflow-y-auto p-3 sm:p-5 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] [overflow-wrap:anywhere]">
-              <div className="min-w-0">
-                {frontImageUrl && !imageFailed ? (
-                  <button type="button" aria-label={t("nationalId.documentLabel")} onClick={() => setImageOpen(true)} className="block h-60 w-full overflow-hidden rounded-lg border border-ui-border bg-surface-base">
-                    <DocumentImage src={frontImageUrl} alt={t("nationalId.documentLabel")} onError={() => setImageFailed(true)} className="h-60 w-full object-contain" />
+            <div className="grid gap-5 p-5 lg:grid-cols-[360px_1fr]">
+              <div>
+                {detail.frontImageUrl ? (
+                  <button type="button" onClick={() => setImageOpen(true)} className="block overflow-hidden rounded-lg border border-ui-border">
+                    <DocumentImage src={detail.frontImageUrl} alt={t("nationalId.documentLabel")} className="h-60 w-full object-cover" />
                   </button>
                 ) : (
-                  <div className="flex h-60 flex-col items-center justify-center gap-2 rounded-lg border border-ui-border bg-surface-base px-3 text-center text-text-muted">
+                  <div className="flex h-60 items-center justify-center rounded-lg border border-ui-border bg-surface-base text-text-muted">
                     <FileText className="h-10 w-10" />
-                    <p className="text-sm">{t(imageFailed ? "nationalId.imageLoadFailed" : "nationalId.imageUnavailable")}</p>
                   </div>
                 )}
                 <dl className="mt-4 space-y-2 text-sm">
@@ -470,12 +457,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                   </div>
                 </dl>
               </div>
-              <div className="min-w-0 space-y-4">
-                {hasUnreadableData && (
-                  <div role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                    {t("nationalId.unreadableData")}
-                  </div>
-                )}
+              <div className="space-y-4">
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
                   <Info label={t("nationalId.fieldIdNumber")} value={rawJson?.extracted?.nationalIdNumber} />
                   <Info label={t("nationalId.fieldFullName")} value={rawJson?.extracted?.fullName} />
@@ -490,13 +472,13 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                     {t("nationalId.aiFlagsPrefix")}: {aiFlags.join(", ")}
                   </div>
                 )}
-                {decisionReason && (
-                  <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{decisionReason}</div>
+                {detail.decisionReason && (
+                  <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{detail.decisionReason}</div>
                 )}
                 <div className="rounded-md border border-ui-border p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-medium text-text-secondary">{t("nationalId.ocrCheckTitle")}</p>
-                    <Button type="button" variant="secondary" size="sm" disabled={!frontImageUrl} isLoading={isOcrTesting} onClick={() => void runOcrTest()}>
+                    <Button type="button" variant="secondary" size="sm" isLoading={isOcrTesting} onClick={() => void runOcrTest()}>
                       <FlaskConical className="h-4 w-4" />{t("nationalId.ocrCheckTitle")}
                     </Button>
                   </div>
@@ -541,7 +523,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
               </div>
             </div>
           </div>
-          {frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={frontImageUrl} title={t("nationalId.documentLabel")} onClose={() => setImageOpen(false)} />}
+          {detail.frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={detail.frontImageUrl} title={t("nationalId.documentLabel")} onClose={() => setImageOpen(false)} />}
         </div>, window.document.body)
       )}
 

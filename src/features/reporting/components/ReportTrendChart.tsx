@@ -1,5 +1,5 @@
 import { ChartNoAxesCombined, CircleHelp, Table2 } from "lucide-react";
-import { ReportDropdown as FormDropdown } from "./ReportDropdown";
+import FormDropdown from "@/components/common/FormDropdown";
 import ReportDialogButton from "./ReportDialogButton";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";

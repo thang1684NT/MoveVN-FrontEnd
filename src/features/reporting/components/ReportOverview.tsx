@@ -15,7 +15,7 @@ export default function ReportOverview({ report }: { report: StatisticalReport }
   const s = report.summary, p = report.previousSummary;
   const th = "whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-text-secondary";
   const td = "px-4 py-3 text-sm tabular-nums";
-  return <div className="space-y-4">
+  return <div className="space-y-5">
     <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4" aria-label={t("reportUi.keyMetrics")}>
       <ReportMetric highlight label={t("statistical.metrics.recordedRevenue")} icon={TrendingUp} value={moneyFormat.format(s.recordedRevenue)} tone="brand" description={<ReportComparison current={s.recordedRevenue} previous={p.recordedRevenue} />} />
       <ReportMetric label={t("statistical.metrics.bookingsCreated")} icon={CalendarCheck} value={numberFormat.format(s.bookingsCreated)} tone="blue" description={<ReportComparison current={s.bookingsCreated} previous={p.bookingsCreated} />} />
