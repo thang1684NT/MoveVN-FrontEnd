@@ -1,4 +1,30 @@
 {
+  "bookedVehicle": {
+    "view": "Xem thông tin xe",
+    "year": "Năm sản xuất",
+    "variant": "Phiên bản",
+    "plate": "Biển số",
+    "photo": "Ảnh xe {{number}}",
+    "listing": "Xem tin đăng công khai",
+    "photosUnavailable": "Xe chưa có ảnh."
+  },
+  "restriction": {
+    "confirmReturn": "Xác nhận đã trả xe thay khách",
+    "title": "Đơn cần hỗ trợ",
+    "Vehicle": "Xe đang bị hạn chế giao nhận.",
+    "Owner": "Chủ xe đang bị hạn chế hoạt động.",
+    "Customer": "Tài khoản khách thuê đang bị hạn chế.",
+    "ReviewRequired": "Nhân viên cần kiểm tra lại hồ sơ xe.",
+    "refund": "Bạn có thể hủy miễn phí và nhận lại toàn bộ tiền đã giữ.",
+    "ongoing": "Bạn vẫn có thể trả xe. Liên hệ nhân viên nếu cần hỗ trợ bàn giao.",
+    "edit": "Một số thay đổi sẽ khiến xe tạm ẩn để chờ duyệt. Hãy thực hiện các đơn đã nhận theo thỏa thuận ban đầu.",
+    "resolve": "Hủy đơn và hoàn toàn bộ tiền",
+    "fault": "Đã xác minh lỗi khách thuê. Áp dụng mức khấu trừ theo thời gian hủy.",
+    "reason": "Kết luận xử lý của nhân viên",
+    "confirm": "Xác nhận hủy theo chính sách",
+    "failed": "Chưa thể xử lý đơn. Vui lòng tải lại.",
+    "assist": "Lập biên bản thay chủ xe"
+  },
   "timePicker": {
     "title": "Thời gian trả thực tế",
     "chooseDate": "Chọn ngày trả xe",

@@ -97,8 +97,6 @@ export default function OwnerVehicleEditPage() {
 
   const [pricingMode, setPricingMode] = useState<"Fixed" | "Auto">("Fixed");
   const [fixedPricePerDay, setFixedPricePerDay] = useState("");
-  const [autoMinPrice, setAutoMinPrice] = useState("");
-  const [autoMaxPrice, setAutoMaxPrice] = useState("");
   const [depositPercent, setDepositPercent] = useState(20);
   const [securityRequiresDeposit, setSecurityRequiresDeposit] = useState(false);
   const [securityDepositAmount, setSecurityDepositAmount] = useState("");
@@ -107,6 +105,18 @@ export default function OwnerVehicleEditPage() {
   const [deliveryMaxKm, setDeliveryMaxKm] = useState("");
   const [surchargePolicies, setSurchargePolicies] = useState<VehicleSurchargePolicy[]>([]);
   const [saving, setSaving] = useState<string | null>(null);
+
+  const suggestion = pricing?.suggestion;
+  const suggestedMin = suggestion?.suggestedMinPrice;
+  const suggestedMax = suggestion?.suggestedMaxPrice;
+  const hasAutoSuggestion = suggestion?.hasSuggestion === true
+    && suggestedMin != null && suggestedMax != null && suggestedMin > 0 && suggestedMax >= suggestedMin;
+  const savedMin = pricing?.autoMinPrice ?? vehicle?.autoMinPrice;
+  const savedMax = pricing?.autoMaxPrice ?? vehicle?.autoMaxPrice;
+  const hasSavedRange = savedMin != null && savedMax != null && savedMin > 0 && savedMax >= savedMin
+    && (!hasAutoSuggestion || (savedMin >= suggestedMin && savedMax <= suggestedMax));
+  const autoMinPrice = hasSavedRange ? savedMin : hasAutoSuggestion ? suggestedMin : null;
+  const autoMaxPrice = hasSavedRange ? savedMax : hasAutoSuggestion ? suggestedMax : null;
 
   const provinces = useMemo(() => [...new Set(areas.map((area) => area.province))].sort(), [areas]);
   const provinceAreas = useMemo(
@@ -154,8 +164,6 @@ export default function OwnerVehicleEditPage() {
       setSelectedFeatureIds(vehicleData.features.map((f) => f.id));
       setPricingMode(pricingData?.pricingMode ?? vehicleData.pricingMode ?? "Fixed");
       setFixedPricePerDay((pricingData?.fixedPricePerDay ?? vehicleData.fixedPricePerDay ?? vehicleData.pricePerDay).toString());
-      setAutoMinPrice((pricingData?.autoMinPrice ?? vehicleData.autoMinPrice ?? "").toString());
-      setAutoMaxPrice((pricingData?.autoMaxPrice ?? vehicleData.autoMaxPrice ?? "").toString());
       setDepositPercent(Math.max(20, vehicleData.depositPercent ?? 20));
       setDeliveryFreeKm(vehicleData.deliveryFreeRadiusKm != null ? String(vehicleData.deliveryFreeRadiusKm) : "");
       setDeliveryFeePerKm(vehicleData.deliveryFeePerKm != null ? String(vehicleData.deliveryFeePerKm) : "");
@@ -183,9 +191,8 @@ export default function OwnerVehicleEditPage() {
       const fixed = Number(fixedPricePerDay);
       return fixed > 0 && isPriceInSuggestion(fixed);
     }
-    const min = Number(autoMinPrice);
-    const max = Number(autoMaxPrice);
-    return min > 0 && max > 0 && min <= max && isPriceInSuggestion(min) && isPriceInSuggestion(max);
+    return autoMinPrice != null && autoMaxPrice != null
+      && isPriceInSuggestion(autoMinPrice) && isPriceInSuggestion(autoMaxPrice);
   }
 
   function isDepositValid() {
@@ -327,8 +334,8 @@ export default function OwnerVehicleEditPage() {
       const updated = await updateVehiclePricing(Number(id), {
         pricingMode,
         fixedPricePerDay: pricingMode === "Fixed" ? Number(fixedPricePerDay) : null,
-        autoMinPrice: pricingMode === "Auto" ? Number(autoMinPrice) : null,
-        autoMaxPrice: pricingMode === "Auto" ? Number(autoMaxPrice) : null,
+        autoMinPrice: pricingMode === "Auto" ? autoMinPrice : null,
+        autoMaxPrice: pricingMode === "Auto" ? autoMaxPrice : null,
       });
       setPricing(updated ?? null);
       if (updatedVehicle) setVehicle(updatedVehicle);
@@ -361,6 +368,7 @@ export default function OwnerVehicleEditPage() {
           <ArrowLeft className="h-4 w-4" />
         </button>
         <h1 className="text-xl font-bold text-text-primary">{t("vehicles.edit.title")}</h1>
+        <p className="mt-2 text-sm text-text-secondary">{t("booking:restriction.edit")}</p>
         {vehicle && (
           <span className="text-sm text-text-muted">- {vehicle.brandName} {vehicle.modelName}</span>
         )}
@@ -531,7 +539,7 @@ export default function OwnerVehicleEditPage() {
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Fixed" ? "border-brand-600 bg-brand-600 text-white" : "border-ui-border-strong"}`}>{pricingMode === "Fixed" && <Check className="h-3 w-3" />}</span>
                         {t("vehicles.pricing.fixedMode")}
                       </button>
-                      <button type="button" onClick={() => setPricingMode("Auto")} disabled={!pricing?.suggestion?.hasSuggestion} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : pricing?.suggestion?.hasSuggestion ? "border-ui-border text-text-secondary hover:border-ui-border-strong" : "border-ui-border text-text-muted cursor-not-allowed"}`}>
+                      <button type="button" onClick={() => setPricingMode("Auto")} disabled={!hasAutoSuggestion} className={`flex flex-1 items-center justify-center gap-2 rounded-lg border-2 py-3 text-sm font-medium transition-all ${pricingMode === "Auto" ? "border-brand-500 bg-brand-50 text-brand-700" : hasAutoSuggestion ? "border-ui-border text-text-secondary hover:border-ui-border-strong" : "border-ui-border text-text-muted cursor-not-allowed"}`}>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${pricingMode === "Auto" ? "border-brand-600 bg-brand-600 text-white" : "border-ui-border-strong"}`}>{pricingMode === "Auto" && <Check className="h-3 w-3" />}</span>
                         {t("vehicles.pricing.autoMode")}
                       </button>
@@ -548,12 +556,12 @@ export default function OwnerVehicleEditPage() {
                   ) : (
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.minPrice")}</label>
-                        <input type="number" value={autoMinPrice} onChange={(e) => setAutoMinPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
+                        <label htmlFor="owner-vehicle-auto-min" className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.minPrice")}</label>
+                        <input id="owner-vehicle-auto-min" type="number" value={autoMinPrice ?? ""} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
                       </div>
                       <div className="space-y-1">
-                        <label className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.maxPrice")}</label>
-                        <input type="number" value={autoMaxPrice} onChange={(e) => setAutoMaxPrice(e.target.value)} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
+                        <label htmlFor="owner-vehicle-auto-max" className="block text-sm font-medium text-text-secondary">{t("vehicles.pricing.maxPrice")}</label>
+                        <input id="owner-vehicle-auto-max" type="number" value={autoMaxPrice ?? ""} readOnly className="h-10 w-full rounded-lg border border-ui-border-strong bg-surface-base px-3 pr-16 text-sm text-text-secondary outline-none" />
                       </div>
                     </div>
                   )}

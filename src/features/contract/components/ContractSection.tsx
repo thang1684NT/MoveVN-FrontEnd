@@ -135,7 +135,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
   const canManage = isStaffOrAdmin || isBookingOwner;
   const hasLive = contracts.some((c) => liveStatuses.includes(c.status));
   const creatableStatuses = ["Approved", "DepositPaid", "Confirmed"];
-  const canCreate = canManage && creatableStatuses.includes(booking.status) && !hasLive;
+  const canCreate = !booking.restrictionCode && canManage && creatableStatuses.includes(booking.status) && !hasLive;
 
   const loadContracts = useCallback(async () => {
     setIsLoading(true);
@@ -187,6 +187,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
   }
 
   function canSign(contract: ContractItem) {
+    if (booking.restrictionCode) return false;
     // Nháp cũ (Draft): bấm Ký là tự gửi rồi ký tiếp nên cho hiện nút luôn.
     if ((contract.status !== "PendingSigning" && contract.status !== "Draft") || !isParty(contract)) return false;
     if (user?.userId === contract.ownerId) return contract.ownerSignStatus !== "Signed";
@@ -395,12 +396,12 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
       </div>
 
       <div className="p-5">
-        <ExtensionRequestPanel
+        {!booking.restrictionCode && <ExtensionRequestPanel
           booking={booking}
           refreshToken={refreshToken}
           onRequestsChanged={() => void loadContracts()}
           onBookingChanged={onBookingChanged}
-        />
+        />}
         {isLoading ? (
           <div className="flex justify-center py-8">
             <LoadingSpinner className="h-6 w-6" />
@@ -462,7 +463,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
                               {t("section.view")}
                             </Button>
                           )}
-                          {canManage && contract.status === "Draft" && !canSign(contract) && (
+                          {!booking.restrictionCode && canManage && contract.status === "Draft" && !canSign(contract) && (
                             <Button type="button" variant="primary" size="sm" onClick={() => handleSendForSigning(contract)} isLoading={sendingId === contract.id}>
                               <Send className="h-4 w-4" />
                               {t("section.sendForSigning")}

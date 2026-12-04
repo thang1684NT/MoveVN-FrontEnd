@@ -195,6 +195,7 @@ export default function StaffBookingListPage() {
                     </td>
                     <td className="px-2.5 py-2.5 text-center">
                       <StatusBadge tone={getStatusTone(item.status)}>{t(statusKeys[item.status] ?? item.status)}</StatusBadge>
+                      {item.restrictionCode && <p className="mt-1 text-xs text-amber-700">{t(`booking:restriction.${item.restrictionCode}`)}</p>}
                     </td>
                     <td className="whitespace-nowrap px-2.5 py-2.5 text-center">
                       <Link to={`${basePath}/bookings/${item.id}`}>
