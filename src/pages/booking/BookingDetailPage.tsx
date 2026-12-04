@@ -1,4 +1,5 @@
 import OperationsHero from "@/components/operations/OperationsHero";
+import PayOsQrModal, { type PayOsQrPayment } from "@/features/payments/components/PayOsQrModal";
 import { useOperationsScope } from "@/components/operations/operationsContext";
 import { bookingActions } from "@/features/booking/bookingActions";
 import InspectionGuide from "@/features/booking/components/InspectionGuide";
@@ -213,6 +214,8 @@ export default function BookingDetailPage() {
   const [staffCheckInReason, setStaffCheckInReason] = useState("");
   const [pendingTopUp, setPendingTopUp] = useState<BookingTopUpPendingResponse | null>(null);
   const [isPayingTopUp, setIsPayingTopUp] = useState(false);
+  const [qrPayment, setQrPayment] = useState<PayOsQrPayment | null>(null);
+  useEffect(() => { setQrPayment(null); }, [id]);
   const [contractRefresh, setContractRefresh] = useState(0);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [alreadyReviewed, setAlreadyReviewed] = useState(false);
@@ -328,12 +331,7 @@ export default function BookingDetailPage() {
     setIsProcessing(true);
     try {
       const result = await createPaymentLink(booking.id, window.location.href);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-      } else {
-        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.paidMessage") });
-        void load();
-      }
+      setQrPayment({ ...result, title: t("payments:qr.depositTitle") });
     } catch (err) {
       showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.paymentLinkError")) });
     } finally {
@@ -533,12 +531,7 @@ export default function BookingDetailPage() {
     setIsPayingTopUp(true);
     try {
       const result = await createBookingTopUpLink(booking.id, window.location.href);
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-      } else {
-        showToast({ type: "success", title: t("detail.toast.paidTitle"), message: t("detail.toast.topUpPaidMessage") });
-        void load();
-      }
+      setQrPayment({ ...result, title: t("payments:qr.extensionTitle") });
     } catch (err) {
       showToast({ type: "error", title: t("detail.toast.errorTitle"), message: getApiErrorMessage(err, t("detail.toast.topUpLinkError")) });
     } finally {
@@ -1104,6 +1097,7 @@ export default function BookingDetailPage() {
 
   return (
     <div className={`booking-detail-compact ${handoverView ? "handover-page " : ""}mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6`}>
+      <PayOsQrModal payment={qrPayment} onClose={() => setQrPayment(null)} onSettled={() => { setQrPayment(null); void load(); }} />
       <Modal isOpen={missingPhotoPrompt !== null} title={t("bookingGuide:missingTitle", { count: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).length })} onClose={() => setMissingPhotoPrompt(null)}>
         <p className="text-sm text-text-secondary">{t("bookingGuide:missingMessage", { angles: missingInspectionAngles(booking.vehicleType, missingPhotoPrompt === "CheckIn" ? checkInUpload.photos : checkOutUpload.photos).map(angle => t(`bookingGuide:labels.${angle}`)).join(", ") })}</p>
         <div className="mt-4 flex flex-wrap gap-3">

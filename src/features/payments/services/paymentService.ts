@@ -6,6 +6,12 @@ export interface CreatePaymentLinkResponse {
   qrCode: string;
   orderCode: number;
   paymentLinkId: string;
+  amount: number;
+  bin?: string;
+  accountNumber?: string;
+  accountName?: string;
+  expiredAt?: number | null;
+  status?: string;
 }
 
 export async function createPaymentLink(bookingId: number, returnUrl?: string): Promise<CreatePaymentLinkResponse> {
@@ -67,6 +73,7 @@ export interface PaymentStatusResponse {
 }
 
 export async function checkPaymentStatus(orderCode: number): Promise<PaymentStatusResponse> {
-  const res = await apiClient.get<ApiResponse<PaymentStatusResponse>>(`/api/payments/check/${orderCode}`);
+  // A stalled request must release the QR dialog's polling/check button so it can retry.
+  const res = await apiClient.get<ApiResponse<PaymentStatusResponse>>(`/api/payments/check/${orderCode}`, { timeout: 15_000 });
   return res.data.data!;
 }
