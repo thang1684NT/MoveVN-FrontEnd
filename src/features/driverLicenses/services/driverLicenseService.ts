@@ -110,13 +110,10 @@ export async function testDriverLicenseOcr(scope: "staff" | "admin", id: number)
   return unwrap(data);
 }
 
-export async function testDriverLicenseOcrUpload(scope: "staff" | "admin", file: File, fullName?: string): Promise<DriverLicenseOcrTestResult> {
+export async function testDriverLicenseOcrUpload(scope: "staff" | "admin", file: File): Promise<DriverLicenseOcrTestResult> {
   const base = scope === "admin" ? endpoints.admin.driverLicenseVerifications : endpoints.staff.driverLicenseVerifications;
   const formData = new FormData();
   formData.append("image", file, file.name);
-  if (fullName?.trim()) {
-    formData.append("fullName", fullName.trim());
-  }
   const { data } = await apiClient.post<ApiResponse<DriverLicenseOcrTestResult>>(`${base}/test-ocr-upload`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });

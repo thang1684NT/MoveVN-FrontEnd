@@ -649,8 +649,6 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                   <Info label={t("driverLicense.fieldLicenseClass")} value={ai?.extracted?.licenseClass} />
                   <Info label={t("driverLicense.fieldVerifyFor")} value={vehicleTypeLabel(t, detail.requestedVehicleType)} />
                   <Info label={t("driverLicense.fieldExpiry")} value={ai?.extracted?.expiryDate} />
-                  <Info label={t("driverLicense.fieldNameMatch")} value={ai?.nameMatch?.matched == null ? "-" : ai.nameMatch.matched ? t("driverLicense.nameMatched") : t("driverLicense.nameNotMatched")} />
-                  <Info label={t("driverLicense.fieldNameScore")} value={ai?.nameMatch?.score?.toString()} />
                 </div>
                 {aiFlags.length > 0 && <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">{t("driverLicense.aiFlagsPrefix")}: {aiFlags.join(", ")}</div>}
                 {detail.decisionReason && <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{translateDriverLicenseMessage(detail.decisionReason)}</div>}
@@ -723,7 +721,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
         onClose={() => setOcrUploadOpen(false)}
         mode="gplx"
         title={`${t("driverLicense.ocrCheckTitle")} · ${t("driverLicense.documentLabel")}`}
-        runTest={(file, fullName) => testDriverLicenseOcrUpload(scope, file, fullName)}
+        runTest={(file) => testDriverLicenseOcrUpload(scope, file)}
       />
     </div>
   );
