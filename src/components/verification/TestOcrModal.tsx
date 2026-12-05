@@ -20,7 +20,7 @@ interface TestOcrModalProps {
   onClose: () => void;
   mode: TestOcrMode;
   title: string;
-  runTest: (file: File, fullName?: string) => Promise<OcrUploadResult>;
+  runTest: (file: File) => Promise<OcrUploadResult>;
 }
 
 const ACCEPTED_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
@@ -81,7 +81,6 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 export default function TestOcrModal({ open, onClose, mode, title, runTest }: TestOcrModalProps) {
   const { t } = useTranslation("moderation");
   const [file, setFile] = useState<File | null>(null);
-  const [fullName, setFullName] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
@@ -92,7 +91,6 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
   useEffect(() => {
     if (open) {
       setFile(null);
-      setFullName("");
       setResult(null);
       setErrorMessage(null);
       setIsDragging(false);
@@ -141,7 +139,7 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
     setIsTesting(true);
     setErrorMessage(null);
     try {
-      const data = await runTest(file, mode === "gplx" ? fullName : undefined);
+      const data = await runTest(file);
       setResult(data);
     } catch (error) {
       setErrorMessage(getApiErrorMessage(error, t("ocr.testFailedFallback")));
@@ -212,17 +210,6 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
                 {file.name} · {(file.size / 1024).toFixed(0)} KB
               </p>
             )}
-            {mode === "gplx" && (
-              <div className="mt-3">
-                <label className="mb-1 block text-xs font-medium text-text-muted">{t("ocr.nameMatchLabel")}</label>
-                <input
-                  value={fullName}
-                  onChange={(event) => setFullName(event.target.value)}
-                  placeholder={t("ocr.nameMatchPlaceholder")}
-                  className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-primary placeholder-text-muted outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
-                />
-              </div>
-            )}
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3 rounded-md bg-surface-base px-3 py-2">
                 <dt className="text-text-muted">{t("nationalId.fieldConfidence")}</dt>
@@ -271,8 +258,6 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
                   <Info label={t("ocr.fieldLicenseClass")} value={gplx?.extracted?.licenseClass} />
                   <Info label={t("ocr.fieldVerifyFor")} value={vehicleTypeLabel(t, gplx?.licenseVehicleType)} />
                   <Info label={t("ocr.fieldExpiry")} value={gplx?.extracted?.expiryDate} />
-                  <Info label={t("ocr.fieldNameMatch")} value={gplx?.nameMatch?.matched == null ? "-" : gplx.nameMatch.matched ? t("ocr.nameMatched") : t("ocr.nameNotMatched")} />
-                  <Info label={t("ocr.fieldNameScore")} value={gplx?.nameMatch?.score?.toString()} />
                 </div>
                 {gplx?.recommendation && (
                   <p className="text-xs text-text-muted">{t("ocr.aiAssessment")}: {driverLicenseStatusLabel[gplx.recommendation] ?? gplx.recommendation}</p>
