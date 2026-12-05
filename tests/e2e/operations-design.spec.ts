@@ -128,6 +128,36 @@ test("brand editor keeps field label focus, dropdown keyboard selection and orig
 });
 
 for (const role of ["Admin", "Staff"] as const) {
+  for (const kind of ["driver-license", "national-id"] as const) {
+    test(`${role}: OCR uploads ${kind} without account name`, async ({ page }, info) => {
+      const { errors } = await setup(page, role, info.project.name.includes("dark"));
+      await page.addInitScript(() => localStorage.setItem("movevn-lang", "vi"));
+      const root = role.toLowerCase();
+      const endpoint = `/api/${root}/${kind}-verifications/test-ocr-upload`;
+      await page.route(`**${endpoint}`, route => route.fulfill({ json: { status: true, data: {
+        valid: true, recommendation: "Pass", flags: [], ocrConfidence: .98, confidence: .98,
+        extracted: { fullName: person.fullName, driverLicenseNumber: "TEST00077", licenseClass: "B" },
+        rawResponse: JSON.stringify({ extracted: { fullName: person.fullName, nationalIdNumber: "TEST00077" } }),
+      } } }));
+      await page.goto(`/${root}/${kind}-verifications`);
+      await page.getByRole("button", { name: "Kiểm tra OCR", exact: true }).click();
+      await expect(page.getByPlaceholder("Nhập họ tên để kiểm tra khớp tên...")).toHaveCount(0);
+      await page.locator('input[type="file"]').setInputFiles({
+        name: "document.png", mimeType: "image/png",
+        buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=", "base64"),
+      });
+      const uploaded = page.waitForRequest(request => request.url().endsWith(endpoint) && request.method() === "POST");
+      await page.getByRole("button", { name: "Chạy OCR", exact: true }).click();
+      const body = (await uploaded).postDataBuffer()!.toString("utf8");
+      expect(body).toContain('name="image"');
+      expect(body).not.toContain('name="fullName"');
+      expect(body).not.toContain('name="full_name"');
+      await expect(page.getByText(person.fullName, { exact: true }).last()).toBeVisible();
+      await expect(page.getByText("Khớp tên", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Điểm tên", { exact: true })).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
+  }
   test(`${role}: user detail and verification record dialogs`, async ({ page }, info) => {
     const { errors, writes } = await setup(page, role, info.project.name.includes("dark")); const root = role.toLowerCase();
     await page.goto(`/${root}/users/77`); await expect(page.locator(".ops-hero h1")).toHaveText("Chi tiết người dùng");
