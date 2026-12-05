@@ -18,6 +18,7 @@ import AuditLogDetailModal from "@/features/admin/AuditLogDetailModal";
 const entityTabs = [
   { value: "", labelKey: "auditLog.entityTabs.all" },
   { value: "User", labelKey: "auditLog.entityTabs.user" },
+  { value: "Vehicle", labelKey: "auditLog.entityTabs.vehicle" },
   { value: "Contract", labelKey: "auditLog.entityTabs.contract" },
   { value: "Booking", labelKey: "auditLog.entityTabs.booking" },
   { value: "Wallet", labelKey: "auditLog.entityTabs.wallet" },

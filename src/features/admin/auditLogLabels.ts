@@ -4,6 +4,9 @@ import { getFormatLocale } from "@/i18n/formatLocale";
 
 /** Danh sách mã hành động theo đúng thứ tự hiển thị cũ. */
 export const auditActionCodes: string[] = [
+  "Vehicle.Update",
+  "Vehicle.StatusChanged",
+  "Sponsor.ObligationReversed",
   "Wallet.BalanceChanged",
   "Wallet.TransactionRecorded",
   "Wallet.TransactionUpdated",

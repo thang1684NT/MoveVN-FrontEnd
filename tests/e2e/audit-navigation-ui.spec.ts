@@ -1,14 +1,20 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function setup(page: Page, pendingAuditCount = 0) {
-  await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
+  await page.addInitScript(() => {
+    localStorage.setItem("movevn-lang", "vi");
+    localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "audit-navigation-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: 3, fullName: "Quản trị", email: "test@example.invalid", roles: ["Admin"], status: "Active", isEmailVerified: true },
-  })));
+    }));
+  });
   const contract = { id: 17, bookingId: 88, contractNumber: "HD-88", version: "1", status: "Active", ownerId: 8,
     customerId: 40, ownerSignStatus: "Signed", customerSignStatus: "Signed", signMethod: "OTP",
     createdAt: "2026-10-07T00:00:00Z", updatedAt: "2026-10-07T00:00:00Z" };
   const logs = [
+    { entityType: "Vehicle", entityId: 30, action: "Vehicle.StatusChanged", oldValue: JSON.stringify({ Status: "Approved" }), newValue: JSON.stringify({ Status: "Hidden" }) },
+    { entityType: "Booking", entityId: 168, action: "Sponsor.ObligationReversed", newValue: JSON.stringify({ cancelled: 1, flaggedForRecovery: 0, budgetReleased: true, requireManualApproval: false }) },
+    { entityType: "Vehicle", entityId: 30, action: "Vehicle.Update", targetUrl: "/admin/vehicle-listings/30", oldValue: JSON.stringify({ Description: "Mô tả cũ", Status: "Approved" }), newValue: JSON.stringify({ Description: "Mô tả mới", Status: "Pending" }) },
     { entityType: "Booking", entityId: 88, action: "Booking.Approve", oldValue: '"Pending"', newValue: '{"Status":"Approved","Amount":100000}' },
     { entityType: "Contract", entityId: 17, action: "Contract.Create", targetUrl: "/admin/bookings/88?contractId=17" },
     { entityType: "Wallet", entityId: 17, action: "Wallet.AdminAdjust", targetUrl: "/admin/wallets?userId=8", oldValue: '{"OldBalance":100000}', newValue: '{"NewBalance":125000,"Amount":25000,"Note":"Đối soát"}', correlationId: "trace-audit-test", source: "Business", outcome: "Succeeded" },
@@ -61,6 +67,34 @@ async function setup(page: Page, pendingAuditCount = 0) {
   await expect(row.getByText("#8", { exact: true })).toBeVisible();
   return { paths, writes };
 }
+
+test("vehicle status changes and sponsor reversal show readable audit labels and details", async ({ page }) => {
+  await setup(page);
+  const vehicle = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Thay đổi trạng thái xe", exact: true }) });
+  await vehicle.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  await expect(page.getByRole("dialog").getByText("Đã duyệt", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Đã ẩn", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Đóng", exact: true }).click();
+  const sponsor = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Xử lý nghĩa vụ tài trợ khi hủy đơn", exact: true }) });
+  await sponsor.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  await expect(page.getByRole("dialog").getByText("Số nghĩa vụ đã hủy", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Đã giải phóng ngân sách", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).not.toContainText("Sponsor.ObligationReversed");
+});
+
+test("vehicle audit shows translated changes, status and the exact moderation link", async ({ page }) => {
+  await setup(page);
+  await page.getByRole("button", { name: "Xe", exact: true }).click();
+  const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Chỉnh sửa thông tin xe", exact: true }) });
+  await expect(row.getByRole("link", { name: "Xe #30", exact: true })).toHaveAttribute("href", "/admin/vehicle-listings/30");
+  await row.getByRole("button", { name: /Xem chi tiết nhật ký/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Mô tả cũ", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Mô tả mới", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Đã duyệt", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Chờ duyệt", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Mở đối tượng liên quan" })).toHaveAttribute("href", "/admin/vehicle-listings/30");
+});
 
 test("booking action opens booking 88 and contract opens its booking with the exact contract", async ({ page }) => {
   const { paths, writes } = await setup(page);
@@ -132,7 +166,7 @@ test("wallet link opens the actual owner wallet instead of treating wallet ID as
   const { paths, writes } = await setup(page);
   await page.getByRole("link", { name: "Ví #17", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/wallets\?userId=8$/);
-  await expect(page.getByRole("heading", { name: "Chi tiết ví #17" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: /Huỳnh Tiến Duy.*#W17/ })).toBeVisible();
   expect(paths).toContain("/api/admin/wallets/8");
   expect(paths).not.toContain("/api/admin/wallets/17");
   expect(writes).toEqual([]);

@@ -268,7 +268,8 @@
       "dispute": "Khiếu nại / phạt nguội",
       "ownerProfile": "Hồ sơ chủ xe",
       "customerProfile": "Hồ sơ khách hàng",
-      "systemConfig": "Cấu hình"
+      "systemConfig": "Cấu hình",
+      "vehicle": "Xe"
     },
     "sources": {
       "Business": "Nghiệp vụ hệ thống",
@@ -375,7 +376,10 @@
       "DeleteUser": "Xóa tài khoản",
       "RestoreUser": "Khôi phục tài khoản",
       "ChangeStatus": "Đổi trạng thái tài khoản",
-      "RevokeSession": "Thu hồi phiên đăng nhập"
+      "RevokeSession": "Thu hồi phiên đăng nhập",
+      "Vehicle__Update": "Chỉnh sửa thông tin xe",
+      "Vehicle__StatusChanged": "Thay đổi trạng thái xe",
+      "Sponsor__ObligationReversed": "Xử lý nghĩa vụ tài trợ khi hủy đơn"
     },
     "role": {
       "Admin": "Quản trị",
@@ -394,7 +398,8 @@
       "CustomerProfile": "Hồ sơ khách hàng",
       "SystemConfig": "Cấu hình hệ thống",
       "Payment": "Thanh toán",
-      "Dispute": "Khiếu nại"
+      "Dispute": "Khiếu nại",
+      "Vehicle": "Xe"
     },
     "status": {
       "Submitted": "Chờ xác minh hồ sơ",
@@ -435,7 +440,8 @@
       "NeedMoreEvidence": "Chờ bổ sung",
       "Escalated": "Chuyển Admin",
       "DecisionIssued": "Chờ xác nhận kết quả",
-      "AwaitingExternalSettlement": "Chờ xác nhận quyết toán"
+      "AwaitingExternalSettlement": "Chờ xác nhận quyết toán",
+      "Hidden": "Đã ẩn"
     },
     "field": {
       "status": "Trạng thái",
@@ -562,7 +568,49 @@
       "resolvedat": "Thời điểm xử lý",
       "resolvedby": "Người xử lý",
       "closedat": "Thời điểm đóng hồ sơ",
-      "closedby": "Người đóng hồ sơ"
+      "closedby": "Người đóng hồ sơ",
+      "year": "Năm sản xuất",
+      "description": "Mô tả",
+      "descriptionen": "Mô tả tiếng Anh",
+      "address": "Địa chỉ",
+      "areaid": "Mã khu vực",
+      "latitude": "Vĩ độ",
+      "longitude": "Kinh độ",
+      "deliveryfreeradiuskm": "Bán kính giao xe miễn phí (km)",
+      "deliveryfeeperkm": "Phí giao xe mỗi km",
+      "deliverymaxradiuskm": "Bán kính giao xe tối đa (km)",
+      "priceperday": "Giá thuê mỗi ngày",
+      "depositpercent": "Tỷ lệ đặt cọc (%)",
+      "securityrequiresdeposit": "Yêu cầu tiền thế chấp",
+      "securitydepositamount": "Tiền thế chấp",
+      "featureids": "Mã tiện ích",
+      "surchargepolicies": "Chính sách phụ phí",
+      "includedkm": "Số km miễn phí",
+      "allowancescope": "Phạm vi miễn phí",
+      "lategracehours": "Số giờ trả trễ được miễn",
+      "latedaythresholdhours": "Ngưỡng tính một ngày trả trễ",
+      "latedailyrate": "Phí trả trễ mỗi ngày",
+      "maxamount": "Mức phí tối đa",
+      "calculationmethod": "Cách tính",
+      "unitprice": "Đơn giá",
+      "isactive": "Đang áp dụng",
+      "name": "Tên",
+      "brandid": "Mã hãng xe",
+      "modelid": "Mã mẫu xe",
+      "variantid": "Mã phiên bản xe",
+      "vehicletype": "Loại xe",
+      "pricing": "Thiết lập giá",
+      "pricingmode": "Chế độ giá",
+      "fixedpriceperday": "Giá cố định mỗi ngày",
+      "autominprice": "Giá tự động tối thiểu",
+      "automaxprice": "Giá tự động tối đa",
+      "approvedby": "Người duyệt xe",
+      "approvedat": "Thời điểm duyệt xe",
+      "moderationholdreportid": "Mã báo cáo giữ kiểm duyệt",
+      "cancelled": "Số nghĩa vụ đã hủy",
+      "flaggedforrecovery": "Số nghĩa vụ chờ thu hồi",
+      "budgetreleased": "Đã giải phóng ngân sách",
+      "requiremanualapproval": "Cần duyệt thủ công"
     },
     "transaction": {
       "BookingDeposit": "Thanh toán cọc booking",
