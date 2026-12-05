@@ -6,6 +6,7 @@ export function getAuditTargetUrl(item: AuditLogItem): string | undefined {
   // Hỗ trợ các đối tượng có đường dẫn trực tiếp khi API cũ chưa trả targetUrl.
   switch (item.entityType) {
     case "Booking": return `/admin/bookings/${item.entityId}`;
+    case "Vehicle": return `/admin/vehicle-listings/${item.entityId}`;
     case "User": return `/admin/users/${item.entityId}`;
     case "WithdrawalRequest": return `/admin/withdrawals?withdrawalId=${item.entityId}`;
     case "Dispute": return `/admin/disputes?disputeId=${item.entityId}`;
