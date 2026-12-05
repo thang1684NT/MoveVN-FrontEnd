@@ -71,11 +71,13 @@ function isOnTargetPath(targetPath: string): boolean {
 
 /** SignalR booking event: refresh the matching screens and toast unless that booking's detail page is already open. */
 export function handleRealtimeBookingNotification(notification: NotificationItem) {
-  if (notification.type !== "Booking") return;
+  // Deposit payments are published as Payment notifications by PaymentService.
+  if (notification.type !== "Booking" && notification.type !== "Payment") return;
   if (!["InApp", "Both"].includes(notification.channel)) return;
 
   const parsed = parseBookingNotificationData(notification.dataJson);
   if (!parsed) return;
+  if (notification.type === "Payment" && !parsed.bookingId) return;
 
   const detail: BookingUpdateDetail = { ...parsed, notificationId: notification.id, receivedAt: Date.now() };
   window.dispatchEvent(new CustomEvent<BookingUpdateDetail>(BOOKING_UPDATED_EVENT, { detail }));

@@ -71,6 +71,7 @@ import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import ReportViolationButton from "@/features/violations/ReportViolationButton";
 import BookingCancellationCard from "@/features/booking/components/BookingCancellationCard";
+import BookingCancellationPaymentSummary from "@/features/booking/components/BookingCancellationPaymentSummary";
 import UnavailablePickupCard from "@/features/booking/components/UnavailablePickupCard";
 import LatePickupWaitCard from "@/features/booking/components/LatePickupWaitCard";
 import ContractSection from "@/features/contract/components/ContractSection";
@@ -663,6 +664,9 @@ export default function BookingDetailPage() {
   const ownerEscrowHeld = Math.max(booking.escrowAmount, 0);
   const ownerFeeFromEscrow = Math.min(booking.platformFee, ownerEscrowHeld);
   const ownerNetReceive = Math.max(ownerEscrowHeld - ownerFeeFromEscrow, 0);
+  const paymentClosed = booking.status === "Cancelled" || booking.status === "Rejected";
+  const escrowReleased = booking.escrowStatus === "Released";
+  const pickupCompleted = ["InProgress", "Returning", "Returned", "Completed"].includes(booking.status);
   const isOwner = primaryRole === "Owner" && user?.userId === booking.ownerId;
   const isCustomer = primaryRole === "Customer" && user?.userId === booking.customerId;
   const isStaffViewer = !isOwner && !isCustomer
@@ -1787,6 +1791,7 @@ export default function BookingDetailPage() {
 
             <div className="p-3 space-y-4 sm:p-4">
               {/* Payment Schedule / Deposit Summary at the top */}
+              {paymentClosed ? <BookingCancellationPaymentSummary booking={booking} /> : (
               <div className="rounded-xl border border-brand-200 bg-brand-50/30 p-3 space-y-3.5">
                 <div className="flex items-center justify-between gap-1.5 border-b border-brand-100 pb-2 sm:gap-2">
                   <span className="whitespace-nowrap text-xs font-bold text-brand-700">{t("detail.paymentSchedule")}</span>
@@ -1828,8 +1833,8 @@ export default function BookingDetailPage() {
                   {booking.remainingAmount > 0 && (
                     <div className="flex items-center justify-between p-3 bg-surface-base rounded-lg border border-ui-border shadow-sm">
                       <div className="space-y-0.5">
-                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">{t("detail.remainingAtPickup")}</p>
-                        <p className="text-caption text-text-muted">{t("detail.remainingAtPickupHint")}</p>
+                        <p className="text-xs text-text-muted font-bold uppercase tracking-wider">{t(pickupCompleted ? "detail.directPaymentAmount" : "detail.remainingAtPickup")}</p>
+                        <p className="text-caption text-text-muted">{t(pickupCompleted ? "detail.directPaymentHistoryHint" : "detail.remainingAtPickupHint")}</p>
                       </div>
                       <div className="text-right">
                         <span className="text-base font-bold text-brand-700 block leading-tight">
@@ -1846,11 +1851,12 @@ export default function BookingDetailPage() {
                     {hasPaidDeposit(booking.status)
                       ? booking.remainingAmount > 0
                         ? t("detail.depositRemainingHint")
-                        : t("detail.depositFullyPaidHint")
+                        : t(escrowReleased ? "detail.paymentReleasedHint" : "detail.depositFullyPaidHint")
                       : t("detail.depositPendingOnlineHint")}
                   </span>
                 </div>
               </div>
+              )}
 
               <div className="border-t border-ui-border my-4" />
 
@@ -1910,31 +1916,27 @@ export default function BookingDetailPage() {
               </div>
 
               {/* Owner: tiền escrow đang được sàn giữ và số thực nhận */}
-              {isOwner && ownerEscrowHeld > 0 && (
+              {isOwner && !paymentClosed && ownerEscrowHeld > 0 && ["Held", "Released"].includes(booking.escrowStatus) && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
-                      <Wallet className="h-4 w-4" /> {t("detail.ownerSettlementTitle")}
+                      <Wallet className="h-4 w-4" /> {t(escrowReleased ? "detail.ownerSettlementReleasedTitle" : "detail.ownerSettlementTitle")}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-bold border ${
-                        booking.escrowStatus === "Released"
+                        escrowReleased
                           ? "bg-emerald-100 text-emerald-700 border-emerald-200"
-                          : booking.escrowStatus === "Refunded"
-                            ? "bg-rose-50 text-rose-700 border-rose-200"
-                            : "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-amber-50 text-amber-700 border-amber-200"
                       }`}
                     >
-                      {booking.escrowStatus === "Released"
+                      {escrowReleased
                         ? t("detail.escrowReleased")
-                        : booking.escrowStatus === "Refunded"
-                          ? t("detail.escrowRefunded")
-                          : t("detail.escrowHeld")}
+                        : t("detail.escrowHeld")}
                     </span>
                   </div>
                   <div className="space-y-1.5 text-sm">
                     <div className="flex justify-between items-center">
-                      <span className="text-text-secondary">{t("detail.ownerEscrowHeld")}</span>
+                      <span className="text-text-secondary">{t(escrowReleased ? "detail.ownerEscrowReleased" : "detail.ownerEscrowHeld")}</span>
                       <span className="font-semibold text-text-primary">{formatCurrency(ownerEscrowHeld)}</span>
                     </div>
                     {ownerFeeFromEscrow > 0 && (
@@ -1944,12 +1946,12 @@ export default function BookingDetailPage() {
                       </div>
                     )}
                     <div className="flex justify-between items-center border-t border-emerald-200/70 pt-1.5">
-                      <span className="font-bold text-emerald-800">{t("detail.ownerNetReceive")}</span>
+                      <span className="font-bold text-emerald-800">{t(escrowReleased ? "detail.ownerNetReceived" : "detail.ownerNetReceive")}</span>
                       <span className="text-base font-bold text-emerald-800">{formatCurrency(ownerNetReceive)}</span>
                     </div>
                   </div>
-                  <p className="text-caption text-emerald-700 leading-relaxed">{t("detail.ownerSettlementNote")}</p>
-                  {booking.remainingAmount > 0 && (
+                  <p className="text-caption text-emerald-700 leading-relaxed">{t(escrowReleased ? "detail.ownerSettlementReleasedNote" : "detail.ownerSettlementNote")}</p>
+                  {booking.remainingAmount > 0 && !pickupCompleted && (
                     <p className="text-caption text-emerald-700 leading-relaxed">
                       {t("detail.ownerDirectRemainingHint", { amount: formatCurrency(booking.remainingAmount) })}
                     </p>
