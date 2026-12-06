@@ -61,6 +61,8 @@ export interface ContractMoneyInfo {
 }
 
 export interface ContractSurchargeTerm {
+  displayDescription?: string;
+  policySource?: string;
   feeType: string;
   name: string;
   description?: string;
