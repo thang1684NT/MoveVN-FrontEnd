@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/utils/cn";
 import { useOperationsScope } from "@/components/operations/operationsContext";
+import { useMemberScope } from "@/components/dashboard/memberContext";
 import FloatingDropdownMenu, { type FloatingDropdownOption } from "./FloatingDropdownMenu";
 
 type FormDropdownOption = FloatingDropdownOption;
@@ -38,7 +39,9 @@ export default function FormDropdown({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const operations = useOperationsScope();
+  const operationScope = useOperationsScope();
+  const memberScope = useMemberScope();
+  const operations = operationScope ?? memberScope;
   const current = options.find((option) => option.value === value);
   const resolvedPlaceholder = placeholder ?? t("selectPlaceholder");
 

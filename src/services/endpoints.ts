@@ -156,6 +156,7 @@ export const endpoints = {
     my: "/api/bookings/my-bookings",
     owner: "/api/bookings/owner",
     all: "/api/bookings/all",
+    operationsSummary: "/api/bookings/operations-summary",
     approve: (id: number) => `/api/bookings/${id}/approve`,
     reject: (id: number) => `/api/bookings/${id}/reject`,
     ownerComplete: (id: number) => `/api/bookings/${id}/owner-complete`,
