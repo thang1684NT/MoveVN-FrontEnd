@@ -1,6 +1,6 @@
 import OperationsHero from "@/components/operations/OperationsHero";
+import BookingDisputeButton from "@/features/booking/components/BookingDisputeButton";
 import PayOsQrModal, { type PayOsQrPayment } from "@/features/payments/components/PayOsQrModal";
-import { useOperationsScope } from "@/components/operations/operationsContext";
 import BookingRestrictionNotice from "@/features/booking/components/BookingRestrictionNotice";
 import { bookingActions } from "@/features/booking/bookingActions";
 import InspectionGuide from "@/features/booking/components/InspectionGuide";
@@ -22,12 +22,16 @@ import ReturnTimeField from "@/features/booking/components/ReturnTimeField";
 import CheckoutReportEditor from "@/features/booking/components/CheckoutReportEditor";
 import OutstandingSurchargeCard from "@/features/booking/components/OutstandingSurchargeCard";
 import BookingFlowGuide from "@/features/booking/components/BookingFlowGuide";
+import BookingStepFrame from "@/features/booking/components/BookingStepFrame";
+import CheckoutPhases from "@/features/booking/components/CheckoutPhases";
+import { bookingPhases } from "@/features/booking/bookingPhases";
+import { bookingNextSection } from "@/features/booking/bookingNextSection";
+import type { ContractItem } from "@/features/contract/types";
 import CheckoutReportHistory from "@/features/booking/components/CheckoutReportHistory";
 import {
   ArrowLeft,
   CalendarDays,
   Check,
-  ClipboardCheck,
   Clock,
   DollarSign,
   MapPin,
@@ -51,7 +55,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
 import { useBookingUpdateListener, type BookingUpdateDetail } from "@/features/notifications/realtimeBookings";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -167,7 +171,6 @@ export default function BookingDetailPage() {
   const { t } = useTranslation("booking");
   const gpsEnabled = useGpsTrackingEnabled();
   const statusLabel = (status: string) => statusLabelKeys[status] ? t(statusLabelKeys[status]) : status;
-  const operations = useOperationsScope();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -180,6 +183,10 @@ export default function BookingDetailPage() {
   const [checkoutToConfirm, setCheckoutToConfirm] = useState<InspectionReportResponse | null>(null);
   const [handoverStep, setHandoverStep] = useState<HandoverStep>(1);
   const [booking, setBooking] = useState<BookingResponse | null>(null);
+  const [contractState, setContractState] = useState<{ bookingId: number; items: ContractItem[] } | null>(null);
+  const handleContractsLoaded = useCallback((items: ContractItem[]) => {
+    setContractState({ bookingId: Number(id), items });
+  }, [id]);
   // Dashboard routes select their own role. Public booking links instead use
   // the user's relationship to this booking, independent of role array order.
   const participantRole = booking && user?.userId === booking.ownerId && user.roles.includes("Owner") ? "Owner"
@@ -658,6 +665,8 @@ export default function BookingDetailPage() {
   if (!booking) return <p className="text-sm text-red-600">{t("detail.notFound")}</p>;
   const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
   const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
+  const nextSection = bookingNextSection(booking, inspectionReports, contractState?.bookingId === booking.id ? contractState.items : undefined);
+  const phases = bookingPhases(booking, inspectionReports, contractState?.bookingId === booking.id ? contractState.items : undefined);
   const actualPickupTime = checkInReport?.createdAt ?? null;
   const actualReturnedTime = checkOutReport?.actualReturnAt ?? checkOutReport?.createdAt ?? booking.returnedAt ?? null;
   // Owner nhận phần escrow còn lại sau khi sàn khấu trừ phí nền tảng (khớp SponsorSettlementCalculator).
@@ -1097,8 +1106,9 @@ export default function BookingDetailPage() {
               )}
             </div>
           </Card>
-    {actions.confirmReceipt && <Button onClick={handleOwnerConfirmReceipt} isLoading={isProcessing}>{t("detail.confirmReceipt")}</Button>}
-    <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={load} />
+    <CheckoutPhases booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} />
+    <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={() => load({ silent: true })} />
+    {isOwner && booking.status === "Returned" && <div className="space-y-2"><Button onClick={handleOwnerConfirmReceipt} disabled={!actions.confirmReceipt} isLoading={isProcessing}>{t("detail.confirmReceipt")}</Button>{!actions.confirmReceipt && <p className="text-sm text-text-muted">{t("phases.receiptLocked")}</p>}</div>}
   </>;
 
   return (
@@ -1179,6 +1189,7 @@ export default function BookingDetailPage() {
               <RiskScoreBadge score={booking.riskScore} />
             )}
             {(isOwner || isCustomer) && <Link to={`${isOwner ? "/owner" : "/customer"}/support-tickets?bookingId=${booking.id}`} className="inline-flex min-h-10 items-center rounded-xl border border-teal-200 bg-teal-50 px-3 text-sm font-semibold text-teal-800 hover:bg-teal-100 dark:border-teal-800 dark:bg-teal-950/30 dark:text-teal-200">{t("detail.support")}</Link>}
+            {(isOwner || isCustomer || isStaffViewer) && <BookingDisputeButton key={`${booking.id}-${primaryRole}`} bookingId={booking.id} bookingCode={booking.bookingCode} role={primaryRole} />}
             <ReportViolationButton targetType="Booking" targetId={booking.id} targetLabel={booking.bookingCode} />
           </div>
       </div></OperationsHero>
@@ -1222,7 +1233,7 @@ export default function BookingDetailPage() {
 
           {/* Hướng dẫn bước tiếp theo (chỉ cho 2 bên trong đơn) */}
           {(isOwner || isCustomer) && !booking.restrictionCode ? (
-            <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} />
+            <BookingFlowGuide booking={booking} reports={inspectionReports} role={isOwner ? "Owner" : "Customer"} nextSection={nextSection} />
           ) : null}
 
           {/* Vehicle Information */}
@@ -1405,16 +1416,20 @@ export default function BookingDetailPage() {
             </Card>
           )}
 
-          <div className="divide-y divide-ui-border rounded-xl border border-ui-border bg-surface-card">
+          <BookingStepFrame section="Contract" phase={phases[0]}>
+            <ContractSection booking={booking} refreshToken={contractRefresh} onContractsLoaded={handleContractsLoaded} onBookingChanged={() => void load()} />
+          </BookingStepFrame>
+          <div className="space-y-5">
             {(["CheckIn", "CheckOut"] as const).map(type => {
               const report = type === "CheckIn" ? checkInReport : checkOutReport;
-              return <Link key={type} to={`${bookingPath}/${type === "CheckIn" ? "check-in" : "check-out"}`} className="flex items-center justify-between gap-4 p-5 hover:bg-surface-base">
+              return <BookingStepFrame key={type} section={type} phase={phases[type === "CheckIn" ? 1 : 2]}><Link to={`${bookingPath}/${type === "CheckIn" ? "check-in" : "check-out"}`} className="flex items-center justify-between gap-4 rounded-xl border border-ui-border bg-surface-card p-5 transition-colors hover:bg-surface-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
                 <div><h2 className="font-semibold text-text-primary">{type === "CheckIn" ? t("detail.handoverCheckIn") : t("detail.handoverCheckOut")}</h2><p className="mt-1 text-sm text-text-muted">{!report ? t("detail.noReport") : report.requiresRevision ? t("detail.reportNeedsRevision") : report.isCustomerConfirmed ? t("detail.reportConfirmed") : t("detail.reportAwaiting")}{report ? t("detail.reportVersion", { version: report.version ?? 1 }) : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">{t("detail.viewReport")}</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
-              </Link>;
+              </Link></BookingStepFrame>;
             })}
           </div>
 
-          <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={load} />
+          {["Returning", "Returned", "Completed"].includes(booking.status) && <CheckoutPhases booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} />}
+          <OutstandingSurchargeCard booking={booking} report={checkOutReport} role={isOwner ? "Owner" : isCustomer ? "Customer" : undefined} onUpdated={() => load({ silent: true })} />
 
           {/* Surcharge Terms (snapshot tại thời điểm đặt xe) */}
           <details className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
@@ -1474,9 +1489,6 @@ export default function BookingDetailPage() {
               )}
             </div>
           </details>
-
-          {/* Hợp đồng thuê xe */}
-          <ContractSection booking={booking} refreshToken={contractRefresh} onBookingChanged={() => void load()} />
 
           {booking.status === "Completed" && isOwner && (
             <Card className="space-y-4 rounded-xl p-5 shadow-sm">
@@ -1628,7 +1640,7 @@ export default function BookingDetailPage() {
 
           {/* Context Actions Sidebar Panel */}
           {((isOwner && booking.status === "Pending") ||
-            (actions.confirmReceipt) ||
+            (isOwner && booking.status === "Returned") ||
             (isCustomer && !booking.restrictionCode && booking.status === "Approved") ||
             escrowSettling ||
             canCancelByOwner ||
@@ -1706,12 +1718,13 @@ export default function BookingDetailPage() {
               })()}
 
               {/* Owner Confirm Receipt */}
-              {actions.confirmReceipt && (
+              {isOwner && booking.status === "Returned" && (
                 <div className="space-y-4">
                   <p className="text-sm text-text-secondary leading-relaxed">
                     {t("detail.confirmReceiptBody")}
                   </p>
-                  <Button variant="primary" onClick={handleOwnerConfirmReceipt} isLoading={isProcessing} className="w-full font-bold bg-cyan-700 hover:bg-cyan-800 border-none shadow-md">
+                  {!actions.confirmReceipt && <p className="text-sm text-text-muted">{t("phases.receiptLocked")}</p>}
+                  <Button variant="primary" onClick={handleOwnerConfirmReceipt} disabled={!actions.confirmReceipt} isLoading={isProcessing} className="w-full font-bold bg-cyan-700 hover:bg-cyan-800 border-none shadow-md">
                     <Check className="h-4.5 w-4.5 mr-1" /> {t("detail.confirmReceipt")}
                   </Button>
                 </div>

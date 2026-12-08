@@ -1,0 +1,31 @@
+.booking-phase-frame { position: relative; min-width: 0; scroll-margin-top: 6rem; border: 2px solid var(--color-border); border-radius: 1rem; background: var(--color-surface-card); }
+.booking-phase-frame[data-phase-state="current"] { border-color: #d6a11a; box-shadow: 0 0 0 3px rgb(214 161 26 / .12); }
+.booking-phase-frame[data-phase-state="current"]::after { content: ""; position: absolute; inset: -5px; border: 2px solid #e9b52d; border-radius: 1.2rem; pointer-events: none; animation: booking-phase-glow 2.4s ease-in-out infinite; }
+.booking-phase-frame[data-phase-state="done"] { border-color: var(--color-success-border); box-shadow: 0 0 0 2px rgb(16 185 129 / .08); }
+.booking-phase-heading { display: flex; align-items: center; gap: .75rem; min-height: 4.5rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--color-border); background: var(--color-surface-base); border-radius: .875rem .875rem 0 0; }
+.booking-phase-heading > div { flex: 1; min-width: 0; }
+.booking-phase-heading p { font-size: .875rem; font-weight: 600; color: var(--color-text-primary); }
+.booking-phase-status { display: inline-block; margin-top: .25rem; font-size: .75rem; line-height: 1.6; color: var(--color-text-secondary); }
+.booking-phase-number { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--color-border); border-radius: 50%; font-size: .8125rem; font-weight: 600; color: var(--color-text-muted); }
+.booking-phase-number svg, .booking-phase-clock { width: 1rem; height: 1rem; flex: none; }
+[data-phase-state="current"] > .booking-phase-heading { background: var(--color-warning-surface); }
+[data-phase-state="current"] > .booking-phase-heading .booking-phase-number { border-color: #d6a11a; color: var(--color-warning-foreground); }
+[data-phase-state="current"] > .booking-phase-heading .booking-phase-status, .booking-phase-clock { color: var(--color-warning-foreground); }
+[data-phase-state="done"] > .booking-phase-heading { background: var(--color-success-surface); }
+[data-phase-state="done"] > .booking-phase-heading .booking-phase-number { color: var(--color-success-foreground); border-color: var(--color-success-border); }
+[data-phase-state="done"] > .booking-phase-heading .booking-phase-status { color: var(--color-success-foreground); }
+.booking-checkout-phases { padding: 1.25rem; border: 1px solid var(--color-border); border-radius: .875rem; background: var(--color-surface-card); }
+.booking-checkout-phases h3 { font-size: .875rem; font-weight: 600; color: var(--color-text-primary); }
+.booking-checkout-phases ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; }
+.booking-checkout-phases li { display: flex; align-items: flex-start; gap: .5rem; font-size: .75rem; line-height: 1.6; color: var(--color-text-muted); }
+.booking-checkout-phases li > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; flex: none; border: 1px solid var(--color-border); border-radius: 50%; }
+.booking-checkout-phases li svg { width: .875rem; height: .875rem; }
+.booking-checkout-phases li[data-state="done"] { color: var(--color-success-foreground); }
+.booking-checkout-phases li[data-state="done"] > span { border-color: var(--color-success-border); background: var(--color-success-surface); }
+.booking-checkout-phases li[data-state="current"] { color: var(--color-warning-foreground); font-weight: 600; }
+.booking-checkout-phases li[data-state="current"] > span { border-color: #d6a11a; background: var(--color-warning-surface); }
+.booking-checkout-phases > p { margin-top: 1rem; padding-top: .875rem; border-top: 1px solid var(--color-border); font-size: .8125rem; line-height: 1.8; color: var(--color-text-secondary); }
+.booking-checkout-payment { border-color: var(--color-warning-border); background: var(--color-warning-surface); color: var(--color-warning-foreground); }
+@keyframes booking-phase-glow { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+@media (max-width: 639px) { .booking-checkout-phases ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; } .booking-phase-heading { padding: .875rem 1rem; } }
+@media (prefers-reduced-motion: reduce) { .booking-phase-frame[data-phase-state="current"]::after { animation: none; opacity: .6; } }

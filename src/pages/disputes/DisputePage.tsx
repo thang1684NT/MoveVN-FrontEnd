@@ -4,9 +4,20 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import useDialogFocus from "@/hooks/useDialogFocus";
 import OperationsHero from "@/components/operations/OperationsHero";
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Eye, FileImage, FileText, Gavel, Search, Send, ShieldAlert, X } from "lucide-react";
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import CheckoutDecisionSummary from "@/features/booking/components/CheckoutDecisionSummary";
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, Eye, FileImage, FileText, FolderOpen, Gavel, History, Info, LockKeyhole, MessageSquare, RefreshCw, Search, Send, ShieldAlert, X } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DisputeEscalationForm from "@/features/disputes/DisputeEscalationForm";
+import DisputeWorkflowSummary from "@/features/disputes/DisputeWorkflowSummary";
+import DisputeConfirmationStatus from "@/features/disputes/DisputeConfirmationStatus";
+import DisputeBookingDocuments from "@/features/disputes/DisputeBookingDocuments";
+import DisputeInspectionReview from "@/features/disputes/DisputeInspectionReview";
+import DisputeEvidenceReference from "@/features/disputes/DisputeEvidenceReference";
+import DisputePdfButton from "@/features/disputes/DisputePdfButton";
+import DisputeCompensationEditor, { DisputeCompensationSummary } from "@/features/disputes/DisputeCompensationEditor";
+import { compensationAllocation } from "@/features/disputes/compensationAllocation";
+import { canParticipantEscalate, canStaffEscalate, canStaffHandle, getDisputeEvidenceProgress, hasDisputeReception, hasStaffDisputeReview, isAdminDispute } from "@/features/disputes/disputeWorkflow";
+import { validateDisputeDecision } from "@/features/disputes/disputeDecisionValidation";
+import { useDisputeUpdateListener } from "@/features/notifications/realtimeDisputes";
 import TrafficFinePanel, { validProofFiles, getTrafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
 import OwnerPaymentCard from "@/features/disputes/OwnerPaymentCard";
 import TrafficFineCreateFields, { emptyTrafficFineForm } from "@/features/disputes/TrafficFineCreateFields";
@@ -37,13 +48,15 @@ import {
   resolveDispute,
   uploadDisputeEvidenceImages,
 } from "@/features/disputes/disputeService";
-import type { CompensationDirection, DisputeDetailResponse, DisputeListItem, DisputeListRequest, DisputeSettlementMethod, EvidenceRequestedFrom } from "@/features/disputes/types";
+import type { CompensationDirection, DisputeDetailResponse, DisputeListItem, DisputeListRequest, EvidenceRequestedFrom } from "@/features/disputes/types";
 import { getApiErrorMessage } from "@/services/apiClient";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import "@/features/disputes/disputeDetail.css";
 
 const PAGE_SIZE = 10;
 const MAX_EVIDENCE_IMAGES = 6;
 const MAX_EVIDENCE_IMAGE_SIZE = 5 * 1024 * 1024;
+type PendingAction = "create" | "investigate" | "resolve" | "override" | "escalate" | "requestEvidence" | "submitEvidence" | "confirmExternal" | "close" | "accept" | "trafficFine";
 
 type EvidenceImage = {
   id: string;
@@ -99,10 +112,6 @@ export default function DisputePage() {
     OwnerRefundsCustomer: t("compensationDirection.OwnerRefundsCustomer"),
     NoCompensation: t("compensationDirection.NoCompensation"),
   }), [t]);
-  const settlementMethodLabels = useMemo<Record<DisputeSettlementMethod, string>>(() => ({
-    ExternalOnly: t("settlementMethod.ExternalOnly"),
-    DepositThenExternal: t("settlementMethod.DepositThenExternal"),
-  }), [t]);
   const problemLabels = useMemo<Record<string, string>>(() => ({
     Damage: t("problem.Damage"),
     Payment: t("problem.Payment"),
@@ -119,9 +128,6 @@ export default function DisputePage() {
   const trafficFineStatusLabels = useMemo(() => getTrafficFineStatusLabels(t), [t]);
   const [searchParams] = useSearchParams();
   const linkedDisputeId = Number(searchParams.get("disputeId"));
-  useEffect(() => {
-    if (Number.isSafeInteger(linkedDisputeId) && linkedDisputeId > 0) void openDetail(linkedDisputeId);
-  }, [linkedDisputeId]);
   const activeRole = useAuthStore((state) => state.activeRole);
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
@@ -134,20 +140,30 @@ export default function DisputePage() {
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [selected, setSelected] = useState<DisputeDetailResponse | null>(null);
-  const detailRef = useDialogFocus(!!selected, () => setSelected(null));
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailRefreshing, setDetailRefreshing] = useState(false);
+  const [detailSection, setDetailSection] = useState<"documents" | "inspections" | "handling">("documents");
+  const detailRequest = useRef(0);
+  const detailRefreshRequest = useRef(0);
+  const listRequest = useRef(0);
+  const detailRef = useDialogFocus(!!selected || detailLoading, closeDetail);
   const [totalCount, setTotalCount] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get("status") ?? "");
   const [typeFilter, setTypeFilter] = useState("");
   const [fineStatusFilter, setFineStatusFilter] = useState("");
-  const [keywordDraft, setKeywordDraft] = useState("");
-  const [keyword, setKeyword] = useState("");
+  const [keywordDraft, setKeywordDraft] = useState(() => searchParams.get("keyword") ?? "");
+  const [keyword, setKeyword] = useState(() => searchParams.get("keyword") ?? "");
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const isSubmitting = pendingAction !== null;
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [decisionAttempted, setDecisionAttempted] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [createEvidenceImages, setCreateEvidenceImages] = useState<EvidenceImage[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
+  const [evidenceReferenceId, setEvidenceReferenceId] = useState<number | null>(null);
   const [escalationReason, setEscalationReason] = useState("");
   const [paymentScope, setPaymentScope] = useState("BookingDeposit");
   const [paymentNote, setPaymentNote] = useState("");
@@ -164,16 +180,12 @@ export default function DisputePage() {
     evidenceUrls: "",
   });
   const [actionForm, setActionForm] = useState({
-    adjustCheckout: false,
-    finalLateReturnFee: "",
-    finalExcessMileageFee: "",
-    additionalAmounts: {} as Record<string, string>,
-    refundExternalPaymentsToWallet: false,
-    correctedReturnAt: "",
+    contactAuthoritiesIfUnresolved: false,
     resolution: "",
     compensationDirection: "NoCompensation" as CompensationDirection,
-    settlementMethod: "ExternalOnly" as DisputeSettlementMethod,
     compensationAmount: "",
+    customerResponsibilityPercent: "100",
+    ownerResponsibilityPercent: "0",
     evidenceRequestedFrom: "Customer" as EvidenceRequestedFrom,
     evidenceRequestMessage: "",
     evidenceMessage: "",
@@ -181,12 +193,8 @@ export default function DisputePage() {
     adminCloseReason: "",
   });
 
-  useEffect(() => {
-    if (!showCreateFormModal) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previousOverflow; };
-  }, [showCreateFormModal]);
+  const createRef = useDialogFocus(showCreateFormModal, () => { if (!isSubmitting && !showCreateConfirm) setShowCreateFormModal(false); });
+  const confirmRef = useDialogFocus(showCreateConfirm, () => { if (!isSubmitting) setShowCreateConfirm(false); });
 
   const title = useMemo(() => {
     if (isAdmin) return t("title.admin");
@@ -203,26 +211,44 @@ export default function DisputePage() {
     });
   }
 
-  const load = useCallback(async (nextPage: number, status: string, search: string) => {
-    setIsLoading(true);
+  function closeDetail() {
+    if (isSubmitting) return;
+    detailRequest.current++;
+    setSelected(null);
+    setDetailLoading(false);
+  }
+
+  const load = useCallback(async (nextPage: number, status: string, search: string, background = false) => {
+    const requestId = ++listRequest.current;
+    if (!background) setIsLoading(true);
     try {
       const params: DisputeListRequest = { page: nextPage, pageSize: PAGE_SIZE };
       if (status) params.status = status;
       if (typeFilter) params.reportType = typeFilter;
       if (typeFilter === "TrafficFine" && fineStatusFilter) params.trafficFineStatus = fineStatusFilter;
       if (search) params.keyword = search;
-      const result = isStaff || isAdmin ? await getStaffDisputes(params) : await getMyDisputes(params);
+      const fetchPage = isStaff || isAdmin ? getStaffDisputes : getMyDisputes;
+      let result = await fetchPage(params);
+      if (requestId !== listRequest.current) return;
+      const lastPage = Math.max(1, Math.ceil(result.totalCount / PAGE_SIZE));
+      if (nextPage > lastPage) {
+        result = await fetchPage({ ...params, page: lastPage });
+        if (requestId !== listRequest.current) return;
+      }
       setItems(result.items);
       setTotalCount(result.totalCount);
       setTotalPages(result.totalPages ?? Math.ceil(result.totalCount / PAGE_SIZE));
       setPage(result.page);
     } catch {
-      setItems([]);
-      setTotalCount(0);
-      setTotalPages(0);
+      if (requestId !== listRequest.current) return;
+      if (!background) {
+        setItems([]);
+        setTotalCount(0);
+        setTotalPages(0);
+      }
       showToast({ type: "error", title: t("toast.errorTitle"), message: t("errors.loadListFailed") });
     } finally {
-      setIsLoading(false);
+      if (requestId === listRequest.current) setIsLoading(false);
     }
   }, [isAdmin, isStaff, typeFilter, fineStatusFilter, t]);
 
@@ -268,34 +294,73 @@ export default function DisputePage() {
     return () => { cancelled = true; };
   }, [showCreateFormModal, canCreate, role, createForm.reportType, t]);
 
-  async function openDetail(id: number) {
+  const openDetail = useCallback(async (id: number) => {
+    const requestId = ++detailRequest.current;
+    setDetailLoading(true);
+    setDetailSection("documents");
+    setSelected(null);
+    setActionError(null);
+    setDecisionAttempted(false);
     try {
       const detail = await getDisputeById(id);
+      if (requestId !== detailRequest.current) return;
       setSelected(detail);
       setEvidenceFiles([]);
+      setEvidenceReferenceId(null);
       setEscalationReason("");
       setPaymentNote(detail.paymentAdjustmentNote ?? "");
       setActionForm({
-        adjustCheckout: detail.reportType === "LateReturn",
-        finalLateReturnFee: String(detail.inspectionReports.find(r => r.type === "CheckOut")?.lateReturnFee ?? 0),
-        finalExcessMileageFee: String(detail.inspectionReports.find(r => r.type === "CheckOut")?.excessMileageFee ?? 0),
-        additionalAmounts: Object.fromEntries((detail.inspectionReports.find(r => r.type === "CheckOut")?.additionalSurcharges ?? []).map(f => [String(f.termId), String(f.amount)])),
-        refundExternalPaymentsToWallet: false,
-        correctedReturnAt: "",
+        contactAuthoritiesIfUnresolved: detail.contactAuthoritiesIfUnresolved ?? false,
         resolution: detail.resolution ?? "",
         compensationDirection: detail.compensationDirection ?? "NoCompensation",
-        settlementMethod: detail.settlementMethod ?? "ExternalOnly",
-        compensationAmount: detail.finalCompensationAmount != null ? String(detail.finalCompensationAmount) : "",
-        evidenceRequestedFrom: "Customer",
+        compensationAmount: detail.compensationTotalAmount != null ? String(detail.compensationTotalAmount) : detail.finalCompensationAmount != null ? String(detail.finalCompensationAmount) : "",
+        customerResponsibilityPercent: String(detail.customerResponsibilityPercent ?? (detail.compensationDirection === "OwnerRefundsCustomer" ? 0 : 100)),
+        ownerResponsibilityPercent: String(detail.ownerResponsibilityPercent ?? (detail.compensationDirection === "OwnerRefundsCustomer" ? 100 : 0)),
+        evidenceRequestedFrom: detail.evidenceRequestedFrom ?? "Customer",
         evidenceRequestMessage: detail.evidenceRequestMessage ?? "",
         evidenceMessage: "",
         evidenceUrls: "",
         adminCloseReason: "",
       });
     } catch (error) {
-      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.loadDetailFailed")) });
+      if (requestId === detailRequest.current) showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.loadDetailFailed")) });
+    } finally {
+      if (requestId === detailRequest.current) setDetailLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (Number.isSafeInteger(linkedDisputeId) && linkedDisputeId > 0) void openDetail(linkedDisputeId);
+  }, [linkedDisputeId, openDetail]);
+
+  useEffect(() => {
+    if (!selected || detailLoading) return;
+    const panel = detailRef.current;
+    if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+  }, [selected, detailLoading, detailRef]);
+
+  async function refreshDetail(silent = true) {
+    if (!selected) return;
+    const requestId = detailRequest.current;
+    const refreshId = ++detailRefreshRequest.current;
+    setDetailRefreshing(true);
+    try {
+      const latest = await getDisputeById(selected.id);
+      if (requestId === detailRequest.current && refreshId === detailRefreshRequest.current) {
+        setSelected(current => current?.id === latest.id && +new Date(current.updatedAt) <= +new Date(latest.updatedAt) ? latest : current);
+      }
+    } catch (error) {
+      if (!silent) showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.loadDetailFailed")) });
+    } finally {
+      if (refreshId === detailRefreshRequest.current) setDetailRefreshing(false);
     }
   }
+
+  useDisputeUpdateListener(({ disputeId }) => {
+    if (isSubmitting || detailLoading) return;
+    void load(page, statusFilter, keyword, true);
+    if (selected?.id === disputeId) void refreshDetail();
+  });
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -322,7 +387,7 @@ export default function DisputePage() {
 
   async function confirmCreateDispute() {
     setShowCreateConfirm(false);
-    setIsSubmitting(true);
+    setPendingAction("create");
     try {
       const uploadedUrls = createEvidenceImages.length > 0
         ? await uploadDisputeEvidenceImages(createEvidenceImages.map((image) => image.file))
@@ -357,7 +422,7 @@ export default function DisputePage() {
     } catch (error) {
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.createFailed")) });
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
@@ -396,56 +461,77 @@ export default function DisputePage() {
     });
   }
 
-  async function runAction(action: "investigate" | "resolve" | "escalate" | "override") {
-    if (!selected) return;
-    if ((action === "resolve" || action === "override") && actionForm.adjustCheckout
-      && (!actionForm.finalLateReturnFee.trim() || !Number.isInteger(Number(actionForm.finalLateReturnFee)) || Number(actionForm.finalLateReturnFee) < 0)) {
-      showToast({ type: "error", title: t("toast.invalidSurchargeTitle"), message: t("toast.invalidSurchargeLateReturn") });
-      return;
+  async function runAction(action: "investigate" | "resolve" | "override") {
+    if (!selected || isSubmitting) return;
+    if (action !== "investigate" && !hasReception) return;
+    if (action !== "investigate") {
+      setDecisionAttempted(true);
+      setActionError(null);
+      if (Object.keys(validateDisputeDecision(actionForm, paymentNote, selected)).length) return;
     }
-    if ((action === "resolve" || action === "override") && actionForm.adjustCheckout
-      && [actionForm.finalExcessMileageFee, ...Object.values(actionForm.additionalAmounts)].some(value => !value.trim() || !Number.isSafeInteger(Number(value)) || Number(value) < 0)) {
-      showToast({ type: "error", title: t("toast.invalidSurchargeTitle"), message: t("toast.invalidSurchargeEach") });
-      return;
-    }
-    setIsSubmitting(true);
+    setPendingAction(action);
+    setActionError(null);
     try {
+      const allocation = compensationAllocation(Number(actionForm.compensationAmount), Number(actionForm.customerResponsibilityPercent));
+      const hasCompensation = actionForm.compensationDirection !== "NoCompensation";
       const payload = {
-        checkoutAdjustment: actionForm.adjustCheckout && action !== "escalate" ? {
-          expectedVersion: selected.inspectionReports.find(r => r.type === "CheckOut")?.version ?? 1,
-          finalLateReturnFee: Number(actionForm.finalLateReturnFee),
-          finalExcessMileageFee: Number(actionForm.finalExcessMileageFee),
-          additionalSurchargeAdjustments: Object.entries(actionForm.additionalAmounts).map(([termId, amount]) => ({ termId: Number(termId), finalAmount: Number(amount) })),
-          refundExternalPaymentsToWallet: actionForm.refundExternalPaymentsToWallet,
-          actualReturnAt: actionForm.correctedReturnAt ? new Date(actionForm.correctedReturnAt).toISOString() : undefined,
-        } : undefined,
-        resolution: action === "escalate" && canCreate ? escalationReason : actionForm.resolution,
+        contactAuthoritiesIfUnresolved: actionForm.contactAuthoritiesIfUnresolved,
+        resolution: actionForm.resolution.trim(),
         paymentAdjustmentNote: selected.reportType === "Payment" ? paymentNote : null,
-        compensationDirection: actionForm.adjustCheckout || ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) ? "NoCompensation" as const : actionForm.compensationDirection,
-        settlementMethod: ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? "ExternalOnly" : actionForm.settlementMethod,
-        compensationAmount: actionForm.adjustCheckout || ["Payment", "Accident", "TrafficFine"].includes(selected.reportType) || actionForm.compensationDirection === "NoCompensation" ? null : actionForm.compensationAmount ? Number(actionForm.compensationAmount) : null,
+        compensationDirection: actionForm.compensationDirection,
+        settlementMethod: "ExternalOnly" as const,
+        compensationAmount: !hasCompensation ? null : actionForm.compensationDirection === "CustomerPaysOwner" ? allocation?.customerAmount : allocation?.ownerAmount,
+        compensationTotalAmount: hasCompensation ? Number(actionForm.compensationAmount) : null,
+        customerResponsibilityPercent: hasCompensation ? Number(actionForm.customerResponsibilityPercent) : null,
+        ownerResponsibilityPercent: hasCompensation ? Number(actionForm.ownerResponsibilityPercent) : null,
         updatedAt: selected.updatedAt,
       };
       const updated =
         action === "investigate" ? await investigateDispute(selected.id)
         : action === "resolve" ? await resolveDispute(selected.id, payload)
-        : action === "escalate" ? await escalateDispute(selected.id, payload)
         : await adminOverrideDispute(selected.id, payload);
 
       setSelected(updated);
       showToast({ type: "success", title: t("toast.updatedTitle"), message: t("toast.updatedMessage") });
-      await load(page, statusFilter, keyword);
+      await load(page, statusFilter, keyword, true);
     } catch (error) {
+      setActionError(getApiErrorMessage(error, t("errors.updateFailed")));
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.updateFailed")) });
-      await openDetail(selected.id);
+      await refreshDetail();
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
+    }
+  }
+
+  async function handoffToAdmin(reason: string) {
+    if (!selected || isSubmitting || !reason.trim()) return;
+    if (isStaff ? !canStaffEscalate(selected, user?.userId) : !canParticipantEscalate(selected, user?.userId)) throw new Error(t("handoff.lockedHint"));
+    setPendingAction("escalate");
+    try {
+      const updated = await escalateDispute(selected.id, {
+        resolution: reason.trim(),
+        agreementFailed: isStaff,
+        compensationDirection: "NoCompensation",
+        settlementMethod: "ExternalOnly",
+        updatedAt: selected.updatedAt,
+      });
+      setSelected(updated);
+      setDecisionAttempted(false);
+      setEscalationReason("");
+      showToast({ type: "success", title: t("handoff.successTitle"), message: t("handoff.successMessage") });
+      await load(page, statusFilter, keyword, true);
+    } catch (error) {
+      await refreshDetail();
+      throw error;
+    } finally {
+      setPendingAction(null);
     }
   }
 
   async function requestEvidence() {
-    if (!selected || !actionForm.evidenceRequestMessage.trim()) return;
-    setIsSubmitting(true);
+    if (!selected || isSubmitting || !hasReception || !actionForm.evidenceRequestMessage.trim()) return;
+    setPendingAction("requestEvidence");
+    setActionError(null);
     try {
       const updated = await requestMoreDisputeEvidence(selected.id, {
         requestedFrom: actionForm.evidenceRequestedFrom,
@@ -454,44 +540,52 @@ export default function DisputePage() {
       });
       setSelected(updated);
       showToast({ type: "success", title: t("toast.evidenceRequestedTitle"), message: t("toast.evidenceRequestedMessage") });
-      await load(page, statusFilter, keyword);
+      await load(page, statusFilter, keyword, true);
     } catch (error) {
+      setActionError(getApiErrorMessage(error, t("errors.requestEvidenceFailed")));
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.requestEvidenceFailed")) });
+      await refreshDetail();
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
   async function submitEvidence() {
-    if (!selected || (!actionForm.evidenceMessage.trim() && !evidenceFiles.length)) return;
-    setIsSubmitting(true);
+    if (!selected || isSubmitting) return;
+    const reference = selected.inspectionReports.find(report => report.id === evidenceReferenceId);
+    const referenceMessage = reference ? t("evidenceSubmit.referenceMessage", { type: reference.type === "CheckIn" ? "check-in" : "check-out", date: formatDateTime(reference.createdAt) }) : "";
+    const message = [actionForm.evidenceMessage.trim(), referenceMessage].filter(Boolean).join("\n");
+    if (!message && !evidenceFiles.length) return;
+    setPendingAction("submitEvidence");
     try {
       const uploadedUrls = evidenceFiles.length ? await uploadDisputeEvidenceImages(evidenceFiles) : { urls: [], tokens: [] };
       const updated = await addDisputeEvidence(selected.id, {
-        message: actionForm.evidenceMessage.trim(),
+        message,
         evidenceUrls: uploadedUrls.urls.join("\n") || null,
         evidenceUploadTokens: uploadedUrls.tokens,
         updatedAt: selected.updatedAt,
       });
       setSelected(updated);
       setEvidenceFiles([]);
+      setEvidenceReferenceId(null);
       setActionForm((prev) => ({ ...prev, evidenceMessage: "", evidenceUrls: "" }));
       showToast({ type: "success", title: t("toast.evidenceSubmittedTitle"), message: t("toast.evidenceSubmittedMessage") });
-      await load(page, statusFilter, keyword);
+      await load(page, statusFilter, keyword, true);
     } catch (error) {
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.submitEvidenceFailed")) });
+      await refreshDetail();
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
   async function confirmExternal() {
-    if (!selected) return;
-    setIsSubmitting(true);
+    if (!selected || isSubmitting) return;
+    setPendingAction("confirmExternal");
     try {
       const updated = await confirmExternalSettlement(selected.id, selected.updatedAt);
       setSelected(updated);
-      await load(page, statusFilter, keyword);
+      await load(page, statusFilter, keyword, true);
       showToast({
         type: "success",
         title: t("toast.settlementConfirmedTitle"),
@@ -499,41 +593,82 @@ export default function DisputePage() {
       });
     } catch (error) {
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.confirmSettlementFailed")) });
+      await refreshDetail();
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
   async function forceClose() {
-    if (!selected || !actionForm.adminCloseReason.trim()) return;
-    setIsSubmitting(true);
+    if (!selected || isSubmitting || !hasReception || !actionForm.adminCloseReason.trim()) return;
+    setPendingAction("close");
     try {
       const updated = await adminCloseDispute(selected.id, actionForm.adminCloseReason.trim(), selected.updatedAt);
       setSelected(updated);
-      await load(page, statusFilter, keyword);
+      await load(page, statusFilter, keyword, true);
       showToast({ type: "success", title: t("toast.closedTitle"), message: t("toast.closedMessage") });
     } catch (error) {
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.closeFailed")) });
     } finally {
-      setIsSubmitting(false);
+      setPendingAction(null);
     }
   }
 
   async function acceptResult() {
-    if (!selected) return;
-    setIsSubmitting(true);
+    if (!selected || isSubmitting) return;
+    setPendingAction("accept");
     try {
       setSelected(await acceptDisputeResolution(selected.id, selected.updatedAt));
-      await load(page, statusFilter, keyword);
+      showToast({ type: "success", title: t("toast.acceptedTitle"), message: t("toast.acceptedMessage") });
+      await load(page, statusFilter, keyword, true);
     } catch (error) {
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.acceptResultFailed")) });
-    } finally { setIsSubmitting(false); }
+      await refreshDetail();
+    } finally { setPendingAction(null); }
   }
 
   const partyRole = selected?.customerId === user?.userId ? "Customer" : selected?.ownerId === user?.userId ? "Owner" : null;
-  const restrictedCompensation = !!selected && ["Payment", "Accident", "TrafficFine"].includes(selected.reportType);
-  const canHandle = !!selected && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (isAdmin || (isStaff && !selected.adminManaged && selected.status !== "Escalated"));
+  const canHandle = !!selected && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (isAdmin || (isStaff && canStaffHandle(selected, user?.userId)));
+  const hasReception = !!selected && hasDisputeReception(selected, isAdmin ? "Admin" : isStaff ? "Staff" : "", user?.userId);
+  const needsReception = canHandle && !hasReception;
+  const evidenceProgress = selected ? getDisputeEvidenceProgress(selected) : null;
+  const canIssueDecision = canHandle && (isAdmin || (["Investigating", "NeedMoreEvidence"].includes(selected.status) && !evidenceProgress?.blocking));
+  const decisionErrors = decisionAttempted && selected ? validateDisputeDecision(actionForm, paymentNote, selected) : {};
   const requestedParty = partyRole && (selected?.evidenceRequestedFrom === "Both" || selected?.evidenceRequestedFrom === partyRole);
+
+  function fieldError(field: string) {
+    return decisionErrors[field] ? <p id={`dispute-${field}-error`} className="mt-1 text-sm text-rose-700 dark:text-rose-300">{t(decisionErrors[field])}</p> : null;
+  }
+
+  function fieldA11y(field: string) {
+    return { "aria-invalid": decisionErrors[field] ? true as const : undefined, "aria-describedby": decisionErrors[field] ? `dispute-${field}-error` : undefined };
+  }
+
+  function jumpToDetail(section: "documents" | "inspections" | "handling") {
+    const scroller = detailRef.current?.querySelector<HTMLElement>(
+      ".dispute-detail-scroll",
+    );
+    const target = scroller?.querySelector<HTMLElement>(
+      `[data-dispute-section="${section}"]`,
+    );
+    if (!scroller || !target) return;
+
+    setDetailSection(section);
+
+    const top =
+      scroller.scrollTop +
+      target.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      16;
+
+    target.focus({ preventScroll: true });
+    scroller.scrollTo({
+      top: Math.max(0, top),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-0 sm:px-6" style={{ contain: "inline-size" }}>
@@ -542,7 +677,7 @@ export default function DisputePage() {
         <div>
           <h1 className="mt-1 max-w-full truncate text-3xl font-bold text-primary">{title}</h1>
           <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-            {t("hero.description")}
+            {t(isAdmin || isStaff ? "hero.operationsDescription" : "hero.description")}
           </p>
         </div>
         {canCreate && (
@@ -553,9 +688,15 @@ export default function DisputePage() {
       </section></OperationsHero>
 
       <div className="space-y-6">
+        {(isStaff || isAdmin) && <div role="group" aria-label={t("list.quickFilters")} className="flex flex-wrap gap-2">
+          {["", "Open", "Investigating", "NeedMoreEvidence", "Escalated"].map(status => <Button key={status} type="button" size="sm" variant={statusFilter === status ? "primary" : "secondary"} aria-pressed={statusFilter === status} onClick={() => { if (status === statusFilter) return; setStatusFilter(status); setPage(1); }}>
+            {status === "" ? t("list.statusAll") : status === "Escalated" ? t("list.awaitingAdmin") : statusLabels[status]}
+          </Button>)}
+        </div>}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <select
+              aria-label={t("list.statusFilterAria")}
               value={statusFilter}
               onChange={(event) => {
                 setStatusFilter(event.target.value);
@@ -603,11 +744,11 @@ export default function DisputePage() {
               <colgroup>
                 <col className="w-[17%]" />
                 <col className="w-[14%]" />
-                <col className="w-[28%]" />
+                <col className="w-[24%]" />
                 <col className="w-[13%]" />
                 <col className="w-[14%]" />
                 <col className="w-[10%]" />
-                <col className="w-[4%]" />
+                <col className="w-[8%]" />
               </colgroup>
               <thead className="border-b border-ui-border bg-gradient-to-r from-brand-50 via-white to-sky-50 text-caption font-bold uppercase tracking-[0.08em] text-text-secondary">
                 <tr>
@@ -617,7 +758,9 @@ export default function DisputePage() {
                   <th className="whitespace-nowrap px-3 py-3">{t("list.colCreatedAt")}</th>
                   <th className="whitespace-nowrap px-3 py-3">{t("list.colStatus")}</th>
                   <th className="whitespace-nowrap px-3 py-3">{t("list.colStaff")}</th>
-                  <th className="whitespace-nowrap px-3 py-3" />
+                  <th scope="col" className="sticky right-0 z-10 border-l border-ui-border bg-surface-subtle px-3 py-3 text-center">
+                    <span className="sr-only">{t("list.viewDetail")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ui-border">
@@ -642,14 +785,14 @@ export default function DisputePage() {
                       <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-surface-base text-text-secondary ring-slate-200"}`}>
                         {item.trafficFineStatus ? trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus : statusLabels[item.status] ?? item.status}
                       </span>
+                      {item.trafficFineStatus && item.status === "Escalated" && <p className="mt-1 text-xs text-text-muted">{statusLabels.Escalated}</p>}
                     </td>
                     <td className="px-3 py-3 align-top text-text-secondary">
-                      <p className="line-clamp-2">{item.assignedStaffName ?? t("list.unassigned")}</p>
+                      <p className="line-clamp-2">{(isStaff || isAdmin) && isAdminDispute(item) ? t("workflow.admin") : item.assignedStaffName ?? t("list.unassigned")}</p>
                     </td>
-                    <td className="px-3 py-3 align-top">
-                      <Button variant="ghost" size="sm" className="px-2" onClick={() => void openDetail(item.id)}>
-                        <Eye className="h-4 w-4" />
-                        <span className="sr-only">{t("list.viewDetail")}</span>
+                    <td className="sticky right-0 z-10 border-l border-ui-border bg-surface-card px-3 py-3 text-center align-top">
+                      <Button type="button" variant="outline" size="icon" aria-label={t("list.viewDetail")} title={t("list.viewDetail")} aria-haspopup="dialog" className="shrink-0 text-brand-700 dark:text-brand-300" onClick={() => void openDetail(item.id)}>
+                        <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </Button>
                     </td>
                   </tr>
@@ -661,97 +804,111 @@ export default function DisputePage() {
 
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-2">
-            <button type="button" onClick={() => goToPage(page - 1)} disabled={page <= 1} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition-colors hover:bg-surface-base disabled:opacity-40">
+            <button type="button" aria-label={t("list.previousPage")} onClick={() => goToPage(page - 1)} disabled={isLoading || page <= 1} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition-colors hover:bg-surface-base disabled:opacity-40">
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="min-w-24 text-center text-sm font-medium text-text-secondary">{page}/{totalPages}</span>
-            <button type="button" onClick={() => goToPage(page + 1)} disabled={page >= totalPages} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition-colors hover:bg-surface-base disabled:opacity-40">
+            <button type="button" aria-label={t("list.nextPage")} onClick={() => goToPage(page + 1)} disabled={isLoading || page >= totalPages} className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-border-strong text-text-secondary transition-colors hover:bg-surface-base disabled:opacity-40">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         )}
       </div>
 
-      {/* Right Drawer for Dispute Details */}
-      {selected && (
-        createPortal(<div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("detail.drawerAria")} className="fixed left-0 top-0 z-[100] h-dvh w-dvw overflow-hidden">
+      {/* Centered dispute workspace */}
+      {(selected || detailLoading) && (
+        createPortal(<div className="fixed inset-0 z-[100] overflow-hidden">
           {/* Overlay */}
           <div
-            className="absolute inset-0 bg-slate-900/40 transition-opacity"
-            onClick={() => setSelected(null)}
+            className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
+            onClick={closeDetail}
           />
 
-          <div className="absolute inset-y-0 right-0 flex w-full max-w-2xl">
-            <div className="w-full min-w-0 max-w-2xl bg-surface-card shadow-2xl flex min-h-0 flex-col h-full">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2 sm:p-5 lg:p-8">
+            <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("detail.drawerAria")} className="dispute-detail pointer-events-auto">
               {/* Header */}
-              <div className="flex shrink-0 items-center justify-between border-b border-ui-border bg-surface-base px-6 py-4">
-                <div className="flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-brand-700" />
-                  <h2 className="text-lg font-bold text-text-primary">{t("detail.title")}</h2>
+              <header className="dispute-detail-header">
+                <div className="dispute-detail-heading">
+                  <div className="dispute-detail-eyebrow"><FolderOpen aria-hidden="true" /><span>{t("detail.title")}</span>{selected && <><ChevronRight aria-hidden="true" /><span>#{selected.id}</span><span className="dispute-case-status" data-status={selected.status}>{statusLabels[selected.status] ?? selected.status}</span></>}</div>
+                  <h2>{selected ? problemLabels[selected.reportType] ?? selected.reportType : t("detail.loading")}</h2>
+                  {selected && <div className="dispute-detail-meta"><span><FileText aria-hidden="true" /><strong>{selected.bookingCode}</strong></span><span className="dispute-detail-created"><CalendarDays aria-hidden="true" />{formatDateTime(selected.createdAt)}</span></div>}
                 </div>
+                <div className="dispute-detail-tools">
+                {selected && <Button type="button" variant="ghost" size="icon" aria-label={t("detail.refresh")} title={t("detail.refresh")} disabled={isSubmitting || detailRefreshing} onClick={() => void refreshDetail(false)}>
+                  <RefreshCw className={`h-4 w-4 ${detailRefreshing ? "motion-safe:animate-spin" : ""}`} />
+                </Button>}
                 <button
                   type="button"
                   aria-label={t("detail.closeAria")}
-                  onClick={() => setSelected(null)}
-                  className="rounded-md p-1.5 text-text-muted hover:bg-surface-subtle hover:text-text-secondary transition"
+                  onClick={closeDetail}
+                  disabled={isSubmitting}
+                  className="inline-flex items-center justify-center transition-colors disabled:opacity-50"
                 >
                   <X className="h-5 w-5" />
                 </button>
-              </div>
+                </div>
+              </header>
 
-              {/* Scrollable Content */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-                {selected.adminManaged && <p className="text-sm font-medium text-rose-700">{t("detail.adminManaged")}</p>}
-                <p className="text-sm font-medium">{problemLabels[selected.reportType] ?? selected.reportType}</p>
-                <div className="space-y-2">
+               {selected && <nav aria-label={t("navigation.label")} className="dispute-detail-nav">
+                 {(["documents", "inspections", "handling"] as const).map(section => {
+                   const Icon = section === "documents" ? FolderOpen : section === "inspections" ? FileImage : MessageSquare;
+                   return <button key={section} type="button" aria-current={detailSection === section ? "location" : undefined} onClick={() => jumpToDetail(section)}><Icon aria-hidden="true" />{t(`navigation.${section}`)}</button>;
+                 })}
+               </nav>}
+               {/* Scrollable Content */}
+               <div className="dispute-detail-scroll">
+                {detailLoading ? <div role="status" aria-label={t("detail.loading")} className="dispute-detail-skeleton motion-safe:animate-pulse">
+                  <span className="sr-only">{t("detail.loading")}</span>
+                  <div className="h-36 rounded-lg bg-surface-subtle" />
+                  <div className="h-48 rounded-lg bg-surface-subtle" />
+                  <div className="h-32 rounded-lg bg-surface-subtle" />
+                </div> : selected && <>
+                <div className="dispute-detail-progress"><DisputeWorkflowSummary dispute={selected} role={role} userId={user?.userId} />
+                {isStaff && !isAdminDispute(selected) && selected.status !== "Resolved" && selected.assignedStaffId != null && selected.assignedStaffId !== user?.userId && <p className="mt-3 rounded-md bg-surface-card p-3 text-sm text-text-secondary">{t("handoff.assignedStaffOnly", { name: selected.assignedStaffName ?? t("workflow.staff") })}</p>}</div>
+                 <div className="dispute-case-grid">
+                 <div data-dispute-section="documents" tabIndex={-1} className="dispute-case-column">
+                  <div className="dispute-column-heading"><h3><FolderOpen aria-hidden="true" />{t("workspace.record")}</h3><span>{t("workspace.recordHint")}</span></div>
                   {/* --- Thông tin cơ bản --- */}
-                  <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
-                    <button type="button" onClick={() => toggleSection("info")} className="flex w-full flex-wrap items-center justify-between gap-2 bg-surface-base px-4 py-3 text-left transition hover:bg-surface-subtle">
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-bold text-text-primary">{selected.bookingCode}</span>
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[selected.status] ?? ""}`}>
-                          {statusLabels[selected.status] ?? selected.status}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-xs text-text-muted">#{selected.id} · {formatDateTime(selected.createdAt)}</span>
-                        <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("info") ? "rotate-180" : ""}`} />
-                      </div>
+                  <div className="dispute-section">
+                    <button type="button" aria-expanded={openSections.has("info")} onClick={() => toggleSection("info")} className="dispute-section-toggle">
+                      <span className="dispute-section-icon"><FileText aria-hidden="true" />{t("workspace.caseInfo")}</span>
+                      <ChevronDown className={openSections.has("info") ? "rotate-180" : ""} />
                     </button>
                     {openSections.has("info") && (
-                      <div className="border-t border-ui-border p-5 space-y-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{t("detail.infoCustomer")}</p>
-                            <p className="mt-1 text-sm font-medium text-text-primary">{selected.customerName}</p>
+                      <div className="dispute-section-content">
+                        <div className="dispute-case-parties">
+                          <div className="dispute-case-person">
+                            <span aria-hidden="true" className="dispute-case-avatar">{selected.customerName.trim().split(/\s+/).slice(-2).map(part => part[0]).join("")}</span>
+                            <div><p>{t("detail.infoCustomer")}</p><strong>{selected.customerName}</strong></div>
                           </div>
-                          <div>
-                            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{t("detail.infoOwner")}</p>
-                            <p className="mt-1 text-sm font-medium text-text-primary">{selected.ownerName}</p>
+                          <div className="dispute-case-person">
+                            <span aria-hidden="true" className="dispute-case-avatar">{selected.ownerName.trim().split(/\s+/).slice(-2).map(part => part[0]).join("")}</span>
+                            <div><p>{t("detail.infoOwner")}</p><strong>{selected.ownerName}</strong></div>
                           </div>
                         </div>
-                        <div className="border-t border-ui-border pt-3">
-                          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">{t("detail.infoDescription")}</p>
-                          <p className="mt-1 whitespace-pre-line text-sm text-text-secondary">{selected.description}</p>
+                        <div className="dispute-case-description">
+                          <p>{t("detail.infoDescription")}</p>
+                          <p>{selected.description}</p>
                         </div>
+                        <p className="dispute-case-opened"><CalendarDays aria-hidden="true" />{t("workspace.openedAt", { date: formatDateTime(selected.createdAt) })}</p>
                       </div>
                     )}
                   </div>
 
             {/* --- Bằng chứng ban đầu --- */}
             {evidenceList(selected.evidenceUrls).length > 0 && (
-              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
-                <button type="button" onClick={() => toggleSection("evidence")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">{t("detail.initialEvidence")}</h3>
+              <div className="dispute-section">
+                <button type="button" aria-expanded={openSections.has("evidence")} onClick={() => toggleSection("evidence")} className="dispute-section-toggle">
+                  <h3 className="dispute-section-icon"><FileImage aria-hidden="true" />{t("detail.initialEvidence")}<span className="dispute-section-count">{evidenceList(selected.evidenceUrls).length}</span></h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("evidence") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("evidence") && (
-                  <div className="border-t border-ui-border p-5">
+                  <div className="dispute-section-content">
                     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                       {evidenceList(selected.evidenceUrls).map((url) => (
-                        <a key={url} href={url} target="_blank" rel="noreferrer" className="group block overflow-hidden rounded-lg border border-ui-border">
-                          <img src={url} alt="Evidence" className="h-28 w-full object-cover transition group-hover:scale-105" />
-                        </a>
+                        <button type="button" key={url} onClick={() => setPreviewImage(url)} className="group block overflow-hidden rounded-lg border border-ui-border" aria-label={t("workspace.zoomEvidence")}>
+                          <img src={url} alt={t("detail.initialEvidence")} className="aspect-square w-full object-cover transition-transform group-hover:scale-105" />
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -759,95 +916,19 @@ export default function DisputePage() {
               </div>
             )}
 
-            {/* --- Biên bản giao/nhận xe --- */}
-            <section className="border-t border-ui-border py-4">
-              <h3 className="flex items-center gap-2 text-sm font-semibold"><FileText className="h-4 w-4" /> {t("detail.contractTitle")}</h3>
-              <p className="mt-2 text-sm text-text-muted">{t("detail.contractEmpty")}</p>
-            </section>
-            {selected.inspectionReports.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
-                <button type="button" onClick={() => toggleSection("reports")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">{t("detail.reportsTitle")}</h3>
-                  <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("reports") ? "rotate-180" : ""}`} />
-                </button>
-                {openSections.has("reports") && (
-                  <div className="border-t border-ui-border p-5 space-y-4">
-                    {selected.inspectionReports.map((report) => (
-                      <div key={report.id} className="rounded-lg border border-ui-border bg-surface-base/60 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-semibold text-text-primary">{report.type === "CheckIn" ? t("detail.reportCheckIn") : t("detail.reportCheckOut")}</p>
-                          <span className="rounded-full bg-surface-card px-2.5 py-0.5 text-xs font-medium text-text-secondary ring-1 ring-slate-200">
-                            {report.type === "CheckIn" ? "Check-in" : "Check-out"}
-                          </span>
-                        </div>
-                        <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                          <p><span className="font-semibold text-text-secondary">{t("detail.km")}</span> {report.odometerKm ?? "-"}</p>
-                          <p><span className="font-semibold text-text-secondary">{t("detail.fuel")}</span> {report.fuelLevel || "-"}</p>
-                          <p><span className="font-semibold text-text-secondary">{t("detail.condition")}</span> {report.damageNoted ? t("detail.damageNoted") : t("detail.damageNone")}</p>
-                          <p><span className="font-semibold text-text-secondary">{t("detail.createdAt")}</span> {formatDateTime(report.createdAt)}</p>
-                          {report.actualReturnAt && <p><span className="font-semibold text-text-secondary">{t("detail.actualReturnAt")}</span> {formatDateTime(report.actualReturnAt)}</p>}
-                        </div>
-                        {report.type === "CheckOut" && <div className="mt-3 space-y-1 text-sm">
-                          <p>{t("detail.lateReturn")} {formatCurrency(report.lateReturnFee ?? 0)} · {t("detail.excessKm")} {formatCurrency(report.excessMileageFee ?? 0)}</p>
-                          {(report.additionalSurcharges ?? []).map(fee => <p key={fee.termId}>{fee.name}: {formatCurrency(fee.amount)} · {fee.note}</p>)}
-                          <p>{t("detail.pendingSurcharge")} {formatCurrency(report.pendingSurchargeAmount ?? 0)} · {t("detail.paidSurcharge")} {formatCurrency(report.paidSurchargeAmount ?? 0)} · {t("detail.outstandingSurcharge")} {formatCurrency(report.outstandingSurchargeAmount ?? 0)}</p>
-                          <p>{report.isCustomerConfirmed ? t("detail.reportConfirmed") : t("detail.reportUnconfirmed")}</p>
-                        </div>}
-                        {report.damageDescription && <p className="mt-2 whitespace-pre-line text-sm text-text-secondary">{report.damageDescription}</p>}
-                        {report.images.length > 0 && (
-                          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                            {report.images.map((image) => (
-                              <a key={image.id} href={image.imageUrl} target="_blank" rel="noreferrer" className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
-                                <img src={image.imageUrl} alt={report.type} className="h-24 w-full object-cover" />
-                              </a>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+             <DisputeBookingDocuments key={selected.bookingId} bookingId={selected.bookingId} />
+             <div data-dispute-section="inspections" tabIndex={-1} className="outline-none"><DisputeInspectionReview key={selected.id} reports={selected.inspectionReports} /></div>
 
-            {selected.reportType === "TrafficFine" && <TrafficFinePanel key={selected.id} dispute={selected} userId={user?.userId} role={role} onChange={detail => { setSelected(detail); void load(page, statusFilter, keyword); }} />}
-            {/* --- Phán quyết --- */}
-            {selected.resolution && (
-              <div className="overflow-hidden rounded-md border border-emerald-200 bg-surface-card">
-                <button type="button" onClick={() => toggleSection("resolution")} className="flex w-full items-center justify-between bg-gradient-to-r from-emerald-50 to-emerald-100/50 px-5 py-3 text-left transition hover:bg-emerald-100/50">
-                  <h3 className="text-sm font-bold text-emerald-900">{t("detail.resolutionTitle")}</h3>
-                  <ChevronDown className={`h-4 w-4 text-emerald-400 transition-transform duration-200 ${openSections.has("resolution") ? "rotate-180" : ""}`} />
-                </button>
-                {openSections.has("resolution") && (
-                  <div className="border-t border-emerald-100 p-5 space-y-2 text-sm">
-                    <p className="whitespace-pre-line text-text-secondary">{selected.resolution}</p>
-                    <CheckoutDecisionSummary json={selected.checkoutAdjustmentJson} appliedAt={selected.checkoutAdjustmentAppliedAt} />
-                    {selected.reportType === "Payment" ? (
-                      <p className="whitespace-pre-line text-text-secondary">{t("detail.paymentAdjustmentNote")} {selected.paymentAdjustmentNote}</p>
-                    ) : selected.reportType === "TrafficFine" ? (
-                      <p>{t("detail.trafficFineResolutionNote")}</p>
-                    ) : restrictedCompensation ? (
-                      <p>{t("detail.noPlatformCompensation")}</p>
-                    ) : (
-                      <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
-                      <p className="font-semibold">{t("detail.referenceCompensation")} {formatCurrency(selected.finalCompensationAmount)}</p>
-                      <p>{settlementMethodLabels[selected.settlementMethod]}</p><p>{selected.platformSettlementCompletedAt ? t("detail.platformSettled") : t("detail.platformSettlementPending")}: {formatCurrency(selected.platformSettledAmount)}</p><p>{t("detail.externalSettlement")} {formatCurrency(selected.externalSettlementAmount)}</p></>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {selected.followUpDueAt && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-text-secondary"}>{t("detail.followUpDueAt")} {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? ` · ${t("detail.followUpOverdue")}` : ""}</p>}
+            {selected.followUpDueAt && !isStaff && !isAdmin && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-text-secondary"}>{t("detail.followUpDueAt")} {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? ` · ${t("detail.followUpOverdue")}` : ""}</p>}
             {/* --- Phản hồi bằng chứng --- */}
             {selected.evidenceSubmissions.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
-                <button type="button" onClick={() => toggleSection("submissions")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">{t("detail.submissionsTitle")}</h3>
+              <div className="dispute-section">
+                <button type="button" aria-expanded={openSections.has("submissions")} onClick={() => toggleSection("submissions")} className="dispute-section-toggle">
+                  <h3 className="dispute-section-icon"><MessageSquare aria-hidden="true" />{t("detail.submissionsTitle")}<span className="dispute-section-count">{selected.evidenceSubmissions.length}</span></h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("submissions") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("submissions") && (
-                  <div className="border-t border-ui-border p-5 space-y-3">
+                  <div className="dispute-section-content space-y-3">
                     {selected.evidenceSubmissions.map((submission) => (
                       <div key={submission.id} className="rounded-lg bg-surface-base p-3 text-sm">
                         <div className="flex items-center justify-between">
@@ -866,89 +947,61 @@ export default function DisputePage() {
               </div>
             )}
 
-            {/* --- Thao tác xử lý (Staff/Admin) --- */}
-            {canHandle && (isAdmin || ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status)) && (
-              <div className="overflow-hidden rounded-md border border-amber-200 bg-surface-card">
-                <button type="button" onClick={() => toggleSection("actions")} className="flex w-full items-center justify-between bg-gradient-to-r from-amber-50 to-amber-100/50 px-5 py-3 text-left transition hover:bg-amber-100/50">
-                  <h3 className="text-sm font-bold text-amber-900">{t("detail.actionsTitle")}</h3>
+             </div>
+             <div data-dispute-section="handling" tabIndex={-1} className="dispute-case-column">
+             <div className="dispute-column-heading"><h3><MessageSquare aria-hidden="true" />{t("workspace.handling")}</h3>{canHandle && hasReception && <span className="dispute-received"><CheckCircle2 aria-hidden="true" />{t("workspace.received")}</span>}</div>
+             {selected.reportType === "TrafficFine" && <TrafficFinePanel key={selected.id} dispute={selected} userId={user?.userId} role={role} onBusyChange={busy => setPendingAction(busy ? "trafficFine" : null)} onChange={detail => { setSelected(detail); void load(page, statusFilter, keyword, true); }} />}
+             {/* --- Thao tác xử lý (Staff/Admin) --- */}
+            {canHandle && (isAdmin || ["Open", "Investigating", "NeedMoreEvidence"].includes(selected.status)) && (
+              <div className="dispute-section">
+                <button type="button" aria-expanded={openSections.has("actions")} onClick={() => toggleSection("actions")} className="dispute-section-toggle">
+                  <div><h3>{t("detail.actionsTitle")}</h3><p className="dispute-section-caption">{t("workspace.handlingHint")}</p></div>
                   <ChevronDown className={`h-4 w-4 text-amber-400 transition-transform duration-200 ${openSections.has("actions") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("actions") && (
-                  <div className="border-t border-amber-100 p-5 space-y-4">
+                   <div className="dispute-section-content space-y-4">
+                   {actionError && <div role="alert" className="space-y-1 rounded-md bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/30 dark:text-rose-200"><p>{actionError}</p><p>{t("handoff.draftPreserved")}</p></div>}
+                   {Object.keys(decisionErrors).length > 0 && <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">{t("validation.checkFields")}</p>}
+                   {evidenceProgress?.blocking && <p className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{t(isAdmin ? "workflow.adminEvidenceOverride" : "workflow.waitForEvidence")}</p>}
+                    {needsReception && <div className="dispute-reception">
+                      <div className="dispute-reception-heading"><LockKeyhole aria-hidden="true" />{t("workspace.receptionTitle")}</div>
+                      <p>{t(isAdmin ? "reception.adminLockedHint" : "reception.lockedHint")}</p>
+                     <Button type="button" size="sm" onClick={() => void runAction("investigate")} isLoading={pendingAction === "investigate"} disabled={isSubmitting}>
+                       <ClipboardCheck className="h-4 w-4" /> {t(isAdmin ? "detail.adminTakeover" : "detail.investigate")}
+                     </Button>
+                   </div>}
+                    <fieldset disabled={isSubmitting || !hasReception} className="dispute-handling-form">
+                    {(canIssueDecision || needsReception) && <>
                   <label className="block text-sm font-medium text-text-secondary">
                     {t("detail.resolutionLabel")}
-                    <textarea
-                      rows={4}
+                     <textarea
+                       {...fieldA11y("resolution")}
+                       rows={4}
+                       placeholder={t("workspace.resolutionPlaceholder")}
                       value={actionForm.resolution}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, resolution: event.target.value }))}
                       className="mt-1 w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                    />
-                  </label>
-                  {selected.inspectionReports.some(r => r.type === "CheckOut") && <div className="space-y-3 rounded-md border border-blue-200 bg-blue-50 p-3">
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={actionForm.adjustCheckout} disabled={selected.reportType === "LateReturn"} onChange={e => setActionForm(prev => ({ ...prev, adjustCheckout: e.target.checked, compensationDirection: "NoCompensation", compensationAmount: "" }))} /> {t("detail.adjustCheckout")}</label>
-                    {actionForm.adjustCheckout && <>
-                      <label className="block">{t("detail.finalLateReturnFee")}<input aria-label={t("detail.finalLateReturnFeeAria")} type="number" min="0" step="1" value={actionForm.finalLateReturnFee} onChange={e => setActionForm(prev => ({ ...prev, finalLateReturnFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
-                      <label className="block">{t("detail.finalExcessMileageFee")}<input aria-label={t("detail.finalExcessMileageFeeAria")} type="number" min="0" step="1" value={actionForm.finalExcessMileageFee} onChange={e => setActionForm(prev => ({ ...prev, finalExcessMileageFee: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
-                      {(selected.inspectionReports.find(r => r.type === "CheckOut")?.additionalSurcharges ?? []).map(fee => <label key={fee.termId} className="block">{fee.name} · {t("detail.surchargeFinalAmount")}<input aria-label={`${fee.name} · ${t("detail.surchargeFinalAmount")}`} type="number" min="0" step="1" value={actionForm.additionalAmounts[String(fee.termId)] ?? String(fee.amount)} onChange={e => setActionForm(prev => ({ ...prev, additionalAmounts: { ...prev.additionalAmounts, [String(fee.termId)]: e.target.value } }))} className="mt-1 w-full rounded border p-2" /></label>)}
-                      <label className="flex items-start gap-2"><input type="checkbox" checked={actionForm.refundExternalPaymentsToWallet} onChange={e => setActionForm(prev => ({ ...prev, refundExternalPaymentsToWallet: e.target.checked }))} />{t("detail.refundExternalPayments")}</label>
-                      <label className="block">{t("detail.correctedReturnAt")}<input type="datetime-local" value={actionForm.correctedReturnAt} onChange={e => setActionForm(prev => ({ ...prev, correctedReturnAt: e.target.value }))} className="mt-1 w-full rounded border p-2" /></label>
-                      <p className="text-xs">{t("detail.checkoutAdjustmentHint")}</p>
-                    </>}
-                  </div>}
-                  {actionForm.compensationDirection !== "NoCompensation" && (
-                    <p className="text-sm text-text-secondary">
-                      {actionForm.settlementMethod === "DepositThenExternal"
-                        ? t("detail.settlementFromWallet")
-                        : t("detail.settlementExternalOnly")}
-                    </p>
-                  )}
-                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">{t("detail.paymentNoteLabel")}<textarea aria-label={t("detail.paymentNoteAria")} rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>}
-                  {restrictedCompensation && selected.reportType !== "Payment" && <p className="text-sm">{t("detail.noCompensationHint")}</p>}
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="block text-sm font-medium text-text-secondary">
-                      {t("detail.compensationDirectionLabel")}
-                      <select
-                        aria-label={t("detail.compensationDirectionAria")}
-                        disabled={restrictedCompensation || actionForm.adjustCheckout}
-                        value={restrictedCompensation ? "NoCompensation" : actionForm.compensationDirection}
-                        onChange={(event) => setActionForm((prev) => ({ ...prev, compensationDirection: event.target.value as CompensationDirection, settlementMethod: event.target.value === "NoCompensation" ? "ExternalOnly" : prev.settlementMethod, compensationAmount: event.target.value === "NoCompensation" ? "" : prev.compensationAmount }))}
-                        className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                      >
-                        {Object.entries(compensationDirectionLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
-                        ))}
-                      </select>
+                     />
+                     {fieldError("resolution")}
+                   </label>
+                  {selected.reportType === "Payment" && <label className="block text-sm font-medium">{t("detail.paymentNoteLabel")}<textarea {...fieldA11y("paymentNote")} aria-label={t("detail.paymentNoteAria")} rows={3} value={paymentNote} onChange={event => setPaymentNote(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" />{fieldError("paymentNote")}</label>}
+                     <DisputeCompensationEditor value={actionForm} errors={decisionErrors} onChange={patch => setActionForm(prev => ({ ...prev, ...patch }))} />
+                    <label className="dispute-choice">
+                      <input type="checkbox" checked={actionForm.contactAuthoritiesIfUnresolved} onChange={event => setActionForm(prev => ({ ...prev, contactAuthoritiesIfUnresolved: event.target.checked }))} />
+                      <span><strong>{t("authorities.label")}</strong><small>{t("authorities.hint")}</small></span>
                     </label>
-                    <label className="block text-sm font-medium text-text-secondary">
-                      {t("detail.settlementMethodLabel")}
-                      <select
-                        aria-label={t("detail.settlementMethodAria")}
-                        disabled={restrictedCompensation || actionForm.adjustCheckout || actionForm.compensationDirection === "NoCompensation"}
-                        value={actionForm.settlementMethod}
-                        onChange={(event) => setActionForm((prev) => ({ ...prev, settlementMethod: event.target.value as DisputeSettlementMethod }))}
-                        className="mt-1 h-10 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                      >
-                        {Object.entries(settlementMethodLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="block text-sm font-medium text-text-secondary">
-                      {t("detail.compensationAmountLabel")}
-                      <input
-                        aria-label={t("detail.compensationAmountAria")}
-                        type="number"
-                        min="0"
-                        disabled={restrictedCompensation || actionForm.compensationDirection === "NoCompensation"}
-                        value={restrictedCompensation ? "" : actionForm.compensationAmount}
-                        onChange={(event) => setActionForm((prev) => ({ ...prev, compensationAmount: event.target.value }))}
-                        className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm text-text-secondary outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                      />
-                    </label>
-                  </div>
-                  {(isAdmin || selected.status !== "DecisionIssued") && <div className="space-y-2 border-t border-ui-border py-3">
-                    <p className="text-sm font-semibold text-text-primary">{t("detail.evidenceRequestTitle")}</p>
+                   <div className="dispute-form-note"><Info aria-hidden="true" /><p>{t("detail.proposalOnly")}</p></div>
+                   <div className="dispute-decision-submit">
+                     <Button type="button" size="sm" onClick={() => void runAction(isAdmin ? "override" : "resolve")} isLoading={pendingAction === "override" || pendingAction === "resolve"} disabled={isSubmitting}>
+                       <Gavel className="h-4 w-4" /> {t(isAdmin ? "detail.adminOverride" : "detail.resolve")}
+                     </Button>
+                     <p>{t(isAdmin ? "workflow.adminDecisionHint" : "workflow.staffDecisionHint")}</p>
+                   </div>
+                   </>}
+                   {(isAdmin || selected.status !== "DecisionIssued") && <div className="dispute-evidence-request">
+                    <p><MessageSquare aria-hidden="true" />{t("detail.evidenceRequestTitle")}</p>
                     <select
+                      aria-label={t("detail.evidenceTargetAria")}
                       value={actionForm.evidenceRequestedFrom}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceRequestedFrom: event.target.value as EvidenceRequestedFrom }))}
                       className="h-9 w-full rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm"
@@ -958,71 +1011,81 @@ export default function DisputePage() {
                       ))}
                     </select>
                     <textarea
+                      aria-label={t("detail.evidenceRequestTitle")}
                       rows={2}
                       value={actionForm.evidenceRequestMessage}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceRequestMessage: event.target.value }))}
                       placeholder={t("detail.evidenceRequestPlaceholder")}
                       className="w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm"
                     />
-                    <Button type="button" variant="secondary" size="sm" onClick={() => void requestEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceRequestMessage.trim()}>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => void requestEvidence()} isLoading={pendingAction === "requestEvidence"} disabled={isSubmitting || !actionForm.evidenceRequestMessage.trim()}>
                       {t("detail.evidenceRequestSubmit")}
                     </Button>
                   </div>}
-                  <div className="flex flex-wrap gap-2">
-                    {["Open", "Investigating"].includes(selected.status) && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("investigate")} isLoading={isSubmitting}>
-                        <AlertTriangle className="h-4 w-4" /> {t("detail.investigate")}
-                      </Button>
-                    )}
-                    {isStaff && ["Investigating", "NeedMoreEvidence"].includes(selected.status) && (
-                      <Button type="button" size="sm" onClick={() => void runAction("resolve")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim()}>
-                        <Gavel className="h-4 w-4" /> {t("detail.resolve")}
-                      </Button>
-                    )}
-                    {isStaff && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("escalate")} isLoading={isSubmitting}>
-                        {t("detail.escalate")}
-                      </Button>
-                    )}
-                    {isAdmin && (
-                      <Button type="button" variant="secondary" size="sm" onClick={() => void runAction("override")} isLoading={isSubmitting} disabled={!actionForm.resolution.trim()}>
-                        {t("detail.adminOverride")}
-                      </Button>
-                    )}
+                   </fieldset>
                   </div>
-                  </div>
-                )}
-              </div>
-            )}
+             )}
+               </div>
+             )}
+             {/* Keep the recorded proposal beside handling and participant responses. */}
+             {selected.resolution && (
+               <div className="dispute-section" data-dispute-proposal>
+                 <button type="button" aria-expanded={openSections.has("resolution")} onClick={() => toggleSection("resolution")} className="dispute-section-toggle">
+                   <h3 className="dispute-section-icon"><ClipboardCheck aria-hidden="true" />{t("detail.resolutionTitle")}</h3>
+                   <ChevronDown className={`h-4 w-4 text-emerald-400 transition-transform duration-200 ${openSections.has("resolution") ? "rotate-180" : ""}`} />
+                 </button>
+                 {openSections.has("resolution") && (
+                   <div className="dispute-section-content space-y-3 text-sm">
+                     <p className="whitespace-pre-line text-text-secondary">{selected.resolution}</p>
+                     {selected.contactAuthoritiesIfUnresolved && <div className="dispute-authority-note"><ShieldAlert aria-hidden="true" /><div><strong>{t("authorities.label")}</strong><p>{t("authorities.savedHint")}</p></div></div>}
+                     {selected.reportType === "Payment" && (
+                       <p className="whitespace-pre-line text-text-secondary">{t("detail.paymentAdjustmentNote")} {selected.paymentAdjustmentNote}</p>
+                     )}
+                     {selected.reportType === "TrafficFine" ? (
+                       <p>{t("detail.trafficFineResolutionNote")}</p>
+                     ) : (
+                       <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
+                         {selected.compensationDirection !== "NoCompensation" && <p className="font-semibold">{t("detail.referenceCompensation")} {formatCurrency(selected.finalCompensationAmount)}</p>}
+                         <DisputeCompensationSummary dispute={selected} />
+                         <p className="rounded-md bg-surface-base p-3 text-text-secondary">{t("detail.proposalOnly")}</p></>
+                     )}
+                   </div>
+                 )}
+               </div>
+             )}
+              {isStaff && selected.reportType !== "TrafficFine" && canStaffEscalate(selected, user?.userId) && <DisputeEscalationForm key={selected.id} disabled={isSubmitting || !hasReception} onSubmit={handoffToAdmin} />}
+              {isStaff && canHandle && !hasStaffDisputeReview(selected) && <div className="dispute-handoff-locked"><LockKeyhole aria-hidden="true" /><div><strong>{t("handoff.title")}</strong><p>{t(selected.reportType === "TrafficFine" ? "trafficFine.handoffLockedHint" : "handoff.lockedHint")}</p></div></div>}
 
-            {canCreate && partyRole && !selected.adminManaged && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status) && (
-              <section className="space-y-3 border-t border-ui-border py-4">
-                {selected.reportType !== "TrafficFine" && selected.status === "DecisionIssued" && <>
-                  <h3 className="font-semibold">{t("decision.title")}</h3>
-                  <p className="text-sm">{t("decision.customer")} {selected.customerAccepted ? t("decision.accepted") : t("decision.notAccepted")} · {t("decision.owner")} {selected.ownerAccepted ? t("decision.accepted") : t("decision.notAccepted")}</p>
+            {canCreate && partyRole && ["Open", "Investigating", "NeedMoreEvidence", "DecisionIssued"].includes(selected.status)
+              && (!isAdminDispute(selected) || selected.reportType !== "TrafficFine" && selected.status === "DecisionIssued") && (
+              <section aria-label={t("decision.actionsTitle")} className="dispute-section dispute-party-actions">
+                 {selected.reportType !== "TrafficFine" && selected.status === "DecisionIssued" && <>
+                  <header><span className="dispute-section-icon"><CheckCircle2 aria-hidden="true" /><h3>{t("decision.title")}</h3></span><p>{t("decision.reviewHint")}</p></header>
+                  <DisputeConfirmationStatus dispute={selected} />
                   <Button onClick={() => void acceptResult()} isLoading={isSubmitting} disabled={partyRole === "Customer" ? selected.customerAccepted : selected.ownerAccepted}>{t("decision.accept")}</Button>
-                </>}
-                <label className="block text-sm">{t("decision.escalateReasonLabel")}<textarea value={escalationReason} onChange={event => setEscalationReason(event.target.value)} className="mt-1 w-full rounded-md border border-ui-border-strong p-2" /></label>
-                <Button variant="secondary" onClick={() => void runAction("escalate")} isLoading={isSubmitting} disabled={!escalationReason.trim()}>{t("decision.escalateDisagree")}</Button>
-              </section>
+                 </>}
+                {canParticipantEscalate(selected, user?.userId) && <div className="dispute-party-review"><h4>{t("decision.reviewTitle")}</h4><p>{t("decision.escalateHint")}</p><label className="block text-sm">{t("decision.escalateReasonLabel")}<textarea value={escalationReason} disabled={isSubmitting} onChange={event => setEscalationReason(event.target.value)} placeholder={t("decision.reasonPlaceholder")} className="mt-2 w-full rounded-md border border-ui-border-strong p-2" /></label>
+                <Button variant="secondary" onClick={() => void handoffToAdmin(escalationReason).catch(error => showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(error, t("errors.updateFailed")) }))} isLoading={pendingAction === "escalate"} disabled={isSubmitting || !escalationReason.trim()}>{t("decision.escalateDisagree")}</Button>
+                </div>}
+                {!isAdminDispute(selected) && !hasStaffDisputeReview(selected) && <div className="dispute-handoff-locked"><LockKeyhole aria-hidden="true" /><div><strong>{t("decision.reviewTitle")}</strong><p>{t(selected.reportType === "TrafficFine" ? "trafficFine.handoffLockedHint" : "decision.waitForProposal")}</p></div></div>}
+               </section>
             )}
             {/* --- Khách: Xác nhận quyết toán --- */}
             {canCreate && selected.reportType !== "TrafficFine" && selected.status === "AwaitingExternalSettlement" && (
-              <div className="overflow-hidden rounded-md border border-fuchsia-200 bg-surface-card">
-                <button type="button" onClick={() => toggleSection("settlement")} className="flex w-full items-center justify-between bg-gradient-to-r from-fuchsia-50 to-fuchsia-100/50 px-5 py-3 text-left transition hover:bg-fuchsia-100/50">
-                  <h3 className="text-sm font-bold text-fuchsia-900">{t("settlementConfirm.title")}</h3>
+              <div className="dispute-section">
+                <button type="button" aria-expanded={openSections.has("settlement")} onClick={() => toggleSection("settlement")} className="dispute-section-toggle">
+                  <h3 className="dispute-section-icon"><ClipboardCheck aria-hidden="true" />{t("settlementConfirm.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-fuchsia-400 transition-transform duration-200 ${openSections.has("settlement") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("settlement") && (
-                  <div className="border-t border-fuchsia-100 p-5 space-y-2 text-sm">
+                  <div className="dispute-section-content space-y-3 text-sm">
                     {selected.compensationDirection === "CustomerPaysOwner" && partyRole === "Customer" && !selected.customerExternalConfirmed && <OwnerPaymentCard payment={selected.ownerPayment} />}
                     {selected.compensationDirection === "CustomerPaysOwner" && partyRole === "Customer" && !selected.customerExternalConfirmed && (
-                      <p className="text-fuchsia-800">
+                      <p className="text-text-secondary">
                         {t("settlementConfirm.externalFullAmount", { amount: formatCurrency(selected.externalSettlementAmount) })}
                       </p>
                     )}
-                    <p>{t("settlementConfirm.customer")} {selected.customerExternalConfirmed ? t("settlementConfirm.confirmed") : t("settlementConfirm.notConfirmed")}</p>
-                    <p>{t("settlementConfirm.owner")} {selected.ownerExternalConfirmed ? t("settlementConfirm.confirmed") : t("settlementConfirm.notConfirmed")}</p>
+                    <DisputeConfirmationStatus dispute={selected} settlement />
                     {!((partyRole === "Customer" && selected.customerExternalConfirmed) || (partyRole === "Owner" && selected.ownerExternalConfirmed)) && (
                       <Button type="button" size="sm" onClick={() => void confirmExternal()} isLoading={isSubmitting} className="mt-2">
                         {(partyRole === "Customer") === (selected.compensationDirection === "CustomerPaysOwner")
@@ -1037,26 +1100,26 @@ export default function DisputePage() {
 
             {/* --- Khách: Bổ sung bằng chứng --- */}
             {canCreate && requestedParty && selected.status === "NeedMoreEvidence" && (
-              <div className="overflow-hidden rounded-md border border-orange-200 bg-surface-card">
-                <button type="button" onClick={() => toggleSection("evidenceRequest")} className="flex w-full items-center justify-between bg-gradient-to-r from-orange-50 to-orange-100/50 px-5 py-3 text-left transition hover:bg-orange-100/50">
-                  <h3 className="text-sm font-bold text-orange-900">{t("evidenceSubmit.title")}</h3>
+              <div className="dispute-section">
+                <button type="button" aria-expanded={openSections.has("evidenceRequest")} onClick={() => toggleSection("evidenceRequest")} className="dispute-section-toggle">
+                  <h3 className="dispute-section-icon"><MessageSquare aria-hidden="true" />{t("evidenceSubmit.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-orange-400 transition-transform duration-200 ${openSections.has("evidenceRequest") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("evidenceRequest") && (
-                  <div className="border-t border-orange-100 p-5 space-y-3">
-                    {selected.evidenceRequestMessage && <p className="whitespace-pre-line text-sm text-orange-800">{selected.evidenceRequestMessage}</p>}
-                    {selected.inspectionReports.length > 0 && <label className="block text-sm">{t("evidenceSubmit.referenceReport")}<select value="" onChange={event => {
-                      const report = selected.inspectionReports.find(item => String(item.id) === event.target.value);
-                      if (report) setActionForm(prev => ({ ...prev, evidenceMessage: `${prev.evidenceMessage}${prev.evidenceMessage ? "\n" : ""}${t("evidenceSubmit.referenceMessage", { type: report.type === "CheckIn" ? t("evidenceSubmit.typeHandover") : t("evidenceSubmit.typeReturn"), id: report.id, date: formatDateTime(report.createdAt) })}` }));
-                    }} className="mt-1 w-full rounded-md border border-ui-border-strong p-2"><option value="">{t("evidenceSubmit.selectReport")}</option>{selected.inspectionReports.map(report => <option key={report.id} value={report.id}>{report.type === "CheckIn" ? t("evidenceSubmit.handover") : t("evidenceSubmit.return")} #{report.id}</option>)}</select></label>}
+                  <div className="dispute-section-content space-y-3">
+                    {selected.evidenceRequestMessage && <p className="whitespace-pre-line text-sm text-text-secondary">{selected.evidenceRequestMessage}</p>}
+                    {evidenceProgress?.responded.has(partyRole) && <p className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{t("workflow.evidenceAlreadySent")}</p>}
+                    {selected.inspectionReports.length > 0 && <DisputeEvidenceReference key={selected.id} reports={selected.inspectionReports} value={evidenceReferenceId} onChange={setEvidenceReferenceId} disabled={isSubmitting} formatDateTime={formatDateTime} />}
                     <textarea
                       rows={3}
+                      aria-label={t("evidenceSubmit.messagePlaceholder")}
+                      disabled={isSubmitting}
                       value={actionForm.evidenceMessage}
                       onChange={(event) => setActionForm((prev) => ({ ...prev, evidenceMessage: event.target.value }))}
                       placeholder={t("evidenceSubmit.messagePlaceholder")}
-                      className="w-full resize-y rounded-md border border-orange-200 px-3 py-2 text-sm"
+                      className="dispute-evidence-message"
                     />
-                    <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={event => {
+                    <input type="file" multiple disabled={isSubmitting} className="dispute-evidence-upload" accept="image/jpeg,image/png,image/webp" onChange={event => {
                       const files = Array.from(event.target.files ?? []);
                       if (files.length + evidenceFiles.length > 6 || files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_EVIDENCE_IMAGE_SIZE || file.size === 0)) {
                         showToast({ type: "error", title: t("toast.invalidImagesLimitTitle"), message: t("toast.invalidImagesLimitMessage") });
@@ -1064,7 +1127,7 @@ export default function DisputePage() {
                       event.target.value = "";
                     }} />
                     <FilePhotoPreview files={evidenceFiles} disabled={isSubmitting} onRemove={index => setEvidenceFiles(files => files.filter((_, i) => i !== index))} />
-                    <Button type="button" size="sm" onClick={() => void submitEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceMessage.trim() && evidenceFiles.length === 0}>
+                    <Button type="button" size="sm" onClick={() => void submitEvidence()} isLoading={isSubmitting} disabled={!actionForm.evidenceMessage.trim() && evidenceFiles.length === 0 && !selected.inspectionReports.some(report => report.id === evidenceReferenceId)}>
                       {t("evidenceSubmit.submit")}
                     </Button>
                   </div>
@@ -1074,31 +1137,31 @@ export default function DisputePage() {
 
             {/* --- Admin: Cưỡng chế đóng --- */}
             {isAdmin && selected.reportType !== "TrafficFine" && selected.status !== "Resolved" && (
-              <div className="overflow-hidden rounded-md border border-red-200 bg-surface-card">
-                <button type="button" onClick={() => toggleSection("adminClose")} className="flex w-full items-center justify-between bg-gradient-to-r from-red-50 to-red-100/50 px-5 py-3 text-left transition hover:bg-red-100/50">
-                  <h3 className="text-sm font-bold text-red-900">{t("adminClose.title")}</h3>
+              <div className="dispute-section dispute-danger">
+                <button type="button" aria-expanded={openSections.has("adminClose")} onClick={() => toggleSection("adminClose")} className="dispute-section-toggle">
+                  <h3>{t("adminClose.title")}</h3>
                   <ChevronDown className={`h-4 w-4 text-red-400 transition-transform duration-200 ${openSections.has("adminClose") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("adminClose") && (
-                  <div className="border-t border-red-100 p-5 space-y-3">
+                  <fieldset disabled={isSubmitting || !hasReception} className="dispute-section-content space-y-3 disabled:opacity-50">
                     <textarea rows={2} value={actionForm.adminCloseReason} onChange={(event) => setActionForm((prev) => ({ ...prev, adminCloseReason: event.target.value }))} placeholder={t("adminClose.reasonPlaceholder")} className="w-full rounded-md border border-red-200 px-3 py-2 text-sm" />
-                    <Button type="button" variant="secondary" size="sm" onClick={() => void forceClose()} isLoading={isSubmitting} disabled={!actionForm.adminCloseReason.trim()}>
+                    <Button type="button" variant="danger" size="sm" onClick={() => void forceClose()} isLoading={pendingAction === "close"} disabled={isSubmitting || !actionForm.adminCloseReason.trim()}>
                       {t("adminClose.submit")}
                     </Button>
-                  </div>
+                  </fieldset>
                 )}
               </div>
             )}
 
             {/* --- Audit log --- */}
             {selected.auditLogs.length > 0 && (
-              <div className="overflow-hidden rounded-md border border-ui-border bg-surface-card">
-                <button type="button" onClick={() => toggleSection("audit")} className="flex w-full items-center justify-between bg-gradient-to-r from-slate-50 to-slate-100/50 px-5 py-3 text-left transition hover:bg-surface-subtle">
-                  <h3 className="text-sm font-bold text-text-primary">{t("audit.title")}</h3>
+              <div className="dispute-section">
+                <button type="button" aria-expanded={openSections.has("audit")} onClick={() => toggleSection("audit")} className="dispute-section-toggle">
+                  <h3 className="dispute-section-icon"><History aria-hidden="true" />{t("audit.title")}<span className="dispute-section-count">{selected.auditLogs.length}</span></h3>
                   <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("audit") ? "rotate-180" : ""}`} />
                 </button>
                 {openSections.has("audit") && (
-                  <div className="border-t border-ui-border p-5">
+                  <div className="dispute-section-content">
                     <div className="relative pl-6 border-l-2 border-ui-border space-y-4 ml-1">
                       {selected.auditLogs.map((log) => (
                         <div key={log.id} className="relative group">
@@ -1113,36 +1176,50 @@ export default function DisputePage() {
                 )}
               </div>
             )}
-                </div>
+                 </div>
+                 </div>
+                 </>}
               </div>
+              {selected && <footer className="dispute-detail-footer"><span><History aria-hidden="true" />{t("workspace.updatedAt", { date: formatDateTime(selected.updatedAt) })}</span><div className="dispute-footer-actions"><span className="dispute-escape-hint"><kbd>Esc</kbd>{t("workspace.escapeHint")}</span><DisputePdfButton key={selected.id} disputeId={selected.id} disabled={isSubmitting || detailRefreshing} /></div></footer>}
             </div>
           </div>
         </div>, document.body)
       )}
 
       {showCreateFormModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-lg bg-surface-card p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+        createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
+          <div ref={createRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("create.title")} className="w-full max-w-2xl rounded-2xl border border-ui-border bg-surface-card p-5 shadow-xl max-h-[92dvh] overflow-y-auto sm:p-6">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-text-primary">{t("create.title")}</h3>
-              <button type="button" onClick={() => setShowCreateFormModal(false)} className="text-text-muted hover:text-text-secondary">
+              <button type="button" aria-label={t("detail.closeAria")} disabled={isSubmitting} onClick={() => setShowCreateFormModal(false)} className="ui-icon-button text-text-muted hover:text-text-secondary">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleCreateClick} className="mt-4 space-y-4">
               <label className="block text-sm font-medium text-text-secondary">
                 {t("create.bookingLabel")}
-                <select
-                  required
+                 <select
+                  aria-label={t("create.bookingLabel")}
+                   required
                   disabled={bookingsLoading}
                   value={createForm.bookingId}
                   onChange={(event) => setCreateForm((prev) => ({ ...prev, bookingId: event.target.value }))}
                   className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 >
                   <option value="">{bookingsLoading ? t("create.bookingLoading") : t("create.bookingPlaceholder")}</option>
-                  {bookings.map(booking => <option key={booking.id} value={booking.id}>{booking.bookingCode}</option>)}
-                </select>
-              </label>
+                   {bookings.map(booking => <option key={booking.id} value={booking.id}>{booking.bookingCode} · {booking.vehicleName || t("create.vehicleFallback")} · {formatDateTime(booking.startDate)} → {formatDateTime(booking.endDate)}</option>)}
+                 </select>
+               </label>
+               {(() => {
+                 const booking = bookings.find(item => String(item.id) === createForm.bookingId);
+                 return booking ? <dl className="grid gap-3 rounded-xl border border-ui-border bg-surface-base p-4 text-sm sm:grid-cols-2">
+                   <div className="sm:col-span-2"><dt className="text-xs text-text-muted">{t("create.vehicleLabel")}</dt><dd className="mt-1 font-semibold">{booking.vehicleName || t("create.vehicleFallback")}{booking.vehicleDetails?.licensePlate ? ` · ${booking.vehicleDetails.licensePlate}` : ""}</dd></div>
+                   <div><dt className="text-xs text-text-muted">{t("create.pickupAt")}</dt><dd className="mt-1 tabular-nums">{formatDateTime(booking.startDate)}</dd></div>
+                   <div><dt className="text-xs text-text-muted">{t("create.returnAt")}</dt><dd className="mt-1 tabular-nums">{formatDateTime(booking.endDate)}</dd></div>
+                   <div><dt className="text-xs text-text-muted">{t("create.bookedAt")}</dt><dd className="mt-1 tabular-nums">{formatDateTime(booking.createdAt)}</dd></div>
+                   <div><dt className="text-xs text-text-muted">{t("create.pickupAddress")}</dt><dd className="mt-1">{booking.pickupAddress || "—"}</dd></div>
+                 </dl> : !bookingsLoading && bookings.length === 0 ? <p className="text-sm text-text-muted">{t("create.noBookings")}</p> : null;
+               })()}
               <label className="block text-sm font-medium text-text-secondary">
                 {t("create.typeLabel")}
                 <select
@@ -1202,12 +1279,12 @@ export default function DisputePage() {
               </div>
             </form>
           </div>
-        </div>
+        </div>, document.body)
       )}
 
       {showCreateConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-lg bg-surface-card p-6 shadow-xl">
+        createPortal(<div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4">
+          <div ref={confirmRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("confirmCreate.title")} className="w-full max-w-md rounded-xl bg-surface-card p-6 shadow-xl">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-6 w-6 text-amber-500" />
               <h3 className="text-lg font-bold text-text-primary">{t("confirmCreate.title")}</h3>
@@ -1226,7 +1303,7 @@ export default function DisputePage() {
               </Button>
             </div>
           </div>
-        </div>
+        </div>, document.body)
       )}
     </div>
   );

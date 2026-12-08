@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle2, Clock3, Hand, Route, XCircle } from "lucide-react";
 import { bookingFlowGuide, FLOW_STEPS, type FlowRole } from "../bookingFlowGuide";
 import type { BookingResponse, InspectionReportResponse } from "../types";
+import type { BookingNextSection } from "../bookingNextSection";
 
 const NOTICE_STYLES: Record<string, { box: string; icon: string; Icon: typeof Hand }> = {
   done: { box: "bg-emerald-50 border-emerald-200 text-emerald-900", icon: "text-emerald-600", Icon: CheckCircle2 },
@@ -15,10 +16,12 @@ export default function BookingFlowGuide({
   booking,
   reports,
   role,
+  nextSection,
 }: {
   booking: BookingResponse;
   reports: InspectionReportResponse[];
   role: FlowRole | undefined;
+  nextSection?: BookingNextSection | null;
 }) {
   const { t } = useTranslation("booking");
   const guide = bookingFlowGuide(booking, reports, role);
@@ -99,7 +102,7 @@ export default function BookingFlowGuide({
                     : t("flow.waitTitle")}
             </p>
             <p className="text-sm leading-relaxed opacity-90">
-              {t(`flow.next.${guide.key}`, { hours: guide.hours ?? 0 })}
+              {nextSection === "Contract" ? t("nextSection.contractHint") : t(`flow.next.${guide.key}`, { hours: guide.hours ?? 0 })}
             </p>
           </div>
         </div>

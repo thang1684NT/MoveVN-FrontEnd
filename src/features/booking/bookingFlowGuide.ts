@@ -21,6 +21,7 @@ const ACTIONABLE_KEYS = new Set([
   "confirmReceipt",
   "settle",
   "paySurcharge",
+  "confirmExternalSurcharge",
 ]);
 
 const TERMINAL_KEYS = new Set(["cancelled", "rejected"]);
@@ -127,7 +128,7 @@ export function bookingFlowGuide(
     }
   } else if (status === "Returned") {
     if (owner) {
-      key = actions.confirmReceipt ? "confirmReceipt" : "waitReturnFinish";
+      key = actions.confirmExternalSurcharge ? "confirmExternalSurcharge" : actions.confirmReceipt ? "confirmReceipt" : "waitSurcharge";
     } else {
       key = actions.paySurcharge ? "paySurcharge" : "waitOwnerReceipt";
     }

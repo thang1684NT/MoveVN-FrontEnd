@@ -1,6 +1,7 @@
 {
   "analytics": {
     "cancellationReport": {
+      "openBookingAria": "Open booking {{code}}",
       "title": "Cancellation income details",
       "description": "Only the owner's recorded income within the selected period. Bookings may have been created or cancelled earlier. Refunds and reductions appear as negative amounts.",
       "periodTotal": "Cancellation income in this period",

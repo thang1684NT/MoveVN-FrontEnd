@@ -1,6 +1,7 @@
 import moveVnLogo from "../../../../Logo/movevn_horizontal_light.png";
 import type { ContractContent, ContractSnapshot } from "@/features/contract/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import "./contractPaper.css";
 
 const v = (x?: string | number) => x === undefined || x === null || x === "" ? "-" : x;
 const money = (x?: number) => `${new Intl.NumberFormat(getFormatLocale()).format(x ?? 0)} VNĐ`;

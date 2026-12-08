@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { BookingResponse, InspectionReportResponse } from "../types";
 import { settleCheckoutSurcharges } from "../bookingService";
 import { getApiErrorMessage } from "@/services/apiClient";
@@ -13,20 +13,25 @@ export default function OutstandingSurchargeCard({ booking, report, role, onUpda
 }) {
   const { t } = useTranslation("booking");
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [note, setNote] = useState("");
+  const actionLock = useRef(false);
   const external = report?.externalPendingSurchargeAmount ?? booking.externalPendingSurchargeAmount ?? 0;
   const amount = Math.max(report?.outstandingSurchargeAmount ?? booking.outstandingSurchargeAmount ?? 0, external);
   async function pay(action: "Wallet" | "External" | "ConfirmExternal") {
-    if (busy || !report) return;
+    if (actionLock.current || !report || action === "ConfirmExternal" && !note.trim()) return;
+    actionLock.current = true;
     setBusy(true); setError("");
     try {
       const updated = await settleCheckoutSurcharges(booking.id, { action, expectedVersion: report.version ?? 1, ...(action === "ConfirmExternal" ? { note: note.trim() } : {}) });
       await onUpdated?.(); setNote("");
       if (action === "Wallet" && (updated.outstandingSurchargeAmount ?? 0) > 0) setError(t("checkout.outstandingWalletInsufficient"));
-    } catch (e) { setError(getApiErrorMessage(e, t("checkout.outstandingUpdateError"))); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError(getApiErrorMessage(e, t("checkout.outstandingUpdateError")));
+      try { await onUpdated?.(); } catch { /* Keep the payment error and draft available for retry. */ }
+    }
+    finally { actionLock.current = false; setBusy(false); }
   }
   if (amount <= 0 || !["Returned", "Completed"].includes(booking.status)) return null;
-  return <section aria-label={t("checkout.outstandingAria")} className="space-y-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+  return <section aria-label={t("checkout.outstandingAria")} className="booking-checkout-payment space-y-3 rounded-xl border p-4 text-sm">
     <h3 className="font-bold">{role === "Owner" && external > 0 ? t("checkout.outstandingOwnerTitle") : t("checkout.outstandingTitle")}</h3>
     <p className="font-semibold">{t("checkout.outstandingRemaining", { amount: fmt(amount) })}</p>
     {external > 0 ? <p>{t("checkout.outstandingExternalPending", { amount: fmt(external) })}</p> : <p>{t("checkout.outstandingUnpaid")}</p>}

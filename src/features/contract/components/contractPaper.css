@@ -1,0 +1,26 @@
+@media screen and (max-width: 639px) {
+  .contract-paper .contract-logo-top {
+    position: static;
+    width: 7rem;
+    margin: 0 auto 1rem;
+  }
+
+  .contract-paper .contract-header p {
+    font-size: 10pt;
+  }
+
+  .contract-paper .contract-header h1 {
+    margin-top: 1rem;
+    font-size: 16pt;
+  }
+
+  .contract-paper .contract-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .25rem;
+  }
+
+  .contract-paper .contract-table {
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+}

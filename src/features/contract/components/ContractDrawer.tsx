@@ -7,6 +7,7 @@ import { ContractPaper, contractPaperStyles } from "@/features/contract/componen
 import type { ContractAuditLogItem } from "@/features/contract/contractService";
 import type { ContractContent } from "@/features/contract/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import useDialogFocus from "@/hooks/useDialogFocus";
 
 type Props = {
   open: boolean;
@@ -35,6 +36,7 @@ const auditActionKeys: Record<string, string> = {
 export default function ContractDrawer({ open, title, content, canSign, signLoading = false, audit, auditLoading, onClose, onDownloadPdf, onSign }: Props) {
   const { t, i18n } = useTranslation("contract");
   const [showHistory, setShowHistory] = useState(false);
+  const dialogRef = useDialogFocus(open && !!content, onClose);
   const formatTimestamp = (value: string) => {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "-";
@@ -51,15 +53,15 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
   };
   if (!open || !content) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[90]">
+    <div className="fixed inset-0 z-[120]">
       <div className="absolute inset-0 bg-slate-950/60" onClick={onClose} />
       <div className="absolute inset-0 flex items-center justify-center p-4">
-        <aside className="flex max-h-[92vh] w-full max-w-4xl flex-col rounded-xl bg-surface-card shadow-2xl">
+        <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-surface-card shadow-2xl">
           <style>{`${contractPaperStyles}`}</style>
         <div className="flex items-center justify-between gap-3 border-b border-ui-border px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-bold text-text-primary">{title}</h2>
-            <p className="text-xs text-text-muted">{t("drawer.scrollHint")}</p>
+            <p className="text-xs text-text-muted">{t(canSign ? "drawer.scrollHint" : "drawer.readHint")}</p>
           </div>
           <button
             type="button"
@@ -127,7 +129,7 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
             </Button>
           )}
         </div>
-      </aside>
+      </div>
       </div>
     </div>,
     document.body,
