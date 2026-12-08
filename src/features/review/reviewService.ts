@@ -1,6 +1,31 @@
 import { apiClient, bareApiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { ApiResponse } from "@/features/auth/types";
+import type { PagedResult } from "@/features/admin/types";
+
+export type AccountReviewDirection = "received" | "written";
+export type AccountReviewRole = "owner" | "customer";
+export type AccountReviewResponse = ReviewResponse & {
+  revieweeName: string;
+  revieweeAvatar: string | null;
+  bookingCode: string;
+  bookingRole: "Owner" | "Customer";
+  vehicleName: string | null;
+};
+
+export type AccountReviewPage = PagedResult<AccountReviewResponse> & {
+  totalReviews: number;
+  averageRating: number | null;
+  ratingCounts: Record<string, number>;
+};
+
+export async function getMyReviews(direction: AccountReviewDirection, role: AccountReviewRole, page: number, rating?: number, signal?: AbortSignal) {
+  const res = await apiClient.get<ApiResponse<AccountReviewPage>>(endpoints.reviews.my, {
+    params: { direction, role, page, pageSize: 5, rating }, signal,
+  });
+  if (!res.data.data) throw new Error("Missing account reviews");
+  return res.data.data;
+}
 
 export type ReviewResponse = {
   id: number;

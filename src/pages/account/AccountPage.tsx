@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, CheckCircle2, CreditCard, FileBadge, IdCard, KeyRound, Landmark, Mail, Monitor, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, CreditCard, FileBadge, IdCard, KeyRound, Landmark, Mail, Monitor, ShieldCheck, Star } from "lucide-react";
 import Alert from "@/components/common/Alert";
 import PageLoader from "@/components/common/PageLoader";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -192,6 +192,7 @@ export default function AccountPage() {
       </section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <QuickLink to="/account/reviews" icon={Star} title={t("quickLinks.reviews.title")} description={t("quickLinks.reviews.description")} color="purple" />
         <QuickLink to="/account/wallet" icon={CreditCard} title={t("quickLinks.wallet.title")} description={t("quickLinks.wallet.description")} color="emerald" />
         <QuickLink to="/account/security/password" icon={KeyRound} title={t("quickLinks.password.title")} description={t("quickLinks.password.description")} color="orange" />
         <QuickLink

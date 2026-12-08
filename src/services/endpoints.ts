@@ -207,6 +207,7 @@ export const endpoints = {
     reject: (id: number) => `/api/extension-requests/${id}/reject`,
   },
   reviews: {
+    my: "/api/reviews/my",
     customer: "/api/reviews/customer",
     owner: "/api/reviews/owner",
     byBooking: (id: number) => `/api/reviews/booking/${id}`,

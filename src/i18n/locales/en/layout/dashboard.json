@@ -47,6 +47,7 @@
       "items": {
         "overview": "Overview",
         "profile": "Personal profile",
+        "reviews": "Reviews",
         "bank": "Bank account",
         "transactions": "Transaction history",
         "withdrawals": "Withdrawal requests",

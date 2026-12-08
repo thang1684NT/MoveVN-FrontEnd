@@ -18,6 +18,10 @@
     "bank": "Bank"
   },
   "quickLinks": {
+    "reviews": {
+      "title": "My reviews",
+      "description": "View written and received reviews"
+    },
     "wallet": {
       "title": "My wallet",
       "description": "Manage your balance and transactions"
