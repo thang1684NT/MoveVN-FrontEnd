@@ -2,7 +2,7 @@ import { apiClient } from "@/services/apiClient";
 import { endpoints } from "@/services/endpoints";
 import type { OwnerFinancialAlerts } from "./types";
 import type { ApiResponse } from "@/features/auth/types";
-import type { BookingResponse, BookingCancellationQuote, BookingListRequest, CreateBookingRequest, InspectionReportResponse, RejectBookingRequest } from "./types";
+import type { BookingResponse, BookingCancellationQuote, BookingListRequest, BookingOperationsSummary, CreateBookingRequest, InspectionReportResponse, RejectBookingRequest } from "./types";
 
 export async function createBooking(data: CreateBookingRequest): Promise<BookingResponse> {
   const res = await apiClient.post<ApiResponse<BookingResponse>>(endpoints.bookings.base, data);
@@ -32,6 +32,12 @@ export async function getOwnerBookings(params: BookingListRequest): Promise<{ it
 export async function getAllBookings(params: BookingListRequest): Promise<{ items: BookingResponse[]; totalCount: number; page: number; pageSize: number }> {
   const res = await apiClient.get<ApiResponse<{ items: BookingResponse[]; totalCount: number; page: number; pageSize: number }>>(endpoints.bookings.all, { params });
   return res.data.data ?? { items: [], totalCount: 0, page: 1, pageSize: 10 };
+}
+
+export async function getBookingOperationsSummary(): Promise<BookingOperationsSummary> {
+  const res = await apiClient.get<ApiResponse<BookingOperationsSummary>>(endpoints.bookings.operationsSummary);
+  if (!res.data.data) throw new Error("Missing booking operations summary");
+  return res.data.data;
 }
 
 export async function approveBooking(id: number): Promise<BookingResponse> {

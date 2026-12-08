@@ -18,6 +18,10 @@
     "bank": "Ngân hàng"
   },
   "quickLinks": {
+    "reviews": {
+      "title": "Đánh giá của tôi",
+      "description": "Xem đánh giá đã viết và nhận được"
+    },
     "wallet": {
       "title": "Ví của tôi",
       "description": "Quản lý số dư và giao dịch"

@@ -24,5 +24,55 @@
   "becomeOwner": "Become a vehicle owner",
   "cancel": "Cancel",
   "saving": "Saving...",
-  "save": "Save changes"
+  "save": "Save changes",
+  "reviews": {
+    "title": "My reviews",
+    "subtitle": "View the reviews you have written and received after each trip.",
+    "directionLabel": "Review direction",
+    "summaryLabel": "Review summary",
+    "roleLabel": "My role in the trip",
+    "asRole": {
+      "owner": "As a vehicle owner",
+      "customer": "As a customer"
+    },
+    "roleDescription": {
+      "received": {
+        "owner": "Reviews renters have left about you and your vehicles after a trip.",
+        "customer": "Reviews vehicle owners have left about you after your rentals."
+      },
+      "written": {
+        "owner": "Reviews you have written about people who rented your vehicles.",
+        "customer": "Reviews you have written about vehicle owners and vehicles you rented."
+      }
+    },
+    "received": "Received reviews",
+    "written": "Written reviews",
+    "newestFirst": "Newest first",
+    "total_one": "{{count}} review · Newest first",
+    "total_other": "{{count}} reviews · Newest first",
+    "ratingFilter": "Filter by rating",
+    "allRatings": "All ratings",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars",
+    "loading": "Loading reviews",
+    "loadError": "Could not load your reviews. Please try again.",
+    "retry": "Try again",
+    "reviewFor": "You reviewed",
+    "reviewFrom": "Review from",
+    "noComment": "No written comment.",
+    "noMatchingReviews": "No matching reviews",
+    "clearRatingHint": "Select all ratings to see other reviews.",
+    "empty": {
+      "received": "You have not received any reviews yet",
+      "written": "You have not written any reviews yet"
+    },
+    "emptyHint": {
+      "received": "Reviews from owners or renters will appear here after a trip.",
+      "written": "After a trip is completed, you can write a review from its booking details."
+    },
+    "pagination": "Review pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {{page}} / {{total}}"
+  }
 }

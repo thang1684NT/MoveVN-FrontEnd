@@ -77,7 +77,7 @@ export default function ProfilePage() {
         const url = await uploadAvatar(avatarFile);
         partial.avatarUrl = url;
       }
-      updateUser({ ...user, ...partial, roles: user?.roles ?? [] } as any);
+      updateUser({ ...user, ...partial, roles: user?.roles ?? [] });
       showToast({ type: "success", title: t("success.title"), message: t("success.message") });
     } catch (error) {
       showToast({ type: "error", title: t("errorTitle"), message: getFriendlyAuthError(error) });

@@ -20,6 +20,7 @@ const SupportQualityPage = lazy(() => import("@/pages/support/SupportQualityPage
 const AccountPage = lazy(() => import("@/pages/account/AccountPage"));
 const NotificationsPage = lazy(() => import("@/pages/account/NotificationsPage"));
 const ProfilePage = lazy(() => import("@/pages/account/ProfilePage"));
+const AccountReviewsPage = lazy(() => import("@/pages/account/AccountReviewsPage"));
 const VerificationOverviewPage = lazy(() => import("@/pages/account/VerificationOverviewPage"));
 const ChangePasswordPage = lazy(() => import("@/pages/account/ChangePasswordPage"));
 const LogoutPage = lazy(() => import("@/pages/account/LogoutPage"));
@@ -201,6 +202,7 @@ export default function AppRoutes() {
           <Route path="/my-violations" element={<ViolationListPage />} />
           <Route path="/my-violations/:id" element={<ViolationDetailPage />} />
           <Route path="/account/profile" element={<ProfilePage />} />
+          <Route path="/account/reviews" element={<AccountReviewsPage />} />
           <Route path="/account/bank" element={<BankInfoPage />} />
           <Route path="/account/verification" element={<VerificationOverviewPage />} />
           <Route path="/account/verification/cccd" element={<CccdVerificationPage />} />

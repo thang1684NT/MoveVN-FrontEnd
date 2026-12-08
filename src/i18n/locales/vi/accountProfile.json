@@ -24,5 +24,55 @@
   "becomeOwner": "Đăng ký làm chủ xe",
   "cancel": "Hủy",
   "saving": "Đang lưu...",
-  "save": "Lưu thay đổi"
+  "save": "Lưu thay đổi",
+  "reviews": {
+    "title": "Đánh giá của tôi",
+    "subtitle": "Xem các đánh giá bạn đã viết và nhận được sau mỗi chuyến đi.",
+    "directionLabel": "Loại đánh giá",
+    "summaryLabel": "Thống kê đánh giá",
+    "roleLabel": "Vai trò của tôi trong chuyến đi",
+    "asRole": {
+      "owner": "Với vai trò chủ xe",
+      "customer": "Với vai trò khách hàng"
+    },
+    "roleDescription": {
+      "received": {
+        "owner": "Đánh giá khách thuê gửi cho bạn và xe của bạn sau chuyến đi.",
+        "customer": "Đánh giá chủ xe gửi cho bạn sau các chuyến thuê xe."
+      },
+      "written": {
+        "owner": "Các đánh giá bạn đã viết cho khách thuê xe của mình.",
+        "customer": "Các đánh giá bạn đã viết cho chủ xe và xe mình từng thuê."
+      }
+    },
+    "received": "Đánh giá nhận được",
+    "written": "Đánh giá đã viết",
+    "newestFirst": "Mới nhất trước",
+  "total_one": "{{count}} đánh giá · Mới nhất trước",
+  "total_other": "{{count}} đánh giá · Mới nhất trước",
+    "ratingFilter": "Lọc theo số sao",
+    "allRatings": "Tất cả số sao",
+  "stars_one": "{{count}} sao",
+  "stars_other": "{{count}} sao",
+    "loading": "Đang tải đánh giá",
+    "loadError": "Không tải được đánh giá. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "reviewFor": "Bạn đánh giá",
+    "reviewFrom": "Đánh giá từ",
+    "noComment": "Không có nhận xét bằng chữ.",
+    "noMatchingReviews": "Chưa có đánh giá phù hợp",
+    "clearRatingHint": "Chọn tất cả số sao để xem các đánh giá khác.",
+    "empty": {
+      "received": "Bạn chưa nhận được đánh giá nào",
+      "written": "Bạn chưa viết đánh giá nào"
+    },
+    "emptyHint": {
+      "received": "Đánh giá từ chủ xe hoặc khách thuê sẽ xuất hiện tại đây sau chuyến đi.",
+      "written": "Sau khi chuyến đi hoàn thành, bạn có thể viết đánh giá trong chi tiết booking."
+    },
+    "pagination": "Phân trang đánh giá",
+    "previous": "Trang trước",
+    "next": "Trang sau",
+    "page": "Trang {{page}} / {{total}}"
+  }
 }
