@@ -1,4 +1,56 @@
 {
+  "phases": {
+    "title": "Các bước bàn giao",
+    "Contract": "Bước 1 · Ký hợp đồng",
+    "CheckIn": "Bước 2 · Check-in / Nhận xe",
+    "CheckOut": "Bước 3 · Check-out / Trả xe",
+    "checkinContractHint": "Khách thuê và chủ xe cần ký đủ hợp đồng trước khi nhận xe.",
+    "receiptLocked": "Hoàn tất biên bản và thanh toán phụ phí trước. Nếu trả trực tiếp, chủ xe cần xác nhận đã nhận đủ tiền rồi mới xác nhận nhận lại xe.",
+    "status": {
+      "signed": "Đã ký đủ hai bên",
+      "stopped": "Đã dừng",
+      "awaitingDeposit": "Chờ hoàn tất đặt cọc",
+      "loadingContract": "Đang kiểm tra hợp đồng",
+      "awaitingSignatures": "Chờ hai bên ký hợp đồng",
+      "awaitingCustomerSignature": "Chờ khách thuê ký",
+      "awaitingOwnerSignature": "Chờ chủ xe ký",
+      "checkedIn": "Đã xác nhận nhận xe",
+      "awaitingContract": "Chờ ký xong hợp đồng",
+      "revisionRequired": "Cần lập lại biên bản",
+      "awaitingCustomerCheckIn": "Chờ khách xác nhận nhận xe",
+      "awaitingCheckInReport": "Chờ chủ xe lập biên bản check-in",
+      "awaitingPickupTime": "Chờ đến giờ nhận xe",
+      "completed": "Đã hoàn tất trả và nhận lại xe",
+      "awaitingCheckIn": "Chờ hoàn tất check-in",
+      "awaitingSurcharge": "Chờ thanh toán phụ phí",
+      "awaitingCustomerCheckOut": "Chờ khách xác nhận biên bản trả xe",
+      "awaitingMoneyReceipt": "Chờ chủ xe xác nhận nhận tiền",
+      "awaitingVehicleReceipt": "Chờ chủ xe xác nhận nhận lại xe",
+      "awaitingCheckOutReport": "Chờ chủ xe lập biên bản check-out"
+    },
+    "checkoutTitle": "Các phase hoàn tất check-out",
+    "checkout": {
+      "report": "Lập biên bản và nhập phụ phí",
+      "customer": "Khách xác nhận biên bản",
+      "payment": "Thanh toán / xác nhận nhận tiền",
+      "receipt": "Chủ xe xác nhận nhận lại xe"
+    },
+    "checkoutHint": {
+      "report": "Chủ xe kiểm tra xe, ghi nhận phụ phí nếu có rồi gửi biên bản cho khách đối chiếu.",
+      "customer": "Khách cần kiểm tra biên bản, giờ trả xe và các khoản phụ phí trước khi xác nhận. Có sai sót thì yêu cầu xử lý trước.",
+      "payment": "Phụ phí chưa được thanh toán đầy đủ. Thanh toán qua ví hoặc trả trực tiếp và chờ chủ xe xác nhận nhận tiền. Bước nhận lại xe còn khóa.",
+      "receiveMoney": "Khách đã chọn trả trực tiếp. Chủ xe chỉ xác nhận nhận tiền khi đã nhận đủ; sau đó mới mở bước xác nhận nhận lại xe.",
+      "receipt": "Biên bản đã được xác nhận và không còn phụ phí chưa thanh toán. Chủ xe kiểm tra xe rồi xác nhận đã nhận lại để hoàn tất chuyến.",
+      "complete": "Đã hoàn tất biên bản, thanh toán phụ phí và xác nhận nhận lại xe."
+    }
+  },
+  "nextSection": {
+    "label": "Bước tiếp theo",
+    "Contract": "Hoàn tất hợp đồng",
+    "CheckIn": "Check-in · Bàn giao xe",
+    "CheckOut": "Check-out · Trả xe",
+    "contractHint": "Đã đặt cọc. Xem khung hợp đồng được làm nổi bật bên dưới và hoàn tất chữ ký của khách thuê, chủ xe trước khi nhận xe."
+  },
   "bookedVehicle": {
     "view": "Xem thông tin xe",
     "year": "Năm sản xuất",
@@ -570,6 +622,12 @@
       "remove": "Xóa ảnh"
     },
     "gallery": {
+      "groups": {
+        "outside": "Bên ngoài",
+        "inside": "Bên trong / đồng hồ",
+        "extra": "Ảnh bổ sung / hư hỏng",
+        "unclassified": "Chưa phân loại"
+      },
       "aria": "Ảnh biên bản",
       "viewAria": "Xem ảnh biên bản {{index}}",
       "alt": "Ảnh biên bản {{index}}",
@@ -820,6 +878,8 @@
       "waitReturnFinish": "Chờ hệ thống chốt trả xe.",
       "waitOwnerReceipt": "Chờ chủ xe xác nhận đã nhận lại xe.",
       "confirmReceipt": "Bấm nút “Xác nhận đã nhận xe” để chốt trả xe.",
+      "confirmExternalSurcharge": "Xác nhận đã nhận đủ tiền phụ thu trực tiếp trước, sau đó mới xác nhận đã nhận lại xe.",
+      "waitSurcharge": "Chờ thanh toán đủ phụ phí. Bước xác nhận nhận lại xe chỉ mở khi các khoản này đã được thanh toán.",
       "paySurcharge": "Bấm thanh toán phụ phí phát sinh để hoàn tất đơn.",
       "settle": "Bấm nút “Giải ngân tiền cọc” để nhận tiền cọc.",
       "settleHold": "Tiền cọc đang giữ để đối soát, còn khoảng {{hours}} giờ. Sau đó bấm “Giải ngân tiền cọc”.",

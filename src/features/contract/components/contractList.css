@@ -1,0 +1,53 @@
+@media (max-width: 639px) {
+  .contract-list,
+  .contract-list tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .contract-list thead {
+    display: none;
+  }
+
+  .contract-list tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem .75rem;
+    padding: 1rem 0;
+  }
+
+  .contract-list tbody > tr:first-child {
+    padding-top: 0;
+  }
+
+  .contract-list td {
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  .contract-list td:first-child,
+  .contract-list td:nth-child(2),
+  .contract-list td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .contract-list td[data-label]::before {
+    display: block;
+    margin-bottom: .35rem;
+    color: var(--color-text-muted);
+    font-size: .6875rem;
+    font-weight: 500;
+    content: attr(data-label);
+  }
+
+  .contract-list td:first-child p {
+    overflow-wrap: anywhere;
+  }
+
+  .contract-list td:last-child > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

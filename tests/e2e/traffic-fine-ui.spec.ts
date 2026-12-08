@@ -1,38 +1,57 @@
 import { test, expect, type Page } from "@playwright/test";
 import { makeVietQRContent } from "../../src/lib/vietqr";
+import type { CreateTrafficFineRequest, DisputeDetailResponse, RequestMoreEvidenceRequest, TrafficFineResponse } from "../../src/features/disputes/types";
+import type { updateTrafficFine } from "../../src/features/disputes/disputeService";
+
+type WriteBody = Partial<Parameters<typeof updateTrafficFine>[2]> & Partial<RequestMoreEvidenceRequest>
+  & { trafficFine?: CreateTrafficFineRequest; resolution?: string; agreementFailed?: boolean };
 
 const png = { name: "bien-lai.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=", "base64") };
-async function setup(page: Page, role: "Customer" | "Owner" | "Staff" | "Admin", status = "AwaitingCustomerResponse", mode = "CustomerPaysAuthority", legacy = false) {
+async function setup(page: Page, role: "Customer" | "Owner" | "Staff" | "Admin", status = "AwaitingCustomerResponse", mode: CreateTrafficFineRequest["paymentMode"] = "CustomerPaysAuthority", legacy = false, assignedStaffId = 9) {
   const id = role === "Customer" ? 40 : role === "Owner" ? 8 : 9;
   await page.addInitScript(({ role, id }) => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "traffic-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: id, fullName: "Người dùng kiểm thử", email: "test@example.invalid", roles: [role], status: "Active", isEmailVerified: true },
   })), { role, id });
-  const fine = { id: 5, version: 3, status, paymentMode: mode, noticeNumber: "BB-001", issuingAuthority: "Đơn vị thông báo A", licensePlate: "43A1-12345",
+  const fine: TrafficFineResponse = { id: 5, version: 3, status, paymentMode: mode, noticeNumber: "BB-001", issuingAuthority: "Đơn vị thông báo A", licensePlate: "43A1-12345",
     violationAt: "2026-09-15T03:00:00Z", dueAt: "2026-10-10T16:59:59Z", amount: 500000, rentalStartAt: "2026-09-14T03:00:00Z", rentalEndAt: "2026-09-16T03:00:00Z",
-    hasConfirmedRentalTimes: true, matchesRentalPeriod: true, isOverdue: false, paymentProofs: [] as any[], verificationNote: "Đã đối chiếu thông báo và giờ bàn giao." };
+    hasConfirmedRentalTimes: true, matchesRentalPeriod: true, isOverdue: false, paymentProofs: [],
+    verifiedAt: status === "Submitted" ? null : "2026-10-01T03:00:00Z", verificationNote: "Đã đối chiếu thông báo và giờ bàn giao." };
   if (status === "PaymentProofSubmitted") fine.paymentProofs.push({ id: 10, amount: 500000, paidAt: "2026-10-05T03:00:00Z", transactionReference: "RECEIPT-001", status: "Pending", evidenceUrls: "https://image.example.invalid/receipt.png" });
-  const detail: any = { id: 77, bookingId: 88, bookingCode: "BK-88", openedBy: 8, openedByName: "Chủ xe", customerId: 40, customerName: "Khách thuê", ownerId: 8, ownerName: "Chủ xe",
+  const detail: DisputeDetailResponse = { id: 77, bookingId: 88, bookingCode: "BK-88", openedBy: 8, openedByName: "Chủ xe", customerId: 40, customerName: "Khách thuê", ownerId: 8, ownerName: "Chủ xe",
     status: "Investigating", reportType: "TrafficFine", description: "Phạt nguội trong thời gian thuê", adminManaged: false, customerAccepted: false, ownerAccepted: false,
+    assignedStaffId, assignedStaffName: assignedStaffId === 9 ? "Nhân viên kiểm thử" : "Nhân viên phụ trách khác",
     compensationDirection: "NoCompensation", settlementMethod: "ExternalOnly", platformSettledAmount: 0, externalSettlementAmount: 0,
+    evidenceUrls: null, resolution: null, compensationAmount: null, adminApprovedAmount: null, finalCompensationAmount: null,
+    platformSettlementCompletedAt: null, customerExternalConfirmed: false, customerExternalConfirmedAt: null,
+    ownerExternalConfirmed: false, ownerExternalConfirmedAt: null, decisionIssuedAt: null, closedAt: null,
+    adminCloseReason: null, escalatedBy: null, escalatedAt: null, evidenceRequestedFrom: null,
+    evidenceRequestMessage: null, evidenceRequestedAt: null, evidenceRespondedAt: null, resolvedAt: null,
     createdAt: "2026-10-01T03:00:00Z", updatedAt: "2026-10-01T03:00:00Z", auditLogs: [], inspectionReports: [], evidenceSubmissions: [], trafficFine: legacy ? null : fine };
-  const writes: { path: string; body: any }[] = [];
+  const writes: { path: string; body: WriteBody }[] = [];
   const queries: Record<string, string>[] = [];
   await page.route("**/api/**", async route => {
     const req = route.request(), url = new URL(req.url()), path = url.pathname;
-    let data: any = [];
+    let data: unknown = [];
     if (req.method() !== "GET") {
-      const body = req.headers()["content-type"]?.includes("json") ? req.postDataJSON() : null;
+      const body = (req.headers()["content-type"]?.includes("json") ? req.postDataJSON() : {}) as WriteBody;
       writes.push({ path, body });
       if (path.endsWith("evidence-images")) data = { urls: ["https://image.example.invalid/upload.png"], tokens: ["signed-upload-token"] };
       else if (path === "/api/disputes") { detail.trafficFine = { ...fine, ...body.trafficFine, status: "Submitted", version: 1 }; data = detail; }
-      else if (path.endsWith("/request-more-evidence")) { detail.status = "NeedMoreEvidence"; detail.evidenceRequestedFrom = body.requestedFrom; detail.evidenceRequestMessage = body.message; data = detail; }
+      else if (path.endsWith("/request-more-evidence")) { detail.status = "NeedMoreEvidence"; detail.evidenceRequestedFrom = body.requestedFrom ?? null; detail.evidenceRequestMessage = body.message ?? null; detail.evidenceRequestedAt = "2026-10-01T03:00:00Z"; data = detail; }
       else if (path.endsWith("/escalate")) { detail.status = "Escalated"; detail.adminManaged = true; data = detail; }
+      else if (path.endsWith("/investigate")) {
+        if (["Open", "Escalated"].includes(detail.status)) detail.status = "Investigating";
+        if (role === "Admin") detail.adminManaged = true; else detail.assignedStaffId = 9;
+        detail.auditLogs.push({ id: detail.auditLogs.length + 1, actorId: id, actorName: "Người dùng kiểm thử", actorRole: role,
+          action: "DisputeInvestigating", oldValue: "Open", newValue: detail.status, createdAt: "2026-10-01T03:00:00Z" });
+        data = detail;
+      }
       else {
         expect(body.expectedVersion).toBe(fine.version);
         fine.version++;
         if (path.endsWith("/respond")) fine.status = body.acceptResponsibility ? "AwaitingPayment" : "ResponsibilityDisputed";
-        if (path.endsWith("/payment-proof")) { fine.status = "PaymentProofSubmitted"; fine.paymentProofs.push({ id: 10, ...body, status: "Pending" }); }
+        if (path.endsWith("/payment-proof")) { fine.status = "PaymentProofSubmitted"; fine.paymentProofs.push({ id: 10, amount: body.amount!, paidAt: body.paidAt!, transactionReference: body.transactionReference!, evidenceUrls: body.evidenceUrls!, note: body.note, status: "Pending" }); }
         if (path.endsWith("/confirm-owner-receipt")) fine.paymentProofs[0].ownerReceiptConfirmedAt = "2026-10-07T03:00:00Z";
         if (path.endsWith("/review-payment")) { fine.paymentProofs[0].status = body.accept ? "Approved" : "Rejected"; fine.paymentProofs[0].reviewNote = body.note; fine.status = body.accept ? "Resolved" : "AwaitingPayment"; if (body.accept) detail.status = "Resolved"; }
         if (path.endsWith("/verify")) fine.status = "AwaitingCustomerResponse";
@@ -65,6 +84,18 @@ test("accepted reimbursement shows current owner bank and QR without recording p
   expect(state.writes).toEqual([]);
 });
 
+test("staff receives a new traffic fine before editing verification or requesting evidence", async ({ page }) => {
+  const state = await setup(page, "Staff", "Submitted");
+  state.detail.status = "Open"; state.detail.assignedStaffId = null;
+  await page.reload();
+  const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội", exact: true });
+  await expect(panel.getByLabel("Ghi chú / kết quả kiểm tra")).toBeDisabled();
+  await expect(panel.getByLabel("Bên cần bổ sung bằng chứng")).toBeDisabled();
+  await panel.getByRole("button", { name: "Tiếp nhận xử lý", exact: true }).click();
+  await expect(panel.getByLabel("Ghi chú / kết quả kiểm tra")).toBeEnabled();
+  expect(state.writes.map(write => write.path)).toEqual(["/api/disputes/77/investigate"]);
+});
+
 test("direct authority payment does not offer owner QR and missing bank has a contact fallback", async ({ page }) => {
   const state = await setup(page, "Customer", "AwaitingPayment");
   await expect(page.getByRole("region", { name: "Chuyển khoản cho chủ xe", exact: true })).toHaveCount(0);
@@ -94,10 +125,33 @@ test("staff reviews payment proof; admin cannot use generic force-close", async 
   const { writes } = await setup(page, "Admin", "PaymentProofSubmitted");
   const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
   await expect(page.getByRole("button", { name: "Đóng hồ sơ", exact: true })).toHaveCount(0);
+  await expect(panel.getByLabel("Ghi chú / kết quả kiểm tra")).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Duyệt chứng từ và hoàn tất hồ sơ" })).toBeDisabled();
+  await panel.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true }).click();
   await panel.getByLabel("Ghi chú / kết quả kiểm tra").fill("Đã đối chiếu biên lai với cơ quan nhận tiền.");
   await panel.getByRole("button", { name: "Duyệt chứng từ và hoàn tất hồ sơ" }).click();
   await expect(panel.getByText("Đã xác minh hoàn tất", { exact: true })).toBeVisible();
   expect(writes.at(-1)).toMatchObject({ path: "/api/disputes/77/traffic-fine/review-payment", body: { expectedVersion: 3, proofId: 10, accept: true } });
+});
+
+test("Admin receives escalated traffic fine before verification or evidence requests", async ({ page }) => {
+  const state = await setup(page, "Admin", "Submitted");
+  state.detail.status = "Escalated"; state.detail.adminManaged = true;
+  state.detail.escalatedAt = "2026-10-01T03:00:00Z";
+  await page.reload();
+  const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội", exact: true });
+  await expect(panel.getByLabel("Ghi chú / kết quả kiểm tra")).toBeDisabled();
+  await expect(panel.getByLabel("Bên cần bổ sung bằng chứng")).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Xác minh hồ sơ, yêu cầu khách phản hồi" })).toBeDisabled();
+  expect(state.writes).toEqual([]);
+  await panel.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true }).click();
+  await panel.getByLabel("Ghi chú / kết quả kiểm tra").fill("Đã đối chiếu thông báo gốc và biên bản bàn giao.");
+  await expect(panel.getByRole("button", { name: "Xác minh hồ sơ, yêu cầu khách phản hồi" })).toBeEnabled();
+  await expect(panel.getByLabel("Bên cần bổ sung bằng chứng")).toBeEnabled();
+  await page.reload();
+  await expect(panel.getByLabel("Ghi chú / kết quả kiểm tra")).toBeEnabled();
+  expect(state.detail.assignedStaffId).toBe(9);
+  expect(state.writes.map(write => write.path)).toEqual(["/api/disputes/77/investigate"]);
 });
 
 test("owner confirms actual reimbursement receipt; staff must wait for this confirmation", async ({ page }) => {
@@ -117,15 +171,25 @@ test("staff cannot approve reimbursement before owner confirms", async ({ page }
 });
 
 test("staff can request additional evidence and hand disputed responsibility to admin", async ({ page }) => {
-  const { writes } = await setup(page, "Staff", "ResponsibilityDisputed");
+  const { writes, detail } = await setup(page, "Staff", "ResponsibilityDisputed");
   const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
   await panel.getByLabel("Ghi chú / kết quả kiểm tra").fill("Cần ảnh bàn giao và thông báo gốc để đối chiếu thời gian.");
   await panel.getByLabel("Bên cần bổ sung bằng chứng").selectOption("Both");
   await panel.getByRole("button", { name: "Yêu cầu bổ sung bằng chứng", exact: true }).click();
   await expect.poll(() => writes.at(-1)).toMatchObject({ path: "/api/disputes/77/request-more-evidence", body: { requestedFrom: "Both", updatedAt: "2026-10-01T03:00:00Z" } });
-  await panel.getByLabel("Ghi chú / kết quả kiểm tra").fill("Hai bên không thống nhất thời điểm bàn giao; đề nghị quản trị xem xét.");
-  await panel.getByRole("button", { name: "Chuyển hồ sơ phạt nguội cho quản trị" }).click();
+  await expect(panel.getByRole("button", { name: "Chuyển Admin", exact: true })).toHaveCount(0);
+  detail.status = "Investigating";
+  await page.reload();
+  await panel.getByRole("button", { name: "Chuyển Admin", exact: true }).click();
+  const handoff = panel.getByRole("region", { name: "Bàn giao cho Admin" });
+  await expect(handoff.getByRole("button", { name: "Xác nhận chuyển Admin" })).toBeDisabled();
+  await handoff.getByLabel("Lý do chuyển Admin").fill("Hai bên không thống nhất thời điểm bàn giao; đề nghị quản trị xem xét.");
+  await expect(handoff.getByRole("button", { name: "Xác nhận chuyển Admin" })).toBeDisabled();
+  await handoff.getByRole("checkbox", { name: /Đã trao đổi phương án/ }).check();
+  await handoff.getByRole("button", { name: "Xác nhận chuyển Admin" }).click();
   await expect.poll(() => writes.at(-1)?.path).toBe("/api/disputes/77/escalate");
+  expect(writes.at(-1)?.body.resolution).toBe("Hai bên không thống nhất thời điểm bàn giao; đề nghị quản trị xem xét.");
+  expect(writes.at(-1)?.body.agreementFailed).toBe(true);
   await expect(panel.getByRole("button", { name: "Xác minh hồ sơ, yêu cầu khách phản hồi" })).toHaveCount(0);
 });
 
@@ -141,9 +205,19 @@ test("legacy cases expose lack of payment evidence; list supports dedicated fine
   expect(writes).toEqual([]);
 });
 
+test("staff can only view another handler's traffic fine case", async ({ page }) => {
+  const { writes } = await setup(page, "Staff", "ResponsibilityDisputed", "CustomerPaysAuthority", false, 12);
+  const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
+  await expect(page.getByText("Nhân viên phụ trách khác đang phụ trách hồ sơ", { exact: false })).toBeVisible();
+  await expect(panel.getByLabel("Ghi chú / kết quả kiểm tra")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Xác minh hồ sơ, yêu cầu khách phản hồi" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Từ chối hồ sơ (cần lý do)" })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
 test("owner creates structured notice with separately signed prepaid receipt", async ({ page }) => {
   const { writes } = await setup(page, "Owner");
-  await page.locator('button').filter({ has: page.locator('svg.lucide-x') }).first().click();
+  await page.getByRole("button", { name: "Đóng chi tiết", exact: true }).click();
   await page.getByRole("button", { name: "Tạo tranh chấp", exact: false }).first().click();
   await page.getByLabel("Loại vấn đề", { exact: true }).selectOption("TrafficFine");
   await page.getByLabel("Mã booking").selectOption("88");
