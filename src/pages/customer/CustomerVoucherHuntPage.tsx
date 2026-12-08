@@ -9,10 +9,9 @@ import PromotionDetailModal, { type PromotionDetailSlide } from "@/components/ho
 import VoucherTicketCard, { isVoucherExpiringSoon } from "@/features/promotions/components/VoucherTicketCard";
 import { resolveVoucherPhase } from "@/features/promotions/components/voucherTiming";
 import VoucherToolbar from "@/features/promotions/components/VoucherToolbar";
-import { claimVoucher, getVoucherHunt } from "@/features/voucherClaims/services/voucherClaimService";
+import { claimVoucher, getVoucherHunt, getVoucherWallet } from "@/features/voucherClaims/services/voucherClaimService";
 import type { VoucherHuntItem } from "@/features/voucherClaims/types";
 import { showToast } from "@/components/common/toastStore";
-import i18n from "@/i18n";
 
 type HuntFilter = "All" | "Car" | "Motorbike" | "expiring" | "deep";
 type HuntSort = "value" | "ending" | "remaining";
@@ -25,7 +24,7 @@ const HUNT_FILTERS: { value: HuntFilter; labelKey: string }[] = [
   { value: "deep", labelKey: "hunt.filterDeep" },
 ];
 
-function toDetailSlide(item: VoucherHuntItem): PromotionDetailSlide {
+function toDetailSlide(item: VoucherHuntItem, claimLabel: string): PromotionDetailSlide {
   return {
     id: item.promotionId,
     promotionId: item.promotionId,
@@ -34,7 +33,7 @@ function toDetailSlide(item: VoucherHuntItem): PromotionDetailSlide {
     code: item.code,
     popupTitle: item.name,
     popupDescription: item.description ?? null,
-    popupCtaLabel: i18n.t("hunt.ctaClaim", { ns: "promo" }),
+    popupCtaLabel: claimLabel,
     promotionName: item.name,
     discountType: item.discountType,
     discountValue: item.discountValue,
@@ -56,8 +55,9 @@ export default function CustomerVoucherHuntPage() {
   const [filter, setFilter] = useState<HuntFilter>("All");
   const [sort, setSort] = useState<HuntSort>("value");
   const [search, setSearch] = useState("");
-  const [claimingId, setClaimingId] = useState<number | null>(null);
-  const [selected, setSelected] = useState<PromotionDetailSlide | null>(null);
+  const [claimingIds, setClaimingIds] = useState<number[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [linkedVoucherStatus, setLinkedVoucherStatus] = useState<{ promotionId: number; claimed: boolean } | null>(null);
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const cardRefs = useRef(new Map<number, HTMLDivElement>());
   const highlightTimer = useRef<number | null>(null);
@@ -68,6 +68,12 @@ export default function CustomerVoucherHuntPage() {
     const id = Number(raw.trim());
     return Number.isSafeInteger(id) && id > 0 ? id : null;
   })();
+  const selected = vouchers.find((voucher) => voucher.promotionId === selectedId);
+  const detailSlide = useMemo(() => selected ? toDetailSlide(selected, t("hunt.ctaClaim")) : null, [selected, t]);
+  const linkedVoucherMissing = !loading && deepPromotionId !== null && !vouchers.some((voucher) => voucher.promotionId === deepPromotionId);
+  const linkedVoucher = linkedVoucherMissing && linkedVoucherStatus?.promotionId === deepPromotionId
+    ? linkedVoucherStatus
+    : null;
 
   const fetchVouchers = useCallback(async () => {
     setLoading(true);
@@ -84,6 +90,22 @@ export default function CustomerVoucherHuntPage() {
   useEffect(() => { fetchVouchers(); }, [fetchVouchers]);
 
   useEffect(() => {
+    if (!linkedVoucherMissing || deepPromotionId === null || linkedVoucher) return;
+    const promotionId = deepPromotionId;
+    let cancelled = false;
+
+    async function checkWallet() {
+      const wallet = await getVoucherWallet().catch(() => null);
+      if (!cancelled) {
+        setLinkedVoucherStatus({ promotionId, claimed: wallet?.some((voucher) => voucher.promotionId === promotionId) ?? false });
+      }
+    }
+
+    void checkWallet();
+    return () => { cancelled = true; };
+  }, [linkedVoucherMissing, deepPromotionId, linkedVoucher]);
+
+  useEffect(() => {
     if (loading || deepPromotionId === null) return;
     if (!vouchers.some((v) => v.promotionId === deepPromotionId)) return;
     const el = cardRefs.current.get(deepPromotionId);
@@ -94,10 +116,6 @@ export default function CustomerVoucherHuntPage() {
       if (highlightTimer.current !== null) window.clearTimeout(highlightTimer.current);
     };
   }, [loading, vouchers, deepPromotionId]);
-
-  function handleClaimed(promotionId: number) {
-    setVouchers((prev) => prev.filter((v) => v.promotionId !== promotionId));
-  }
 
   function setCardRef(promotionId: number) {
     return (el: HTMLDivElement | null) => {
@@ -136,21 +154,25 @@ export default function CustomerVoucherHuntPage() {
   }, [vouchers, filter, sort, search]);
 
   async function handleClaim(item: VoucherHuntItem) {
-    setClaimingId(item.promotionId);
+    const { promotionId, name } = item;
+    if (claimingIds.includes(promotionId)) return;
+    setClaimingIds((prev) => [...prev, promotionId]);
     try {
-      await claimVoucher(item.promotionId);
-      showToast({ type: "success", title: t("hunt.claimSuccessTitle"), message: t("hunt.claimSuccessMessage", { name: item.name }) });
-      handleClaimed(item.promotionId);
+      await claimVoucher(promotionId);
+      if (promotionId === deepPromotionId) {
+        setLinkedVoucherStatus({ promotionId, claimed: true });
+      }
+      setVouchers((prev) => prev.filter((voucher) => voucher.promotionId !== promotionId));
+      setSelectedId((prev) => prev === promotionId ? null : prev);
+      showToast({ type: "success", title: t("hunt.claimSuccessTitle"), message: t("hunt.claimSuccessMessage", { name }) });
     } catch (err: unknown) {
       const response = (err as { response?: { data?: { message?: string; errors?: string[] } } })?.response?.data;
       const msg = response?.message || response?.errors?.[0] || t("hunt.claimError");
       showToast({ type: "error", title: t("errorTitle"), message: msg });
     } finally {
-      setClaimingId(null);
+      setClaimingIds((prev) => prev.filter((id) => id !== promotionId));
     }
   }
-
-  const deepMissed = !loading && deepPromotionId !== null && !vouchers.some((v) => v.promotionId === deepPromotionId);
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 pb-8">
@@ -163,10 +185,15 @@ export default function CustomerVoucherHuntPage() {
         actions={<Button type="button" onClick={() => document.getElementById("voucher-hunt-list")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="inline-flex items-center gap-2"><Zap className="h-4 w-4" />{t("hunt.collect")}</Button>}
       />
 
-      {deepMissed && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
-          {t("hunt.deepMissed")}{" "}
-          <Link to="/customer/voucher-wallet" className="font-semibold underline underline-offset-2 hover:text-amber-900">
+      {linkedVoucher && (
+        <div
+          role="status"
+          className={`rounded-2xl border px-5 py-4 text-sm ${linkedVoucher.claimed
+            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+            : "border-amber-200 bg-amber-50 text-amber-800"}`}
+        >
+          {t(linkedVoucher.claimed ? "hunt.deepClaimed" : "hunt.deepMissed")}{" "}
+          <Link to="/customer/voucher-wallet" className="font-semibold underline underline-offset-2 hover:no-underline">
             {t("hunt.viewClaimed")}
           </Link>
         </div>
@@ -267,11 +294,11 @@ export default function CustomerVoucherHuntPage() {
                         </span>
                       ) : null
                     }
-                    onOpenDetail={() => setSelected(toDetailSlide(item))}
+                    onOpenDetail={() => setSelectedId(item.promotionId)}
                     action={{
                       label: t("hunt.claim"),
-                      icon: claimingId === item.promotionId ? <LoadingSpinner variant="inline" className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />,
-                      pending: claimingId === item.promotionId,
+                      icon: claimingIds.includes(item.promotionId) ? <LoadingSpinner variant="inline" className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />,
+                      pending: claimingIds.includes(item.promotionId),
                       onClick: () => handleClaim(item),
                     }}
                   />
@@ -282,7 +309,14 @@ export default function CustomerVoucherHuntPage() {
         </section>
       )}
 
-      <PromotionDetailModal slide={selected} onClose={() => setSelected(null)} />
+      <PromotionDetailModal
+        slide={detailSlide}
+        onClose={() => setSelectedId(null)}
+        ctaAction={selected && {
+          onClick: () => handleClaim(selected),
+          pendingLabel: claimingIds.includes(selected.promotionId) ? t("hunt.claimPending") : undefined,
+        }}
+      />
     </div>
   );
 }
