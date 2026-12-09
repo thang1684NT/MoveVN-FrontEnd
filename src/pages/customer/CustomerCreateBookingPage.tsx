@@ -23,7 +23,7 @@ import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } fro
 import { getFormatLocale } from "@/i18n/formatLocale";
 import { getMyDriverLicense } from "@/features/driverLicenses/services/driverLicenseService";
 import type { DriverLicenseStatusResponse } from "@/features/driverLicenses/types";
-import { getLicenseExpiryState } from "@/features/driverLicenses/driverLicenseExpiry";
+import { formatLicenseDate, getLicenseBookingExpiryCheck, type LicenseExpiryInfo } from "@/features/driverLicenses/driverLicenseExpiry";
 import LicenseExpiryNotice from "@/features/driverLicenses/components/LicenseExpiryNotice";
 
 function formatCurrency(n: number) {
@@ -40,14 +40,12 @@ export default function CustomerCreateBookingPage() {
   const [vehicleName, setVehicleName] = useState("");
   const [loadingVehicle, setLoadingVehicle] = useState(true);
   const [driverLicense, setDriverLicense] = useState<DriverLicenseStatusResponse | null>(null);
-  const [serverLicenseExpired, setServerLicenseExpired] = useState(false);
-  const bookingLicense = driverLicense?.licenses.find(item => item.vehicleType === vehicle?.vehicleType);
-  const licenseExpired = serverLicenseExpired || getLicenseExpiryState(bookingLicense) === "Expired";
+  const [serverLicenseFailure, setServerLicenseFailure] = useState<LicenseExpiryInfo | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     const refresh = () => { void getMyDriverLicense().then(data => {
-      if (!cancelled) { setDriverLicense(data); setServerLicenseExpired(false); }
+      if (!cancelled) { setDriverLicense(data); setServerLicenseFailure(null); }
     }).catch(() => {}); };
     refresh();
     window.addEventListener("focus", refresh);
@@ -57,6 +55,14 @@ export default function CustomerCreateBookingPage() {
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const bookingLicense = serverLicenseFailure ?? driverLicense?.licenses.find(item => item.vehicleType === vehicle?.vehicleType);
+  const licenseBookingCheck = getLicenseBookingExpiryCheck(bookingLicense, endDate);
+  const licenseExpired = licenseBookingCheck.blocked;
+  const licenseBookingError = t(`accountVerification:licenseExpiry.${licenseExpired && licenseBookingCheck.state !== "Expired" ? "bookingEndBlocked" : "bookingBlocked"}`, {
+    type: t(vehicle?.vehicleType === "Car" ? "accountVerification:driverLicense.vehicleCar" : "accountVerification:driverLicense.vehicleMotorbike"),
+    date: formatLicenseDate(licenseBookingCheck.expiryDate),
+    rentalEndDate: formatLicenseDate(licenseBookingCheck.rentalEndDate),
+  });
   const [pickupAddress, setPickupAddress] = useState("");
   const [returnAddress, setReturnAddress] = useState("");
   const [pickupCoords, setPickupCoords] = useState<DeliveryCoords | null>(null);
@@ -281,7 +287,10 @@ export default function CustomerCreateBookingPage() {
       navigate(`/customer/bookings/${result.id}`);
     } catch (err: any) {
       const data = err?.response?.data;
-      if (data?.code === "LICENSE_8312") setServerLicenseExpired(true);
+      if (data?.code === "LICENSE_8312") setServerLicenseFailure({
+        licenseExpiryDate: data.data?.expiryDate,
+        expiryState: "Expired",
+      });
       const nextAvail = data?.data?.nextAvailable;
       var msg = data?.errors?.length ? data.errors.join(", ") : data?.message || err?.message || t("create.validationCreateError");
       if (nextAvail && data?.code === "BOOK_10003") {
@@ -296,7 +305,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [licenseExpired, availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId, t]);
+  }, [licenseExpired, licenseBookingError, availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId, t]);
 
   if (!vehicleId) {
     return (
@@ -340,7 +349,7 @@ export default function CustomerCreateBookingPage() {
         </Alert>
       )}
 
-      {vehicle ? <LicenseExpiryNotice license={serverLicenseExpired ? { expiryState: "Expired" } : bookingLicense ?? {}} vehicleType={vehicle.vehicleType} /> : null}
+      {vehicle ? <LicenseExpiryNotice license={bookingLicense ?? {}} vehicleType={vehicle.vehicleType} rentalEndDate={endDate} /> : null}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <Card className="space-y-4 rounded-md p-5">
