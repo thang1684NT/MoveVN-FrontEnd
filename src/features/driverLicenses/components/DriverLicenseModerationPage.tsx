@@ -31,6 +31,8 @@ import {
   type DriverLicenseOcrTestResult,
 } from "@/features/driverLicenses/services/driverLicenseService";
 import TestOcrModal from "@/components/verification/TestOcrModal";
+import LicenseExpiryDetails from "./LicenseExpiryDetails";
+import { formatLicenseDate, getLicenseExpiryState } from "../driverLicenseExpiry";
 import type { DriverLicenseAiResult, DriverLicenseApproveRequest, DriverLicenseVerificationListItem, DriverLicenseVerificationRequestDto } from "@/features/driverLicenses/types";
 
 type Scope = "staff" | "admin";
@@ -528,6 +530,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableClass")}</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableVehicleType")}</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableStatus")}</th>
+                  <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("accountVerification:licenseExpiry.state")}</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">OCR</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted">{t("driverLicense.tableSubmittedAt")}</th>
                   <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wider text-text-muted text-center">{t("driverLicense.tableActions")}</th>
@@ -555,6 +558,10 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                           <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} />
                           {driverLicenseStatusLabel[item.status] ?? item.status}
                         </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className={`text-xs font-semibold ${getLicenseExpiryState(item) === "Expired" ? "text-rose-700" : getLicenseExpiryState(item) === "ExpiringSoon" || getLicenseExpiryState(item) === "Unknown" ? "text-amber-700" : "text-emerald-700"}`}>{t(`accountVerification:licenseExpiry.${getLicenseExpiryState(item)}`)}</span>
+                        {item.licenseExpiryDate ? <p className="text-xs text-text-muted">{formatLicenseDate(item.licenseExpiryDate)}</p> : null}
                       </td>
                       <td className="px-4 py-3.5 text-text-secondary">{item.confidence != null ? `${Math.round(item.confidence * 100)}%` : "-"}</td>
                       <td className="px-4 py-3.5 text-text-secondary">{formatDate(item.createdAt)}</td>
@@ -648,8 +655,8 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                   <Info label={t("driverLicense.fieldLicenseNumber")} value={ai?.extracted?.driverLicenseNumber} />
                   <Info label={t("driverLicense.fieldLicenseClass")} value={ai?.extracted?.licenseClass} />
                   <Info label={t("driverLicense.fieldVerifyFor")} value={vehicleTypeLabel(t, detail.requestedVehicleType)} />
-                  <Info label={t("driverLicense.fieldExpiry")} value={ai?.extracted?.expiryDate} />
                 </div>
+                <LicenseExpiryDetails license={{ ...ai?.extracted, ...detail }} issueDate={ai?.extracted?.issueDate} />
                 {aiFlags.length > 0 && <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">{t("driverLicense.aiFlagsPrefix")}: {aiFlags.join(", ")}</div>}
                 {detail.decisionReason && <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{translateDriverLicenseMessage(detail.decisionReason)}</div>}
                 <div className="rounded-md border border-ui-border p-3">
@@ -674,6 +681,7 @@ export default function DriverLicenseModerationPage({ scope }: { scope: Scope })
                         <Info label={t("driverLicense.fieldLicenseClass")} value={ocrTest.extracted?.licenseClass} />
                         <Info label={t("driverLicense.fieldConfidence")} value={`${Math.round(ocrTest.ocrConfidence * 100)}%`} />
                       </div>
+                      <LicenseExpiryDetails license={{ ...ocrTest.extracted, ...ocrTest }} issueDate={ocrTest.extracted?.issueDate} />
                       {ocrTest.recommendation && (
                         <p className="text-xs text-text-muted">{t("driverLicense.aiAssessment")}: {driverLicenseStatusLabel[ocrTest.recommendation] ?? ocrTest.recommendation}</p>
                       )}

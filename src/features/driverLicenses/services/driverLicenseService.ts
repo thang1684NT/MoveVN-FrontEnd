@@ -77,6 +77,9 @@ export async function rejectDriverLicenseVerification(scope: "staff" | "admin", 
 }
 
 export type DriverLicenseOcrTestResult = {
+  expiryState?: import("../types").DriverLicenseExpiryState;
+  licenseExpiryDate?: string | null;
+  licenseExpiryStatus?: string | null;
   valid: boolean;
   recommendation: string;
   message?: string | null;
@@ -90,6 +93,7 @@ export type DriverLicenseOcrTestResult = {
     dateOfBirth?: string | null;
     issueDate?: string | null;
     expiryDate?: string | null;
+    expiryStatus?: string | null;
   } | null;
   nameMatch?: {
     provided?: boolean;
