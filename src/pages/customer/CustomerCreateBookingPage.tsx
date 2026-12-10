@@ -244,7 +244,7 @@ export default function CustomerCreateBookingPage() {
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (licenseExpired) { setError(t("accountVerification:licenseExpiry.bookingBlocked")); return; }
+    if (licenseExpired) { setError(licenseBookingError); return; }
     if (availabilityLoading || availabilityError || scheduleError) { setError(scheduleError || t("create.validationInvalidSchedule")); return; }
     if (!vehicleId || !startDate || !endDate || !pickupAddress.trim()) {
       setError(t("create.validationFillAllFields"));
@@ -287,10 +287,15 @@ export default function CustomerCreateBookingPage() {
       navigate(`/customer/bookings/${result.id}`);
     } catch (err: any) {
       const data = err?.response?.data;
-      if (data?.code === "LICENSE_8312") setServerLicenseFailure({
-        licenseExpiryDate: data.data?.expiryDate,
-        expiryState: "Expired",
-      });
+      if (data?.code === "LICENSE_8312") {
+        // Backend luôn trả expiryDate khi chặn theo hạn. Giữ reason chỉ để
+        // fallback khi thiếu ngày, tránh khóa vĩnh viễn với trạng thái Expired.
+        const expiryDate = data.data?.expiryDate;
+        setServerLicenseFailure(expiryDate ? {
+          licenseExpiryDate: expiryDate,
+          expiryState: data.data?.reason === "ExpiresBeforeReturn" ? "ExpiringSoon" : "Expired",
+        } : null);
+      }
       const nextAvail = data?.data?.nextAvailable;
       var msg = data?.errors?.length ? data.errors.join(", ") : data?.message || err?.message || t("create.validationCreateError");
       if (nextAvail && data?.code === "BOOK_10003") {
@@ -349,7 +354,7 @@ export default function CustomerCreateBookingPage() {
         </Alert>
       )}
 
-      {vehicle ? <LicenseExpiryNotice license={bookingLicense ?? {}} vehicleType={vehicle.vehicleType} rentalEndDate={endDate} /> : null}
+      {vehicle && bookingLicense ? <LicenseExpiryNotice license={bookingLicense} vehicleType={vehicle.vehicleType} rentalEndDate={endDate} /> : null}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <Card className="space-y-4 rounded-md p-5">
