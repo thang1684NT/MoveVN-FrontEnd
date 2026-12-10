@@ -22,6 +22,7 @@ import {
   ReceiptText,
   Scale,
   ShieldCheck,
+  Star,
   TicketPercent,
   UserPlus,
   UserRound,
@@ -145,6 +146,7 @@ export default function Sidebar({ collapsed, onToggle, mobile = false, onNavigat
       items: [
         { to: "/account", label: t("dashboard.profile.items.overview"), icon: LayoutDashboard },
         { to: "/account/profile", label: t("dashboard.profile.items.profile"), icon: UserRound },
+        { to: "/account/reviews", label: t("dashboard.profile.items.reviews"), icon: Star },
       ],
     },
     {

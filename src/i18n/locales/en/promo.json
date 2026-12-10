@@ -179,6 +179,7 @@
     "statNearestEnd": "Ending soonest",
     "days": "{{days}} days",
     "deepMissed": "You may have already claimed this voucher, or it is no longer available.",
+    "deepClaimed": "You have already claimed this voucher.",
     "viewClaimed": "View claimed vouchers",
     "filtersAria": "Search and filter vouchers",
     "searchPlaceholder": "Search offer names, voucher codes...",
@@ -208,6 +209,7 @@
     "noMatchHint": "Try a different filter or search keyword.",
     "badgeFinding": "The voucher you are looking for",
     "claim": "Claim",
+    "claimPending": "Claiming voucher…",
     "ctaClaim": "Claim voucher now"
   },
   "sponsorStatement": {

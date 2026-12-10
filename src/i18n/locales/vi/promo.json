@@ -179,6 +179,7 @@
     "statNearestEnd": "Hết hạn sớm nhất",
     "days": "{{days}} ngày",
     "deepMissed": "Voucher này có thể bạn đã nhận hoặc hiện không còn khả dụng.",
+    "deepClaimed": "Bạn đã nhận voucher này.",
     "viewClaimed": "Xem voucher đã nhận",
     "filtersAria": "Tìm và lọc voucher",
     "searchPlaceholder": "Tìm tên ưu đãi, mã voucher...",
@@ -208,6 +209,7 @@
     "noMatchHint": "Thử đổi bộ lọc hoặc từ khoá tìm kiếm.",
     "badgeFinding": "Voucher bạn đang tìm",
     "claim": "Nhận",
+    "claimPending": "Đang nhận voucher…",
     "ctaClaim": "Nhận voucher ngay"
   },
   "sponsorStatement": {

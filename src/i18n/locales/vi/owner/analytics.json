@@ -1,6 +1,7 @@
 {
   "analytics": {
     "cancellationReport": {
+      "openBookingAria": "Mở hồ sơ đơn {{code}}",
       "title": "Chi tiết thu từ đơn hủy",
       "description": "Chỉ các khoản chủ xe được hưởng đã ghi nhận trong kỳ đang chọn. Ngày tạo hoặc ngày hủy đơn có thể nằm ngoài kỳ này. Khoản hoàn, điều chỉnh giảm hiển thị số âm.",
       "periodTotal": "Tổng thu từ đơn hủy trong kỳ",

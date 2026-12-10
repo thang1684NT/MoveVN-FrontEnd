@@ -23,6 +23,7 @@ import { MAX_PIN_ATTEMPTS, type VerifyPinResult } from "@/features/pin/hooks/use
 import ExtendContractModal from "@/features/contract/components/ExtendContractModal";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import ExtensionRequestPanel from "@/features/contract/components/ExtensionRequestPanel";
+import "./contractList.css";
 
 const statusLabelKeys: Record<string, string> = {
   Draft: "status.Draft",
@@ -95,10 +96,12 @@ function forgetSignOtp(contractId: number, userId?: number) {
   }
 }
 
-export default function ContractSection({ booking, refreshToken = 0, onBookingChanged }: {
+export default function ContractSection({ booking, refreshToken = 0, onBookingChanged, readOnly = false, onContractsLoaded }: {
   booking: BookingResponse;
   refreshToken?: number;
   onBookingChanged?: () => void;
+  readOnly?: boolean;
+  onContractsLoaded?: (contracts: ContractItem[]) => void;
 }) {
   const { t } = useTranslation("contract");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -106,6 +109,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
   const user = useAuthStore((s) => s.user);
   const [contracts, setContracts] = useState<ContractItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [sendingId, setSendingId] = useState<number | null>(null);
   const [pinTarget, setPinTarget] = useState<{ purpose: "view" | "download"; contract: ContractItem } | null>(null);
@@ -130,30 +134,31 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
       if (active) showToast({ type: "error", title: t("toast.openFailedTitle"), message: getApiErrorMessage(err, t("toast.notBelong")) });
     });
     return () => { active = false; };
-  }, [linkedContractId, booking.id, isStaffOrAdmin]);
+  }, [linkedContractId, booking.id, isStaffOrAdmin, t]);
   const isBookingOwner = user?.userId === booking.ownerId;
-  const canManage = isStaffOrAdmin || isBookingOwner;
+  const canManage = !readOnly && (isStaffOrAdmin || isBookingOwner);
   const hasLive = contracts.some((c) => liveStatuses.includes(c.status));
   const creatableStatuses = ["Approved", "DepositPaid", "Confirmed"];
   const canCreate = !booking.restrictionCode && canManage && creatableStatuses.includes(booking.status) && !hasLive;
 
   const loadContracts = useCallback(async () => {
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const items = await getContractsByBooking(booking.id);
       setContracts(items);
+      onContractsLoaded?.(items);
     } catch {
-      setContracts([]);
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
-  }, [booking.id]);
+  }, [booking.id, onContractsLoaded]);
 
   useEffect(() => {
     void loadContracts();
     // refreshToken: trang cha tăng sau mỗi thao tác đổi booking (duyệt/hủy/quyết toán...)
     // để danh sách hợp đồng không bị cũ (vd duyệt tự tạo nháp mà UI vẫn hiện "chưa có").
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadContracts, refreshToken]);
 
   async function handleSign(contract: ContractItem) {
@@ -187,7 +192,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
   }
 
   function canSign(contract: ContractItem) {
-    if (booking.restrictionCode) return false;
+    if (readOnly || booking.restrictionCode) return false;
     // Nháp cũ (Draft): bấm Ký là tự gửi rồi ký tiếp nên cho hiện nút luôn.
     if ((contract.status !== "PendingSigning" && contract.status !== "Draft") || !isParty(contract)) return false;
     if (user?.userId === contract.ownerId) return contract.ownerSignStatus !== "Signed";
@@ -365,20 +370,21 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
   const contentContract = content ? contracts.find((c) => c.id === content.id) ?? null : null;
   const [audit, setAudit] = useState<ContractAuditLogItem[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
+  const contentId = content?.id;
 
   useEffect(() => {
-    if (!content) {
+    if (contentId == null) {
       setAudit([]);
       return;
     }
     let active = true;
     setAuditLoading(true);
-    getContractAudit(content.id)
+    getContractAudit(contentId)
       .then((items) => { if (active) setAudit(items); })
       .catch(() => { if (active) setAudit([]); })
       .finally(() => { if (active) setAuditLoading(false); });
     return () => { active = false; };
-  }, [content?.id]);
+  }, [contentId]);
 
   return (
     <Card className="overflow-hidden p-0 border border-ui-border shadow-sm rounded-xl">
@@ -396,7 +402,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
       </div>
 
       <div className="p-5">
-        {!booking.restrictionCode && <ExtensionRequestPanel
+        {!readOnly && !booking.restrictionCode && <ExtensionRequestPanel
           booking={booking}
           refreshToken={refreshToken}
           onRequestsChanged={() => void loadContracts()}
@@ -406,15 +412,17 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
           <div className="flex justify-center py-8">
             <LoadingSpinner className="h-6 w-6" />
           </div>
+        ) : loadFailed ? (
+          <div className="space-y-3"><p role="alert" className="text-sm text-text-secondary">{t("disputes:documents.loadFailed")}</p><Button variant="secondary" size="sm" onClick={() => void loadContracts()}>{t("disputes:documents.retry")}</Button></div>
         ) : contracts.length === 0 ? (
           <p className="text-sm text-text-muted italic">
             {t("section.empty")}
             {canCreate ? t("section.emptyCreateSuffix") : ""}
-            {!creatableStatuses.includes(booking.status) ? t("section.emptyNotCreatableSuffix") : ""}
+            {!readOnly && !creatableStatuses.includes(booking.status) ? t("section.emptyNotCreatableSuffix") : ""}
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="contract-list w-full text-sm">
               <thead>
                 <tr className="border-b border-ui-border text-left text-xs font-bold uppercase tracking-wider text-text-muted">
                   <th className="px-3 py-2.5">{t("section.columns.version")}</th>
@@ -435,7 +443,7 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
                         <p className="text-xs text-text-muted">{contract.contractNumber}</p>
                         <p className="text-xs text-text-muted mt-0.5">{formatDateTime(contract.createdAt)}</p>
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-label={t("section.columns.status")} className="px-3 py-3">
                         <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusColors[contract.status] ?? "border-ui-border bg-surface-base text-text-secondary"}`}>
                           {statusLabelKeys[contract.status] ? t(statusLabelKeys[contract.status]) : contract.status}
                         </span>
@@ -443,13 +451,13 @@ export default function ContractSection({ booking, refreshToken = 0, onBookingCh
                           <p className="text-xs text-text-muted mt-1">{t("section.sentAt", { date: formatDateTime(contract.sentAt) })}</p>
                         )}
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-label={t("section.columns.ownerSign")} className="px-3 py-3">
                         <span className={`text-sm font-semibold ${ownerSigned ? "text-emerald-700" : "text-text-muted"}`}>
                           {ownerSigned ? t("section.signed") : t("section.unsigned")}
                         </span>
                         {ownerSigned && <p className="text-xs text-text-muted">{formatDateTime(contract.ownerSignedAt)}</p>}
                       </td>
-                      <td className="px-3 py-3">
+                      <td data-label={t("section.columns.customerSign")} className="px-3 py-3">
                         <span className={`text-sm font-semibold ${customerSigned ? "text-emerald-700" : "text-text-muted"}`}>
                           {customerSigned ? t("section.signed") : t("section.unsigned")}
                         </span>

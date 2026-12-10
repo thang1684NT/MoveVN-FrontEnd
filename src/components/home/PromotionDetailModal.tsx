@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, CalendarDays, Car, Check, Clock3, Copy, Expand, Info, Lock, TicketPercent, X } from "lucide-react";
 import { cn } from "@/utils/cn";
 import ImageLightbox from "@/components/common/ImageLightbox";
+import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { showToast } from "@/components/common/toastStore";
 import type { PromotionSlide } from "@/components/home/PromotionCarousel";
 
@@ -63,14 +64,15 @@ interface PromotionDetailModalProps {
   hideCta?: boolean;
   /** Chặn CTA (vd. voucher chưa tới ngày hiệu lực) và hiện lý do khi bấm. */
   ctaBlockedReason?: string | null;
+  ctaAction?: { onClick: () => void; pendingLabel?: string };
 }
 
-export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = false, ctaBlockedReason = null }: PromotionDetailModalProps) {
+export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = false, ctaBlockedReason = null, ctaAction }: PromotionDetailModalProps) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("home");
   const locale = i18n.resolvedLanguage === "en" ? "en-US" : "vi-VN";
   const currencySymbol = t("common:currencySymbol");
-  const [claimed, setClaimed] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [copied, setCopied] = useState(false);
   const [previewImage, setPreviewImage] = useState(false);
   const timer = useRef<number | null>(null);
@@ -97,9 +99,10 @@ export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = 
   const bannerHeadline = slide?.title && slide.title !== effectiveTitle ? slide.title : null;
   const hasPromotion = slide?.promotionId != null && (slide.code != null || slide.promotionName != null);
   const ctaDestination = ctaTo ?? (hasPromotion ? `${VOUCHER_HUNT_URL}?promotionId=${slide!.promotionId}` : VOUCHER_HUNT_URL);
+  const pendingLabel = ctaAction?.pendingLabel;
 
   useEffect(() => {
-    setClaimed(false);
+    setOpening(false);
     setCopied(false);
     setPreviewImage(false);
     return () => {
@@ -124,10 +127,13 @@ export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = 
     return () => { document.body.style.overflow = previousOverflow; };
   }, [slide]);
 
-  function handleCtaClick(event: React.MouseEvent) {
-    event.preventDefault();
-    if (claimed || !slide) return;
-    setClaimed(true);
+  function handleCtaClick() {
+    if (opening || pendingLabel || !slide) return;
+    if (ctaAction) {
+      ctaAction.onClick();
+      return;
+    }
+    setOpening(true);
     timer.current = window.setTimeout(() => navigate(ctaDestination), 380);
   }
 
@@ -348,8 +354,7 @@ export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = 
           {hasPromotion && !hideCta && (
             <button
               type="button"
-              onClick={(event) => {
-                if (claimed) return;
+              onClick={() => {
                 if (ctaBlockedReason) {
                   showToast({
                     type: "info",
@@ -358,18 +363,21 @@ export default function PromotionDetailModal({ slide, onClose, ctaTo, hideCta = 
                   });
                   return;
                 }
-                handleCtaClick(event);
+                handleCtaClick();
               }}
-              disabled={claimed}
-              aria-disabled={claimed || Boolean(ctaBlockedReason) || undefined}
+              disabled={opening || Boolean(pendingLabel)}
+              aria-busy={Boolean(pendingLabel) || undefined}
+              aria-disabled={opening || Boolean(pendingLabel || ctaBlockedReason) || undefined}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold text-white shadow-sm transition active:scale-[0.99]",
                 ctaBlockedReason
                   ? "cursor-not-allowed bg-slate-400 hover:bg-slate-400"
-                  : claimed ? "bg-emerald-600" : "bg-brand-600 hover:bg-brand-700",
+                  : opening ? "bg-emerald-600" : "bg-brand-600 hover:bg-brand-700",
               )}
             >
-              {claimed ? (
+              {pendingLabel ? (
+                <><LoadingSpinner variant="inline" className="h-3.5 w-3.5" /> {pendingLabel}</>
+              ) : opening ? (
                 <>{t("promos.modal.opening")} <Check className="h-3.5 w-3.5 animate-pulse" /></>
               ) : ctaBlockedReason ? (
                 <><Lock className="h-3.5 w-3.5" /> {slide.popupCtaLabel || t("promos.modal.ctaDefault")}</>

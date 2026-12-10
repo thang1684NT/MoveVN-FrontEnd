@@ -1,4 +1,56 @@
 {
+  "phases": {
+    "title": "Handover steps",
+    "Contract": "Step 1 · Sign the contract",
+    "CheckIn": "Step 2 · Check-in / Pickup",
+    "CheckOut": "Step 3 · Check-out / Return",
+    "checkinContractHint": "The customer and owner must both sign the contract before pickup.",
+    "receiptLocked": "Complete the report and surcharge payment first. For direct payments, the owner must confirm receiving the full amount before confirming vehicle receipt.",
+    "status": {
+      "signed": "Signed by both parties",
+      "stopped": "Stopped",
+      "awaitingDeposit": "Awaiting deposit",
+      "loadingContract": "Checking contract",
+      "awaitingSignatures": "Awaiting both signatures",
+      "awaitingCustomerSignature": "Awaiting customer signature",
+      "awaitingOwnerSignature": "Awaiting owner signature",
+      "checkedIn": "Pickup confirmed",
+      "awaitingContract": "Awaiting signed contract",
+      "revisionRequired": "Report revision required",
+      "awaitingCustomerCheckIn": "Awaiting customer pickup confirmation",
+      "awaitingCheckInReport": "Awaiting owner check-in report",
+      "awaitingPickupTime": "Awaiting pickup time",
+      "completed": "Return and vehicle receipt complete",
+      "awaitingCheckIn": "Awaiting check-in",
+      "awaitingSurcharge": "Awaiting surcharge payment",
+      "awaitingCustomerCheckOut": "Awaiting customer return confirmation",
+      "awaitingMoneyReceipt": "Awaiting owner payment confirmation",
+      "awaitingVehicleReceipt": "Awaiting owner vehicle receipt",
+      "awaitingCheckOutReport": "Awaiting owner check-out report"
+    },
+    "checkoutTitle": "Check-out completion phases",
+    "checkout": {
+      "report": "Record condition and surcharges",
+      "customer": "Customer confirms the report",
+      "payment": "Pay / confirm money received",
+      "receipt": "Owner confirms vehicle receipt"
+    },
+    "checkoutHint": {
+      "report": "The owner inspects the vehicle, records any surcharges and sends the report for customer review.",
+      "customer": "The customer reviews the report, return time and surcharges before confirming. Resolve any discrepancies first.",
+      "payment": "Surcharges remain unpaid. Pay by wallet or directly and wait for the owner to confirm receipt of the money. Vehicle receipt remains locked.",
+      "receiveMoney": "The customer chose direct payment. Confirm receiving the money only after receiving the full amount; vehicle receipt is unlocked next.",
+      "receipt": "The report is confirmed and no surcharges remain unpaid. The owner can inspect and confirm vehicle receipt to complete the trip.",
+      "complete": "The report, surcharge payment and vehicle receipt are complete."
+    }
+  },
+  "nextSection": {
+    "label": "Next step",
+    "Contract": "Complete the contract",
+    "CheckIn": "Check-in · Vehicle handover",
+    "CheckOut": "Check-out · Vehicle return",
+    "contractHint": "Deposit paid. Open the highlighted contract below and complete both parties’ signatures before pickup."
+  },
   "bookedVehicle": {
     "view": "View vehicle details",
     "year": "Model year",
@@ -570,6 +622,12 @@
       "remove": "Remove photo"
     },
     "gallery": {
+      "groups": {
+        "outside": "Exterior",
+        "inside": "Interior / dashboard",
+        "extra": "Additional / damage photos",
+        "unclassified": "Unclassified"
+      },
       "aria": "Inspection photos",
       "viewAria": "View inspection photo {{index}}",
       "alt": "Inspection photo {{index}}",
@@ -796,6 +854,8 @@
       "Done"
     ],
     "next": {
+      "confirmExternalSurcharge": "Confirm receiving the full direct surcharge payment before confirming vehicle receipt.",
+      "waitSurcharge": "Await full surcharge payment. Vehicle receipt becomes available after these charges are paid.",
       "approve": "Tap “Approve booking” so the customer can pay the deposit.",
       "waitApproval": "Waiting for the owner to approve the booking request.",
       "payDeposit": "Tap “Pay deposit” before the deadline.",

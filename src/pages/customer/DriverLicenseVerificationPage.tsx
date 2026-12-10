@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   Bike,
@@ -35,6 +36,8 @@ import {
   translateDriverLicenseMessage,
 } from "@/features/driverLicenses/driverLicenseDisplay";
 import { getMyDriverLicense, submitDriverLicense } from "@/features/driverLicenses/services/driverLicenseService";
+import { formatLicenseDate, getLicenseExpiryState } from "@/features/driverLicenses/driverLicenseExpiry";
+import LicenseExpiryNotice from "@/features/driverLicenses/components/LicenseExpiryNotice";
 import type { DriverLicenseStatusResponse, DriverLicenseSubmitResponse } from "@/features/driverLicenses/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
 
@@ -79,12 +82,13 @@ function getStatusTone(status: string) {
 
 export default function DriverLicenseVerificationPage() {
   const { t } = useTranslation("accountVerification");
+  const [searchParams] = useSearchParams();
   const [status, setStatus] = useState<DriverLicenseStatusResponse | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [result, setResult] = useState<DriverLicenseSubmitResponse | null>(null);
-  const [requestedVehicleType, setRequestedVehicleType] = useState<"Motorbike" | "Car">("Motorbike");
+  const [requestedVehicleType, setRequestedVehicleType] = useState<"Motorbike" | "Car">(() => searchParams.get("vehicleType") === "Car" ? "Car" : "Motorbike");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [licenseModalOpen, setLicenseModalOpen] = useState(false);
@@ -93,6 +97,11 @@ export default function DriverLicenseVerificationPage() {
   const [isCompatibilityLoading, setIsCompatibilityLoading] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const type = searchParams.get("vehicleType");
+    if (type === "Car" || type === "Motorbike") setRequestedVehicleType(type);
+  }, [searchParams]);
 
   useEffect(() => {
     let ignore = false;
@@ -200,6 +209,7 @@ export default function DriverLicenseVerificationPage() {
 
   const resultFlags = formatDriverLicenseFlags(result?.flags);
   const selectedLicense = status?.licenses?.find((license) => license.vehicleType === requestedVehicleType) ?? null;
+  const expiryState = getLicenseExpiryState(selectedLicense, new Date(nowMs));
   const selectedTypeVerified =
     Boolean(selectedLicense) || (status?.verifiedVehicleTypes?.some((type) => type === requestedVehicleType) ?? false);
   const selectedTypeHasLatestRequest = status?.latestRequest?.requestedVehicleType === requestedVehicleType;
@@ -306,6 +316,7 @@ export default function DriverLicenseVerificationPage() {
                     {driverLicenseStatusLabel[selectedStatus] ?? selectedStatus}
                   </StatusBadge>
                   {selectedConfidence != null ? <StatusBadge>{`OCR ${Math.round(selectedConfidence * 100)}%`}</StatusBadge> : null}
+                  {selectedLicense ? <StatusBadge tone={expiryState === "Expired" ? "rose" : expiryState === "ExpiringSoon" || expiryState === "Unknown" ? "amber" : "emerald"}>{t(`licenseExpiry.${expiryState}`)}</StatusBadge> : null}
                 </div>
 
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
@@ -335,6 +346,14 @@ export default function DriverLicenseVerificationPage() {
                     <dd className="mt-1 font-semibold text-text-primary">{formatDate(selectedVerifiedAt)}</dd>
                   </div>
                   <div>
+                    <dt className="text-text-muted">{t("licenseExpiry.issueDate")}</dt>
+                    <dd className="mt-1 font-semibold text-text-primary">{formatLicenseDate(selectedLicense?.licenseIssueDate)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-text-muted">{t("licenseExpiry.expiryDate")}</dt>
+                    <dd className="mt-1 font-semibold text-text-primary">{expiryState === "Unlimited" ? t("licenseExpiry.Unlimited") : formatLicenseDate(selectedLicense?.licenseExpiryDate)}</dd>
+                  </div>
+                  <div>
                     <dt className="text-text-muted">{t("driverLicense.updateAt")}</dt>
                     <dd className="mt-1 font-semibold text-text-primary">
                       {isCooldownActive && cooldownTarget ? formatDate(cooldownTarget) : t("driverLicense.canSubmitNow")}
@@ -357,6 +376,8 @@ export default function DriverLicenseVerificationPage() {
               </div>
             </div>
           </SectionPanel>
+
+          <LicenseExpiryNotice license={selectedLicense} vehicleType={requestedVehicleType} showRenew={false} />
 
           <SectionPanel
             title={t("driverLicense.uploadPanelTitle")}

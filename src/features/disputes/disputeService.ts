@@ -56,6 +56,18 @@ export async function getDisputeById(id: number) {
   return res.data.data!;
 }
 
+export async function downloadDisputePdf(id: number) {
+  const response = await apiClient.get<Blob>(`${endpoints.disputes.byId(id)}/pdf`, { responseType: "blob" });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `MoveVN-tranh-chap-${id}.pdf`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function investigateDispute(id: number) {
   const res = await apiClient.put<ApiResponse<DisputeDetailResponse>>(endpoints.disputes.investigate(id));
   return res.data.data!;
