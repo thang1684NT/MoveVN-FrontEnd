@@ -1,10 +1,11 @@
 import { Camera, CheckCircle2, ClipboardCheck, Clock3, Gauge, Fuel } from "lucide-react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import InspectionComparison from "@/features/booking/components/InspectionComparison";
 import type { InspectionReportResponse } from "@/features/booking/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
 
-export default function DisputeInspectionReview({ reports }: { reports: InspectionReportResponse[] }) {
+function DisputeInspectionReview({ reports }: { reports: InspectionReportResponse[] }) {
   const { t } = useTranslation("disputes");
   const latest = (type: string) => reports.filter(report => report.type === type)
     .sort((a, b) => (b.version ?? 1) - (a.version ?? 1) || +new Date(b.createdAt) - +new Date(a.createdAt))[0];
@@ -54,3 +55,5 @@ export default function DisputeInspectionReview({ reports }: { reports: Inspecti
     </div>
   </section>;
 }
+
+export default memo(DisputeInspectionReview);

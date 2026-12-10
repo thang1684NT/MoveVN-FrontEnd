@@ -10,6 +10,7 @@ import DisputeEscalationForm from "@/features/disputes/DisputeEscalationForm";
 import DisputeWorkflowSummary from "@/features/disputes/DisputeWorkflowSummary";
 import DisputeConfirmationStatus from "@/features/disputes/DisputeConfirmationStatus";
 import DisputeBookingDocuments from "@/features/disputes/DisputeBookingDocuments";
+import DisputeBookingPicker from "@/features/disputes/DisputeBookingPicker";
 import DisputeInspectionReview from "@/features/disputes/DisputeInspectionReview";
 import DisputeEvidenceReference from "@/features/disputes/DisputeEvidenceReference";
 import DisputePdfButton from "@/features/disputes/DisputePdfButton";
@@ -139,8 +140,10 @@ export default function DisputePage() {
   const [items, setItems] = useState<DisputeListItem[]>([]);
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
+  const bookingCache = useRef(new Map<string, { loadedAt: number; result: Promise<BookingResponse[]> }>());
   const [selected, setSelected] = useState<DisputeDetailResponse | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [detailClosing, setDetailClosing] = useState(false);
   const [detailRefreshing, setDetailRefreshing] = useState(false);
   const [detailSection, setDetailSection] = useState<"documents" | "inspections" | "handling">("documents");
   const detailRequest = useRef(0);
@@ -195,6 +198,9 @@ export default function DisputePage() {
 
   const createRef = useDialogFocus(showCreateFormModal, () => { if (!isSubmitting && !showCreateConfirm) setShowCreateFormModal(false); });
   const confirmRef = useDialogFocus(showCreateConfirm, () => { if (!isSubmitting) setShowCreateConfirm(false); });
+  const isTrafficFineCreate = createForm.reportType === "TrafficFine";
+  const selectedBooking = useMemo(() => bookings.find(booking => String(booking.id) === createForm.bookingId), [bookings, createForm.bookingId]);
+  const selectBooking = useCallback((bookingId: string) => setCreateForm(prev => ({ ...prev, bookingId })), []);
 
   const title = useMemo(() => {
     if (isAdmin) return t("title.admin");
@@ -212,11 +218,24 @@ export default function DisputePage() {
   }
 
   function closeDetail() {
-    if (isSubmitting) return;
+    if (isSubmitting || detailClosing) return;
     detailRequest.current++;
-    setSelected(null);
-    setDetailLoading(false);
+    setDetailClosing(true);
   }
+
+  useEffect(() => {
+    if (!detailClosing) return;
+    const requestId = detailRequest.current;
+    let cancelled = false;
+    const transitions = detailRef.current?.getAnimations() ?? [];
+    void Promise.allSettled(transitions.map(transition => transition.finished)).then(() => {
+      if (cancelled || requestId !== detailRequest.current) return;
+      setSelected(null);
+      setDetailLoading(false);
+      setDetailClosing(false);
+    });
+    return () => { cancelled = true; };
+  }, [detailClosing, detailRef]);
 
   const load = useCallback(async (nextPage: number, status: string, search: string, background = false) => {
     const requestId = ++listRequest.current;
@@ -274,17 +293,24 @@ export default function DisputePage() {
     setBookingsLoading(true);
     void (async () => {
       try {
-        const loaded: BookingResponse[] = [];
-        for (const s of createForm.reportType === "TrafficFine" ? ["Completed", "Returned", "Returning", "InProgress"] : ["Completed", "Returned", "Returning"]) {
-          let fetched = 0;
-          for (let bookingPage = 1; ; bookingPage++) {
-            const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status: s, page: bookingPage, pageSize: 50 });
-            loaded.push(...result.items);
-            fetched += result.items.length;
-            if (cancelled) return;
-            if (!result.items.length || fetched >= result.totalCount) break;
-          }
-        }
+        const statuses = isTrafficFineCreate ? ["Completed", "Returned", "Returning", "InProgress"] : ["Completed", "Returned", "Returning"];
+        const groups = await Promise.all(statuses.map(status => {
+          const key = `${user?.userId}:${role}:${status}`;
+          const cached = bookingCache.current.get(key);
+          if (cached && Date.now() - cached.loadedAt < 60_000) return cached.result;
+          const result = (async () => {
+            const loaded: BookingResponse[] = [];
+            for (let bookingPage = 1; ; bookingPage++) {
+              const result = await (role === "Owner" ? getOwnerBookings : getMyBookings)({ status, page: bookingPage, pageSize: 50 });
+              loaded.push(...result.items);
+              if (!result.items.length || loaded.length >= result.totalCount) return loaded;
+            }
+          })().catch(error => { bookingCache.current.delete(key); throw error; });
+          bookingCache.current.set(key, { loadedAt: Date.now(), result });
+          return result;
+        }));
+        if (cancelled) return;
+        const loaded = [...new Map(groups.flat().map(booking => [booking.id, booking])).values()];
         loaded.sort((a, b) => +new Date(b.startDate) - +new Date(a.startDate));
         setBookings(loaded);
       } catch (error) {
@@ -292,10 +318,11 @@ export default function DisputePage() {
       } finally { if (!cancelled) setBookingsLoading(false); }
     })();
     return () => { cancelled = true; };
-  }, [showCreateFormModal, canCreate, role, createForm.reportType, t]);
+  }, [showCreateFormModal, canCreate, role, user?.userId, isTrafficFineCreate, t]);
 
   const openDetail = useCallback(async (id: number) => {
     const requestId = ++detailRequest.current;
+    setDetailClosing(false);
     setDetailLoading(true);
     setDetailSection("documents");
     setSelected(null);
@@ -359,7 +386,7 @@ export default function DisputePage() {
   useDisputeUpdateListener(({ disputeId }) => {
     if (isSubmitting || detailLoading) return;
     void load(page, statusFilter, keyword, true);
-    if (selected?.id === disputeId) void refreshDetail();
+    if (!detailClosing && selected?.id === disputeId) void refreshDetail();
   });
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -375,6 +402,7 @@ export default function DisputePage() {
 
   function handleCreateClick(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting || bookingsLoading || !selectedBooking || !createForm.description.trim()) return;
     if (createForm.reportType === "TrafficFine" && (!validProofFiles(createEvidenceImages.map(i => i.file))
       || !fineForm.noticeNumber.trim() || !fineForm.issuingAuthority.trim() || !fineForm.licensePlate.trim()
       || !fineForm.violationAt || !fineForm.dueAt || !Number.isSafeInteger(Number(fineForm.amount)) || Number(fineForm.amount) <= 0
@@ -416,6 +444,7 @@ export default function DisputePage() {
       setFineForm({ ...emptyTrafficFineForm }); setOwnerReceiptFiles([]);
       setCreateForm({ bookingId: "", reportType: "Other", description: "", evidenceUrls: "" });
       setShowCreateFormModal(false);
+      bookingCache.current.clear();
       await openDetail(dispute.id);
       showToast({ type: "success", title: t("toast.createdTitle"), message: t("toast.createdMessage") });
       await load(1, statusFilter, keyword);
@@ -817,15 +846,26 @@ export default function DisputePage() {
 
       {/* Centered dispute workspace */}
       {(selected || detailLoading) && (
-        createPortal(<div className="fixed inset-0 z-[100] overflow-hidden">
+        createPortal(<div className="dispute-detail-modal fixed inset-0 z-[100] overflow-hidden" data-closing={detailClosing || undefined}>
           {/* Overlay */}
           <div
-            className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm transition-opacity"
+            className="dispute-modal-overlay absolute inset-0"
             onClick={closeDetail}
           />
 
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-2 sm:p-5 lg:p-8">
-            <div ref={detailRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("detail.drawerAria")} className="dispute-detail pointer-events-auto">
+            <div
+              ref={detailRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("detail.drawerAria")}
+              className="dispute-detail pointer-events-auto"
+              onClickCapture={detailClosing ? event => {
+                event.preventDefault();
+                event.stopPropagation();
+              } : undefined}
+            >
               {/* Header */}
               <header className="dispute-detail-header">
                 <div className="dispute-detail-heading">
@@ -907,7 +947,7 @@ export default function DisputePage() {
                     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                       {evidenceList(selected.evidenceUrls).map((url) => (
                         <button type="button" key={url} onClick={() => setPreviewImage(url)} className="group block overflow-hidden rounded-lg border border-ui-border" aria-label={t("workspace.zoomEvidence")}>
-                          <img src={url} alt={t("detail.initialEvidence")} className="aspect-square w-full object-cover transition-transform group-hover:scale-105" />
+                          <img src={url} loading="lazy" decoding="async" alt={t("detail.initialEvidence")} className="aspect-square w-full object-cover transition-transform group-hover:scale-105" />
                         </button>
                       ))}
                     </div>
@@ -937,7 +977,7 @@ export default function DisputePage() {
                         </div>
                         <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>
                         <div className="mt-2 grid grid-cols-3 gap-2">
-                          {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>)}
+                          {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} loading="lazy" decoding="async" alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>)}
                         </div>
                         <p className="mt-1 text-xs text-text-muted">{formatDateTime(submission.createdAt)}</p>
                       </div>
@@ -1187,32 +1227,20 @@ export default function DisputePage() {
       )}
 
       {showCreateFormModal && (
-        createPortal(<div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
-          <div ref={createRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("create.title")} className="w-full max-w-2xl rounded-2xl border border-ui-border bg-surface-card p-5 shadow-xl max-h-[92dvh] overflow-y-auto sm:p-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-text-primary">{t("create.title")}</h3>
+        createPortal(<div className="dispute-modal-overlay fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5">
+          <div ref={createRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("create.title")} aria-describedby="dispute-create-hint" className="dispute-create">
+            <header className="dispute-create-header">
+              <div><h3>{t("create.title")}</h3><p id="dispute-create-hint">{t("create.hint")}</p></div>
               <button type="button" aria-label={t("detail.closeAria")} disabled={isSubmitting} onClick={() => setShowCreateFormModal(false)} className="ui-icon-button text-text-muted hover:text-text-secondary">
                 <X className="h-5 w-5" />
               </button>
-            </div>
-            <form onSubmit={handleCreateClick} className="mt-4 space-y-4">
-              <label className="block text-sm font-medium text-text-secondary">
-                {t("create.bookingLabel")}
-                 <select
-                  aria-label={t("create.bookingLabel")}
-                   required
-                  disabled={bookingsLoading}
-                  value={createForm.bookingId}
-                  onChange={(event) => setCreateForm((prev) => ({ ...prev, bookingId: event.target.value }))}
-                  className="mt-1 h-10 w-full rounded-md border border-ui-border-strong px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                >
-                  <option value="">{bookingsLoading ? t("create.bookingLoading") : t("create.bookingPlaceholder")}</option>
-                   {bookings.map(booking => <option key={booking.id} value={booking.id}>{booking.bookingCode} · {booking.vehicleName || t("create.vehicleFallback")} · {formatDateTime(booking.startDate)} → {formatDateTime(booking.endDate)}</option>)}
-                 </select>
-               </label>
+            </header>
+            <form onSubmit={handleCreateClick} className="dispute-create-form">
+              <fieldset disabled={isSubmitting} className="dispute-create-scroll">
+              <DisputeBookingPicker bookings={bookings} loading={bookingsLoading} value={createForm.bookingId} onChange={selectBooking} />
                {(() => {
-                 const booking = bookings.find(item => String(item.id) === createForm.bookingId);
-                 return booking ? <dl className="grid gap-3 rounded-xl border border-ui-border bg-surface-base p-4 text-sm sm:grid-cols-2">
+                 const booking = selectedBooking;
+                 return booking ? <dl className="dispute-booking-facts grid gap-3 rounded-xl border border-ui-border bg-surface-base p-4 text-sm sm:grid-cols-2">
                    <div className="sm:col-span-2"><dt className="text-xs text-text-muted">{t("create.vehicleLabel")}</dt><dd className="mt-1 font-semibold">{booking.vehicleName || t("create.vehicleFallback")}{booking.vehicleDetails?.licensePlate ? ` · ${booking.vehicleDetails.licensePlate}` : ""}</dd></div>
                    <div><dt className="text-xs text-text-muted">{t("create.pickupAt")}</dt><dd className="mt-1 tabular-nums">{formatDateTime(booking.startDate)}</dd></div>
                    <div><dt className="text-xs text-text-muted">{t("create.returnAt")}</dt><dd className="mt-1 tabular-nums">{formatDateTime(booking.endDate)}</dd></div>
@@ -1246,37 +1274,40 @@ export default function DisputePage() {
                   className="mt-1 w-full resize-y rounded-md border border-ui-border-strong px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                 />
               </label>
-              <div className="space-y-2">
+              <div className="dispute-create-evidence space-y-2">
                 <p className="text-sm font-medium text-text-secondary">{t("create.evidenceLabel", { count: createEvidenceImages.length, max: MAX_EVIDENCE_IMAGES })}</p>
                 <div className="flex flex-wrap gap-2">
                   {createEvidenceImages.map((image) => (
-                    <div key={image.id} className="group relative h-20 w-20 overflow-hidden rounded-md border border-ui-border">
+                    <div key={image.id} className="dispute-create-thumbnail group relative overflow-hidden rounded-md border border-ui-border">
                       <button type="button" className="h-full w-full" aria-label={t("bookingGuide:view", { index: 1 })} onClick={() => setPreviewImage(image.previewUrl)}><img src={image.previewUrl} alt="Evidence" className="h-full w-full object-cover" /></button>
                       <button
                         type="button"
+                        aria-label={t("create.removeEvidence")}
                         onClick={() => removeCreateEvidenceImage(image.id)}
-                        className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                        className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded bg-slate-950/70 text-white"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   ))}
                   {createEvidenceImages.length < MAX_EVIDENCE_IMAGES && (
-                    <label className="flex h-20 w-20 cursor-pointer items-center justify-center rounded-md border-2 border-dashed border-ui-border-strong text-text-muted transition-colors hover:border-brand-400 hover:text-brand-500">
+                    <label className="dispute-create-upload flex cursor-pointer items-center justify-center rounded-md border border-dashed border-ui-border-strong text-text-muted transition-colors hover:border-brand-400 hover:text-brand-500">
                       <FileImage className="h-5 w-5" />
-                      <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => selectCreateEvidenceImages(event.target.files)} />
+                      <input type="file" aria-label={t("create.addEvidence")} multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => { selectCreateEvidenceImages(event.target.files); event.target.value = ""; }} />
                     </label>
                   )}
                 </div>
+                <p className="dispute-create-evidence-hint">{t("create.evidenceHint")}</p>
               </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <Button type="button" variant="secondary" onClick={() => setShowCreateFormModal(false)}>
+              </fieldset>
+              <footer className="dispute-create-footer">
+                <Button type="button" size="sm" variant="secondary" disabled={isSubmitting} onClick={() => setShowCreateFormModal(false)}>
                   {t("common:cancel")}
                 </Button>
-                <Button type="submit" isLoading={isSubmitting} disabled={!createForm.bookingId || !createForm.description.trim()}>
+                <Button type="submit" size="sm" isLoading={isSubmitting} disabled={isSubmitting || bookingsLoading || !selectedBooking || !createForm.description.trim()}>
                   <Send className="h-4 w-4" /> {t("create.submit")}
                 </Button>
-              </div>
+              </footer>
             </form>
           </div>
         </div>, document.body)
@@ -1284,10 +1315,10 @@ export default function DisputePage() {
 
       {showCreateConfirm && (
         createPortal(<div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/50 p-4">
-          <div ref={confirmRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("confirmCreate.title")} className="w-full max-w-md rounded-xl bg-surface-card p-6 shadow-xl">
+          <div ref={confirmRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("confirmCreate.title")} className="dispute-create-confirm w-full max-w-md rounded-xl bg-surface-card p-5 shadow-xl">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-6 w-6 text-amber-500" />
-              <h3 className="text-lg font-bold text-text-primary">{t("confirmCreate.title")}</h3>
+              <h3 className="text-base font-semibold text-text-primary">{t("confirmCreate.title")}</h3>
             </div>
             <p className="mt-3 text-sm text-text-secondary">
               {createForm.reportType === "TrafficFine"

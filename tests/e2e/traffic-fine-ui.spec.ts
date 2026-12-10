@@ -220,7 +220,8 @@ test("owner creates structured notice with separately signed prepaid receipt", a
   await page.getByRole("button", { name: "Đóng chi tiết", exact: true }).click();
   await page.getByRole("button", { name: "Tạo tranh chấp", exact: false }).first().click();
   await page.getByLabel("Loại vấn đề", { exact: true }).selectOption("TrafficFine");
-  await page.getByLabel("Mã booking").selectOption("88");
+  await page.getByRole("button", { name: "Mã booking", exact: true }).click();
+  await page.getByRole("option", { name: /BK-88/ }).click();
   await page.getByLabel("Số thông báo / biên bản").fill("BB-002");
   await page.getByLabel("Đơn vị thông báo").fill("Đơn vị A");
   await page.getByLabel("Biển số xe", { exact: true }).fill("43A1-12345");
