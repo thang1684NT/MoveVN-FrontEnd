@@ -93,7 +93,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const refreshSequence = useRef(0);
   const hydrated = useRef(false);
   const latestAnswerId = [...items].reverse().find(item => item.answer)?.id;
-  const latestConfirmationId = [...items].reverse().find(item => item.answer?.blocks?.some(block => block.type === "confirmCard"))?.id;
+  const latestActionId = [...items].reverse().find(item => item.answer?.blocks?.some(block => ["confirmCard", "addressCard"].includes(block.type)))?.id;
   useEffect(() => { setRevision(value => value + 1); }, [latestAnswerId]);
   const earliestPage = useRef<number | null>(null);
   const generation = useRef(0);
@@ -403,7 +403,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
             item={item} vote={item.requestId ? votes[item.requestId] : undefined} onVote={vote} onSend={send} onNavigate={onNavigate}
             onBook={user.roles.includes("Customer") && item.status === "Completed" && !closed ? openBooking : undefined}
             disabled={busy || pending || staff || closed || loading} conversationId={conversation?.id} onChanged={onChanged}
-            latestDraftVersion={latestDraftVersion} latestConfirmationId={latestConfirmationId} pending={pending}
+            latestDraftVersion={latestDraftVersion} latestActionId={latestActionId} pending={pending}
             onHandoff={user.roles.includes("Customer") ? () => { setStaffNote(lastQuestion ?? ""); setConfirmStaff(true); } : undefined}
           />)}</div>
           {(pending || busy) && <div role="status" aria-label={text("Trợ lý đang phản hồi")} className="assistant-thinking assistant-message-enter mt-5 flex min-h-10 items-center gap-3 text-xs text-text-muted"><Mascot size={40} mood="thinking" /><span aria-hidden="true" className="assistant-thinking-dots flex gap-1 rounded-xl bg-brand-50 px-3 py-3 text-brand-600"><i /><i /><i /></span><span>{busy ? text("Đang gửi tin nhắn…") : uncertain ?? progress}</span></div>}
@@ -447,12 +447,12 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
 // Keep the existing messages and vehicle cards out of the composer's keystroke
 // renders. New receipts still replace their own row immediately.
 const AssistantMessage = memo(function AssistantMessage({ item, vote, onVote, onSend, onNavigate, onBook, disabled,
-  conversationId, onChanged, latestDraftVersion, latestConfirmationId, pending, onHandoff }: {
+  conversationId, onChanged, latestDraftVersion, latestActionId, pending, onHandoff }: {
   item: TimelineItem; vote?: boolean; onVote: (id: string, helpful: boolean) => Promise<void>;
   onSend: (content: string, context?: AssistantReferenceContext) => Promise<void>; onNavigate: () => void;
   onBook?: (vehicle: ResourceCard, period?: { startAt?: string; endAt?: string }) => void;
   disabled: boolean; conversationId?: string; onChanged: () => void;
-  latestDraftVersion: number; latestConfirmationId?: string; pending: boolean; onHandoff?: () => void;
+  latestDraftVersion: number; latestActionId?: string; pending: boolean; onHandoff?: () => void;
 }) {
   const { text, locale } = useAssistantText(item.answer?.replyLocale ?? item.replyLocale);
   return <AssistantLocaleProvider locale={locale}><div className="assistant-message-enter space-y-3"><div className={item.role === "user" ? "flex justify-end" : ""}>
@@ -460,7 +460,7 @@ const AssistantMessage = memo(function AssistantMessage({ item, vote, onVote, on
       {item.role !== "user" && <p className="assistant-message-label mb-1.5 flex items-center gap-1.5 text-xs font-medium text-brand-700 dark:text-brand-400">{item.role === "staff" ? <Headphones size={13} /> : <Mascot size={28} />}{item.role === "staff" ? text("Nhân viên MoveVN") : "MoveVN AI"}</p>}
       {item.status === "Stale" ? <p className="whitespace-pre-wrap break-words leading-6 [overflow-wrap:anywhere]">{assistantError("AI_SOURCE_STALE", locale)}</p> : item.role === "user" ? <p className="whitespace-pre-wrap break-words leading-6 [overflow-wrap:anywhere]">{item.content}</p> : <AssistantMarkdown content={item.content} />}
       {item.answer && <AnswerDetails answer={item.answer} onNavigate={onNavigate} onBook={onBook} onHandoff={onHandoff} onAsk={item.requestId ? vehicleId => void onSend(text("Cho tôi biết thêm về xe này"), { vehicleId, source: "assistant_card", sourceMessageId: item.requestId }) : undefined} onMore={() => void onSend(text("Xem thêm xe theo các điều kiện vừa tìm"))} disabled={disabled} />}
-      {item.answer?.blocks && conversationId && <AgentBlocks blocks={item.answer.blocks} conversationId={conversationId} onChanged={onChanged} onBooked={onNavigate} disabled={disabled || !answerActionsAllowed(item, latestDraftVersion < 0 ? undefined : latestDraftVersion, pending) || item.id !== latestConfirmationId} />}
+      {item.answer?.blocks && conversationId && <AgentBlocks blocks={item.answer.blocks} conversationId={conversationId} onChanged={onChanged} onContinue={onSend} onBooked={onNavigate} disabled={disabled || !answerActionsAllowed(item, latestDraftVersion < 0 ? undefined : latestDraftVersion, pending) || item.id !== latestActionId} />}
       {item.role === "assistant" && item.status === "Completed" && item.requestId && <div className="mt-2 flex gap-1">{[true, false].map((helpful) => <button key={String(helpful)} className={`flex h-7 w-7 items-center justify-center rounded ${vote === helpful ? "bg-brand-50 text-brand-700" : "text-text-muted hover:bg-surface-subtle"}`} aria-label={helpful ? text("Câu trả lời hữu ích") : text("Câu trả lời chưa hữu ích")} aria-pressed={vote === helpful} title={helpful ? text("Hữu ích") : text("Chưa hữu ích")} onClick={() => void onVote(item.requestId!, helpful)}>{helpful ? <ThumbsUp size={13} /> : <ThumbsDown size={13} />}</button>)}</div>}
     </div>
   </div>

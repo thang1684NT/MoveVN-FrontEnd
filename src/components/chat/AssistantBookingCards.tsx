@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { confirmAction, getAssistantPaymentStatus, getDraft, getDraftPaymentLink, prepareDraft, type AssistantBlock, type AssistantQuote, type BookingDraft, type DraftSlots, type CancellationProposal, type ConfirmResult, type PaymentLink } from "@/features/assistant/assistantService";
 import { assistantFailure } from "@/features/assistant/assistantService";
 import { actionIsExpired } from "@/features/assistant/assistantProtocol";
+import { AssistantAddressCard } from "./AssistantAddressCard";
 
 const button = "mt-2 rounded-lg bg-brand-700 px-3 py-2 text-sm text-white disabled:opacity-40";
 
@@ -101,17 +102,18 @@ export function ConfirmationCard({ conversationId, proposal, onChanged, onBooked
       : bookingDraft?.quote && <QuoteCard quote={bookingDraft.quote} slots={bookingDraft.slots} />}
     {rose && !result && <label className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-amber-900"><input type="checkbox" checked={ack} onChange={e => setAck(e.target.checked)} />{text("Giá tăng so với báo giá trước. Tôi đồng ý giá mới.")} </label>}
     {error && <p role="alert" className="mt-2 text-rose-700">{error}</p>}
-    {result ? <><p role="status" className="mt-2 font-semibold">{result.status === "Cancelled" ? text("Đơn đã hủy.") : text("Đơn đã tạo, bạn có thể thanh toán bên dưới.")}</p>
+    {result ? <><p role="status" className="mt-2 font-semibold">{result.status === "Cancelled" ? text("Đơn đã hủy.") : text("Yêu cầu thuê đã được tạo. Bạn mở đơn để theo dõi chủ xe duyệt và bước tiếp theo.")}</p>
       {result.message && locale === "vi" && <p>{result.message}</p>}
-      {result.status === "PaymentPending" && result.bookingId && <BookingPaymentCard conversationId={conversationId} bookingId={result.bookingId} initial={result.payment} />}</>
+      {result.status === "PaymentPending" && result.payment && result.bookingId && <BookingPaymentCard conversationId={conversationId} bookingId={result.bookingId} initial={result.payment} />}</>
       : <>{(disabled || actionIsExpired(current)) && <p className="mt-2 text-text-muted">{text("Thông tin đã thay đổi hoặc hết hạn. Hãy báo giá lại trước khi xác nhận.")} </p>}<button disabled={disabled || actionIsExpired(current) || busy || !current.confirmToken || Boolean(rose && !ack)} onClick={() => void confirm()} className={button}>{busy ? <Loader2 size={16} className="animate-spin" /> : cancel ? text("Xác nhận hủy đơn") : text("Xác nhận đặt xe")}</button>
       {!cancel && <button disabled={busy} onClick={() => void requote()} className="ml-3 text-brand-700 underline">{text("Báo giá lại")} </button>}</>}
   </div>;
 }
 
-export function AgentBlocks({ blocks, conversationId, onChanged, onBooked, disabled = false }: { blocks: AssistantBlock[]; conversationId: string; onChanged: () => void; onBooked?: (bookingId: number) => void; disabled?: boolean }) {
+export function AgentBlocks({ blocks, conversationId, onChanged, onBooked, onContinue, disabled = false }: { blocks: AssistantBlock[]; conversationId: string; onChanged: () => void; onBooked?: (bookingId: number) => void; onContinue?: (content: string) => Promise<void>; disabled?: boolean }) {
   const { text } = useAssistantText();
   return <>{blocks.map((block, index) => {
+    if (block.type === "addressCard") return <AssistantAddressCard key={index} data={block.data} conversationId={conversationId} disabled={disabled} onChanged={onChanged} onContinue={onContinue} />;
     if (block.type === "confirmCard") return <ConfirmationCard key={index} conversationId={conversationId} proposal={block.data as unknown as BookingDraft | CancellationProposal} onChanged={onChanged} onBooked={onBooked} disabled={disabled} />;
     if (block.type === "quoteCard") return <div key={index} className="mt-3"><QuoteCard quote={block.data as unknown as AssistantQuote} /></div>;
     if (block.type === "draftCard") return <p key={index} className="mt-2 text-xs text-text-muted">{text("Thông tin đặt xe đã lưu. Bạn có thể tiếp tục trong chat hoặc mở Đặt xe nhanh.")} </p>;
