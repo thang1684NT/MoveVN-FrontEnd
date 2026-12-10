@@ -11,6 +11,17 @@ async function load(relative) {
 const time = await load("../src/features/assistant/rentalTime.ts");
 const protocol = await load("../src/features/assistant/assistantProtocol.ts");
 
+test("a current rental snapshot clears removed dates instead of reviving old search dates", () => {
+  const item = (rentalPeriod, rentalPeriodIsSnapshot = false) => ({ role: "assistant", status: "Completed", answer: protocol.decodeAnswer({
+    content: "Rental proposal", cards: [], sources: [], actions: [], rentalPeriod, rentalPeriodIsSnapshot,
+  }) });
+  const old = item({ startAt: "2090-12-06T08:00:00+07:00", endAt: "2090-12-07T08:00:00+07:00" });
+  const clearedReturn = item({ startAt: "2090-12-06T08:00:00+07:00" }, true);
+  assert.deepEqual(protocol.conversationBookingPeriod([old, clearedReturn]), { startAt: "2090-12-06T08:00:00+07:00" });
+  assert.deepEqual(protocol.conversationBookingPeriod([old, item(null, true)]), {});
+  assert.deepEqual(protocol.conversationBookingPeriod([old, item(undefined)]), old.answer.rentalPeriod);
+});
+
 test("uncertain retries cannot merge identical questions referring to different cars", () => {
   const first = { vehicleId: 7, source: "assistant_card", sourceMessageId: "message-1" };
   const second = { ...first, vehicleId: 8 };

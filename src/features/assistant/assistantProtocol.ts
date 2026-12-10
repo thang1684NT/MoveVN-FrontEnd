@@ -28,6 +28,7 @@ export function bookingPeriodFromCard(value: unknown): { startAt?: string; endAt
 export function conversationBookingPeriod(items: TimelineItem[], selectedPeriod: { startAt?: string; endAt?: string } = {}) {
   return items.reduce((period, item) => {
     if (item.role !== "assistant" || item.status !== "Completed" || !item.answer) return period;
+    if (item.answer.rentalPeriodIsSnapshot) return bookingPeriodFromCard(item.answer.rentalPeriod);
     const fromCards = item.answer.cards.reduce((known, card) => ({ ...known, ...bookingPeriodFromCard(card.data) }), period);
     return { ...fromCards, ...bookingPeriodFromCard(item.answer.rentalPeriod) };
   }, selectedPeriod);
@@ -63,6 +64,7 @@ export function decodeAnswer(value: unknown): AssistantAnswer | null {
     ...(Object.prototype.hasOwnProperty.call(value, "selectedVehicle") ? { selectedVehicle: object(value.selectedVehicle) && Number.isSafeInteger(value.selectedVehicle.id) && Number(value.selectedVehicle.id) > 0 && text(value.selectedVehicle.name) ? { id: Number(value.selectedVehicle.id), name: value.selectedVehicle.name.slice(0, 200) } : null } : {}),
     replyLocale: value.replyLocale === "vi" || value.replyLocale === "en" ? value.replyLocale : undefined,
     rentalPeriod: object(value.rentalPeriod) ? bookingPeriodFromCard(value.rentalPeriod) : undefined,
+    rentalPeriodIsSnapshot: value.rentalPeriodIsSnapshot === true,
     sources: list(value.sources).filter(object).filter(source => number(source.id) && number(source.version) && text(source.title) && text(source.slug) && typeof source.excerpt === "string").slice(0, 12),
     cards: list(value.cards).filter(object).filter(card => typeof card.name === "string" && /^(vehicles\.(search|detail|reviews|availability)|bookings\.(list|detail|cancellationQuote)|promotions\.list|policies\.lookup)$/.test(card.name) && object(card.data)).slice(0, 12).map(card => ({ name: card.name, data: cardData(card.data as Record<string, unknown>) })),
     actions: list(value.actions).filter(object).filter(action => action.type === "RequestHandoff" || (["OpenVehicle", "OpenBooking"].includes(String(action.type)) && typeof action.resourceId === "string" && /^[1-9]\d{0,14}$/.test(action.resourceId))).slice(0, 12),
