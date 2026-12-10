@@ -11,6 +11,7 @@ import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { getCurrentUser } from "@/features/auth/services/authService";
 import { getMyDriverLicense } from "@/features/driverLicenses/services/driverLicenseService";
 import type { DriverLicenseStatusResponse } from "@/features/driverLicenses/types";
+import LicenseExpiryNotice from "@/features/driverLicenses/components/LicenseExpiryNotice";
 import { getMyApplication } from "@/features/owner/services/ownerService";
 import type { OwnerApplicationDto } from "@/features/owner/types";
 
@@ -113,6 +114,8 @@ export default function VerificationOverviewPage() {
           </StatusBadge>
         }
       />
+
+      {driverLicense?.licenses.map(license => <LicenseExpiryNotice key={license.vehicleType} license={license} vehicleType={license.vehicleType} />)}
 
       <SectionPanel title={t("overview.checklistTitle")} description={t("overview.checklistDescription")}>
         <div className="grid gap-3 md:grid-cols-2">

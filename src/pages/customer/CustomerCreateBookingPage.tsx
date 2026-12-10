@@ -21,6 +21,10 @@ import AddressAutocomplete from "@/features/locations/components/AddressAutocomp
 import { getDeliveryConfig } from "@/features/systemConfig/configService";
 import { calcDeliveryPreview, effectiveDeliveryConfig, type DeliveryCoords } from "@/features/locations/utils/delivery";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { getMyDriverLicense } from "@/features/driverLicenses/services/driverLicenseService";
+import type { DriverLicenseStatusResponse } from "@/features/driverLicenses/types";
+import { formatLicenseDate, getLicenseBookingExpiryCheck, type LicenseExpiryInfo } from "@/features/driverLicenses/driverLicenseExpiry";
+import LicenseExpiryNotice from "@/features/driverLicenses/components/LicenseExpiryNotice";
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat(getFormatLocale()).format(n) + "đ";
@@ -35,10 +39,30 @@ export default function CustomerCreateBookingPage() {
   const [vehicle, setVehicle] = useState<{ pricePerDay: number; vehicleType: string; depositPercent: number; platformFeeType?: string; platformFeeValue?: number; platformFeeMinFee?: number; platformFeeMaxFee?: number; securityRequiresDeposit?: boolean; securityDepositAmount?: number; latitude: number | null; longitude: number | null; address: string; deliveryFreeRadiusKm: number | null; deliveryFeePerKm: number | null; deliveryMaxRadiusKm: number | null } | null>(null);
   const [vehicleName, setVehicleName] = useState("");
   const [loadingVehicle, setLoadingVehicle] = useState(true);
+  const [driverLicense, setDriverLicense] = useState<DriverLicenseStatusResponse | null>(null);
+  const [serverLicenseFailure, setServerLicenseFailure] = useState<LicenseExpiryInfo | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => { void getMyDriverLicense().then(data => {
+      if (!cancelled) { setDriverLicense(data); setServerLicenseFailure(null); }
+    }).catch(() => {}); };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => { cancelled = true; window.removeEventListener("focus", refresh); };
+  }, []);
   const [pricingQuote, setPricingQuote] = useState<PricingQuoteResponse | null>(null);
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const bookingLicense = serverLicenseFailure ?? driverLicense?.licenses.find(item => item.vehicleType === vehicle?.vehicleType);
+  const licenseBookingCheck = getLicenseBookingExpiryCheck(bookingLicense, endDate);
+  const licenseExpired = licenseBookingCheck.blocked;
+  const licenseBookingError = t(`accountVerification:licenseExpiry.${licenseExpired && licenseBookingCheck.state !== "Expired" ? "bookingEndBlocked" : "bookingBlocked"}`, {
+    type: t(vehicle?.vehicleType === "Car" ? "accountVerification:driverLicense.vehicleCar" : "accountVerification:driverLicense.vehicleMotorbike"),
+    date: formatLicenseDate(licenseBookingCheck.expiryDate),
+    rentalEndDate: formatLicenseDate(licenseBookingCheck.rentalEndDate),
+  });
   const [pickupAddress, setPickupAddress] = useState("");
   const [returnAddress, setReturnAddress] = useState("");
   const [pickupCoords, setPickupCoords] = useState<DeliveryCoords | null>(null);
@@ -220,6 +244,7 @@ export default function CustomerCreateBookingPage() {
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
+    if (licenseExpired) { setError(licenseBookingError); return; }
     if (availabilityLoading || availabilityError || scheduleError) { setError(scheduleError || t("create.validationInvalidSchedule")); return; }
     if (!vehicleId || !startDate || !endDate || !pickupAddress.trim()) {
       setError(t("create.validationFillAllFields"));
@@ -262,6 +287,15 @@ export default function CustomerCreateBookingPage() {
       navigate(`/customer/bookings/${result.id}`);
     } catch (err: any) {
       const data = err?.response?.data;
+      if (data?.code === "LICENSE_8312") {
+        // Backend luôn trả expiryDate khi chặn theo hạn. Giữ reason chỉ để
+        // fallback khi thiếu ngày, tránh khóa vĩnh viễn với trạng thái Expired.
+        const expiryDate = data.data?.expiryDate;
+        setServerLicenseFailure(expiryDate ? {
+          licenseExpiryDate: expiryDate,
+          expiryState: data.data?.reason === "ExpiresBeforeReturn" ? "ExpiringSoon" : "Expired",
+        } : null);
+      }
       const nextAvail = data?.data?.nextAvailable;
       var msg = data?.errors?.length ? data.errors.join(", ") : data?.message || err?.message || t("create.validationCreateError");
       if (nextAvail && data?.code === "BOOK_10003") {
@@ -276,7 +310,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId]);
+  }, [licenseExpired, licenseBookingError, availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId, t]);
 
   if (!vehicleId) {
     return (
@@ -319,6 +353,8 @@ export default function CustomerCreateBookingPage() {
           )}
         </Alert>
       )}
+
+      {vehicle && bookingLicense ? <LicenseExpiryNotice license={bookingLicense} vehicleType={vehicle.vehicleType} rentalEndDate={endDate} /> : null}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <Card className="space-y-4 rounded-md p-5">
@@ -587,7 +623,7 @@ export default function CustomerCreateBookingPage() {
         )}
 
         <div className="flex justify-end">
-          <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={availabilityLoading || availabilityError || Boolean(scheduleError) || !startDate || !endDate}>
+          <Button type="submit" variant="primary" isLoading={isSubmitting} disabled={licenseExpired || availabilityLoading || availabilityError || Boolean(scheduleError) || !startDate || !endDate}>
             {t("create.submit")}
           </Button>
         </div>

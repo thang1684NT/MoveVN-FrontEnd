@@ -6,6 +6,7 @@ import Button from "@/components/common/Button";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { DriverLicenseOcrTestResult } from "@/features/driverLicenses/services/driverLicenseService";
 import type { NationalIdOcrTestResult } from "@/features/owner/services/nationalIdReviewService";
+import LicenseExpiryDetails from "@/features/driverLicenses/components/LicenseExpiryDetails";
 import {
   driverLicenseStatusLabel,
   formatDriverLicenseFlags,
@@ -257,8 +258,8 @@ export default function TestOcrModal({ open, onClose, mode, title, runTest }: Te
                   <Info label={t("ocr.fieldLicenseNumber")} value={gplx?.extracted?.driverLicenseNumber} />
                   <Info label={t("ocr.fieldLicenseClass")} value={gplx?.extracted?.licenseClass} />
                   <Info label={t("ocr.fieldVerifyFor")} value={vehicleTypeLabel(t, gplx?.licenseVehicleType)} />
-                  <Info label={t("ocr.fieldExpiry")} value={gplx?.extracted?.expiryDate} />
                 </div>
+                <LicenseExpiryDetails license={{ ...gplx?.extracted, ...gplx }} issueDate={gplx?.extracted?.issueDate} />
                 {gplx?.recommendation && (
                   <p className="text-xs text-text-muted">{t("ocr.aiAssessment")}: {driverLicenseStatusLabel[gplx.recommendation] ?? gplx.recommendation}</p>
                 )}
