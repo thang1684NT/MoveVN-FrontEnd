@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "@/components/common/Button";
 import { getBookingById } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
 import ContractSection from "@/features/contract/components/ContractSection";
 
-export default function DisputeBookingDocuments({ bookingId }: { bookingId: number }) {
+function DisputeBookingDocuments({ bookingId }: { bookingId: number }) {
   const { t } = useTranslation("disputes");
   const [booking, setBooking] = useState<BookingResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,3 +29,5 @@ export default function DisputeBookingDocuments({ bookingId }: { bookingId: numb
   if (!booking) return <div role="status" aria-label={t("documents.loading")} className="h-32 rounded-xl bg-surface-base motion-safe:animate-pulse"><span className="sr-only">{t("documents.loading")}</span></div>;
   return <div className="dispute-documents"><ContractSection key={booking.id} booking={booking} readOnly /></div>;
 }
+
+export default memo(DisputeBookingDocuments);

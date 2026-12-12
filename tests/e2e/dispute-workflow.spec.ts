@@ -49,7 +49,7 @@ function dispute(overrides: Partial<DisputeDetailResponse> = {}): DisputeDetailR
   };
 }
 
-async function setup(page: Page, role: Role = "Staff", options: { detail?: Partial<DisputeDetailResponse>; open?: boolean; extraItems?: number; dark?: boolean } = {}) {
+async function setup(page: Page, role: Role = "Staff", options: { detail?: Partial<DisputeDetailResponse>; open?: boolean; extraItems?: number; extraBookings?: number; dark?: boolean } = {}) {
   const detail = dispute(options.detail);
   const state = {
     detail,
@@ -57,6 +57,7 @@ async function setup(page: Page, role: Role = "Staff", options: { detail?: Parti
     notify: null as null | (() => void),
     writes: [] as { path: string; body: Record<string, unknown> }[],
     queries: [] as Record<string, string>[],
+    bookingQueries: [] as Record<string, string>[],
     errors: [] as string[],
     booking: { id: 88, bookingCode: "BK-0088", customerId: 40, ownerId: 8, vehicleId: 91, vehicleName: "Honda City 2025",
       customerName: "Nguyễn Minh Anh", ownerName: "Lê Hoàng Nam", status: "Completed", startDate: "2026-12-01T02:30:00Z", endDate: "2026-12-03T11:00:00Z",
@@ -156,7 +157,14 @@ async function setup(page: Page, role: Role = "Staff", options: { detail?: Parti
       data = { items: items.slice((page - 1) * 10, page * 10), totalCount: items.length, page, pageSize: 10, totalPages: Math.ceil(items.length / 10) };
     } else if (path === "/api/disputes/77") data = detail;
     else if (path === "/api/bookings/88") data = state.booking;
-    else if (path === "/api/bookings/my-bookings" || path === "/api/bookings/owner") data = { items: url.searchParams.get("status") === "Completed" ? [state.booking] : [], totalCount: url.searchParams.get("status") === "Completed" ? 1 : 0, page: 1, pageSize: 50 };
+    else if (path === "/api/bookings/my-bookings" || path === "/api/bookings/owner") {
+      state.bookingQueries.push(Object.fromEntries(url.searchParams.entries()));
+      const bookings = url.searchParams.get("status") === "Completed" ? [state.booking, ...Array.from({ length: options.extraBookings ?? 0 }, (_, index) => ({
+        ...state.booking, id: 1000 + index, bookingCode: `BK-${1000 + index}`, vehicleName: `Xe máy Đà Nẵng ${index}`,
+      }))] : [];
+      const page = Number(url.searchParams.get("page") ?? 1);
+      data = { items: bookings.slice((page - 1) * 50, page * 50), totalCount: bookings.length, page, pageSize: 50 };
+    }
     else if (path === "/api/contracts/by-booking/88") data = state.contracts;
     else if (path === "/api/contracts/17") data = state.contracts[0];
     else if (path === "/api/contracts/17/audit") data = [];
@@ -428,6 +436,43 @@ test("slow detail loading gives immediate feedback and closing cancels a late re
   await completed;
   await expect(page.getByRole("dialog", { name: "Chi tiết tranh chấp" })).toHaveCount(0);
   expect(state.errors).toEqual([]);
+});
+
+test("detail popup keeps its size while loading and animates open and closed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await setup(page, "Staff", { open: false });
+  let release: () => void = () => {};
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/disputes/77", async route => {
+    await gate;
+    await route.fallback();
+  });
+  await page.evaluate(() => {
+    document.addEventListener("transitionrun", event => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement) || event.propertyName !== "opacity") return;
+      if (!target.matches(".dispute-detail, .dispute-modal-overlay")) return;
+      const modal = target.closest(".dispute-detail-modal");
+      if (!modal) return;
+      const phase = modal.hasAttribute("data-closing") ? "close" : "open";
+      const part = target.matches(".dispute-modal-overlay") ? "overlay" : "panel";
+      document.body.classList.add(`tested-dispute-${phase}-${part}`);
+    });
+  });
+  const trigger = page.getByRole("button", { name: "Chi tiết", exact: true });
+  const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await trigger.focus();
+  await trigger.click();
+  await expect(popup.getByRole("status", { name: "Đang tải chi tiết tranh chấp" })).toBeVisible();
+  await expect(page.locator("body.tested-dispute-open-panel.tested-dispute-open-overlay")).toHaveCount(1);
+  const loadingHeight = await popup.evaluate(element => element.clientHeight);
+  release();
+  await expect(popup.getByRole("region", { name: "Tiến trình xử lý" })).toBeVisible();
+  expect(await popup.evaluate(element => element.clientHeight)).toBe(loadingHeight);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body.tested-dispute-close-panel.tested-dispute-close-overlay")).toHaveCount(1);
+  await expect(popup).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 test("customer can still escalate a disputed decision with a reason", async ({ page }) => {
@@ -834,12 +879,14 @@ for (const role of ["Customer", "Owner"] as const) test(`${role}: booking option
   const state = await setup(page, role, { open: false });
   await page.getByRole("button", { name: "Tạo tranh chấp", exact: true }).click();
   const popup = page.getByRole("dialog", { name: "Tạo tranh chấp mới", exact: true });
-  const bookingSelect = popup.getByLabel("Mã booking", { exact: true });
+  const bookingSelect = popup.getByRole("button", { name: "Mã booking", exact: true });
   await expect(bookingSelect).toBeEnabled();
-  await expect(bookingSelect.locator('option[value="88"]')).toContainText("BK-0088 · Honda City 2025");
-  await expect(bookingSelect.locator('option[value="88"]')).toContainText("09:30");
-  await bookingSelect.selectOption("88");
-  await expect(popup.getByText("Honda City 2025", { exact: true })).toBeVisible();
+  await bookingSelect.click();
+  const option = popup.getByRole("option", { name: /BK-0088/ });
+  await expect(option).toContainText("Honda City 2025");
+  await expect(option).toContainText("09:30");
+  await option.click();
+  await expect(popup.locator(".dispute-booking-facts").getByText("Honda City 2025", { exact: true })).toBeVisible();
   await expect(popup).toContainText("Ngày, giờ nhận xe");
   await expect(popup).toContainText("Thời điểm đặt đơn");
   await expect(popup).toContainText("12 Nguyễn Văn Linh, Đà Nẵng");
@@ -848,6 +895,71 @@ for (const role of ["Customer", "Owner"] as const) test(`${role}: booking option
   await page.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
   expect(state.writes).toEqual([]);
+  expect(state.errors).toEqual([]);
+});
+
+test("booking search stays bounded for long histories and changing ordinary issue types reuses loaded bookings", async ({ page }, info) => {
+  const state = await setup(page, "Customer", { open: false, extraBookings: 125 });
+  await page.getByRole("button", { name: "Tạo tranh chấp", exact: true }).click();
+  const popup = page.getByRole("dialog", { name: "Tạo tranh chấp mới", exact: true });
+  const picker = popup.getByRole("button", { name: "Mã booking", exact: true });
+  await expect(picker).toBeEnabled();
+  await picker.click();
+  const results = popup.getByRole("listbox");
+  const search = popup.getByRole("combobox", { name: "Tìm mã booking, tên xe hoặc biển số" });
+  await expect(results.getByRole("option")).toHaveCount(40);
+  await expect(popup.getByRole("button", { name: "Xem thêm booking" })).toBeVisible();
+  await search.fill("khong co booking");
+  await expect(popup.getByRole("status")).toHaveText("Không tìm thấy booking phù hợp.");
+  await search.fill("xe may da nang 124");
+  await expect(results.getByRole("option")).toHaveCount(1);
+  await expect(results.getByRole("option")).toContainText("BK-1124");
+  await search.press("Enter");
+  await expect(picker).toContainText("BK-1124");
+  const reads = state.bookingQueries.length;
+  await popup.getByLabel("Loại vấn đề", { exact: true }).selectOption("Damage");
+  await popup.getByLabel("Mô tả sự việc").fill("Cần đối chiếu tình trạng xe lúc bàn giao.");
+  await expect(popup.getByRole("button", { name: "Gửi tranh chấp", exact: true })).toBeInViewport();
+  await picker.click();
+  await expect(search).toBeFocused();
+  await page.screenshot({ path: info.outputPath("searchable-dispute-bookings.png") });
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveAttribute("aria-expanded", "false");
+  await expect(popup).toBeVisible();
+  await page.screenshot({ path: info.outputPath("compact-dispute-create.png") });
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await page.getByRole("button", { name: "Tạo tranh chấp", exact: true }).click();
+  await expect(picker).toBeEnabled();
+  expect(state.bookingQueries).toHaveLength(reads);
+  expect(state.errors).toEqual([]);
+});
+
+test("traffic fine adds in-progress bookings without fetching completed history again", async ({ page }) => {
+  const state = await setup(page, "Owner", { open: false });
+  await page.route("**/api/bookings/owner?**", route => {
+    if (new URL(route.request().url()).searchParams.get("status") !== "InProgress") return route.fallback();
+    state.bookingQueries.push({ status: "InProgress" });
+    return route.fulfill({ json: { status: true, data: { items: [{ ...state.booking, id: 99, bookingCode: "BK-ACTIVE", status: "InProgress" }], totalCount: 1 } } });
+  });
+  await page.getByRole("button", { name: "Tạo tranh chấp", exact: true }).click();
+  const popup = page.getByRole("dialog", { name: "Tạo tranh chấp mới", exact: true });
+  const picker = popup.getByRole("button", { name: "Mã booking", exact: true });
+  await expect(picker).toBeEnabled();
+  await popup.getByLabel("Loại vấn đề", { exact: true }).selectOption("TrafficFine");
+  await expect(picker).toBeEnabled();
+  await picker.click();
+  await popup.getByRole("option", { name: /BK-ACTIVE/ }).click();
+  await expect(picker).toContainText("BK-ACTIVE");
+  await popup.getByLabel("Loại vấn đề", { exact: true }).selectOption("Other");
+  await popup.getByLabel("Mô tả sự việc").fill("Đối chiếu chuyến thuê.");
+  await expect(picker).toBeEnabled();
+  await expect(popup.getByRole("button", { name: "Gửi tranh chấp", exact: true })).toBeDisabled();
+  await picker.click();
+  await expect(popup.getByRole("option", { name: /BK-ACTIVE/ })).toHaveCount(0);
+  await popup.getByRole("option", { name: /BK-0088/ }).click();
+  await expect(popup.getByRole("button", { name: "Gửi tranh chấp", exact: true })).toBeEnabled();
+  expect(state.bookingQueries.map(query => query.status).sort()).toEqual(["Completed", "InProgress", "Returned", "Returning"]);
   expect(state.errors).toEqual([]);
 });
 
