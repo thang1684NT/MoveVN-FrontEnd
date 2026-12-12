@@ -7,10 +7,12 @@ export default function ReviewSummary({
   averageRating,
   totalReviews,
   ratingCounts,
+  mobileHorizontal = false,
 }: {
   averageRating: number | null;
   totalReviews: number;
   ratingCounts: Record<string, number>;
+  mobileHorizontal?: boolean;
 }) {
   const { t } = useTranslation("profile");
   const countOf = (star: number) => ratingCounts[String(star)] ?? 0;
@@ -20,9 +22,9 @@ export default function ReviewSummary({
 
   return (
     <div className="my-5 overflow-hidden rounded-xl border border-ui-border bg-surface-base dark:border-ui-border dark:bg-surface-subtle">
-      <div className="flex flex-col items-stretch gap-0 sm:flex-row">
+      <div className={`flex items-stretch gap-0 sm:flex-row ${mobileHorizontal ? "flex-row" : "flex-col"}`}>
         {/* Big score */}
-        <div className="flex flex-col items-center justify-center gap-1.5 border-b border-ui-border px-6 py-5 dark:border-ui-border sm:border-b-0 sm:border-r sm:py-6">
+        <div className={`flex flex-col items-center justify-center gap-1.5 py-5 dark:border-ui-border sm:border-b-0 sm:border-r sm:px-6 sm:py-6 ${mobileHorizontal ? "border-r border-ui-border px-3" : "border-b border-ui-border px-6"}`}>
           <div className="text-4xl font-bold tracking-tight text-text-primary dark:text-text-primary">
             {averageRating != null ? averageRating.toFixed(1) : "—"}
           </div>
@@ -37,7 +39,7 @@ export default function ReviewSummary({
         </div>
 
         {/* Distribution bars */}
-        <div className="flex-1 px-5 py-5">
+        <div className={`min-w-0 flex-1 py-5 sm:px-5 ${mobileHorizontal ? "px-3" : "px-5"}`}>
           {totalReviews === 0 ? (
             <p className="text-center text-sm text-text-muted dark:text-text-muted">{t("noReviewsYet")}</p>
           ) : (
