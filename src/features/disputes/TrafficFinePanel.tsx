@@ -12,6 +12,7 @@ import type { DisputeDetailResponse, EvidenceRequestedFrom } from "./types";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import DisputeEscalationForm from "./DisputeEscalationForm";
 import OwnerPaymentCard from "./OwnerPaymentCard";
+import { validProofFiles } from "./disputeEvidence";
 import { canStaffEscalate, canStaffHandle, getDisputeEvidenceProgress, hasDisputeReception } from "./disputeWorkflow";
 
 export function getTrafficFineStatusLabels(t: TFunction): Record<string, string> {
@@ -29,9 +30,6 @@ const date = (s?: string | null) => s ? new Date(s).toLocaleString("vi-VN", { ti
 const money = (n: number) => `${n.toLocaleString(getFormatLocale())}đ`;
 const input = "mt-1 w-full rounded-md border border-ui-border-strong p-2";
 
-export function validProofFiles(files: File[]) {
-  return files.length >= 1 && files.length <= 6 && files.every(f => ["image/jpeg", "image/png", "image/webp"].includes(f.type) && f.size <= 5 * 1024 * 1024);
-}
 function Images({ urls }: { urls?: string | null }) {
   const { t } = useTranslation("disputes");
   const [selected, setSelected] = useState<string | null>(null);
@@ -49,8 +47,14 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
   const [paidAt, setPaidAt] = useState("");
   const [reference, setReference] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [proofAttempted, setProofAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [evidenceTarget, setEvidenceTarget] = useState<EvidenceRequestedFrom>("Both");
+  const paymentDate = new Date(`${paidAt}+07:00`);
+  const validPaymentDate = Boolean(paidAt) && Number.isFinite(paymentDate.getTime());
+  const transactionReference = reference.trim();
+  const validFiles = validProofFiles(files);
+  const proofInvalid = !validPaymentDate || !transactionReference || !validFiles;
   const fine = dispute.trafficFine;
   if (!fine) return <section className="rounded-lg border border-amber-200 bg-amber-50 p-5 text-sm">
     <h3 className="font-semibold">{t("trafficFine.legacyTitle")}</h3>
@@ -65,25 +69,41 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
   const owner = participant && userId === dispute.ownerId && !terminal;
   const pending = fine.paymentProofs.find(p => p.status === "Pending");
 
+  function addProofFiles(fileInput: HTMLInputElement) {
+    const selected = Array.from(fileInput.files ?? []);
+    fileInput.value = "";
+    if (!selected.length) return;
+    const combined = [...files, ...selected];
+    if (!validProofFiles(combined)) {
+      showToast({ type: "error", title: t("toast.errorTitle"), message: t("toast.invalidImagesLimitMessage") });
+      return;
+    }
+    setFiles(combined);
+  }
+
   async function act(action: TrafficFineAction | "evidence-request" | "receive", extra: Parameters<typeof updateTrafficFine>[2] = { expectedVersion: fine!.version }) {
     if (busy || !fine) return;
     if (handler && !hasReception && action !== "receive") return;
+    if (action === "payment-proof" && proofInvalid) {
+      setProofAttempted(true);
+      return;
+    }
     setBusy(true);
     onBusyChange?.(true);
     try {
       let evidence: { urls: string[]; tokens: string[] } | undefined;
       if (action === "payment-proof") {
-        if (!validProofFiles(files) || !paidAt || !reference.trim()) throw new Error(t("trafficFine.errorProofRequired"));
         evidence = await uploadDisputeEvidenceImages(files);
       }
       const updated = action === "receive" ? await investigateDispute(dispute.id) : action === "evidence-request"
         ? await requestMoreDisputeEvidence(dispute.id, { requestedFrom: evidenceTarget, message: note, updatedAt: dispute.updatedAt })
         : await updateTrafficFine(dispute.id, action, {
         ...extra, expectedVersion: fine.version, note,
-        ...(evidence ? { amount: fine.amount, paidAt: new Date(`${paidAt}+07:00`).toISOString(), transactionReference: reference,
+        ...(evidence ? { amount: fine.amount, paidAt: paymentDate.toISOString(), transactionReference,
           evidenceUrls: evidence.urls.join("\n"), evidenceUploadTokens: evidence.tokens } : {}),
       });
       onChange(updated); setNote(""); setFiles([]);
+      setProofAttempted(false);
       showToast({ type: "success", title: t("trafficFine.toastUpdatedTitle"), message: t("trafficFine.toastUpdatedMessage") });
     } catch (err) {
       showToast({ type: "error", title: t("trafficFine.toastUpdateFailedTitle"), message: getApiErrorMessage(err, err instanceof Error ? err.message : t("trafficFine.toastTryAgain")) });
@@ -143,10 +163,13 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     {customer && fine.status === "AwaitingPayment" && <div className="space-y-3 rounded-md bg-surface-base p-4">
       {fine.paymentMode === "ReimburseOwner" && <OwnerPaymentCard payment={dispute.ownerPayment} />}
       <h4 className="font-semibold">{t("trafficFine.submitProofTitle", { mode: fine.paymentMode === "ReimburseOwner" ? t("trafficFine.submitProofModeReimburse") : t("trafficFine.submitProofModeDirect") })}</h4><p className="text-sm">{t("trafficFine.amountToProve", { amount: money(fine.amount) })}</p>
-      <label className="block text-sm">{t("trafficFine.paidAtLabel")}<input type="datetime-local" value={paidAt} onChange={e => setPaidAt(e.target.value)} className={input} /></label>
-      <label className="block text-sm">{t("trafficFine.referenceLabel")}<input value={reference} maxLength={150} onChange={e => setReference(e.target.value)} className={input} /></label>
-      <label className="block text-sm">{t("trafficFine.proofImagesLabel")}<input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setFiles(Array.from(e.target.files ?? []))} className={input} /></label>
-      <FilePhotoPreview files={files} disabled={busy} onRemove={index => setFiles(current => current.filter((_, i) => i !== index))} /><Button isLoading={busy} disabled={!validProofFiles(files) || !paidAt || !reference.trim()} onClick={() => void act("payment-proof")}>{t("trafficFine.submitProof")}</Button>
+      <label className="block text-sm">{t("trafficFine.paidAtLabel")}<input type="datetime-local" value={paidAt} aria-invalid={proofAttempted && !validPaymentDate || undefined} onChange={e => setPaidAt(e.target.value)} className={input} /></label>
+      <label className="block text-sm">{t("trafficFine.referenceLabel")}<input value={reference} maxLength={150} aria-invalid={proofAttempted && !transactionReference || undefined} onChange={e => setReference(e.target.value)} className={input} /></label>
+      <label className="block text-sm">{t("trafficFine.proofImagesLabel")}<input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-invalid={proofAttempted && !validFiles || undefined} onChange={e => addProofFiles(e.currentTarget)} className={input} /></label>
+      <p className="text-xs text-text-muted">{t("createTrafficFine.receiptCount", { count: files.length })}</p>
+      <FilePhotoPreview files={files} disabled={busy} onRemove={index => setFiles(current => current.filter((_, i) => i !== index))} />
+      {proofAttempted && proofInvalid && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("trafficFine.errorProofRequired")}</p>}
+      <Button type="button" isLoading={busy} onClick={() => void act("payment-proof")}>{t("trafficFine.submitProof")}</Button>
     </div>}
     {owner && fine.paymentMode === "ReimburseOwner" && pending && !pending.ownerReceiptConfirmedAt && <Button isLoading={busy} onClick={() => void act("confirm-owner-receipt")}>{t("trafficFine.confirmReceipt", { amount: money(fine.amount) })}</Button>}
     {handler && pending && <div className="space-y-2"><p className="text-sm">{t("trafficFine.reviewHint")}</p><div className="flex flex-wrap gap-2">

@@ -182,6 +182,12 @@ for (const role of ["Customer", "Owner"] as const) {
       { id: 6, type: "CheckOut", version: 1, createdAt: later, images: [] },
     ] as DisputeDetailResponse["inspectionReports"];
     const state = await setup(page, role, { detail: { status: "NeedMoreEvidence", evidenceRequestedFrom: role, evidenceRequestedAt: time, inspectionReports: reports } });
+    const photoTokens = ["submission-photo-1", "submission-photo-2"];
+    await page.route("**/api/disputes/evidence-images", async route => {
+      const photos = route.request().postDataBuffer()?.toString("latin1").match(/name="images"; filename=/g);
+      expect(photos).toHaveLength(2);
+      await route.fulfill({ json: { status: true, data: { urls: ["https://image.example.invalid/1.png", "https://image.example.invalid/2.png"], tokens: photoTokens } } });
+    });
     const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
     const response = drawer.getByRole("textbox", { name: "Nội dung phản hồi...", exact: true });
     const picker = drawer.getByRole("button", { name: /^Tham chiếu biên bản / });
@@ -211,10 +217,17 @@ for (const role of ["Customer", "Owner"] as const) {
     await picker.press("Escape");
     await expect(picker).toHaveAttribute("aria-expanded", "false");
     await expect(drawer).toBeVisible();
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=", "base64");
+    const upload = drawer.getByLabel(/^Ảnh bằng chứng/);
+    await upload.setInputFiles({ name: "anh-1.png", mimeType: "image/png", buffer: png });
+    await upload.setInputFiles({ name: "anh-2.png", mimeType: "image/png", buffer: png });
+    await expect(upload).toHaveAccessibleName("Ảnh bằng chứng (2/6)");
     state.failNext = "/evidence";
     await submit.click();
     await expect(response).toHaveValue("Ảnh đã ghi nhận đầy đủ tình trạng xe.");
     await expect(picker).toContainText("Biên bản check-out");
+    await expect(drawer.getByRole("img", { name: "anh-1.png", exact: true })).toBeVisible();
+    await expect(drawer.getByRole("img", { name: "anh-2.png", exact: true })).toBeVisible();
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect.poll(() => state.writes.length).toBe(2);
@@ -224,6 +237,7 @@ for (const role of ["Customer", "Owner"] as const) {
       expect(message.match(/Tham chiếu biên bản/g)).toHaveLength(1);
       expect(message).toContain("check-out");
       expect(message).not.toContain("check-in");
+      expect(write.body.evidenceUploadTokens).toEqual(photoTokens);
     }
     expect(state.writes[1].body.updatedAt).toBe(later);
     await expect(response).toHaveCount(0);
