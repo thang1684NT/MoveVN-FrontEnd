@@ -1,3 +1,4 @@
+import { getEvidenceRounds } from "@/features/disputes/evidenceRounds";
 import FilePhotoPreview from "@/components/common/FilePhotoPreview";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { createPortal } from "react-dom";
@@ -95,6 +96,64 @@ function evidenceList(value?: string | null) {
 function formatCurrency(value?: number | null) {
   if (value == null) return "-";
   return value.toLocaleString(getFormatLocale()) + "đ";
+}
+
+function EvidenceSubmissions({ dispute, defaultOpen = false }: {
+  dispute: DisputeDetailResponse;
+  defaultOpen?: boolean;
+}) {
+  const { t } = useTranslation("disputes");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const rounds = useMemo(() => getEvidenceRounds(dispute), [dispute]);
+  if (!rounds.length) return null;
+
+  return (
+    <section className="dispute-section">
+      <h3 className="dispute-section-icon px-4 py-3 text-sm font-bold text-text-primary">
+        <MessageSquare aria-hidden="true" />{t("detail.submissionsTitle")}
+      </h3>
+      {rounds.map((round, index) => {
+        const key = round.requestedAt ?? "earlier";
+        const open = expanded[key] ?? (defaultOpen && index === 0);
+        return (
+          <div key={key} className="border-t border-ui-border">
+            <button type="button" aria-expanded={open} className="dispute-section-toggle"
+              onClick={() => setExpanded(current => ({ ...current, [key]: !open }))}>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-brand-700 dark:text-brand-300">
+                  {round.number ? t("detail.evidenceRound", { number: round.number }) : t("detail.unmatchedEvidence")}
+                </span>
+                <span className="rounded-md bg-surface-subtle px-2 py-1 text-xs font-medium text-text-secondary">
+                  {t("detail.responseCount", { count: round.submissions.length })}
+                </span>
+                {round.requestedAt && <time className="text-xs font-normal text-text-muted" dateTime={round.requestedAt}>{formatDateTime(round.requestedAt)}</time>}
+              </span>
+              <ChevronDown className={open ? "rotate-180" : ""} />
+            </button>
+            {open && (
+              <div className="dispute-section-content space-y-3">
+                {round.message && <p className="whitespace-pre-line break-words text-sm text-text-secondary">{round.message}</p>}
+                {!round.submissions.length && <p className="text-xs text-text-muted">{t("detail.noEvidenceResponses")}</p>}
+                {round.submissions.map((submission) => (
+                  <div key={submission.id} className="rounded-lg bg-surface-base p-3 text-sm">
+                    <div className="flex items-center justify-between">
+                      <p className="font-semibold text-text-primary">{submission.submittedByName}</p>
+                      <span className="text-xs text-text-muted">{formatAuditRole(submission.submittedRole)}</span>
+                    </div>
+                    <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
+                      {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} loading="lazy" decoding="async" alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>)}
+                    </div>
+                    <p className="mt-1 text-xs text-text-muted">{formatDateTime(submission.createdAt)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
 }
 
 export default function DisputePage() {
@@ -779,7 +838,7 @@ export default function DisputePage() {
                 <col className="w-[10%]" />
                 <col className="w-[8%]" />
               </colgroup>
-              <thead className="border-b border-ui-border bg-gradient-to-r from-brand-50 via-white to-sky-50 text-caption font-bold uppercase tracking-[0.08em] text-text-secondary">
+              <thead className="border-b border-ui-border bg-surface-subtle text-xs font-bold text-text-primary">
                 <tr>
                   <th className="whitespace-nowrap px-3 py-3">{t("list.colBooking")}</th>
                   <th className="whitespace-nowrap px-3 py-3">{t("list.colOpenedBy")}</th>
@@ -796,14 +855,14 @@ export default function DisputePage() {
                 {items.map((item) => (
                   <tr key={item.id} className="transition-colors hover:bg-surface-base">
                     <td className="px-3 py-3 align-top">
-                      <p className="truncate font-medium text-text-primary">{item.bookingCode}</p>
+                      <p className="truncate font-bold text-text-primary">{item.bookingCode}</p>
                       <p className="truncate text-xs text-text-muted">#{item.id}</p>
                     </td>
                     <td className="px-3 py-3 align-top text-text-secondary">
                       <p className="line-clamp-2">{item.openedByName}</p>
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <p className="font-medium">{problemLabels[item.reportType] ?? item.reportType}</p>
+                      <p className="font-bold text-text-primary">{problemLabels[item.reportType] ?? item.reportType}</p>
                       <p className="line-clamp-2 text-text-secondary">{item.description}</p>
                       {item.trafficFineAmount != null && <p className="mt-1 text-xs text-text-muted">{formatCurrency(item.trafficFineAmount)} · {t("list.dueAt", { date: formatDateTime(item.trafficFineDueAt) })}</p>}
                     </td>
@@ -811,7 +870,7 @@ export default function DisputePage() {
                       <TableTimestamp value={item.createdAt} />
                     </td>
                     <td className="px-3 py-3 align-top">
-                      <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusColors[item.status] ?? "bg-surface-base text-text-secondary ring-slate-200"}`}>
+                      <span className={`inline-flex max-w-full whitespace-normal rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${statusColors[item.status] ?? "bg-surface-base text-text-secondary ring-slate-200"}`}>
                         {item.trafficFineStatus ? trafficFineStatusLabels[item.trafficFineStatus] ?? item.trafficFineStatus : statusLabels[item.status] ?? item.status}
                       </span>
                       {item.trafficFineStatus && item.status === "Escalated" && <p className="mt-1 text-xs text-text-muted">{statusLabels.Escalated}</p>}
@@ -961,31 +1020,7 @@ export default function DisputePage() {
 
             {selected.followUpDueAt && !isStaff && !isAdmin && <p className={selected.followUpOverdue ? "rounded bg-amber-50 p-3 text-sm text-amber-800" : "text-sm text-text-secondary"}>{t("detail.followUpDueAt")} {formatDateTime(selected.followUpDueAt)}{selected.followUpOverdue ? ` · ${t("detail.followUpOverdue")}` : ""}</p>}
             {/* --- Phản hồi bằng chứng --- */}
-            {selected.evidenceSubmissions.length > 0 && (
-              <div className="dispute-section">
-                <button type="button" aria-expanded={openSections.has("submissions")} onClick={() => toggleSection("submissions")} className="dispute-section-toggle">
-                  <h3 className="dispute-section-icon"><MessageSquare aria-hidden="true" />{t("detail.submissionsTitle")}<span className="dispute-section-count">{selected.evidenceSubmissions.length}</span></h3>
-                  <ChevronDown className={`h-4 w-4 text-text-muted transition-transform duration-200 ${openSections.has("submissions") ? "rotate-180" : ""}`} />
-                </button>
-                {openSections.has("submissions") && (
-                  <div className="dispute-section-content space-y-3">
-                    {selected.evidenceSubmissions.map((submission) => (
-                      <div key={submission.id} className="rounded-lg bg-surface-base p-3 text-sm">
-                        <div className="flex items-center justify-between">
-                          <p className="font-semibold text-text-primary">{submission.submittedByName}</p>
-                          <span className="text-xs text-text-muted">{submission.submittedRole}</span>
-                        </div>
-                        <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>
-                        <div className="mt-2 grid grid-cols-3 gap-2">
-                          {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} loading="lazy" decoding="async" alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>)}
-                        </div>
-                        <p className="mt-1 text-xs text-text-muted">{formatDateTime(submission.createdAt)}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+            <EvidenceSubmissions key={selected.id} dispute={selected} defaultOpen={canCreate} />
 
              </div>
              <div data-dispute-section="handling" tabIndex={-1} className="dispute-case-column">
@@ -1079,13 +1114,13 @@ export default function DisputePage() {
                      <p className="whitespace-pre-line text-text-secondary">{selected.resolution}</p>
                      {selected.contactAuthoritiesIfUnresolved && <div className="dispute-authority-note"><ShieldAlert aria-hidden="true" /><div><strong>{t("authorities.label")}</strong><p>{t("authorities.savedHint")}</p></div></div>}
                      {selected.reportType === "Payment" && (
-                       <p className="whitespace-pre-line text-text-secondary">{t("detail.paymentAdjustmentNote")} {selected.paymentAdjustmentNote}</p>
+                       <p className="whitespace-pre-line text-text-secondary"><strong>{t("detail.paymentAdjustmentNote")}</strong> {selected.paymentAdjustmentNote}</p>
                      )}
                      {selected.reportType === "TrafficFine" ? (
                        <p>{t("detail.trafficFineResolutionNote")}</p>
                      ) : (
-                       <><p>{compensationDirectionLabels[selected.compensationDirection]}</p>
-                         {selected.compensationDirection !== "NoCompensation" && <p className="font-semibold">{t("detail.referenceCompensation")} {formatCurrency(selected.finalCompensationAmount)}</p>}
+                       <><p className="font-bold">{compensationDirectionLabels[selected.compensationDirection]}</p>
+                         {selected.compensationDirection !== "NoCompensation" && <p className="font-bold">{t("detail.referenceCompensation")} {formatCurrency(selected.finalCompensationAmount)}</p>}
                          <DisputeCompensationSummary dispute={selected} />
                          <p className="rounded-md bg-surface-base p-3 text-text-secondary">{t("detail.proposalOnly")}</p></>
                      )}
@@ -1093,6 +1128,9 @@ export default function DisputePage() {
                  )}
                </div>
              )}
+              {(isStaff || isAdmin) && (
+                <EvidenceSubmissions key={`handling-submissions-${selected.id}`} dispute={selected} defaultOpen />
+              )}
               {isStaff && selected.reportType !== "TrafficFine" && canStaffEscalate(selected, user?.userId) && <DisputeEscalationForm key={selected.id} disabled={isSubmitting || !hasReception} onSubmit={handoffToAdmin} />}
               {isStaff && canHandle && !hasStaffDisputeReview(selected) && <div className="dispute-handoff-locked"><LockKeyhole aria-hidden="true" /><div><strong>{t("handoff.title")}</strong><p>{t(selected.reportType === "TrafficFine" ? "trafficFine.handoffLockedHint" : "handoff.lockedHint")}</p></div></div>}
 
@@ -1206,7 +1244,7 @@ export default function DisputePage() {
                       {selected.auditLogs.map((log) => (
                         <div key={log.id} className="relative group">
                           <div className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-brand-500 bg-surface-card" />
-                          <p className="text-sm font-medium text-text-primary">{formatAuditAction(log.action)}</p>
+                          <p className="text-sm font-bold text-text-primary">{formatAuditAction(log.action)}</p>
                           <p className="text-xs text-text-muted">{log.actorName} · {formatAuditRole(log.actorRole)} · {formatDateTime(log.createdAt)}</p>
                           {log.newValue && <p className="mt-1 whitespace-pre-wrap break-words text-xs text-text-secondary">{formatAuditDetail(log.newValue, "Dispute")}</p>}
                         </div>

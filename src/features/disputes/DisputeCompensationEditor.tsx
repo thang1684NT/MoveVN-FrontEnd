@@ -27,7 +27,7 @@ export function CompensationShares({ total, customerPercent, ownerPercent }: { t
 export function DisputeCompensationSummary({ dispute }: { dispute: DisputeListItem }) {
   const { t } = useTranslation("disputes");
   if (dispute.compensationTotalAmount == null || dispute.customerResponsibilityPercent == null || dispute.ownerResponsibilityPercent == null) return null;
-  return <div className="space-y-3 py-2">{dispute.customerResponsibilityPercent > 0 && dispute.ownerResponsibilityPercent > 0 && <p className="text-sm font-semibold text-primary">{t("allocation.bothParties")}</p>}<p className="text-sm font-medium text-text-secondary">{t("allocation.total")}: <span className="tabular-nums">{dispute.compensationTotalAmount.toLocaleString(getFormatLocale())}đ</span></p><CompensationShares total={dispute.compensationTotalAmount} customerPercent={dispute.customerResponsibilityPercent} ownerPercent={dispute.ownerResponsibilityPercent} /></div>;
+  return <div className="space-y-3 py-2">{dispute.customerResponsibilityPercent > 0 && dispute.ownerResponsibilityPercent > 0 && <p className="text-sm font-bold text-primary">{t("allocation.bothParties")}</p>}<p className="text-sm font-bold text-text-primary">{t("allocation.total")}: <span className="tabular-nums">{dispute.compensationTotalAmount.toLocaleString(getFormatLocale())}đ</span></p><CompensationShares total={dispute.compensationTotalAmount} customerPercent={dispute.customerResponsibilityPercent} ownerPercent={dispute.ownerResponsibilityPercent} /></div>;
 }
 
 export default function DisputeCompensationEditor({ value, onChange, errors }: {
