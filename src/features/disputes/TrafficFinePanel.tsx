@@ -128,13 +128,13 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     <div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-semibold text-text-primary">{t("trafficFine.title")}</h3>
       <span className="dispute-case-status">{statusLabels[fine.status] ?? fine.status}{fine.isOverdue ? t("trafficFine.overdueSuffix") : ""}</span></div>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      <div><dt className="text-text-muted">{t("trafficFine.noticeNumber")}</dt><dd>{fine.noticeNumber}</dd></div>
-      <div><dt className="text-text-muted">{t("trafficFine.issuingAuthority")}</dt><dd>{fine.issuingAuthority}</dd></div>
-      <div><dt className="text-text-muted">{t("trafficFine.licensePlate")}</dt><dd>{fine.licensePlate}</dd></div>
-      <div><dt className="text-text-muted">{t("trafficFine.amount")}</dt><dd className="font-semibold">{money(fine.amount)}</dd></div>
-      <div><dt className="text-text-muted">{t("trafficFine.violationAt")}</dt><dd>{date(fine.violationAt)}</dd></div>
-      <div><dt className="text-text-muted">{t("trafficFine.dueAt")}</dt><dd>{date(fine.dueAt)}</dd></div>
-      <div className="sm:col-span-2"><dt className="text-text-muted">{t("trafficFine.rentalPeriod")}</dt><dd>{date(fine.rentalStartAt)} → {date(fine.rentalEndAt)}</dd>
+      <div><dt className="font-bold text-text-primary">{t("trafficFine.noticeNumber")}</dt><dd>{fine.noticeNumber}</dd></div>
+      <div><dt className="font-bold text-text-primary">{t("trafficFine.issuingAuthority")}</dt><dd>{fine.issuingAuthority}</dd></div>
+      <div><dt className="font-bold text-text-primary">{t("trafficFine.licensePlate")}</dt><dd>{fine.licensePlate}</dd></div>
+      <div><dt className="font-bold text-text-primary">{t("trafficFine.amount")}</dt><dd className="font-semibold">{money(fine.amount)}</dd></div>
+      <div><dt className="font-bold text-text-primary">{t("trafficFine.violationAt")}</dt><dd>{date(fine.violationAt)}</dd></div>
+      <div><dt className="font-bold text-text-primary">{t("trafficFine.dueAt")}</dt><dd>{date(fine.dueAt)}</dd></div>
+      <div className="sm:col-span-2"><dt className="font-bold text-text-primary">{t("trafficFine.rentalPeriod")}</dt><dd>{date(fine.rentalStartAt)} → {date(fine.rentalEndAt)}</dd>
         <dd className="mt-1 text-text-muted">{fine.hasConfirmedRentalTimes ? t("trafficFine.rentalPeriodConfirmed") : t("trafficFine.rentalPeriodEstimated")} {fine.matchesRentalPeriod ? t("trafficFine.rentalPeriodMatch") : t("trafficFine.rentalPeriodMismatch")}</dd></div>
     </dl>
     <p className="text-sm leading-relaxed text-text-secondary">{t("trafficFine.ownerContactHint")}</p>
@@ -143,14 +143,14 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
       ? t("trafficFine.paymentModeReimburse")
       : t("trafficFine.paymentModeDirect")}{t("trafficFine.trackingNote")}</p>
     {fine.ownerPaidAt && <div className="space-y-2 text-sm"><p>{t("trafficFine.ownerPaidAt", { date: date(fine.ownerPaidAt) })}</p><Images urls={fine.ownerPaymentEvidenceUrls} /></div>}
-    {fine.verificationNote && <p className="whitespace-pre-line text-sm">{t("trafficFine.verificationResult", { note: fine.verificationNote, date: date(fine.verifiedAt) })}</p>}
-    {fine.customerRespondedAt && <p className="whitespace-pre-line text-sm">{t("trafficFine.customerResponse", { response: fine.customerResponse || t("trafficFine.responseAccepted"), date: date(fine.customerRespondedAt) })}</p>}
-    {fine.rejectionReason && <p className="rounded-md bg-amber-50 p-3 text-sm">{t("trafficFine.rejectionReason", { reason: fine.rejectionReason })}</p>}
-    {fine.paymentProofs.length > 0 && <div className="space-y-3"><h4 className="font-semibold">{t("trafficFine.proofHistory")}</h4>{fine.paymentProofs.map(p => <div key={p.id} className="space-y-2 rounded-lg border p-3 text-sm">
+    {fine.verificationNote && <p className="whitespace-pre-line text-sm"><strong>{t("trafficFine.verificationResultLabel")}</strong>{" "}{fine.verificationNote} ({date(fine.verifiedAt)})</p>}
+    {fine.customerRespondedAt && <p className="whitespace-pre-line text-sm"><strong>{t("trafficFine.customerResponseLabel")}</strong>{" "}{fine.customerResponse || t("trafficFine.responseAccepted")} ({date(fine.customerRespondedAt)})</p>}
+    {fine.rejectionReason && <p className="rounded-md bg-amber-50 p-3 text-sm"><strong>{t("trafficFine.rejectionReasonLabel")}</strong>{" "}{t("trafficFine.rejectionReason", { reason: fine.rejectionReason })}</p>}
+    {fine.paymentProofs.length > 0 && <div className="space-y-3"><h4 className="font-bold">{t("trafficFine.proofHistory")}</h4>{fine.paymentProofs.map(p => <div key={p.id} className="space-y-2 rounded-lg border p-3 text-sm">
       <p className="font-semibold">{money(p.amount)} · {p.transactionReference} · {p.status === "Approved" ? t("trafficFine.proofApproved") : p.status === "Rejected" ? t("trafficFine.proofRejected") : t("trafficFine.proofPending")}</p>
-      <p>{t("trafficFine.proofPaidAt", { date: date(p.paidAt) })}</p><Images urls={p.evidenceUrls} />{p.note && <p>{p.note}</p>}
-      {p.ownerReceiptConfirmedAt && <p>{t("trafficFine.ownerReceiptConfirmedAt", { date: date(p.ownerReceiptConfirmedAt) })}</p>}
-      {p.reviewNote && <p>{t("trafficFine.reviewResult", { note: p.reviewNote, date: date(p.reviewedAt) })}</p>}
+      <p><strong>{t("trafficFine.proofPaidAtLabel")}</strong>{" "}{date(p.paidAt)}</p><Images urls={p.evidenceUrls} />{p.note && <p>{p.note}</p>}
+      {p.ownerReceiptConfirmedAt && <p><strong>{t("trafficFine.ownerReceiptConfirmedAtLabel")}</strong>{" "}{date(p.ownerReceiptConfirmedAt)}</p>}
+      {p.reviewNote && <p><strong>{t("trafficFine.reviewResultLabel")}</strong>{" "}{p.reviewNote} ({date(p.reviewedAt)})</p>}
     </div>)}</div>}
     {handler && !hasReception && <div className="dispute-reception"><p>{t(role === "Admin" ? "reception.adminLockedHint" : "reception.lockedHint")}</p><Button isLoading={busy} onClick={() => void act("receive")}>{t(role === "Admin" ? "detail.adminTakeover" : "detail.investigate")}</Button></div>}
     <fieldset disabled={busy || handler && !hasReception} className="min-w-0 space-y-4 disabled:opacity-50">

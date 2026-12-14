@@ -265,7 +265,10 @@ test("staff receives a new case before entering a decision and sees what happens
 });
 
 test("handoff uses its own reason, preserves the existing decision and is immediately readable by Admin", async ({ page }, info) => {
-  const state = await setup(page, "Staff", { detail: recordedProposal });
+  const state = await setup(page, "Staff", { detail: {
+    ...recordedProposal,
+    evidenceSubmissions: [{ id: 1, submittedBy: 8, submittedByName: "Owner", submittedRole: "Owner", message: "Check-out", evidenceUrls: null, createdAt: time }],
+  } });
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
   await drawer.getByRole("button", { name: "Chuyển Admin", exact: true }).click();
   const form = drawer.getByRole("region", { name: "Bàn giao cho Admin" });
@@ -283,6 +286,9 @@ test("handoff uses its own reason, preserves the existing decision and is immedi
   await expect(drawer.getByRole("region", { name: "Tiến trình xử lý" })).toContainText(reason);
   await expect(drawer).toContainText("Staff tiếp tục theo dõi");
   await expect(drawer.getByRole("button", { name: "Chuyển Admin", exact: true })).toHaveCount(0);
+  for (const section of ["handling", "documents"]) {
+    await expect(drawer.locator(`[data-dispute-section="${section}"] h3`).filter({ hasText: /Phản hồi bằng chứng/ })).toHaveCount(1);
+  }
   expect(state.writes[0]).toEqual({ path: "/api/disputes/77/escalate", body: { resolution: reason, agreementFailed: true, compensationDirection: "NoCompensation", settlementMethod: "ExternalOnly", updatedAt: time } });
   expect(state.detail.resolution).toBe("Kết quả đã gửi cho hai bên.");
   await page.evaluate(auth => {
@@ -292,6 +298,7 @@ test("handoff uses its own reason, preserves the existing decision and is immedi
   state.actor = "Admin";
   await page.goto("/admin/disputes?disputeId=77&status=Escalated");
   const adminDrawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await expect(adminDrawer.locator('[data-dispute-section="handling"]')).toContainText("Check-out");
   const progress = adminDrawer.getByRole("region", { name: "Tiến trình xử lý" });
   await expect(progress).toContainText(reason);
   await expect(progress).toContainText("Trần Minh Phương");
