@@ -19,7 +19,8 @@ import { compensationAllocation } from "@/features/disputes/compensationAllocati
 import { canParticipantEscalate, canStaffEscalate, canStaffHandle, getDisputeEvidenceProgress, hasDisputeReception, hasStaffDisputeReview, isAdminDispute } from "@/features/disputes/disputeWorkflow";
 import { validateDisputeDecision } from "@/features/disputes/disputeDecisionValidation";
 import { useDisputeUpdateListener } from "@/features/notifications/realtimeDisputes";
-import TrafficFinePanel, { validProofFiles, getTrafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
+import TrafficFinePanel, { getTrafficFineStatusLabels } from "@/features/disputes/TrafficFinePanel";
+import { MAX_EVIDENCE_IMAGES, isValidDisputeEvidence, validProofFiles } from "@/features/disputes/disputeEvidence";
 import OwnerPaymentCard from "@/features/disputes/OwnerPaymentCard";
 import TrafficFineCreateFields, { emptyTrafficFineForm } from "@/features/disputes/TrafficFineCreateFields";
 import { formatAuditAction, formatAuditDetail, formatAuditRole } from "@/features/admin/auditLogLabels";
@@ -55,8 +56,6 @@ import { getFormatLocale } from "@/i18n/formatLocale";
 import "@/features/disputes/disputeDetail.css";
 
 const PAGE_SIZE = 10;
-const MAX_EVIDENCE_IMAGES = 6;
-const MAX_EVIDENCE_IMAGE_SIZE = 5 * 1024 * 1024;
 type PendingAction = "create" | "investigate" | "resolve" | "override" | "escalate" | "requestEvidence" | "submitEvidence" | "confirmExternal" | "close" | "accept" | "trafficFine";
 
 type EvidenceImage = {
@@ -464,10 +463,7 @@ export default function DisputePage() {
       return;
     }
 
-    const invalidFile = selectedFiles.find((file) =>
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_EVIDENCE_IMAGE_SIZE,
-    );
-    if (invalidFile) {
+    if (!selectedFiles.every(isValidDisputeEvidence)) {
       showToast({ type: "error", title: t("toast.invalidImageTitle"), message: t("toast.invalidImageMessage") });
       return;
     }
@@ -1159,9 +1155,9 @@ export default function DisputePage() {
                       placeholder={t("evidenceSubmit.messagePlaceholder")}
                       className="dispute-evidence-message"
                     />
-                    <input type="file" multiple disabled={isSubmitting} className="dispute-evidence-upload" accept="image/jpeg,image/png,image/webp" onChange={event => {
+                    <input type="file" multiple aria-label={t("create.evidenceLabel", { count: evidenceFiles.length, max: MAX_EVIDENCE_IMAGES })} disabled={isSubmitting || evidenceFiles.length >= MAX_EVIDENCE_IMAGES} className="dispute-evidence-upload" accept="image/jpeg,image/png,image/webp" onChange={event => {
                       const files = Array.from(event.target.files ?? []);
-                      if (files.length + evidenceFiles.length > 6 || files.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MAX_EVIDENCE_IMAGE_SIZE || file.size === 0)) {
+                      if (files.length + evidenceFiles.length > MAX_EVIDENCE_IMAGES || !files.every(isValidDisputeEvidence)) {
                         showToast({ type: "error", title: t("toast.invalidImagesLimitTitle"), message: t("toast.invalidImagesLimitMessage") });
                       } else setEvidenceFiles(current => [...current, ...files]);
                       event.target.value = "";
