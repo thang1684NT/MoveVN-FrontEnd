@@ -10,8 +10,9 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import { assistantError, assistantFailure as failure, createConversation, getHistory, getMessage, handoff, listConversations, sendFeedback, sendQuestion } from "@/features/assistant/assistantService";
 import type { AssistantAnswer, Conversation, MessageResult, ResourceCard, TimelineItem, AssistantSendOptions, AssistantReferenceContext } from "@/features/assistant/assistantService";
-import { answerActionsAllowed, conversationSelectedVehicle, assistantRequestKey, applyMessageResult, assistantSendCanRetry, bookingPeriodFromCard, conversationBookingPeriod, isPendingMessage, pendingNotice } from "@/features/assistant/assistantProtocol";
-import { subscribeAssistant } from "@/features/assistant/assistantConnection";
+import { answerActionsAllowed, conversationSelectedVehicle, assistantRequestKey, applyMessageResult, assistantSendCanRetry, bookingPeriodFromCard, conversationBookingPeriod, isPendingMessage } from "@/features/assistant/assistantProtocol";
+import { createAssistantTiming } from "@/features/assistant/assistantTiming";
+import { useAssistantSync } from "@/features/assistant/useAssistantSync";
 import { formatPromoDiscount } from "@/features/assistant/promoDiscount";
 import { AssistantMarkdown } from "@/features/assistant/assistantMarkdown";
 import { AgentBlocks } from "./AssistantBookingCards";
@@ -74,7 +75,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const [funnelOpen, setFunnelOpen] = useState(false);
   const [bookingVehicle, setBookingVehicle] = useState<ResourceCard | null>(null);
   const [bookingPeriod, setBookingPeriod] = useState<{ startAt?: string; endAt?: string }>({});
-  const [connected, setConnected] = useState(false);
+  const [timing] = useState(createAssistantTiming);
   const [revision, setRevision] = useState(0);
   const [progress, setProgress] = useState(text("MoveVN đang tìm câu trả lời…"));
   const [confirmStaff, setConfirmStaff] = useState(false);
@@ -89,7 +90,6 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   const optimisticKeys = useRef(new Map<string, string>());
   const shownFailures = useRef(new Set<string>());
   const attempts = useRef(new Map<string, { conversationId: string; content: string; clientId: string; key: string; options: AssistantSendOptions }>());
-  const serverOffset = useRef(0);
   const refreshSequence = useRef(0);
   const hydrated = useRef(false);
   const latestAnswerId = [...items].reverse().find(item => item.answer)?.id;
@@ -158,7 +158,8 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
     return () => observer.disconnect();
   }, [open, historyOpen]);
 
-  const refresh = useCallback(async (selected: Conversation, signal?: AbortSignal) => {
+  const refresh = useCallback(async (selected: Pick<Conversation, "id">, signal?: AbortSignal) => {
+    const startedAt = performance.now();
     const epoch = generation.current;
     const sequence = ++refreshSequence.current;
     const initial = await getHistory(selected.id, 1, signal);
@@ -180,8 +181,12 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
     setFirstPage(startPage);
     for (const item of rows.filter(row => row.role === "user" && row.requestId)) {
       if (isPendingMessage(item) && !receipts.current.has(item.requestId!)) pendingRequests.current.set(item.requestId!, { ...pendingRequests.current.get(item.requestId!), ...item, id: item.requestId!, errorCode: null, deadlineAt: item.deadlineAt ?? pendingRequests.current.get(item.requestId!)?.deadlineAt ?? new Date(Date.now() + 90000).toISOString() });
-      else pendingRequests.current.delete(item.requestId!);
+      else {
+        pendingRequests.current.delete(item.requestId!);
+        timing.terminal(item.requestId!);
+      }
     }
+    timing.refreshed(startedAt);
     setPending(pendingRequests.current.size > 0);
     const failed = [...rows].reverse().find((item) => item.role === "user" && item.status === "Failed");
     if (failed?.requestId && failed === rows[rows.length - 1] && !shownFailures.current.has(failed.requestId)) {
@@ -195,7 +200,23 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
         // The global banner is reserved for transport and other UI operations.
       }
     }
-  }, []);
+  }, [timing]);
+
+  const showHistory = useCallback(async function showHistory() {
+    const epoch = generation.current;
+    setHistoryOpen(true); setLoading(true);
+    try {
+      const page = await listConversations();
+      if (alive.current && epoch === generation.current) setConversations(page.items);
+    } catch (err) {
+      if (alive.current && epoch === generation.current) {
+        retryAction.current = () => void showHistory();
+        setError(assistantFailure(err, text("Không tải được lịch sử.")));
+      }
+    } finally {
+      if (alive.current && epoch === generation.current) setLoading(false);
+    }
+  }, [assistantFailure, text]);
 
   useEffect(() => {
     if (!open || !user || hydrated.current) return;
@@ -214,53 +235,25 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       if (!abort.signal.aborted) { retryAction.current = () => void showHistory(); setError(assistantFailure(err, text("Chưa kết nối được với máy chủ. Bạn thử lại nhé."))); }
     }).finally(() => { if (!abort.signal.aborted) setLoading(false); });
     return () => abort.abort();
-  }, [open, user, refresh, storageKey, assistantFailure, text]);
+  }, [open, user, refresh, storageKey, assistantFailure, text, showHistory]);
 
-  useEffect(() => {
-    if (!open || !user || !conversation) return;
-    const abort = new AbortController();
-    const stop = subscribeAssistant(event => {
-      if (event.conversationId !== conversation.id || abort.signal.aborted) return;
-      const labels: Record<string, string> = { "vehicles.search": text("Đang tìm xe…"), "vehicles.availability": text("Đang kiểm tra ngày trống…"), "pricing.quote": text("Đang tính giá chuyến đi…"), "booking.draft.prepare": text("Đang chuẩn bị xác nhận…") };
-      setProgress(labels[event.status] ?? text("MoveVN đang xử lý…"));
-      if (["Completed", "Failed", "Cancelled", "DraftUpdated", "Finishing"].includes(event.status)) {
-        setRevision(value => value + 1);
-        void refresh(conversation, abort.signal).catch(() => undefined);
-        void listConversations(abort.signal).then(page => { const current = page.items.find(x => x.id === conversation.id); if (current && !abort.signal.aborted) setConversation(previous => previous?.status === current.status ? previous : current); }).catch(() => undefined);
-      }
-    }, online => { if (!abort.signal.aborted) { setConnected(online); if (online) { setRevision(value => value + 1); void refresh(conversation, abort.signal).catch(() => undefined); } } });
-    return () => { abort.abort(); stop(); };
-  }, [open, user, conversation, refresh, text]);
-
-  useEffect(() => {
-    if (!open || !conversation) return;
-    const abort = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      try {
-        let terminal = false;
-        for (const [id, previous] of pendingRequests.current) {
-          const result = await getMessage(conversation.id, id, abort.signal);
-          if (abort.signal.aborted) return;
-          if (result.serverNow && Number.isFinite(Date.parse(result.serverNow))) serverOffset.current = Date.parse(result.serverNow) - Date.now();
-          const current = { ...previous, ...result, deadlineAt: result.deadlineAt ?? previous.deadlineAt };
-          if (isPendingMessage(current)) pendingRequests.current.set(id, current);
-          else { pendingRequests.current.delete(id); receipts.current.set(id, current); setItems(items => applyMessageResult(items, current)); terminal = true; }
-        }
-        setUncertain([...pendingRequests.current.values()].map(message => pendingNotice(message, Date.now() + serverOffset.current, locale)).find(Boolean) ?? null);
-        setPending(pendingRequests.current.size > 0);
-        if (terminal || conversation.ticketId) await refresh(conversation, abort.signal);
-        if (conversation.ticketId) {
-          const page = await listConversations(abort.signal);
-          const current = page.items.find((item) => item.id === conversation.id);
-          if (!abort.signal.aborted && current && current.status !== conversation.status) setConversation(current);
-        }
-      } catch { if (!abort.signal.aborted) setUncertain(text("Kết nối đang gián đoạn. Tin nhắn vẫn được giữ; MoveVN sẽ kiểm tra lại trạng thái.")); }
-      if (!abort.signal.aborted && (pendingRequests.current.size > 0 || conversation.status === "WaitingForStaff" || conversation.status === "StaffActive")) timer = setTimeout(poll, connected && conversation.status === "BotActive" ? 5000 : conversation.status === "BotActive" ? 1200 : 3000);
-    };
-    void poll();
-    return () => { abort.abort(); clearTimeout(timer); };
-  }, [open, conversation, pending, refresh, connected, locale, text]);
+  const requestRefresh = useAssistantSync({
+    conversation: open && user ? conversation : null,
+    locale,
+    pending: pendingRequests.current,
+    refresh: (id, signal) => refresh({ id }, signal),
+    onPoll: timing.polled,
+    onTerminal(result) {
+      timing.terminal(result.id);
+      receipts.current.set(result.id, result);
+      setItems(rows => applyMessageResult(rows, result));
+    },
+    onPending: setPending,
+    onUncertain: setUncertain,
+    onProgress: setProgress,
+    onRevision: onChanged,
+    setConversation,
+  });
 
   const send = useCallback(async (content = draftRef.current, reference?: AssistantReferenceContext) => {
     if (!user || loading || conversation?.status === "Closed" || !content.trim() || content.trim().length > 2000 || sendLock.current) return;
@@ -271,6 +264,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
     followBottom.current = true; setAtBottom(true);
     setProgress(text("MoveVN đang tìm câu trả lời…")); setUncertain(null);
     const optimisticKey = `sending:${crypto.randomUUID()}`;
+    const startedAt = performance.now();
     setSendingMessage({ id: optimisticKey, role: "user", content: content.trim(), status: "Sending", createdAt: new Date().toISOString(), answer: null });
     setDraft(value => value.trim() === content.trim() ? "" : value);
     const epoch = generation.current;
@@ -286,6 +280,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       const result = await sendQuestion(current.id, request.content, request.clientId, request.options);
       if (!alive.current || epoch !== generation.current) return;
       acceptedConversation = current;
+      timing.accepted(result.id, startedAt);
       attempt.current = null; attempts.current.delete(attemptKey); retryAction.current = null;
       const userMessage: TimelineItem = { ...result, id: `user:${result.id}`, requestId: result.id, role: "user", context: request.options.context, content: request.content, createdAt: result.acceptedAt ?? new Date().toISOString(), answer: null };
       optimisticKeys.current.set(result.id, optimisticKey);
@@ -293,10 +288,10 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       setSendingMessage(null);
       setItems(items => applyMessageResult(items.some(item => item.role === "user" && item.requestId === result.id) ? items : [...items, userMessage], result));
       if (isPendingMessage(result)) pendingRequests.current.set(result.id, { ...result, deadlineAt: result.deadlineAt ?? new Date(Date.now() + 90000).toISOString() });
-      else receipts.current.set(result.id, result);
+      else { receipts.current.set(result.id, result); timing.terminal(result.id); }
       setPending(pendingRequests.current.size > 0);
       // A history round-trip must not hold the composer or delay a known answer.
-      void refresh(current).catch(() => undefined);
+      if (!requestRefresh(current.id)) void refresh(current).catch(() => undefined);
     } catch (err) {
       if (!alive.current || epoch !== generation.current) return;
       if (acceptedConversation) { const accepted = acceptedConversation; retryAction.current = () => { void refresh(accepted).catch(() => undefined); }; setError(text("Tin nhắn đã được nhận. Chưa tải được kết quả; hãy kiểm tra lại trạng thái.")); return; }
@@ -308,7 +303,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
       setError(assistantFailure(err, text("Chưa xác nhận tin nhắn đã được nhận. Thử gửi lại sẽ giữ nguyên mã tin nhắn.")));
     }
     finally { sendLock.current = false; if (alive.current && epoch === generation.current) { setBusy(false); if (openRef.current) input.current?.focus({ preventScroll: true }); } }
-  }, [user, loading, conversation, refresh, storageKey, location.pathname, selectedVehicle, locale, text, assistantFailure]);
+  }, [user, loading, conversation, refresh, requestRefresh, storageKey, location.pathname, selectedVehicle, locale, text, assistantFailure, timing]);
 
   const openBooking = useCallback((vehicle: ResourceCard, period: { startAt?: string; endAt?: string } = {}) => {
     if (!conversation || sendLock.current || pending || staff || closed || !user?.roles.includes("Customer")) return;
@@ -318,6 +313,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   }, [conversation, pending, staff, closed, user, items]);
 
   function newConversation() {
+    timing.reset();
     if (conversation) unsentDrafts.current.set(conversation.id, draftRef.current);
     generation.current++; attempt.current = null; hydrated.current = true; earliestPage.current = null;
     pendingRequests.current.clear(); receipts.current.clear(); shownFailures.current.clear(); attempts.current.clear(); retryAction.current = null; setUncertain(null);
@@ -328,6 +324,7 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
   }
 
   async function choose(current: Conversation) {
+    timing.reset();
     if (conversation) unsentDrafts.current.set(conversation.id, draftRef.current);
     pendingRequests.current.clear(); receipts.current.clear(); shownFailures.current.clear(); attempts.current.clear(); retryAction.current = null; setUncertain(null);
     acceptedMessages.current.clear(); optimisticKeys.current.clear(); setSendingMessage(null); followBottom.current = true; setAtBottom(true);
@@ -336,12 +333,6 @@ function AssistantPanel({ embedded }: { embedded?: EmbeddedChat }) {
     setFunnelOpen(false);
     localStorage.setItem(storageKey, current.id);
     try { await refresh(current); } catch (err) { if (alive.current && epoch === generation.current) { retryAction.current = () => void choose(current); setError(assistantFailure(err, text("Không tải được hội thoại."))); } } finally { if (alive.current && epoch === generation.current) setLoading(false); }
-  }
-
-  async function showHistory() {
-    const epoch = generation.current;
-    setHistoryOpen(true); setLoading(true);
-    try { const page = await listConversations(); if (alive.current && epoch === generation.current) setConversations(page.items); } catch (err) { if (alive.current && epoch === generation.current) { retryAction.current = () => void showHistory(); setError(assistantFailure(err, text("Không tải được lịch sử."))); } } finally { if (alive.current && epoch === generation.current) setLoading(false); }
   }
 
   async function transfer() {

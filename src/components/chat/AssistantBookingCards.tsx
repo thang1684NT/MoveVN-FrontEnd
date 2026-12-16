@@ -66,11 +66,17 @@ export function ConfirmationCard({ conversationId, proposal, onChanged, onBooked
   const [error, setError] = useState("");
   const [, tick] = useState(0);
   const actionLock = useRef(false);
-  const proposalKey = proposal.confirmToken;
-  useEffect(() => { setCurrent(proposal); setAck(false); setResult(null); }, [proposalKey]); // token changes invalidate prior consent
+  const proposalKey = useRef(proposal.confirmToken);
+  useEffect(() => {
+    if (proposalKey.current === proposal.confirmToken) return;
+    proposalKey.current = proposal.confirmToken;
+    setCurrent(proposal); setAck(false); setResult(null); setError("");
+  }, [proposal]); // A new token invalidates consent. History refreshes with the same token do not.
   useEffect(() => { const delay = Date.parse(current.expiresAt) - Date.now(); if (!Number.isFinite(delay) || delay <= 0) return; const timer = setTimeout(() => tick(value => value + 1), Math.min(delay + 1, 2147483647)); return () => clearTimeout(timer); }, [current.expiresAt]);
   const cancel = "kind" in current;
   const bookingDraft = cancel ? null : current;
+  const activeQuote = useRef(bookingDraft);
+  activeQuote.current = disabled ? null : bookingDraft;
   const rose = bookingDraft?.quote && bookingDraft.previousTotal != null && bookingDraft.quote.total > bookingDraft.previousTotal;
   async function confirm() {
     if (disabled || actionIsExpired(current) || !current.confirmToken || actionLock.current || Boolean(rose && !ack)) return;
@@ -89,10 +95,20 @@ export function ConfirmationCard({ conversationId, proposal, onChanged, onBooked
     finally { actionLock.current = false; setBusy(false); }
   }
   async function requote() {
-    if (actionLock.current) return;
+    if (disabled || !bookingDraft || actionLock.current) return;
     actionLock.current = true;
     setBusy(true); setError("");
-    try { const latest = await getDraft(conversationId); if (latest) { setCurrent(await prepareDraft(conversationId, latest.version)); setAck(false); onChanged?.(); } }
+    try {
+      const latest = await getDraft(conversationId);
+      if (activeQuote.current !== bookingDraft) return;
+      if (!latest || latest.draftId !== bookingDraft.draftId || latest.version !== bookingDraft.version || latest.bookingId != null) {
+        setError(text("Thông tin đã thay đổi. Bạn tiếp tục trong tin nhắn mới nhất nhé."));
+        return;
+      }
+      const updated = await prepareDraft(conversationId, bookingDraft.version);
+      if (activeQuote.current !== bookingDraft) return;
+      setCurrent(updated); setAck(false); onChanged?.();
+    }
     catch (err) { setError(assistantFailure(err, text("Chưa thể báo giá lại."), locale)); }
     finally { actionLock.current = false; setBusy(false); }
   }
@@ -106,7 +122,7 @@ export function ConfirmationCard({ conversationId, proposal, onChanged, onBooked
       {result.message && locale === "vi" && <p>{result.message}</p>}
       {result.status === "PaymentPending" && result.payment && result.bookingId && <BookingPaymentCard conversationId={conversationId} bookingId={result.bookingId} initial={result.payment} />}</>
       : <>{(disabled || actionIsExpired(current)) && <p className="mt-2 text-text-muted">{text("Thông tin đã thay đổi hoặc hết hạn. Hãy báo giá lại trước khi xác nhận.")} </p>}<button disabled={disabled || actionIsExpired(current) || busy || !current.confirmToken || Boolean(rose && !ack)} onClick={() => void confirm()} className={button}>{busy ? <Loader2 size={16} className="animate-spin" /> : cancel ? text("Xác nhận hủy đơn") : text("Xác nhận đặt xe")}</button>
-      {!cancel && <button disabled={busy} onClick={() => void requote()} className="ml-3 text-brand-700 underline">{text("Báo giá lại")} </button>}</>}
+      {!cancel && <button disabled={disabled || busy} onClick={() => void requote()} className="ml-3 text-brand-700 underline">{text("Báo giá lại")} </button>}</>}
   </div>;
 }
 

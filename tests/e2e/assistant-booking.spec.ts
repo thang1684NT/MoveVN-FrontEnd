@@ -193,6 +193,27 @@ test("successful quick booking opens the created booking details and closes chat
   await page.screenshot({ path: testInfo.outputPath("chatbot-booking-details.png") });
 });
 
+test("a chat quote cannot prepare a different draft or silently adopt a newer version", async ({ page }) => {
+  const state = await setupBooking(page, "chat-confirm");
+  const button = page.getByRole("button", { name: "Báo giá lại", exact: true });
+  for (const changed of [{ draftId: "chat-draft", version: 4 }, { draftId: "other-draft", version: 3 }]) {
+    await page.route("**/api/assistant/conversations/*/draft", route => route.fulfill({ json: { data: changed } }), { times: 1 });
+    await button.click();
+    await expect(page.getByRole("alert")).toContainText("Thông tin đã thay đổi");
+    await expect(button).toBeEnabled();
+    expect(state.prepared()).toBe(0);
+  }
+  expect(state.confirmations()).toBe(0);
+});
+
+test("an unchanged chat quote can be refreshed without confirming a booking", async ({ page }) => {
+  const state = await setupBooking(page, "chat-confirm");
+  await page.getByRole("button", { name: "Báo giá lại", exact: true }).click();
+  await expect.poll(state.prepared).toBe(1);
+  await expect(page.getByRole("button", { name: "Xác nhận đặt xe", exact: true })).toBeEnabled();
+  expect(state.confirmations()).toBe(0);
+});
+
 test("confirmation in the chat timeline also opens booking details", async ({ page }) => {
   const state = await setupBooking(page, "chat-confirm");
   await page.getByRole("button", { name: "Xác nhận đặt xe", exact: true }).click();
