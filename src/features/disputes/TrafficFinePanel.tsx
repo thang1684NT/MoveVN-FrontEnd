@@ -125,7 +125,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
   }
 
   return <section className="dispute-section space-y-4 p-5" aria-label={t("trafficFine.title")}>
-    <div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-semibold text-text-primary">{t("trafficFine.title")}</h3>
+    <div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-bold text-text-primary">{t("trafficFine.title")}</h3>
       <span className="dispute-case-status">{statusLabels[fine.status] ?? fine.status}{fine.isOverdue ? t("trafficFine.overdueSuffix") : ""}</span></div>
     <dl className="grid gap-3 text-sm sm:grid-cols-2">
       <div><dt className="font-bold text-text-primary">{t("trafficFine.noticeNumber")}</dt><dd>{fine.noticeNumber}</dd></div>
@@ -156,13 +156,12 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     <fieldset disabled={busy || handler && !hasReception} className="min-w-0 space-y-4 disabled:opacity-50">
     {(handler || (customer && ["AwaitingCustomerResponse", "AwaitingPayment"].includes(fine.status))) && <label className="block text-sm">{t("trafficFine.noteLabel")}<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} className={input} rows={3} /></label>}
     {handler && hasReception && !canDecide && <p className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{t("workflow.waitForEvidence")}</p>}
-    {handler && ["Submitted", "ResponsibilityDisputed"].includes(fine.status) && <Button isLoading={busy} disabled={!canDecide || note.trim().length < 10 || !fine.matchesRentalPeriod} onClick={() => void act("verify")}>{t("trafficFine.verify")}</Button>}
     {customer && fine.status === "AwaitingCustomerResponse" && <div className="space-y-2"><p className="text-sm">{t("trafficFine.acceptanceHint")}</p><div className="flex flex-wrap gap-2">
       <Button isLoading={busy} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: true })}>{t("trafficFine.accept")}</Button>
       <Button variant="secondary" isLoading={busy} disabled={!note.trim()} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: false })}>{t("trafficFine.dispute")}</Button></div></div>}
     {customer && fine.status === "AwaitingPayment" && <div className="space-y-3 rounded-md bg-surface-base p-4">
       {fine.paymentMode === "ReimburseOwner" && <OwnerPaymentCard payment={dispute.ownerPayment} />}
-      <h4 className="font-semibold">{t("trafficFine.submitProofTitle", { mode: fine.paymentMode === "ReimburseOwner" ? t("trafficFine.submitProofModeReimburse") : t("trafficFine.submitProofModeDirect") })}</h4><p className="text-sm">{t("trafficFine.amountToProve", { amount: money(fine.amount) })}</p>
+      <h4 className="font-bold">{t("trafficFine.submitProofTitle", { mode: fine.paymentMode === "ReimburseOwner" ? t("trafficFine.submitProofModeReimburse") : t("trafficFine.submitProofModeDirect") })}</h4><p className="text-sm">{t("trafficFine.amountToProve", { amount: money(fine.amount) })}</p>
       <label className="block text-sm">{t("trafficFine.paidAtLabel")}<input type="datetime-local" value={paidAt} aria-invalid={proofAttempted && !validPaymentDate || undefined} onChange={e => setPaidAt(e.target.value)} className={input} /></label>
       <label className="block text-sm">{t("trafficFine.referenceLabel")}<input value={reference} maxLength={150} aria-invalid={proofAttempted && !transactionReference || undefined} onChange={e => setReference(e.target.value)} className={input} /></label>
       <label className="block text-sm">{t("trafficFine.proofImagesLabel")}<input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-invalid={proofAttempted && !validFiles || undefined} onChange={e => addProofFiles(e.currentTarget)} className={input} /></label>
@@ -175,7 +174,18 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     {handler && pending && <div className="space-y-2"><p className="text-sm">{t("trafficFine.reviewHint")}</p><div className="flex flex-wrap gap-2">
       <Button isLoading={busy} disabled={!canDecide || !note.trim() || (fine.paymentMode === "ReimburseOwner" && !pending.ownerReceiptConfirmedAt)} onClick={() => void act("review-payment", { expectedVersion: fine.version, proofId: pending.id, accept: true })}>{t("trafficFine.approveProof")}</Button>
       <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("review-payment", { expectedVersion: fine.version, proofId: pending.id, accept: false })}>{t("trafficFine.rejectProof")}</Button></div></div>}
-    {handler && fine.status !== "PaymentProofSubmitted" && <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("reject")}>{t("trafficFine.rejectCase")}</Button>}
+    {handler && fine.status !== "PaymentProofSubmitted" && (
+      <div className="flex flex-wrap gap-2">
+        {["Submitted", "ResponsibilityDisputed"].includes(fine.status) && (
+          <Button isLoading={busy} disabled={!canDecide || note.trim().length < 10 || !fine.matchesRentalPeriod} onClick={() => void act("verify")}>
+            {t("trafficFine.verify")}
+          </Button>
+        )}
+        <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("reject")}>
+          {t("trafficFine.rejectCase")}
+        </Button>
+      </div>
+    )}
     {handler && <div className="space-y-3 border-t pt-4">
       <label className="block text-sm">{t("trafficFine.evidenceTargetLabel")}<select value={evidenceTarget} onChange={e => setEvidenceTarget(e.target.value as EvidenceRequestedFrom)} className={input}>
         <option value="Both">{t("party.Both")}</option><option value="Customer">{t("party.Customer")}</option><option value="Owner">{t("party.Owner")}</option></select></label>
