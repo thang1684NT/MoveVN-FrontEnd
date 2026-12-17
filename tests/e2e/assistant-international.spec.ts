@@ -54,6 +54,104 @@ async function setup(page: Page, dates = false, syncFormDates = false, options: 
   return { posts, notifyDraft: () => notify?.(), connected: () => Boolean(notify), stateReads: () => stateReads };
 }
 
+test("a late pending poll cannot resurrect a turn completed through a burst of socket events", async ({ page }) => {
+  const { connected, notifyDraft } = await setup(page);
+  await expect.poll(connected).toBe(true);
+  const question = "Show me a VF3";
+  const answer = { content: "Only matching VF3 cars.", sources: [], actions: [], cards: [] };
+  let submitted = false;
+  let terminal = false;
+  let lists = 0;
+  let polls = 0;
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/assistant/conversations?*", async route => {
+    lists++;
+    await route.fallback();
+  });
+  await page.route("**/api/assistant/conversations/*/messages*", async route => {
+    if (route.request().method() === "POST") {
+      submitted = true;
+      await route.fulfill({ status: 202, json: { data: { id: requestId, status: "Queued", answer: null } } });
+      return;
+    }
+    // A reconnect can request history before the user has sent the question.
+    if (!submitted) return route.fallback();
+    const createdAt = new Date().toISOString();
+    const rows = [
+      { id: "user-1", requestId, createdAt, role: "user", status: terminal ? "Completed" : "Queued", content: question, answer: null },
+      ...(terminal ? [{ id: "assistant-1", requestId, createdAt, role: "assistant", status: "Completed", content: answer.content, answer }] : []),
+    ];
+    await route.fulfill({ json: { data: { items: rows, totalCount: rows.length } } });
+  });
+  await page.route("**/api/assistant/conversations/*/messages/*", async route => {
+    polls++;
+    await wait;
+    await route.fulfill({ json: { data: { id: requestId, status: "Processing", answer: null } } });
+  });
+  try {
+    await page.getByRole("textbox", { name: "Message the assistant" }).fill(question);
+    await page.getByRole("button", { name: "Send message", exact: true }).click();
+    await expect.poll(() => polls).toBe(1);
+    terminal = true;
+    notifyDraft(); notifyDraft(); notifyDraft();
+    await expect(page.getByText(answer.content, { exact: true })).toHaveCount(1);
+    expect(lists).toBe(1);
+    const finished = page.waitForResponse(response => response.url().endsWith("/messages/" + requestId));
+    release();
+    await finished;
+    await expect(page.getByText(answer.content, { exact: true })).toHaveCount(1);
+    await expect(page.getByRole("status", { name: "Assistant is replying", exact: true })).toHaveCount(0);
+    expect(polls).toBe(1);
+    const durations = await page.evaluate(() => performance.getEntriesByName("movevn.assistant.terminal", "measure").map(entry => (entry as PerformanceMeasure).detail));
+    expect(durations).toEqual([{ polls: 1 }]);
+  } finally { release(); }
+});
+
+test("a stalled conversation list does not hold a completed assistant answer", async ({ page }) => {
+  const { connected, notifyDraft } = await setup(page);
+  await expect.poll(connected).toBe(true);
+  let lists = 0;
+  let submitted = false;
+  let terminal = false;
+  let release!: () => void;
+  const blocked = new Promise<void>(resolve => { release = resolve; });
+  const answer = { content: "Your delivery address is ready for review.", sources: [], actions: [], cards: [] };
+  await page.route("**/api/assistant/conversations?*", async route => {
+    lists++;
+    await blocked;
+    await route.fallback();
+  });
+  await page.route("**/api/assistant/conversations/*/messages*", async route => {
+    if (route.request().method() === "POST") {
+      submitted = true;
+      return route.fulfill({ status: 202, json: { data: { id: requestId, status: "Queued", answer: null } } });
+    }
+    const createdAt = new Date().toISOString();
+    const rows = submitted ? [
+      { id: "user-delivery", requestId, createdAt, role: "user", status: terminal ? "Completed" : "Queued", content: "Deliver to 43 Tieu La, Da Nang", answer: null },
+      ...(terminal ? [{ id: "assistant-delivery", requestId, createdAt, role: "assistant", status: "Completed", content: answer.content, answer }] : []),
+    ] : [];
+    return route.fulfill({ json: { data: { items: rows, totalCount: rows.length } } });
+  });
+  await page.route("**/api/assistant/conversations/*/messages/*", async route => {
+    await blocked;
+    await route.fulfill({ json: { data: { id: requestId, status: "Processing", answer: null } } });
+  });
+  try {
+    notifyDraft();
+    await expect.poll(() => lists).toBe(1);
+    await page.getByRole("textbox", { name: "Message the assistant" }).fill("Deliver to 43 Tieu La, Da Nang");
+    await page.getByRole("button", { name: "Send message", exact: true }).click();
+    await expect.poll(() => submitted).toBe(true);
+    terminal = true;
+    notifyDraft();
+    await expect(page.getByText(answer.content, { exact: true })).toBeVisible({ timeout: 1500 });
+    expect(lists).toBe(1);
+    await expect(page.getByRole("status", { name: "Assistant is replying", exact: true })).toHaveCount(0);
+  } finally { release(); }
+});
+
 test("English assistant sends locale, preserves card context and renders allowlisted navigation", async ({ page }, testInfo) => {
   const { posts } = await setup(page);
   await page.getByRole("textbox", { name: "Message the assistant" }).fill("Find an automatic car in HCMC");

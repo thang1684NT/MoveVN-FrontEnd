@@ -3,7 +3,7 @@ import type { BookingDraft, DraftSlots } from "../../src/features/assistant/assi
 
 test.use({ timezoneId: "Asia/Ho_Chi_Minh", locale: "vi-VN" });
 
-async function setupBooking(page: Page, scenario: "success" | "price-change" | "expired" | "payment-retry" | "chat-confirm" | "native-dates" | "partial-date" | "draft-missing-dates" | "date-edit-after-results" | "detail-after-date" | "realtime-date-only" | "vf9-selected-trip" = "success", selectedVehicle = 12) {
+async function setupBooking(page: Page, scenario: "success" | "price-change" | "expired" | "payment-retry" | "chat-confirm" | "chat-address" | "native-dates" | "partial-date" | "draft-missing-dates" | "date-edit-after-results" | "detail-after-date" | "realtime-date-only" | "vf9-selected-trip" = "success", selectedVehicle = 12) {
   await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "booking-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
     user: { userId: 1, fullName: "Khách kiểm thử", email: "test@example.invalid", roles: ["Customer"], status: "Active", isEmailVerified: true },
@@ -15,6 +15,8 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
   const quote = { quoteId: "quote-test", vehicleId: selectedVehicle, startAt: slots.startAt!, endAt: slots.endAt!, rental: 1000000,
     rentalDiscount: 0, promotionDiscount: 0, total: 1000000, deposit: 200000, securityDeposit: 0, deliveryFee: 0, expiresAt: end.toISOString() };
   let draft: BookingDraft | null = null;
+  let continued = false;
+  if (scenario === "chat-address") draft = { draftId: "address-draft", version: 3, status: "Collecting", slots: { ...slots, vehicleId: selectedVehicle, pickupMode: "delivery", pickupAddress: "72 Núi Thành, Đà Nẵng" }, missing: [], quote: null, previousTotal: null, confirmToken: null, bookingId: null, expiresAt: end.toISOString() };
   if (scenario === "chat-confirm") draft = { draftId: "chat-draft", version: 3, status: "AwaitingConfirm", slots: { ...slots, vehicleId: selectedVehicle, pickupMode: "self_pickup" }, missing: [], quote, previousTotal: null, confirmToken: "A".repeat(64), bookingId: null, expiresAt: end.toISOString() };
   if (scenario === "draft-missing-dates") draft = { draftId: "old-empty-draft", version: 2, status: "Collecting", slots: { vehicleId: 12, startAt: null, endAt: null }, missing: ["startAt", "endAt"], quote: null, previousTotal: null, confirmToken: null, bookingId: null, expiresAt: end.toISOString() };
   let confirmations = 0;
@@ -39,6 +41,21 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
       const conversation = { id, status: "BotActive", ticketId: null, createdAt: start.toISOString() };
       data = req.method() === "GET" ? { items: [conversation], totalCount: 1, page: 1, pageSize: 50 } : conversation;
     } else if (path.endsWith("/messages")) {
+      if (scenario === "chat-address") {
+        if (req.method() === "POST") {
+          expect(draft?.slots.pickupLatitude).toBe(16.1);
+          expect(draft?.slots.pickupLongitude).toBe(108);
+          expect(req.postDataJSON().content).toBe("Tiếp tục đặt xe với địa chỉ vừa xác nhận");
+          continued = true;
+          draft = { ...draft!, version: draft!.version + 1, status: "AwaitingConfirm", quote: { ...quote, deliveryFee: 61000, total: 1061000, deposit: 212200 }, confirmToken: "A".repeat(64) };
+        }
+        const answer = { content: continued ? "Đã kiểm tra lịch trống và báo giá hiện tại." : "Đây là xe phù hợp. Bạn có thể mở Đặt xe nhanh.", sources: [], cards: [], actions: [],
+          blocks: [{ type: continued ? "confirmCard" : "addressCard", data: continued ? draft : { draftId: draft!.draftId, version: 3, vehicleId: selectedVehicle, field: "pickup", query: "72 Núi Thành, Đà Nẵng" } }] };
+        const row = { id: continued ? "confirmed-location" : "address-turn", requestId: continued ? "confirmed-location" : "address-turn", role: "assistant", content: answer.content, status: "Completed", errorCode: null, createdAt: start.toISOString(), draftVersion: draft!.version, answer };
+        data = req.method() === "POST" ? row : { items: [row], totalCount: 1, page: 1, pageSize: 50 };
+        await route.fulfill({ json: { status: true, code: "200", data } });
+        return;
+      }
       const answer = { content: "Đây là xe phù hợp. Bạn có thể mở Đặt xe nhanh.", sources: [], actions: [], ...(scenario === "partial-date" ? { rentalPeriod: { startAt: start.toISOString().slice(0, 10) } } : {}), cards: [
         { name: "vehicles.search", data: { items: [{ id: 12, brandName: "Toyota", modelName: "Vios", areaName: "Đà Nẵng", pricePerDay: 500000 },
           { id: 27, brandName: "Mazda", modelName: "CX-8", areaName: "Đà Nẵng", pricePerDay: 900000 }], availabilityChecked: scenario !== "partial-date", ...(scenario === "native-dates" ? { appliedFilters: { startAt: slots.startAt, endAt: slots.endAt } } : scenario === "partial-date" || scenario === "draft-missing-dates" ? {} : { startDate: slots.startAt, endDate: slots.endAt }) } },
@@ -125,12 +142,29 @@ async function setupBooking(page: Page, scenario: "success" | "price-change" | "
   await page.getByRole("button", { name: "Mở trợ lý AI MoveVN", exact: true }).click();
   await expect(page.getByText("Đây là xe phù hợp. Bạn có thể mở Đặt xe nhanh.", { exact: true })).toBeVisible();
   const dialog = page.getByRole("dialog", { name: "Đặt xe nhanh", exact: true });
-  if (scenario !== "chat-confirm") {
+  if (scenario !== "chat-confirm" && scenario !== "chat-address") {
     await page.getByRole("article", { name: selectedVehicle === 3 ? "Xe VinFast VF 9" : selectedVehicle === 12 ? "Xe Toyota Vios" : "Xe Mazda CX-8", exact: true }).getByRole("button", { name: "Đặt xe nhanh", exact: true }).click();
     await expect(dialog.getByLabel("Ngày nhận")).not.toHaveValue("");
   }
   return { dialog, requests, originalStartAt: start.toISOString(), confirmations: () => confirmations, links: () => links, prepared: () => prepared, draftReads: () => draftReads, notifyDraft: () => notifyDraft?.() };
 }
+
+test("chat delivery selects the typed address and gets a quote without creating a booking", async ({ page }, testInfo) => {
+  const state = await setupBooking(page, "chat-address");
+  await expect(page.getByLabel("Tìm địa chỉ", { exact: true })).toHaveValue("72 Núi Thành, Đà Nẵng");
+  await expect(page.getByRole("button", { name: "Xác nhận đặt xe", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "123 Nguyễn Văn Linh, Đà Nẵng", exact: true }).click();
+  expect(state.requests.filter(request => request.path.endsWith("/draft"))).toHaveLength(0);
+  await page.getByRole("button", { name: "Xác nhận vị trí và tiếp tục", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Xác nhận đặt xe", exact: true })).toBeVisible();
+  await expect(page.getByText("Đã kiểm tra lịch trống và báo giá hiện tại.", { exact: true })).toBeVisible();
+  expect(state.confirmations()).toBe(0);
+  const patches = state.requests.filter(request => request.path.endsWith("/draft"));
+  expect(patches).toHaveLength(1);
+  expect(patches[0].body).toMatchObject({ version: 3, patch: { pickupAddress: "123 Nguyễn Văn Linh, Đà Nẵng", pickupLatitude: 16.1, pickupLongitude: 108 } });
+  await expect(state.dialog).not.toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("chat-delivery-quote.png") });
+});
 
 async function prepareBooking(state: Awaited<ReturnType<typeof setupBooking>>) {
   const { dialog } = state;
@@ -157,6 +191,27 @@ test("successful quick booking opens the created booking details and closes chat
   expect(state.confirmations()).toBe(1);
   expect(state.links()).toBe(0);
   await page.screenshot({ path: testInfo.outputPath("chatbot-booking-details.png") });
+});
+
+test("a chat quote cannot prepare a different draft or silently adopt a newer version", async ({ page }) => {
+  const state = await setupBooking(page, "chat-confirm");
+  const button = page.getByRole("button", { name: "Báo giá lại", exact: true });
+  for (const changed of [{ draftId: "chat-draft", version: 4 }, { draftId: "other-draft", version: 3 }]) {
+    await page.route("**/api/assistant/conversations/*/draft", route => route.fulfill({ json: { data: changed } }), { times: 1 });
+    await button.click();
+    await expect(page.getByRole("alert")).toContainText("Thông tin đã thay đổi");
+    await expect(button).toBeEnabled();
+    expect(state.prepared()).toBe(0);
+  }
+  expect(state.confirmations()).toBe(0);
+});
+
+test("an unchanged chat quote can be refreshed without confirming a booking", async ({ page }) => {
+  const state = await setupBooking(page, "chat-confirm");
+  await page.getByRole("button", { name: "Báo giá lại", exact: true }).click();
+  await expect.poll(state.prepared).toBe(1);
+  await expect(page.getByRole("button", { name: "Xác nhận đặt xe", exact: true })).toBeEnabled();
+  expect(state.confirmations()).toBe(0);
 });
 
 test("confirmation in the chat timeline also opens booking details", async ({ page }) => {
