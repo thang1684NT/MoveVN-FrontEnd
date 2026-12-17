@@ -111,7 +111,14 @@ async function setup(page: Page, role: Role = "Staff", options: { detail?: Parti
         detail.auditLogs.push({ id: detail.auditLogs.length + 1, actorId: state.actor === "Admin" ? 1 : 9, actorName: "Trần Minh Phương",
           actorRole: state.actor, action: "DisputeInvestigating", oldValue: oldStatus, newValue: detail.status, createdAt: later });
       }
-      if (path.endsWith("/escalate")) {
+      if (path.endsWith("/admin-close")) {
+        detail.status = "Resolved";
+        detail.adminCloseReason = String(body.reason);
+      }
+      if (path.endsWith("/escalate") && body.requestAdminReview) {
+        detail.status = "Investigating";
+        detail.auditLogs.push({ id: 3, actorId: 40, actorName: detail.customerName, actorRole: "Customer", action: "DisputeReviewRequested", oldValue: "DecisionIssued", newValue: String(body.resolution), createdAt: later });
+      } else if (path.endsWith("/escalate")) {
         detail.status = "Escalated"; detail.adminManaged = true; detail.escalatedBy = 9; detail.escalatedAt = later;
         detail.auditLogs.push({ id: 1, actorId: 9, actorName: "Trần Minh Phương", actorRole: "Staff", action: "DisputeEscalated", oldValue: "Investigating", newValue: String(body.resolution), createdAt: later });
       }
@@ -193,6 +200,8 @@ for (const role of ["Customer", "Owner"] as const) {
     const picker = drawer.getByRole("button", { name: /^Tham chiếu biên bản / });
     const submit = drawer.getByRole("button", { name: "Gửi bổ sung", exact: true });
     await expect(submit).toBeDisabled();
+    await drawer.getByRole("button", { name: "Phản hồi yêu cầu", exact: true }).click();
+    await expect(response).toBeInViewport();
     await picker.click();
     await drawer.getByRole("button", { name: /^Biên bản check-in / }).click();
     await expect(submit).toBeEnabled();
@@ -248,17 +257,23 @@ for (const role of ["Customer", "Owner"] as const) {
 test("staff receives a new case before entering a decision and sees what happens after submission", async ({ page }) => {
   const state = await setup(page, "Staff", { detail: { status: "Open", assignedStaffId: null, assignedStaffName: null } });
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
-  await expect(drawer.getByLabel("Nội dung kết quả xử lý")).toBeDisabled();
-  await expect(drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toBeDisabled();
-  await expect(drawer.getByRole("textbox", { name: "Yêu cầu bổ sung bằng chứng", exact: true })).toBeDisabled();
+  await expect(drawer.getByLabel("Nội dung kết quả xử lý")).toHaveCount(0);
+  await expect(drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toHaveCount(0);
+  await expect(drawer.getByRole("textbox", { name: "Yêu cầu bổ sung bằng chứng", exact: true })).toHaveCount(0);
   await expect(drawer.getByRole("button", { name: "Chuyển Admin", exact: true })).toHaveCount(0);
+  await expect(drawer.locator('[aria-current="step"]')).toContainText("Tiếp nhận");
+  await drawer.getByRole("button", { name: "Đến phần xử lý" }).click();
+  await expect(drawer.getByRole("button", { name: "Tiếp nhận xử lý", exact: true })).toBeInViewport();
   await drawer.getByRole("button", { name: "Tiếp nhận xử lý", exact: true }).click();
+  await expect(drawer.locator('[aria-current="step"]')).toContainText("Xác minh");
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await expect(drawer.getByLabel("Nội dung kết quả xử lý")).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Tiếp nhận xử lý", exact: true })).toHaveCount(0);
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Đã đối chiếu ảnh nhận và trả xe, hai bên không phát sinh bồi thường.");
   await drawer.getByRole("button", { name: "Ghi nhận kết quả xử lý", exact: true }).click();
   const progress = drawer.getByRole("region", { name: "Tiến trình xử lý" });
   await expect(progress).toContainText("Đang chờ khách thuê và chủ xe xác nhận");
+  await expect(progress.locator('[aria-current="step"]')).toContainText("Xác nhận");
   await expect(progress).toContainText("Khách thuê: Chờ xác nhận");
   expect(state.writes.map(write => write.path)).toEqual(["/api/disputes/77/investigate", "/api/disputes/77/resolve"]);
   expect(state.errors).toEqual([]);
@@ -304,8 +319,9 @@ test("handoff uses its own reason, preserves the existing decision and is immedi
   await expect(progress).toContainText("Trần Minh Phương");
   await expect(progress).toContainText("Tiếp nhận hồ sơ (Admin)");
   await page.screenshot({ path: info.outputPath("admin-handoff.png") });
-  await expect(adminDrawer.getByLabel("Nội dung kết quả xử lý")).toBeDisabled();
+  await expect(adminDrawer.getByLabel("Nội dung kết quả xử lý")).toHaveCount(0);
   await adminDrawer.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true }).click();
+  await adminDrawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await adminDrawer.getByLabel("Nội dung kết quả xử lý").fill("Admin đã đối chiếu và thống nhất kết quả cuối cùng.");
   await adminDrawer.getByRole("button", { name: "Ghi nhận kết quả (Admin)", exact: true }).click();
   await expect(progress).toContainText("Đang chờ khách thuê và chủ xe xác nhận");
@@ -365,6 +381,7 @@ test("failed decision keeps resolution and compensation drafts while refreshing 
   const state = await setup(page);
   state.failNext = "/resolve";
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Đã đối chiếu bằng chứng về khoản bồi thường.");
   await drawer.getByRole("button", { name: "Hướng bồi thường", exact: true }).click();
   await drawer.getByRole("option", { name: /^Khách thuê chịu toàn bộ/ }).click();
@@ -393,8 +410,9 @@ test("staff cannot hand off another staff member's case", async ({ page }) => {
 test("Admin evidence requests keep Admin ownership and display the current request above the record", async ({ page }) => {
   const state = await setup(page, "Admin", { detail: { status: "Escalated", adminManaged: true, escalatedAt: time, auditLogs: [{ id: 1, actorId: 9, actorName: "Trần Minh Phương", actorRole: "Staff", action: "DisputeEscalated", oldValue: "Investigating", newValue: reason, createdAt: time }] } });
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
-  await expect(drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toBeDisabled();
+  await expect(drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toHaveCount(0);
   await drawer.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true }).click();
+  await drawer.getByRole("button", { name: "Yêu cầu bằng chứng", exact: true }).click();
   await drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true }).selectOption("Both");
   await drawer.getByRole("textbox", { name: "Yêu cầu bổ sung bằng chứng", exact: true }).fill("Gửi ảnh gốc lúc nhận và trả xe để đối chiếu.");
   await drawer.getByRole("button", { name: "Yêu cầu bổ sung", exact: true }).click();
@@ -426,6 +444,7 @@ test("recording a proposal on the last filtered page allows handoff and returns 
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByRole("button", { name: "Chi tiết", exact: true }).click();
   await expect(page.getByRole("button", { name: "Chuyển Admin", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await page.getByLabel("Nội dung kết quả xử lý").fill("Đã đối chiếu biên bản và gửi phương án để hai bên xem xét.");
   await page.getByRole("button", { name: "Ghi nhận kết quả xử lý", exact: true }).click();
   await page.getByRole("button", { name: "Chuyển Admin", exact: true }).click();
@@ -500,6 +519,7 @@ test("customer can still escalate a disputed decision with a reason", async ({ p
   const state = await setup(page, "Customer", { detail: { ...recordedProposal, resolution: "Kết quả staff đã gửi." } });
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
   await expect(drawer.getByRole("region", { name: "Tiến trình xử lý" })).toContainText("Đọc kết quả xử lý bên dưới");
+  await drawer.getByRole("button", { name: "Không đồng ý", exact: true }).click();
   await drawer.getByLabel("Lý do chuyển Admin").fill("Tôi cần Admin xem lại ảnh bàn giao đã gửi.");
   await drawer.getByRole("button", { name: "Chuyển Admin (không đồng ý)" }).click();
   await expect(drawer).toContainText("Do Admin xử lý");
@@ -520,6 +540,7 @@ async function switchRole(page: Page, role: Role, state: Awaited<ReturnType<type
 test("invalid compensation stays on the form without submitting a decision", async ({ page }) => {
   const state = await setup(page);
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Đã đối chiếu khoản bồi thường theo bằng chứng.");
   await drawer.getByRole("button", { name: "Hướng bồi thường", exact: true }).click();
   await drawer.getByRole("option", { name: /^Khách thuê chịu toàn bộ/ }).click();
@@ -542,6 +563,7 @@ test("invalid compensation stays on the form without submitting a decision", asy
 test("payment disputes require their adjustment note before any request is sent", async ({ page }) => {
   const state = await setup(page, "Staff", { detail: { reportType: "Payment" } });
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Đề xuất điều chỉnh khoản cọc qua nền tảng.");
   await drawer.getByRole("button", { name: "Ghi nhận kết quả xử lý", exact: true }).click();
   const note = drawer.getByLabel("Ghi chú đề xuất điều chỉnh thanh toán", { exact: true });
@@ -561,6 +583,7 @@ test("late-return amounts are recommendations and the checkout report stays read
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
   await expect(drawer.getByLabel("Phụ phí trả trễ cuối cùng", { exact: true })).toHaveCount(0);
   await expect(drawer.getByLabel("Phương thức thanh toán", { exact: true })).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await expect(drawer).toContainText("MoveVN không giữ, thu, chuyển hoặc hoàn tiền tranh chấp");
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Đề xuất phụ phí trả muộn để hai bên tự thỏa thuận.");
   await drawer.getByRole("button", { name: "Hướng bồi thường", exact: true }).click();
@@ -602,10 +625,11 @@ test("a party without an evidence request sees who must respond and has no submi
 test("Admin explicitly takes over an escalated case and the original staff remains read only", async ({ page }, info) => {
   const state = await setup(page, "Admin", { detail: { status: "Escalated", adminManaged: true, escalatedAt: time } });
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
-  await expect(drawer.getByLabel("Nội dung kết quả xử lý")).toBeDisabled();
-  await expect(drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toBeDisabled();
+  await expect(drawer.getByLabel("Nội dung kết quả xử lý")).toHaveCount(0);
+  await expect(drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("admin-before-reception.png") });
   await drawer.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true }).click();
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await expect(drawer.getByLabel("Nội dung kết quả xử lý")).toBeEnabled();
   await page.screenshot({ path: info.outputPath("admin-after-reception.png") });
   expect(state.detail.assignedStaffId).toBe(9);
@@ -619,6 +643,7 @@ test("Admin explicitly takes over an escalated case and the original staff remai
 test("live evidence updates refresh the current stage and retain a staff decision draft", async ({ page }) => {
   const state = await setup(page);
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Nội dung đối chiếu đang soạn và cần giữ lại.");
   await expect.poll(() => state.notify !== null).toBe(true);
   state.detail.status = "NeedMoreEvidence"; state.detail.evidenceRequestedFrom = "Both"; state.detail.evidenceRequestedAt = later; state.detail.updatedAt = later;
@@ -635,6 +660,7 @@ test("live evidence updates refresh the current stage and retain a staff decisio
 test("staff, customer and owner complete evidence, decision acceptance and external settlement in sequence", async ({ page }) => {
   const state = await setup(page);
   const drawer = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await drawer.getByRole("button", { name: "Yêu cầu bằng chứng", exact: true }).click();
   await drawer.getByLabel("Bên cần bổ sung bằng chứng", { exact: true }).selectOption("Both");
   await drawer.getByRole("textbox", { name: "Yêu cầu bổ sung bằng chứng", exact: true }).fill("Mỗi bên gửi giải trình bàn giao để đối chiếu.");
   await drawer.getByRole("button", { name: "Yêu cầu bổ sung", exact: true }).click();
@@ -648,6 +674,7 @@ test("staff, customer and owner complete evidence, decision acceptance and exter
   await drawer.getByRole("button", { name: "Gửi bổ sung", exact: true }).click();
   await expect(drawer.getByRole("region", { name: "Tiến trình xử lý" })).toContainText("Nhân viên phụ trách đang đối chiếu hồ sơ");
   await switchRole(page, "Staff", state);
+  await drawer.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await drawer.getByLabel("Nội dung kết quả xử lý").fill("Đã nhận phản hồi hai bên và xác định khoản bồi thường.");
   await drawer.getByRole("button", { name: "Hướng bồi thường", exact: true }).click();
   await drawer.getByRole("option", { name: /^Khách thuê chịu toàn bộ/ }).click();
@@ -674,7 +701,7 @@ for (const role of ["Customer", "Owner"] as const) for (const status of ["Open",
     const state = await setup(page, role, { detail: { status, followUpOverdue: true } });
     const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
     await expect(popup.getByRole("button", { name: "Chuyển Admin (không đồng ý)" })).toHaveCount(0);
-    await expect(popup.getByText(/sau khi staff đã đối chiếu và gửi phương án/)).toBeVisible();
+    await expect(popup.getByRole("button", { name: "Không đồng ý", exact: true })).toHaveCount(0);
     await expect(popup.getByRole("region", { name: "Tiến trình xử lý" })).toContainText("sẽ không tự chuyển Admin");
     expect(state.writes).toEqual([]);
   });
@@ -686,6 +713,7 @@ test("owner sees both confirmation states and uses the same review button as the
   const actions = popup.getByRole("region", { name: "Phản hồi phương án xử lý" });
   await expect(actions.locator(".dispute-confirmations > div").first()).toContainText("Đã xác nhận");
   await expect(actions.locator(".dispute-confirmations > div").last()).toContainText("Chờ xác nhận");
+  await actions.getByRole("button", { name: "Không đồng ý", exact: true }).click();
   await expect(actions.getByRole("button", { name: "Chuyển Admin (không đồng ý)" })).toBeDisabled();
   await actions.getByLabel("Lý do chuyển Admin").fill("Chủ xe cần xem lại ảnh lúc trả xe.");
   await expect(actions.getByRole("button", { name: "Chuyển Admin (không đồng ý)" })).toBeEnabled();
@@ -699,6 +727,7 @@ test("staff must save a proposal before handoff and the authority contact option
   const state = await setup(page);
   const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp", exact: true });
   await expect(popup.getByRole("button", { name: "Chuyển Admin", exact: true })).toHaveCount(0);
+  await popup.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await popup.getByLabel("Nội dung kết quả xử lý").fill("Đã đối chiếu ảnh và trao đổi phương án với chủ xe, khách thuê.");
   await expect(popup.getByRole("button", { name: "Chuyển Admin", exact: true })).toHaveCount(0);
   await popup.getByRole("checkbox", { name: /Liên hệ cơ quan chức năng/ }).check();
@@ -747,20 +776,26 @@ test("Admin reception failure keeps decision allocation evidence and closure loc
     customerResponsibilityPercent: 70, ownerResponsibilityPercent: 30 } });
   const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
   const reception = popup.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true });
-  await popup.getByRole("button", { name: "Đóng hồ sơ", exact: true }).click();
-  const fields = [popup.getByLabel("Nội dung kết quả xử lý"), popup.getByLabel("Bên cần bổ sung bằng chứng", { exact: true }),
-    popup.getByLabel("Hướng bồi thường", { exact: true }), popup.getByLabel("Số tiền bồi thường"),
-    popup.getByLabel("Khách thuê chịu (%)"), popup.getByLabel("Chủ xe chịu (%)"), popup.getByPlaceholder("Lý do đóng hồ sơ...")];
-  for (const field of fields) await expect(field).toBeDisabled();
+  const plan = popup.getByRole("button", { name: "Lập phương án", exact: true });
+  const evidence = popup.getByRole("button", { name: "Yêu cầu bằng chứng", exact: true });
+  const close = popup.getByRole("button", { name: "Đóng hồ sơ", exact: true });
+  await expect(reception).toBeVisible();
+  for (const field of [plan, evidence, close]) await expect(field).toHaveCount(0);
   expect(state.writes).toEqual([]);
   state.failNext = "/investigate";
   await reception.click();
   await expect(popup.getByRole("alert").first()).toContainText("Hồ sơ vừa được cập nhật");
-  for (const field of fields) await expect(field).toBeDisabled();
+  for (const field of [plan, evidence, close]) await expect(field).toHaveCount(0);
   await reception.click();
-  for (const field of fields) await expect(field).toBeEnabled();
+  for (const field of [plan, evidence, close]) await expect(field).toBeEnabled();
+  await plan.click();
+  await expect(popup.getByLabel("Hướng bồi thường", { exact: true })).toBeEnabled();
+  await evidence.click();
+  await expect(popup.getByLabel("Bên cần bổ sung bằng chứng", { exact: true })).toBeEnabled();
+  await expect(popup.getByLabel("Hướng bồi thường", { exact: true })).toHaveCount(0);
   await expect(reception).toHaveCount(0);
   await page.reload();
+  await popup.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await expect(popup.getByLabel("Nội dung kết quả xử lý")).toBeEnabled();
   expect(state.writes.map(write => write.path)).toEqual(["/api/disputes/77/investigate", "/api/disputes/77/investigate"]);
 });
@@ -770,8 +805,9 @@ test("Admin reception retains a pending evidence request and another Admin recei
     evidenceRequestedFrom: "Both", evidenceRequestedAt: time, evidenceRequestMessage: "Gửi ảnh gốc của hai bên.",
     auditLogs: [{ id: 1, actorId: 2, actorName: "Admin khác", actorRole: "Admin", action: "DisputeInvestigating", oldValue: "Investigating", newValue: "Investigating", createdAt: time }] } });
   const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
-  await expect(popup.getByLabel("Nội dung kết quả xử lý")).toBeDisabled();
+  await expect(popup.getByLabel("Nội dung kết quả xử lý")).toHaveCount(0);
   await popup.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true }).click();
+  await popup.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await expect(popup.getByLabel("Nội dung kết quả xử lý")).toBeEnabled();
   expect(state.detail.status).toBe("NeedMoreEvidence");
   expect(state.detail.evidenceRequestedAt).toBe(time);
@@ -782,7 +818,7 @@ test("centered popup compares matching photo angles and opens the real contract 
   const image = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#d3ddd6"/><rect x="110" y="140" width="420" height="150" rx="40" fill="#49745b"/><circle cx="200" cy="290" r="35" fill="#33443a"/><circle cx="440" cy="290" r="35" fill="#33443a"/></svg>');
   const reports = (["CheckIn", "CheckOut"] as const).map((type, index) => ({ id: 61 + index, bookingId: 88, type, version: 1, createdByUserId: 8,
     odometerKm: 12000 + index * 135, fuelLevel: index ? "50%" : "100%", damageNoted: index === 1, damageDescription: index ? "Vết xước ở cửa trước bên phải." : "",
-    isCustomerConfirmed: true, createdAt: time, images: ["Front", "Right"].map((photoCategory, i) => ({ id: index * 10 + i, bookingId: 88, inspectionId: 61 + index,
+    isCustomerConfirmed: true, createdAt: time, images: ["Front", "Rear", "Left", "Right", "FrontLeft", "FrontRight", "RearLeft", "RearRight", "Dashboard", "Interior", "Damage", "Other"].map((photoCategory, i) => ({ id: index * 20 + i, bookingId: 88, inspectionId: 61 + index,
       imageUrl: image, imageType: type, photoCategory, uploadedBy: 8, createdAt: time })) }));
   const state = await setup(page, "Staff", { detail: { inspectionReports: reports } });
   state.contracts.push({ id: 17, bookingId: 88, contractNumber: "HD-BK-0088", version: "1.0", status: "Completed", ownerId: 8, customerId: 40,
@@ -797,9 +833,19 @@ test("centered popup compares matching photo angles and opens the real contract 
   expect(await popup.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   const comparison = popup.getByRole("region", { name: "Đối chiếu ảnh nhận và trả xe" });
   await expect(comparison).toBeVisible();
-  const angles = popup.getByLabel("Chọn góc chụp");
-  await expect(angles).toHaveValue("Front");
-  await angles.selectOption("Right");
+  const angles = comparison.getByRole("button", { name: "Chọn góc chụp" });
+  await expect(angles).toHaveText("Phía trước");
+  await angles.click();
+  await expect(comparison.getByRole("option")).toHaveCount(12);
+  await page.screenshot({ path: info.outputPath("dispute-angle-options.png") });
+  await page.keyboard.press("End");
+  await expect(comparison.getByRole("option", { name: "Góc bổ sung" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(angles).toBeFocused();
+  await angles.click();
+  await comparison.getByRole("option", { name: "Bên phải" }).click();
+  await expect(angles).toHaveText("Bên phải");
+  await expect(comparison.getByRole("img", { name: /Bên phải/ })).toHaveCount(2);
   await expect(popup.locator(".inspection-comparison-side img")).toHaveCount(2);
   await popup.locator(".inspection-comparison").scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("dispute-photo-comparison.png") });
@@ -824,6 +870,7 @@ test("centered popup compares matching photo angles and opens the real contract 
 test("one compensation selector controls shared responsibility and survives reopening", async ({ page }, info) => {
   const state = await setup(page);
   const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp", exact: true });
+  await popup.getByRole("button", { name: "Lập phương án", exact: true }).click();
   const mode = popup.getByRole("button", { name: "Hướng bồi thường", exact: true });
   const customer = popup.getByLabel("Khách thuê chịu (%)", { exact: true });
   const owner = popup.getByLabel("Chủ xe chịu (%)", { exact: true });
@@ -867,6 +914,7 @@ test("one compensation selector controls shared responsibility and survives reop
 test("compensation split auto-balances both percentages, persists and is visible to the customer", async ({ page }, info) => {
   const state = await setup(page);
   const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp", exact: true });
+  await popup.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await popup.getByLabel("Nội dung kết quả xử lý").fill("Đã đối chiếu ảnh. Khách thuê chịu 70%, chủ xe chịu 30% chi phí sửa chữa.");
   await popup.getByRole("button", { name: "Hướng bồi thường", exact: true }).click();
   await popup.getByRole("option", { name: /^Hai bên cùng chịu/ }).click();
@@ -891,7 +939,7 @@ test("compensation split auto-balances both percentages, persists and is visible
   await switchRole(page, "Customer", state);
   await expect(popup.getByText("Khách thuê chịu 70%", { exact: true })).toBeVisible();
   await expect(popup.getByText("Chủ xe chịu 30%", { exact: true })).toBeVisible();
-  await expect(popup.getByText("700.001đ", { exact: true })).toBeVisible();
+  await expect(popup.locator(".dispute-allocation-shares").getByText("700.001đ", { exact: true })).toBeVisible();
   await expect(popup.getByText("300.000đ", { exact: true })).toBeVisible();
   expect(state.errors).toEqual([]);
 });
@@ -1001,8 +1049,9 @@ test("contract loading failure has an explicit retry and does not claim the book
 test("legacy unassigned investigation requires staff reception before editing", async ({ page }) => {
   const state = await setup(page, "Staff", { detail: { assignedStaffId: null, assignedStaffName: null, status: "Investigating" } });
   const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp", exact: true });
-  await expect(popup.getByLabel("Nội dung kết quả xử lý")).toBeDisabled();
+  await expect(popup.getByLabel("Nội dung kết quả xử lý")).toHaveCount(0);
   await popup.getByRole("button", { name: "Tiếp nhận xử lý", exact: true }).click();
+  await popup.getByRole("button", { name: "Lập phương án", exact: true }).click();
   await expect(popup.getByLabel("Nội dung kết quả xử lý")).toBeEnabled();
   expect(state.writes.map(write => write.path)).toEqual(["/api/disputes/77/investigate"]);
 });
@@ -1019,7 +1068,7 @@ test("case navigation reaches evidence and handling while header stays visible o
   await expect(popup.getByRole("heading", { name: "Biên bản check-in / check-out", exact: true })).toBeInViewport();
   await navigation.getByRole("button", { name: "Xử lý & phản hồi" }).click();
   await expect(popup.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)", exact: true })).toBeInViewport();
-  await expect(popup.getByLabel("Nội dung kết quả xử lý")).toBeDisabled();
+  await expect(popup.getByLabel("Nội dung kết quả xử lý")).toHaveCount(0);
   await expect(popup.getByRole("button", { name: "Đóng chi tiết", exact: true })).toBeInViewport();
   expect(await popup.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   expect(await popup.locator(".dispute-detail-scroll").evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
@@ -1035,5 +1084,136 @@ test("case navigation reaches evidence and handling while header stays visible o
   await expect(page.getByRole("dialog")).toHaveCount(1);
   await expect(popup).toBeVisible();
   expect(state.writes).toEqual([]);
+  expect(state.errors).toEqual([]);
+});
+
+test("Admin proposal feedback returns to review and closing requires a shared reason and confirmation", async ({ page }, info) => {
+  const state = await setup(page, "Customer", { detail: { ...recordedProposal, adminManaged: true } });
+  const popup = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await expect(popup.getByLabel("Lý do chưa đồng ý")).toHaveCount(0);
+  await popup.getByRole("button", { name: "Không đồng ý", exact: true }).click();
+  const send = popup.getByRole("button", { name: "Đề nghị xem xét lại", exact: true });
+  await expect(send).toBeDisabled();
+  await popup.getByLabel("Lý do chưa đồng ý").fill(reason);
+  await send.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("participant-feedback.png") });
+  await send.click();
+  await expect(popup.locator('[aria-current="step"]')).toContainText("Xác minh");
+  expect(state.writes[0].body.requestAdminReview).toBe(true);
+  await switchRole(page, "Admin", state);
+  await expect(popup.getByRole("region", { name: "Tiến trình xử lý" })).toContainText(reason);
+  await popup.getByRole("button", { name: "Tiếp nhận hồ sơ (Admin)" }).click();
+  await popup.getByRole("button", { name: "Đóng hồ sơ", exact: true }).click();
+  const submit = popup.locator(".dispute-danger fieldset button");
+  const note = "Hai bên chưa thống nhất sau khi đối chiếu.";
+  await popup.getByLabel("Lý do Admin đóng hồ sơ").fill(note);
+  await expect(submit).toBeDisabled();
+  await popup.getByRole("checkbox", { name: /Tôi xác nhận kết thúc/ }).check();
+  await submit.click();
+  await expect(popup.locator('[aria-current="step"]')).toContainText("Hoàn tất");
+  await switchRole(page, "Owner", state);
+  await expect(popup.getByRole("region", { name: "Tiến trình xử lý" })).toContainText(note);
+  expect(state.writes.map(item => item.path.split("/").at(-1))).toEqual(["escalate", "investigate", "admin-close"]);
+  expect(state.errors).toEqual([]);
+});
+
+test("owner refund points each party to the correct confirmation and closes only after both", async ({ page }) => {
+  const state = await setup(page, "Owner", { detail: { ...recordedProposal, status: "AwaitingExternalSettlement",
+    compensationDirection: "OwnerRefundsCustomer", externalSettlementAmount: 250000, customerAccepted: true, ownerAccepted: true } });
+  const progress = page.getByRole("region", { name: "Tiến trình xử lý" });
+  await expect(progress).toContainText("Bạn cần thanh toán trực tiếp 250.000đ");
+  await progress.getByRole("button", { name: "Xem thông tin thanh toán" }).click();
+  const pay = page.getByRole("button", { name: "Xác nhận đã thanh toán", exact: true });
+  await expect(pay).toBeInViewport();
+  await pay.click();
+  await expect(pay).toHaveCount(0);
+  await expect(progress.locator('[aria-current="step"]')).toContainText("Thanh toán");
+  await switchRole(page, "Customer", state);
+  await expect(progress).toContainText("Bạn cần nhận 250.000đ");
+  await page.getByRole("button", { name: "Xác nhận đã nhận tiền", exact: true }).click();
+  await expect(progress.locator('[aria-current="step"]')).toContainText("Hoàn tất");
+  expect(state.writes).toHaveLength(2);
+});
+
+test("accepted Admin proposal cannot be disputed again and closes without payment", async ({ page }) => {
+  const state = await setup(page, "Owner", { detail: { ...recordedProposal, adminManaged: true, ownerAccepted: true } });
+  const actions = page.getByRole("region", { name: "Phản hồi phương án xử lý" });
+  await expect(actions).toContainText("Bạn đã đồng ý");
+  await expect(actions.getByRole("button")).toHaveCount(0);
+  await switchRole(page, "Customer", state);
+  await actions.getByRole("button", { name: "Không đồng ý", exact: true }).click();
+  await actions.getByRole("button", { name: "Quay lại" }).click();
+  await actions.getByRole("button", { name: "Chấp nhận kết quả xử lý" }).click();
+  await expect(page.locator('.dispute-stages [aria-current="step"]')).toContainText("Hoàn tất");
+  await expect(page.locator(".dispute-stages")).not.toContainText("Thanh toán");
+  expect(state.writes).toHaveLength(1);
+});
+
+test("staff can switch between evidence and proposal drafts without submitting", async ({ page }) => {
+  const state = await setup(page);
+  const plan = page.getByRole("button", { name: "Lập phương án", exact: true });
+  const evidence = page.getByRole("button", { name: "Yêu cầu bằng chứng", exact: true });
+  const proposal = page.getByLabel("Nội dung kết quả xử lý");
+  const request = page.getByRole("textbox", { name: "Yêu cầu bổ sung bằng chứng", exact: true });
+  await plan.click();
+  await proposal.fill("Đối chiếu theo biên bản");
+  await evidence.click();
+  await request.fill("Bổ sung ảnh phía trước xe");
+  await expect(proposal).toHaveCount(0);
+  await plan.click();
+  await expect(proposal).toHaveValue("Đối chiếu theo biên bản");
+  await evidence.click();
+  await expect(request).toHaveValue("Bổ sung ảnh phía trước xe");
+  expect(state.writes).toEqual([]);
+});
+
+for (const role of ["Customer", "Owner"] as const) test(`${role}: participant layout prioritizes the decision and reveals documents on demand`, async ({ page }, info) => {
+  await setup(page, role, { detail: { ...recordedProposal, externalSettlementAmount: 250000, compensationDirection: "CustomerPaysOwner" } });
+  const dialog = page.getByRole("dialog", { name: "Chi tiết tranh chấp" });
+  await expect(dialog).toHaveAttribute("data-layout", "participant");
+  await expect(dialog.getByText(role === "Customer" ? "Số tiền bạn sẽ trả nếu đồng ý" : "Số tiền bạn sẽ nhận nếu đồng ý")).toBeVisible();
+  const records = dialog.locator(".dispute-records");
+  await expect(records).toHaveJSProperty("open", false);
+  await page.screenshot({ path: info.outputPath("participant-overview.png") });
+  await dialog.getByRole("button", { name: "Ảnh nhận / trả xe", exact: true }).click();
+  await expect(records).toHaveJSProperty("open", true);
+  await expect(dialog.locator('[data-dispute-section="inspections"]')).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Lập phương án" })).toHaveCount(0);
+});
+
+for (const role of ["Customer", "Owner"] as const) test(`${role}: 48-hour window closes every ordinary dispute and keeps traffic fines available`, async ({ page }) => {
+  const state = await setup(page, role, { open: false });
+  Object.assign(state.booking, { completedAt: "2026-12-03T11:00:00Z", returnedAt: "2026-12-03T09:00:00Z" });
+  await page.clock.setFixedTime(new Date("2026-12-05T11:00:00Z"));
+  await page.getByRole("button", { name: "Tạo tranh chấp", exact: true }).click();
+  const popup = page.getByRole("dialog", { name: "Tạo tranh chấp mới" });
+  await popup.getByRole("button", { name: "Mã booking", exact: true }).click();
+  await popup.getByRole("option", { name: /BK-0088/ }).click();
+  const type = popup.getByLabel("Loại vấn đề", { exact: true });
+  await type.selectOption("Damage");
+  const description = popup.getByLabel("Mô tả sự việc");
+  await description.fill("Cần đối chiếu ảnh trả xe.");
+  const send = popup.getByRole("button", { name: "Gửi tranh chấp", exact: true });
+  await expect(send).toBeEnabled();
+  if (role === "Owner") {
+    await send.click();
+    await expect(page.getByRole("dialog", { name: "Trước khi tạo tranh chấp" })).toBeVisible();
+  }
+  await page.clock.setFixedTime(new Date("2026-12-05T11:00:00.001Z"));
+  if (role === "Owner") await page.getByRole("button", { name: "Tiếp tục tạo", exact: true }).click();
+  else await send.click();
+  await expect(popup.getByRole("alert")).toContainText("48 giờ");
+  await expect(send).toBeDisabled();
+  for (const ordinary of ["Accident", "Payment", "LateReturn", "Other", "Damage"]) {
+    await type.selectOption(ordinary);
+    await expect(description).toHaveValue("Cần đối chiếu ảnh trả xe.");
+    await expect(popup.getByRole("alert")).toContainText("48 giờ");
+    await expect(send).toBeDisabled();
+  }
+  await type.selectOption("TrafficFine");
+  await expect(popup.getByRole("alert")).toHaveCount(0);
+  await expect(send).toBeEnabled();
+  await type.selectOption("Other");
+  await expect(send).toBeDisabled();
   expect(state.errors).toEqual([]);
 });

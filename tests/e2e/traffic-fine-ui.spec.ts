@@ -178,7 +178,10 @@ test("Admin receives escalated traffic fine before verification or evidence requ
 test("owner confirms actual reimbursement receipt; staff must wait for this confirmation", async ({ page }) => {
   const { writes } = await setup(page, "Owner", "PaymentProofSubmitted", "ReimburseOwner");
   const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
+  await expect(page.getByText("Kiểm tra tài khoản và chỉ xác nhận khi đã nhận đủ tiền từ khách.")).toBeVisible();
   await panel.getByRole("button", { name: "Tôi xác nhận đã nhận đủ 500.000đ" }).click();
+  await expect(page.getByText("Chứng từ đang được xác minh.", { exact: false })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Tôi xác nhận đã nhận đủ/ })).toHaveCount(0);
   await expect(panel.getByText("Chủ xe xác nhận đã nhận tiền:", { exact: false })).toBeVisible();
   expect(writes.at(-1)?.path).toBe("/api/disputes/77/traffic-fine/confirm-owner-receipt");
 });
@@ -236,33 +239,90 @@ test("staff can only view another handler's traffic fine case", async ({ page })
   expect(writes).toEqual([]);
 });
 
-test("owner creates structured notice with separately signed prepaid receipt", async ({ page }) => {
+test("owner creates structured notice with separately signed prepaid receipt", async ({ page }, info) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 700 });
+  await page.addInitScript(theme => localStorage.setItem("theme", theme), info.project.name === "mobile-dark" ? "dark" : "light");
   const { writes } = await setup(page, "Owner");
   await page.getByRole("button", { name: "Đóng chi tiết", exact: true }).click();
   await page.getByRole("button", { name: "Tạo tranh chấp", exact: false }).first().click();
   await page.getByLabel("Loại vấn đề", { exact: true }).selectOption("TrafficFine");
   await page.getByRole("button", { name: "Mã booking", exact: true }).click();
   await page.getByRole("option", { name: /BK-88/ }).click();
-  await page.getByLabel("Số thông báo / biên bản").fill("BB-002");
+  await page.getByRole("dialog", { name: "Tạo tranh chấp mới", exact: true }).screenshot({ path: info.outputPath("traffic-fine-create.png") });
+  const noticeNumber = page.getByLabel("Số thông báo / biên bản");
+  const description = page.getByLabel("Mô tả sự việc");
+  const submit = page.getByRole("button", { name: "Gửi tranh chấp", exact: true });
+  await noticeNumber.fill("BB-002");
+  await expect(description).not.toBeInViewport();
+  await noticeNumber.hover();
+  await page.mouse.wheel(0, 1000);
+  await expect(description).toBeInViewport();
+  await expect(submit).toBeInViewport();
   await page.getByLabel("Đơn vị thông báo").fill("Đơn vị A");
   await page.getByLabel("Biển số xe", { exact: true }).fill("43A1-12345");
   await page.getByLabel("Số tiền phạt (VND)").fill("500000");
   await page.getByLabel("Thời điểm vi phạm (giờ Việt Nam)").fill("2026-09-15T10:00");
   await page.getByLabel("Hạn xử lý theo thông báo").fill("2026-10-10");
-  await page.getByLabel("Hình thức xử lý").selectOption("ReimburseOwner");
+  const paymentMode = page.getByRole("button", { name: "Hình thức xử lý", exact: true });
+  await paymentMode.press("ArrowDown");
+  const reimburse = page.getByRole("option", { name: "Khách hoàn trả khoản chủ xe đã nộp phạt", exact: true });
+  await expect(reimburse).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(paymentMode).toHaveAttribute("aria-expanded", "false");
+  await paymentMode.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(reimburse).toBeFocused();
+  await page.screenshot({ path: info.outputPath("traffic-fine-payment-menu.png") });
+  await page.keyboard.press("Enter");
+  await expect(paymentMode).toBeFocused();
   await page.getByLabel("Thời điểm chủ xe đã nộp phạt (giờ Việt Nam)").fill("2026-10-05T10:00");
   const receipts = page.getByLabel("Biên lai chủ xe đã nộp đầy đủ tiền phạt", { exact: false });
   await receipts.setInputFiles(png);
   await receipts.setInputFiles(secondPng);
   await expect(page.getByText("2 ảnh đã chọn.", { exact: false })).toBeVisible();
-  await page.getByLabel("Mô tả sự việc").fill("Thông báo liên quan chuyến thuê BK-88.");
+  await description.fill("Thông báo liên quan chuyến thuê BK-88.");
   const modal = page.locator('form').filter({ has: page.getByLabel("Loại vấn đề", { exact: true }) });
-  const evidence = modal.locator('input[type=file]').last();
+  const evidence = modal.getByLabel("Thêm ảnh bằng chứng", { exact: true });
   await evidence.setInputFiles(png);
   await evidence.setInputFiles(secondPng);
   await expect(modal.getByText("Ảnh bằng chứng (2/6)", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Gửi tranh chấp", exact: true }).click();
+  await submit.click();
   await page.getByRole("button", { name: "Tiếp tục tạo", exact: true }).click();
   await expect.poll(() => writes.find(w => w.path === "/api/disputes")?.body.trafficFine).toMatchObject({ noticeNumber: "BB-002", paymentMode: "ReimburseOwner", amount: 500000,
     violationAt: "2026-09-15T03:00:00.000Z", dueAt: "2026-10-10T16:59:59.000Z", ownerPaymentEvidenceTokens: ["signed-upload-token", "signed-upload-token-1"] });
+});
+
+test("customer disputes liability with a reason and cannot submit a payment", async ({ page }) => {
+  const { writes } = await setup(page, "Customer", "AwaitingCustomerResponse");
+  const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
+  const dispute = panel.getByRole("button", { name: "Phản đối trách nhiệm" });
+  await expect(dispute).toBeDisabled();
+  await panel.getByLabel("Ghi chú / kết quả kiểm tra").fill("Tôi đã trả xe trước thời điểm vi phạm.");
+  await dispute.click();
+  await expect(page.getByText("Bên xử lý đang xem xét phản đối của khách.", { exact: false })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Gửi chứng từ để xác minh" })).toHaveCount(0);
+  expect(writes).toMatchObject([{ path: "/api/disputes/77/traffic-fine/respond", body: { expectedVersion: 3, acceptResponsibility: false, note: "Tôi đã trả xe trước thời điểm vi phạm." } }]);
+});
+
+test("staff rejects proof without closing the case", async ({ page }) => {
+  const state = await setup(page, "Staff", "PaymentProofSubmitted");
+  const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
+  const reason = "Mã biên lai không khớp với ảnh.";
+  await panel.getByLabel("Ghi chú / kết quả kiểm tra").fill(reason);
+  await panel.getByRole("button", { name: "Từ chối chứng từ, yêu cầu gửi lại" }).click();
+  await expect(page.getByText("Đang chờ khách thanh toán và gửi chứng từ.")).toBeVisible();
+  expect(state.writes).toMatchObject([{ path: "/api/disputes/77/traffic-fine/review-payment", body: { proofId: 10, accept: false, note: reason } }]);
+  expect(state.detail.status).toBe("Investigating");
+});
+
+test("customer can correct rejected proof without accepting liability again", async ({ page }) => {
+  const reason = "Mã biên lai không khớp với ảnh.";
+  const customer = await setup(page, "Customer", "AwaitingPayment");
+  const panel = page.getByRole("region", { name: "Hồ sơ phạt nguội" });
+  customer.fine.paymentProofs = [{ id: 10, amount: 500000, paidAt: "2026-10-05T03:00:00Z", transactionReference: "RECEIPT-001", status: "Rejected", evidenceUrls: "https://image.example.invalid/receipt.png", reviewNote: reason }];
+  await page.reload();
+  await expect(page.getByText("Chứng từ bị từ chối.", { exact: false })).toBeVisible();
+  await expect(panel.getByText(reason, { exact: false })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Gửi chứng từ để xác minh" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Đồng ý trách nhiệm" })).toHaveCount(0);
 });
