@@ -31,6 +31,7 @@ export const auditActionCodes: string[] = [
   "DisputeEvidenceSubmitted",
   "DisputeDecisionIssued",
   "DisputeResultAccepted",
+  "DisputeReviewRequested",
   "DisputeEscalated",
   "DisputeAdminClosed",
   "ExternalSettlementConfirmed",

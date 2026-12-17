@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, ImageOff, Maximize2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { inspectionComparison, type ComparisonPhoto } from "../inspectionComparison";
@@ -7,10 +7,16 @@ import "./inspectionPhotos.css";
 
 type Side = "before" | "after";
 
-export default function InspectionComparison({ before, after, embedded = false }: {
+export default function InspectionComparison({ before, after, AnglePicker, embedded = false }: {
   before: ComparisonPhoto[];
   after: ComparisonPhoto[];
   embedded?: boolean;
+  AnglePicker?: ComponentType<{
+    label: string;
+    value: string;
+    options: { value: string; label: string; description?: string }[];
+    onChange: (value: string) => void;
+  }>;
 }) {
   const { t } = useTranslation("booking");
   const id = useId();
@@ -24,19 +30,29 @@ export default function InspectionComparison({ before, after, embedded = false }
   const photoIndex = (side: Side) => Math.max(0, Math.min(indices[side], current[side].length - 1));
   const selectPhoto = (side: Side, index: number) => setIndices(value => ({ ...value, [side]: index }));
 
+  const changeAngle = (value: string) => {
+    setSelected(value);
+    setIndices({ before: 0, after: 0 });
+  };
+  const options = groups.map(group => ({
+    value: group.category,
+    label: t(`inspection.comparison.angles.${group.category}`),
+    description: !group.before.length ? t("inspection.comparison.after")
+      : !group.after.length ? t("inspection.comparison.before") : undefined,
+  }));
+
   return <section className={`inspection-comparison${embedded ? " is-embedded" : ""}`} aria-label={t("inspection.comparison.title")}>
     <div className={embedded ? "sr-only" : "inspection-comparison-heading"}>
       <h3>{t("inspection.comparison.title")}</h3>
       <p>{t("inspection.comparison.hint")}</p>
     </div>
     <div className="inspection-comparison-toolbar">
-      <label htmlFor={`${id}-angle`}>{t("inspection.comparison.angle")}</label>
-      <select id={`${id}-angle`} value={current.category} onChange={event => {
-        setSelected(event.target.value);
-        setIndices({ before: 0, after: 0 });
-      }}>
-        {groups.map(group => <option key={group.category} value={group.category}>{t(`inspection.comparison.angles.${group.category}`)}</option>)}
-      </select>
+      {AnglePicker ? <AnglePicker label={t("inspection.comparison.angle")} value={current.category} options={options} onChange={changeAngle} /> : <>
+        <label htmlFor={`${id}-angle`}>{t("inspection.comparison.angle")}</label>
+        <select id={`${id}-angle`} value={current.category} onChange={event => changeAngle(event.target.value)}>
+          {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+      </>}
     </div>
     <div className="inspection-comparison-grid">
       {(["before", "after"] as const).map(side => {

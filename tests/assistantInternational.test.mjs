@@ -10,6 +10,116 @@ async function load(relative) {
 }
 const time = await load("../src/features/assistant/rentalTime.ts");
 const protocol = await load("../src/features/assistant/assistantProtocol.ts");
+const { createAssistantSync } = await load("../src/features/assistant/assistantSync.ts");
+const { createAssistantTiming } = await load("../src/features/assistant/assistantTiming.ts");
+
+test("socket bursts and reconnects share one history/list read and keep a trailing update", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const reads = [];
+  const lists = [];
+  let finish;
+  const first = new Promise(resolve => { finish = resolve; });
+  const sync = createAssistantSync({
+    poll: async () => {}, nextDelay: () => null, onPollError: assert.fail,
+    refreshList: async () => { lists.push(true); },
+    refresh: (signal, notifyDraft) => {
+      reads.push(notifyDraft);
+      return first;
+    },
+  });
+  sync.requestRefresh(false, true);
+  sync.requestRefresh(true, true);
+  sync.requestRefresh();
+  t.mock.timers.tick(0);
+  assert.deepEqual(reads, [true]);
+  assert.equal(lists.length, 1);
+  sync.requestRefresh(true);
+  sync.requestRefresh();
+  t.mock.timers.tick(100);
+  assert.equal(reads.length, 1);
+  finish();
+  await first;
+  t.mock.timers.tick(50);
+  assert.deepEqual(reads, [true, false]);
+  assert.equal(lists.length, 2);
+  sync.dispose();
+});
+
+test("one active status read survives rerenders and the conversation cancels all work on close", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const polls = [];
+  let finish;
+  const first = new Promise(resolve => { finish = resolve; });
+  const sync = createAssistantSync({
+    poll: signal => { polls.push(signal); return first; }, nextDelay: () => 1200,
+    refresh: assert.fail, refreshList: assert.fail, onPollError: assert.fail,
+  });
+  sync.wake(); sync.wake();
+  t.mock.timers.tick(1);
+  sync.wake(true); sync.wake();
+  t.mock.timers.tick(5000);
+  assert.equal(polls.length, 1);
+  finish();
+  await first;
+  t.mock.timers.tick(1201);
+  assert.equal(polls.length, 2);
+  sync.requestRefresh(true);
+  sync.dispose();
+  assert.ok(polls[1].aborted);
+  t.mock.timers.tick(10000);
+  assert.equal(polls.length, 2);
+});
+
+test("a slow conversation list never holds newer answers and list reads stay serialized", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let listReads = 0;
+  let historyReads = 0;
+  let release;
+  const blocked = new Promise(resolve => { release = resolve; });
+  const sync = createAssistantSync({
+    nextDelay: () => null, poll: assert.fail, onPollError: assert.fail,
+    refresh: async () => { historyReads++; },
+    refreshList: () => { listReads++; return blocked; },
+  });
+  sync.requestRefresh(true);
+  t.mock.timers.tick(0);
+  await Promise.resolve();
+  sync.requestRefresh(true, true);
+  t.mock.timers.tick(0);
+  await Promise.resolve();
+  assert.equal(historyReads, 2);
+  assert.equal(listReads, 1);
+  release();
+  await blocked;
+  t.mock.timers.tick(0);
+  assert.equal(listReads, 2);
+  sync.dispose();
+});
+
+test("local user timing records one terminal duration and poll count without identifiers", () => {
+  const timing = createAssistantTiming();
+  const before = performance.getEntriesByName("movevn.assistant.terminal", "measure").length;
+  timing.accepted("request-1", performance.now());
+  timing.polled("request-1"); timing.polled("request-1");
+  timing.terminal("request-1"); timing.terminal("request-1");
+  timing.accepted("request-2", performance.now());
+  timing.reset(); timing.terminal("request-2");
+  const entries = performance.getEntriesByName("movevn.assistant.terminal", "measure");
+  assert.equal(entries.length, before + 1);
+  assert.deepEqual(entries.at(-1).detail, { polls: 2 });
+  assert.equal(JSON.stringify(entries).includes("request-1"), false);
+});
+
+test("a current rental snapshot clears removed dates instead of reviving old search dates", () => {
+  const item = (rentalPeriod, rentalPeriodIsSnapshot = false) => ({ role: "assistant", status: "Completed", answer: protocol.decodeAnswer({
+    content: "Rental proposal", cards: [], sources: [], actions: [], rentalPeriod, rentalPeriodIsSnapshot,
+  }) });
+  const old = item({ startAt: "2090-12-06T08:00:00+07:00", endAt: "2090-12-07T08:00:00+07:00" });
+  const clearedReturn = item({ startAt: "2090-12-06T08:00:00+07:00" }, true);
+  assert.deepEqual(protocol.conversationBookingPeriod([old, clearedReturn]), { startAt: "2090-12-06T08:00:00+07:00" });
+  assert.deepEqual(protocol.conversationBookingPeriod([old, item(null, true)]), {});
+  assert.deepEqual(protocol.conversationBookingPeriod([old, item(undefined)]), old.answer.rentalPeriod);
+});
 
 test("uncertain retries cannot merge identical questions referring to different cars", () => {
   const first = { vehicleId: 7, source: "assistant_card", sourceMessageId: "message-1" };

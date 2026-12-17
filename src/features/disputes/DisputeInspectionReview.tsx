@@ -1,3 +1,4 @@
+import DisputeSelect from "./DisputeSelect";
 import { Camera, CheckCircle2, ClipboardCheck, Clock3, Gauge, Fuel } from "lucide-react";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,9 +19,9 @@ function DisputeInspectionReview({ reports }: { reports: InspectionReportRespons
   return <section className="dispute-section dispute-inspections" aria-labelledby="dispute-inspections-title">
     <header className="border-b border-ui-border px-5 py-4">
       <h3 id="dispute-inspections-title" className="flex items-center gap-2 font-semibold text-text-primary"><ClipboardCheck className="h-5 w-5 text-brand-600" />{t("detail.reportsTitle")}</h3>
-      <p className="mt-1 text-sm text-text-muted">{t("inspectionReview.hint")}</p>
     </header>
     <div className="space-y-5 p-4 sm:p-5">
+      {before?.images.length || after?.images.length ? <InspectionComparison AnglePicker={DisputeSelect} before={before?.images ?? []} after={after?.images ?? []} /> : <div className="flex items-center gap-2 rounded-lg bg-surface-base p-4 text-sm text-text-muted"><Camera className="h-5 w-5" />{t("inspectionReview.noPhotos")}</div>}
       <div className="grid gap-3 sm:grid-cols-2">
         {([before, after] as const).map((report, index) => <article key={index} className="min-w-0 rounded-lg bg-surface-base p-4">
           <div className="flex items-center justify-between gap-2">
@@ -40,7 +41,6 @@ function DisputeInspectionReview({ reports }: { reports: InspectionReportRespons
         </article>)}
       </div>
       {before?.odometerKm != null && after?.odometerKm != null && after.odometerKm >= before.odometerKm && <p className="rounded-lg border border-ui-border px-4 py-3 text-sm text-text-secondary">{t("inspectionReview.distance", { km: (after.odometerKm - before.odometerKm).toLocaleString(getFormatLocale()) })}</p>}
-      {before?.images.length || after?.images.length ? <InspectionComparison before={before?.images ?? []} after={after?.images ?? []} /> : <div className="flex items-center gap-2 rounded-lg bg-surface-base p-4 text-sm text-text-muted"><Camera className="h-5 w-5" />{t("inspectionReview.noPhotos")}</div>}
       {after && <details className="dispute-fees-disclosure">
         <summary>{t("inspectionReview.fees")}</summary>
         <dl className="space-y-2 border-t border-ui-border p-4 text-sm text-text-secondary">
