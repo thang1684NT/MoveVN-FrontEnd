@@ -46,7 +46,7 @@ export default function OtpInput({
             aria-invalid={Boolean(error)}
             autoComplete={index === 0 ? "one-time-code" : "off"}
             className={[
-              "h-12 w-11 rounded-md border bg-surface-card text-center text-lg font-semibold text-text-primary outline-none transition",
+              "h-12 w-11 min-w-0 rounded-md border bg-surface-card text-center text-lg font-semibold text-text-primary outline-none transition",
               "focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-surface-subtle",
               error ? "border-rose-300 focus:border-rose-500 focus:ring-rose-100" : "border-ui-border",
             ].join(" ")}

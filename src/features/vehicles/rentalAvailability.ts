@@ -8,6 +8,14 @@ export const TURNAROUND_MESSAGE = t("rentalPicker.turnaroundShort", "Xe cần 60
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
+export function isPickupTooSoon(value: string, now = Date.now()): boolean {
+  return rentalTimestamp(value) < now + HOUR;
+}
+
+export function firstPickupSlot(now: number): number {
+  return Math.ceil((now + HOUR) / HOUR) * HOUR;
+}
+
 export type RentalAvailabilityMessages = {
   endBeforeStart: string;
   pickupInFuture: string;
@@ -18,7 +26,7 @@ export type RentalAvailabilityMessages = {
 function defaultMessages(): RentalAvailabilityMessages {
   return {
     endBeforeStart: t("rentalPicker.endBeforeStart", "Thời gian trả xe phải sau thời gian nhận xe."),
-    pickupInFuture: t("rentalPicker.pickupInFuture", "Giờ nhận xe phải ở tương lai."),
+    pickupInFuture: t("rentalPicker.pickupInFuture", "Vui lòng chọn giờ nhận cách hiện tại ít nhất 60 phút để chủ xe chuẩn bị xe."),
     turnaround: t("rentalPicker.turnaroundShort", TURNAROUND_MESSAGE),
   };
 }
@@ -41,6 +49,7 @@ export function unavailableIntervals(periods: BusyPeriod[]): Array<[number, numb
 }
 
 export function isPickupUnavailable(value: string, periods: BusyPeriod[]): boolean {
+  if (isPickupTooSoon(value)) return true;
   const time = rentalTimestamp(value);
   return unavailableIntervals(periods).some(([s, e]) => time >= s && time < e);
 }
@@ -56,7 +65,7 @@ export function rentalAvailabilityError(
   const from = rentalTimestamp(start), until = rentalTimestamp(end);
   if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from)
     return m.endBeforeStart;
-  if (from <= Date.now())
+  if (isPickupTooSoon(start))
     return m.pickupInFuture;
   return unavailableIntervals(periods).some(([s, e]) => from < e && until > s) ? m.turnaround : "";
 }

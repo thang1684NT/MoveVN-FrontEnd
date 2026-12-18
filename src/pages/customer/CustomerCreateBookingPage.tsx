@@ -245,7 +245,11 @@ export default function CustomerCreateBookingPage() {
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (licenseExpired) { setError(licenseBookingError); return; }
-    if (availabilityLoading || availabilityError || scheduleError) { setError(scheduleError || t("create.validationInvalidSchedule")); return; }
+    const currentError = rentalAvailabilityError(startDate, endDate, busyPeriods);
+    if (availabilityLoading || availabilityError || currentError) {
+      setError(currentError || t("create.validationInvalidSchedule"));
+      return;
+    }
     if (!vehicleId || !startDate || !endDate || !pickupAddress.trim()) {
       setError(t("create.validationFillAllFields"));
       return;
@@ -310,7 +314,7 @@ export default function CustomerCreateBookingPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [licenseExpired, licenseBookingError, availabilityLoading, availabilityError, scheduleError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId, t]);
+  }, [licenseExpired, licenseBookingError, availabilityLoading, busyPeriods, availabilityError, vehicleId, startDate, endDate, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoResult, promoCode, pricingQuote, deliveryPreview, effectiveConfig, navigate, selectedVoucherClaimId, t]);
 
   if (!vehicleId) {
     return (
