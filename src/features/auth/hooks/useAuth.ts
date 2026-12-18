@@ -91,6 +91,21 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 }));
 
+export function syncSessionFromStorage() {
+  const next = readStoredSession();
+  const activeRole = readActiveRole(next.user?.roles ?? []);
+  useAuthStore.setState({ ...next, activeRole });
+  return next;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === storageKey || event.key === activeRoleKey || event.key === null) {
+      syncSessionFromStorage();
+    }
+  });
+}
+
 export function getToken() {
   return useAuthStore.getState().token?.accessToken ?? null;
 }

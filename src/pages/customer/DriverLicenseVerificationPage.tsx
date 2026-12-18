@@ -15,7 +15,6 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import DocumentImage from "@/components/common/DocumentImage";
 import MaskedDocumentValue from "@/features/pin/components/MaskedDocumentValue";
 import Button from "@/components/common/Button";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
@@ -76,7 +75,7 @@ function vehicleTypeLabel(value: string | null | undefined, t: Translate) {
 function getStatusTone(status: string) {
   if (status === "Verified" || status === "Pass") return "emerald" as const;
   if (status === "Pending" || status === "Processing" || status === "ManualReview") return "amber" as const;
-  if (status === "Rejected" || status === "Failed" || status === "Reject") return "rose" as const;
+  if (status === "Rejected" || status === "Revoked" || status === "Failed" || status === "Reject") return "rose" as const;
   return "slate" as const;
 }
 
@@ -219,7 +218,11 @@ export default function DriverLicenseVerificationPage() {
       ? "Verified"
       : "None";
   const selectedConfidence = selectedLicense?.ocrConfidence ?? (selectedTypeHasLatestRequest ? status?.latestRequest?.confidence : null);
-  const selectedDecisionReason = selectedTypeHasLatestRequest ? status?.latestRequest?.decisionReason : null;
+  const selectedDecisionReason = selectedTypeHasLatestRequest
+    ? status?.latestRequest?.status === "Revoked"
+      ? status?.latestRequest?.revocationReason ?? status?.latestRequest?.rejectionReason ?? null
+      : status?.latestRequest?.decisionReason ?? null
+    : null;
   const selectedDriverLicenseNumber = selectedLicense?.driverLicenseNumber ?? (selectedTypeVerified ? status?.driverLicenseNumber : null);
   const selectedLicenseClass = selectedLicense?.licenseClass ?? (selectedTypeVerified ? status?.licenseClass : null);
   const selectedVerifiedAt = selectedLicense?.verifiedAt ?? (selectedTypeVerified ? status?.verifiedAt : null);
@@ -230,8 +233,7 @@ export default function DriverLicenseVerificationPage() {
   const cooldownRemainingSeconds =
     cooldownTarget != null ? Math.max(0, Math.floor((new Date(cooldownTarget).getTime() - nowMs) / 1000)) : 0;
   const isCooldownActive = cooldownTarget != null && cooldownRemainingSeconds > 0;
-  const savedImageUrl = selectedLicense?.frontImageUrl ?? (selectedTypeHasLatestRequest ? status?.latestRequest?.frontImageUrl ?? null : null);
-  const displayImageUrl = previewUrl ?? savedImageUrl;
+  const displayImageUrl = previewUrl;
 
   async function openCompatibility() {
     if (!selectedLicenseClass) {
@@ -431,7 +433,7 @@ export default function DriverLicenseVerificationPage() {
               <div className="relative overflow-hidden rounded-md border-2 border-dashed border-ui-border-strong bg-surface-base transition hover:border-brand-400 hover:bg-brand-50/30">
                 {displayImageUrl ? (
                   <div className="relative">
-                    <DocumentImage src={displayImageUrl} alt={t("driverLicense.previewTitle")} className="h-[320px] w-full object-contain p-3" />
+                    <img src={displayImageUrl} alt={t("driverLicense.previewTitle")} className="h-[320px] w-full object-contain p-3" />
                     <div className="absolute right-3 top-3 flex gap-2">
                       <button
                         type="button"

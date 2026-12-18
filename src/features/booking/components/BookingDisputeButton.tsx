@@ -22,7 +22,7 @@ export default function BookingDisputeButton({ bookingId, bookingCode, role }: {
       let totalPages = 1;
       do {
         const result = await getList({ keyword: bookingCode, page, pageSize: 50 });
-        matches.push(...result.items.filter(item => item.bookingId === bookingId));
+        matches.push(...result.items.filter(item => item.bookingId === bookingId && (operations || item.status !== "Resolved")));
         totalPages = result.totalPages;
         page++;
       } while (page <= totalPages && matches.length < 2);

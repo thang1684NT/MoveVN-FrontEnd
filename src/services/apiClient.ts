@@ -1,7 +1,7 @@
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios";
 import { DEFAULT_API_BASE_URL } from "@/constants/appConstants";
 import i18n from "@/i18n";
-import { clearSession, getRefreshToken, getToken, setSession } from "@/features/auth/hooks/useAuth";
+import { clearSession, getAuthUser, getRefreshToken, getToken, setSession, syncSessionFromStorage, useAuthStore } from "@/features/auth/hooks/useAuth";
 import type { ApiResponse, AuthResponse } from "@/features/auth/types";
 import { endpoints } from "@/services/endpoints";
 
@@ -61,26 +61,43 @@ function isInvalidRefreshError(error: unknown) {
   return error instanceof Error && (error.message === "Missing refresh token." || error.message === "Refresh token failed.");
 }
 
-async function refreshAuthSession() {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) {
-    throw new Error("Missing refresh token.");
+async function withCrossTabRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request("movevn_auth_refresh", () => task());
   }
+  return task();
+}
 
+async function refreshAuthSession(failedAccessToken?: string) {
   if (!refreshPromise) {
-    refreshPromise = bareApiClient
-      .post<ApiResponse<AuthResponse>>(endpoints.auth.refreshToken, { refreshToken })
-      .then((res) => {
-        if (!res.data.status || !res.data.data) {
-          throw new Error("Refresh token failed.");
-        }
+    refreshPromise = withCrossTabRefreshLock(async () => {
+      syncSessionFromStorage();
+      const currentToken = useAuthStore.getState().token;
+      const currentUser = getAuthUser();
+      if (
+        failedAccessToken &&
+        currentToken?.accessToken &&
+        currentToken.accessToken !== failedAccessToken &&
+        currentUser
+      ) {
+        return { token: currentToken, user: currentUser };
+      }
 
-        setSession({ token: res.data.data.token, user: res.data.data.user });
-        return res.data.data;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
+      const refreshToken = getRefreshToken();
+      if (!refreshToken) {
+        throw new Error("Missing refresh token.");
+      }
+
+      const res = await bareApiClient.post<ApiResponse<AuthResponse>>(endpoints.auth.refreshToken, { refreshToken });
+      if (!res.data.status || !res.data.data) {
+        throw new Error("Refresh token failed.");
+      }
+
+      setSession({ token: res.data.data.token, user: res.data.data.user });
+      return res.data.data;
+    }).finally(() => {
+      refreshPromise = null;
+    });
   }
 
   return refreshPromise;
@@ -110,7 +127,11 @@ apiClient.interceptors.response.use(
     originalRequest._retry = true;
 
     try {
-      const refreshed = await refreshAuthSession();
+      const sentAuth = AxiosHeaders.from(originalRequest.headers).get("Authorization");
+      const failedAccessToken = typeof sentAuth === "string" && sentAuth.startsWith("Bearer ")
+        ? sentAuth.slice(7)
+        : undefined;
+      const refreshed = await refreshAuthSession(failedAccessToken);
       const headers = AxiosHeaders.from(originalRequest.headers);
       headers.set("Authorization", `Bearer ${refreshed.token.accessToken}`);
       originalRequest.headers = headers;

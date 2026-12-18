@@ -281,6 +281,70 @@ function FilterDropdown({ value, label, options, onChange }: { value: string; la
   );
 }
 
+const REJECT_QUICK_FIELDS = ["cavet", "images", "description", "location", "year", "features"] as const;
+
+function RejectFieldChips({
+  value,
+  onChange,
+  t,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  t: (key: string) => string;
+}) {
+  const prefix = t("vehicle.reject.quickPrefix");
+  const options = REJECT_QUICK_FIELDS.map((key) => ({ key, label: t(`vehicle.reject.field.${key}`) }));
+  const firstLine = value.split("\n")[0] ?? "";
+  const hasPrefix = firstLine.startsWith(prefix);
+  const selectedLabels = hasPrefix
+    ? firstLine
+        .slice(prefix.length)
+        .replace(/\.$/, "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+  const restNote = hasPrefix ? value.split("\n").slice(1).join("\n").trimStart() : value.trim();
+
+  function toggle(label: string) {
+    const exists = selectedLabels.includes(label);
+    const nextSelected = exists
+      ? selectedLabels.filter((item) => item !== label)
+      : [...selectedLabels, label];
+    if (nextSelected.length === 0) {
+      onChange(restNote);
+      return;
+    }
+    const header = `${prefix} ${nextSelected.join(", ")}.`;
+    onChange(restNote ? `${header}\n${restNote}` : header);
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <p className="text-xs font-medium text-text-muted">{t("vehicle.reject.quickFieldsLabel")}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((opt) => {
+          const active = selectedLabels.includes(opt.label);
+          return (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => toggle(opt.label)}
+              className={`rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+                active
+                  ? "border-red-500 bg-red-50 text-red-700"
+                  : "border-ui-border-strong bg-surface-card text-text-secondary hover:border-red-300 hover:text-red-600"
+              }`}
+            >
+              {active ? `✓ ${opt.label}` : `+ ${opt.label}`}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function VehicleModerationPage({ role, mode }: { role: Role; mode?: ModerationMode }) {
   const { id } = useParams();
   return id ? <VehicleModerationDetail role={role} mode={mode} id={Number(id)} /> : <VehicleModerationList role={role} mode={mode} />;
@@ -1260,6 +1324,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
       <Modal isOpen={!!rejectModal} title={t("vehicle.reject.title")} onClose={() => { setRejectModal(null); setRejectReason(""); }}>
         <div className="space-y-4">
           <p className="text-sm text-text-secondary">{t("vehicle.reject.enterReasonFor")} <strong>{rejectModal?.name}</strong>:</p>
+          <RejectFieldChips value={rejectReason} onChange={setRejectReason} t={t} />
           <OperationsField>
             <label className="text-sm font-medium text-text-secondary">{t("vehicle.reject.reason")} <span className="text-red-500">*</span></label>
             <textarea
@@ -1725,6 +1790,9 @@ function VehicleModerationDetail({ role, mode, id }: { role: Role; mode?: Modera
 
           <Modal isOpen={!!reasonModal} title={reasonModal?.title ?? ""} onClose={() => { setReasonModal(null); setReasonText(""); }}>
             <div className="space-y-4">
+              {reasonModal?.confirmColor === "red" ? (
+                <RejectFieldChips value={reasonText} onChange={setReasonText} t={t} />
+              ) : null}
               <OperationsField>
                 <label className="text-sm font-medium text-text-secondary">{t("vehicle.reason.label")} <span className="text-red-500">*</span></label>
                 <textarea
