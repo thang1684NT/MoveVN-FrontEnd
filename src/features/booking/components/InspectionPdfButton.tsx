@@ -16,7 +16,7 @@ export default function InspectionPdfButton({ booking, report }: { booking: Book
       const response = await apiClient.get(`${endpoints.bookings.byId(booking.id)}/inspection-reports/${report.id}/pdf`, { responseType: "blob" });
       const url = URL.createObjectURL(response.data);
       const link = document.createElement("a");
-      link.href = url; link.download = `MoveVN-${booking.id}-${report.type}-v${report.version ?? 1}.pdf`;
+      link.href = url; link.download = `MoveVN-${booking.id}-${report.type}-v${report.displayVersion ?? report.version ?? 1}.pdf`;
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error) {

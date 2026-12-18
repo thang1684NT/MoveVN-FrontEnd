@@ -159,6 +159,11 @@ export async function requestCheckInRevision(id: number, expectedVersion: number
   return res.data.data!;
 }
 
+export async function requestCheckOutRevision(id: number, expectedVersion: number, reason: string): Promise<InspectionReportResponse> {
+  const res = await apiClient.post<ApiResponse<InspectionReportResponse>>(`/api/bookings/${id}/check-out/revision-request`, { expectedVersion, reason });
+  return res.data.data!;
+}
+
 export async function requestSettlement(id: number): Promise<BookingResponse> {
   return (await apiClient.post<ApiResponse<BookingResponse>>(`/api/bookings/${id}/settlement`)).data.data!;
 }
