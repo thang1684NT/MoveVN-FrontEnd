@@ -8,6 +8,7 @@ import type { VehicleResponse } from "@/features/vehicles/types";
 import type { BlockedDateResponse } from "@/features/vehicles/services/vehicleService";
 import type { BusyPeriod } from "@/features/vehicles/types";
 import ActiveToggle from "@/components/common/ActiveToggle";
+import VehicleAppealPanel from "@/features/violations/VehicleAppealPanel";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import type { ImagePreviewItem } from "@/components/common/ImagePreviewModal";
 import Button from "@/components/common/Button";
@@ -357,6 +358,7 @@ export default function OwnerVehicleDetailPage() {
         </div>
       </div>
 
+      <VehicleAppealPanel key={vehicle.id} vehicleId={vehicle.id} held={Boolean(vehicle.isModerationHeld)} />
       {vehicle.rejectionReason && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-gradient-to-r from-red-50 to-rose-50 p-4 shadow-sm">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-100">

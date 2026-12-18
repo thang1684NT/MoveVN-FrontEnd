@@ -18,9 +18,15 @@ export function CompensationShares({ total, customerPercent, ownerPercent }: { t
   const allocation = compensationAllocation(total, customerPercent);
   if (!allocation) return null;
   const money = (value: number) => `${value.toLocaleString(getFormatLocale())}đ`;
-  return <div className="dispute-allocation-shares" aria-live="polite">
-    <div><p>{t("allocation.customerShare", { percent: customerPercent })}</p><p className="text-brand-700 dark:text-brand-300">{money(allocation.customerAmount)}</p></div>
-    <div><p>{t("allocation.ownerShare", { percent: ownerPercent })}</p><p>{money(allocation.ownerAmount)}</p></div>
+  return <div className="space-y-2.5" aria-live="polite">
+    <div className="flex h-2 w-full overflow-hidden rounded-full border border-ui-border bg-surface-subtle">
+      <div className="bg-primary transition-all" style={{ width: `${Math.min(100, Math.max(0, customerPercent))}%` }} />
+      <div className="bg-emerald-500 transition-all" style={{ width: `${Math.min(100, Math.max(0, ownerPercent))}%` }} />
+    </div>
+    <div className="dispute-allocation-shares">
+      <div><p>{t("allocation.customerShare", { percent: customerPercent })}</p><p className="text-brand-700 dark:text-brand-300">{money(allocation.customerAmount)}</p></div>
+      <div><p>{t("allocation.ownerShare", { percent: ownerPercent })}</p><p className="text-emerald-700 dark:text-emerald-400">{money(allocation.ownerAmount)}</p></div>
+    </div>
   </div>;
 }
 

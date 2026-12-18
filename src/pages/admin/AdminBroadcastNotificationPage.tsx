@@ -68,6 +68,9 @@ interface ResultState {
   successCount: number;
   failedCount: number;
   emailQueuedCount: number;
+  inAppCreatedCount: number;
+  emailSkippedCount: number;
+  skippedCount: number;
   fromEmail: string | null;
   errors: string[];
 }
@@ -263,6 +266,10 @@ export default function AdminBroadcastNotificationPage() {
               <span className="rounded-full bg-surface-card px-2.5 py-1 text-text-secondary shadow-sm">
                 {t("broadcast.result.failed")}: <strong className="text-red-500">{result.failedCount}</strong>
               </span>
+              <span>{t("broadcast.result.skipped")}: <strong>{result.skippedCount}</strong></span>
+              <span>{t("broadcast.result.inAppCreated")}: <strong>{result.inAppCreatedCount}</strong></span>
+              <span>{t("broadcast.result.emailSkipped")}: <strong>{result.emailSkippedCount}</strong></span>
+              <span>{t("broadcast.result.queuedCount")}: <strong>{result.emailQueuedCount}</strong></span>
             </div>
           </div>
           {result.errors.length > 0 && (

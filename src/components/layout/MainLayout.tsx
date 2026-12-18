@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet } from "react-router-dom";
+import { Outlet, useMatch } from "react-router-dom";
 import { X } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
@@ -12,6 +12,7 @@ import MemberWorkspace from "@/components/dashboard/MemberWorkspace";
 
 export default function MainLayout() {
   const { t } = useTranslation("layout");
+  const chatLayout = Boolean(useMatch("/chat/*"));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useTheme();
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -27,13 +28,13 @@ export default function MainLayout() {
 
   return (
     <OperationsProvider>
-    <div className="dashboard-shell min-h-screen bg-surface-base text-text-primary">
+    <div className={`dashboard-shell bg-surface-base text-text-primary ${chatLayout ? "h-dvh overflow-hidden" : "min-h-screen"}`}>
       <a href="#main-content" className="ui-skip-link">{t("dashboard.skipToContent")}</a>
       <div {...(navigationOpen ? { inert: "" } : {})}>
         <Header darkMode={darkMode} onToggleTheme={() => setDarkMode((current) => !current)} onOpenNavigation={() => setNavigationOpen(true)} navigationOpen={navigationOpen} />
         <div className="flex min-w-0">
           <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((prev) => !prev)} />
-          <main id="main-content" tabIndex={-1} className="mx-auto min-h-[calc(100dvh-2.5rem)] min-w-0 w-full max-w-[1440px] flex-1 px-4 py-4 sm:min-h-[calc(100dvh-3.5rem)] sm:px-6 lg:px-8 lg:py-8">
+          <main id="main-content" tabIndex={-1} className={`mx-auto w-full min-w-0 max-w-[1440px] flex-1 ${chatLayout ? "px-2 py-2 sm:px-4 sm:py-3 lg:px-5" : "min-h-[calc(100dvh-2.5rem)] px-4 py-4 sm:min-h-[calc(100dvh-3.5rem)] sm:px-6 lg:px-8 lg:py-8"}`}>
             <MemberWorkspace><OperationsWorkspace><Outlet /></OperationsWorkspace></MemberWorkspace>
           </main>
         </div>

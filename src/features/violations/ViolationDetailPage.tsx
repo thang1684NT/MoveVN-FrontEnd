@@ -7,6 +7,7 @@ import Modal from "./ViolationDialog";
 import { EvidencePreview, LoadingCards, Notice, ReviewProgress, SectionTitle, StatusBadge, TargetIcon } from "./ViolationUI";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
 import ViolationSnapshot from "./ViolationSnapshot";
+import ViolationChatEvidence from "./ViolationChatEvidence";
 import { actionLabels, changeViolation, fieldClass, getViolation, panelClass, reasons, safeEvidence, targetLabels, violationError, type ViolationDetail, type ViolationReason } from "./violationService";
 
 export default function ViolationDetailPage({ staff = false }: { staff?: boolean }) {
@@ -30,7 +31,7 @@ function Detail({ id, staff }: { id: string; staff: boolean }) {
     return () => c.abort();
   }, [id, reload, t]);
   useEffect(() => { const c = new AbortController(); reasons(c.signal).then(setOptions).catch(() => {}); return () => c.abort(); }, []);
-  const closing = ["Reject", "ConfirmViolation", "HideVehicle", "WarnUser", "SuspendAccount", "LiftVehicleRestriction"].includes(action);
+  const closing = ["Reject", "ConfirmViolation", "HideVehicle", "WarnUser", "SuspendAccount", "LiftVehicleRestriction", "UpholdVehicleRestriction"].includes(action);
   function choose(value: string) { setAction(value); setActionError(""); setNote(""); setResolution(""); setConfirmed(false); }
   async function submit(e: FormEvent) {
     e.preventDefault(); if (!data || busy) return; setBusy(true); setActionError("");
@@ -50,8 +51,15 @@ function Detail({ id, staff }: { id: string; staff: boolean }) {
       {data.targetType === "Booking" && <Notice><Trans i18nKey="detail.bookingNotice" ns="violations" components={{ link: <Link className="font-semibold underline" to={staff ? prefix + "/disputes" : user?.roles.includes("Owner") ? "/owner/disputes" : "/customer/disputes"} /> }} /></Notice>}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]"><div className="min-w-0 space-y-5">
         <section className={panelClass}><SectionTitle icon={FileText}>{t("detail.contentTitle")}</SectionTitle><div className="mt-5 inline-flex max-w-full items-center gap-2 rounded-lg bg-surface-subtle px-3 py-2 text-xs font-medium text-text-secondary dark:bg-surface-elevated dark:text-text-secondary"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400" /><span>{options.find(x => x.code === data.reason)?.label ?? data.reason}</span></div><p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-text-secondary dark:text-text-secondary">{data.description}</p>
-          <div className="mt-6 border-t border-ui-border pt-5 dark:border-ui-border"><h3 className="text-sm font-semibold">{t("detail.evidenceTitle")} <span className="ml-1 text-text-muted">({data.evidenceUrls.length})</span></h3>{data.evidenceUrls.length === 0 && <p className="mt-3 rounded-xl border border-dashed border-ui-border p-4 text-sm leading-6 text-text-muted dark:border-ui-border dark:text-text-muted">{t("detail.noEvidence")}</p>}
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">{data.evidenceUrls.filter(safeEvidence).map((url, i) => <EvidencePreview key={url} url={url} index={i} />)}</div></div>
+          {(!data.chatEvidence || data.evidenceUrls.length > 0) && <div className="mt-6 border-t border-ui-border pt-5 dark:border-ui-border"><h3 className="text-sm font-semibold">{t("detail.evidenceTitle")} <span className="ml-1 text-text-muted">({data.evidenceUrls.length})</span></h3>{data.evidenceUrls.length === 0 && <p className="mt-3 rounded-xl border border-dashed border-ui-border p-4 text-sm leading-6 text-text-muted dark:border-ui-border dark:text-text-muted">{t("detail.noEvidence")}</p>}
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">{data.evidenceUrls.filter(safeEvidence).map((url, i) => <EvidencePreview key={url} url={url} index={i} />)}</div></div>}
+          {staff && data.chatEvidence && <ViolationChatEvidence key={data.id} reportId={data.id} evidence={data.chatEvidence} />}
+          {staff && data.appeal && <section className="mt-5 space-y-2 rounded-xl border border-ui-border p-4 text-sm">
+            <h3 className="font-semibold">{t("appeal.title")} · {t(`appeal.${data.appeal.status}`)}</h3>
+            <p className="whitespace-pre-wrap break-words">{data.appeal.reason}</p>
+            {data.appeal.resolution && <p className="whitespace-pre-wrap break-words text-text-secondary">{data.appeal.resolution}</p>}
+            {data.appeal.evidenceUrls.filter(safeEvidence).map((url, index) => <EvidencePreview key={url} url={url} index={index} />)}
+          </section>}
           {staff && data.targetSnapshot && <details className="mt-5 rounded-xl border border-ui-border bg-surface-base/70 p-4 dark:border-ui-border dark:bg-surface-card/[0.02]"><summary className="cursor-pointer text-sm font-medium marker:text-brand-500">{t("detail.snapshotTitle")}</summary><ViolationSnapshot json={data.targetSnapshot} /></details>}
         </section>
         {data.resolution && <section className={panelClass + " !border-brand-200 dark:!border-brand-500/25"}><SectionTitle icon={CircleCheck}>{t("detail.resolutionTitle")}</SectionTitle><p className="mt-4 text-sm font-semibold text-brand-700 dark:text-brand-300">{data.decision && actionLabel(data.decision)}</p><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-text-secondary dark:text-text-secondary">{data.resolution}</p>{data.closedAt && <p className="mt-4 text-xs text-text-muted dark:text-text-muted">{t("detail.closedAt", { date: new Date(data.closedAt).toLocaleString("vi-VN") })}</p>}</section>}

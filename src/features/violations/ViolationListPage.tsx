@@ -22,7 +22,8 @@ export default function ViolationListPage({ staff = false }: { staff?: boolean }
   useEffect(() => { const c = new AbortController(); reasons(c.signal).then(setOptions).catch(() => {}); return () => c.abort(); }, []);
   useEffect(() => {
     const c = new AbortController(); setLoading(true); setError(""); setData(null);
-    listViolations(staff, { page, pageSize: 10, status, targetType, keyword, mine: assigned === "mine", unassigned: assigned === "unassigned" }, c.signal)
+    listViolations(staff, { page, pageSize: 10, status, targetType, keyword, mine: assigned === "mine",
+      unassigned: assigned === "unassigned", pendingAppeal: assigned === "appeal" }, c.signal)
       .then(setData).catch(e => { if (!c.signal.aborted) setError(violationError(e, t("errors.network"), t("errors.generic"))); })
       .finally(() => { if (!c.signal.aborted) setLoading(false); });
     return () => c.abort();
@@ -39,7 +40,7 @@ export default function ViolationListPage({ staff = false }: { staff?: boolean }
       <form className={"grid items-end gap-4 p-5 sm:grid-cols-2 " + (staff ? "xl:grid-cols-[1fr_1fr_1fr_1.5fr_auto]" : "xl:grid-cols-[1fr_1fr_1.5fr_auto]")} onSubmit={e => { e.preventDefault(); filter("keyword", search.trim()); }}>
         <label className="min-w-0 text-xs font-medium text-text-muted dark:text-text-secondary">{t("list.target")}<select aria-label={t("list.target")} className={fieldClass} value={targetType} onChange={e => filter("targetType", e.target.value)}><option value="">{t("list.allTargets")}</option>{Object.entries(targetLabels).map(([k, v]) => <option key={k} value={k}>{t(`target.${k}`, { defaultValue: v })}</option>)}</select></label>
         <label className="min-w-0 text-xs font-medium text-text-muted dark:text-text-secondary">{t("list.status")}<select aria-label={t("list.status")} className={fieldClass} value={status} onChange={e => filter("status", e.target.value)}><option value="">{t("list.allStatuses")}</option>{Object.entries(statusLabels).map(([k, v]) => <option key={k} value={k}>{t(`status.${k}`, { defaultValue: v })}</option>)}</select></label>
-        {staff && <label className="min-w-0 text-xs font-medium text-text-muted dark:text-text-secondary">{t("list.assignment")}<select aria-label={t("list.assignment")} className={fieldClass} value={assigned} onChange={e => filter("assigned", e.target.value)}><option value="">{t("list.allAssignments")}</option><option value="mine">{t("list.assignedToMe")}</option><option value="unassigned">{t("list.unassigned")}</option></select></label>}
+        {staff && <label className="min-w-0 text-xs font-medium text-text-muted dark:text-text-secondary">{t("list.assignment")}<select aria-label={t("list.assignment")} className={fieldClass} value={assigned} onChange={e => filter("assigned", e.target.value)}><option value="">{t("list.allAssignments")}</option><option value="mine">{t("list.assignedToMe")}</option><option value="unassigned">{t("list.unassigned")}</option><option value="appeal">{t("pendingAppeal")}</option></select></label>}
         <label className="min-w-0 text-xs font-medium text-text-muted dark:text-text-secondary">{t("list.searchLabel")}<input className={fieldClass} value={search} maxLength={100} onChange={e => setSearch(e.target.value)} placeholder={t("list.searchPlaceholder")} /></label><Button type="submit" className="!min-h-11 !rounded-xl"><Search size={16} />{t("list.searchSubmit")}</Button>
       </form>
     </section>

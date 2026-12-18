@@ -49,6 +49,13 @@ export async function updateSupportTicketStatus(id: number, data: UpdateSupportT
   return res.data.data!;
 }
 
+export async function changeTicketReopenRequest(id: number, reason: string, expectedReopenRequestedAt?: string): Promise<SupportTicketDetailResponse> {
+  const path = endpoints.supportTickets.byId(id) + (expectedReopenRequestedAt ? "/reopen/decline" : "/reopen");
+  const res = await apiClient.post<ApiResponse<SupportTicketDetailResponse>>(path, { reason, expectedReopenRequestedAt });
+  if (!res.data.status || !res.data.data) throw new Error(res.data.message || supportError("replyFailed"));
+  return res.data.data;
+}
+
 export async function uploadSupportTicketAttachment(file: File): Promise<string> {
   const formData = new FormData();
   formData.append("file", file);

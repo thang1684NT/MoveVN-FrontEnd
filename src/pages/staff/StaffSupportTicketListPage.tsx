@@ -96,7 +96,8 @@ export default function StaffSupportTicketListPage() {
     setIsLoading(true);
     try {
       const params: SupportTicketListRequest = { page: nextPage, pageSize: PAGE_SIZE };
-      if (status) params.status = status;
+      if (status === "ReopenPending") params.reopenPending = true;
+      else if (status) params.status = status;
       if (priority) params.priority = priority;
       if (category) params.category = category;
       if (search) params.keyword = search;
@@ -222,7 +223,7 @@ export default function StaffSupportTicketListPage() {
               setStatusFilter(value);
               setPage(1);
             }}
-            options={supportTicketStatusOptions}
+            options={[...supportTicketStatusOptions, { value: "ReopenPending", label: t("support:reopen.title") }]}
             className="!mt-0 w-full"
             triggerClassName="h-9 !min-h-9 text-caption font-medium"
           /></OperationsFilterField>

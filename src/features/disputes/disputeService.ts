@@ -68,6 +68,18 @@ export async function downloadDisputePdf(id: number) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export async function downloadDisputePackage(id: number, bookingCode?: string) {
+  const response = await apiClient.get<Blob>(`${endpoints.disputes.byId(id)}/package`, { responseType: "blob" });
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = bookingCode ? `MoveVN-HoSoTranhChap-TC${id}-${bookingCode}.zip` : `MoveVN-HoSoTranhChap-TC${id}.zip`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function investigateDispute(id: number) {
   const res = await apiClient.put<ApiResponse<DisputeDetailResponse>>(endpoints.disputes.investigate(id));
   return res.data.data!;

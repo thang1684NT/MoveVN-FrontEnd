@@ -29,6 +29,10 @@ export type NationalIdVerificationDetailDto = {
   reviewedBy?: number | null;
   reviewedAt?: string | null;
   rejectionReason?: string | null;
+  revokedBy?: number | null;
+  revokedByName?: string | null;
+  revokedAt?: string | null;
+  revocationReason?: string | null;
   createdAt: string;
 };
 
@@ -86,6 +90,11 @@ export async function approveNationalIdVerification(scope: "staff" | "admin", id
 
 export async function rejectNationalIdVerification(scope: "staff" | "admin", id: number, reason: string): Promise<void> {
   const { data } = await apiClient.post<ApiResponse<object>>(`${baseUrl(scope)}/${id}/reject`, { reason });
+  unwrap(data);
+}
+
+export async function revokeNationalIdVerification(scope: "staff" | "admin", id: number, reason: string): Promise<void> {
+  const { data } = await apiClient.post<ApiResponse<object>>(`${baseUrl(scope)}/${id}/revoke`, { reason });
   unwrap(data);
 }
 
