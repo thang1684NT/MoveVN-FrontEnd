@@ -79,7 +79,7 @@ export default function ContractOtpModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} nested>
+    <Modal isOpen={isOpen} onClose={onClose} title={title} nested avoidKeyboard>
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-text-secondary">{description}</p>
 
@@ -91,7 +91,7 @@ export default function ContractOtpModal({
 
         {error ? <p className="text-xs text-rose-600 font-medium">{error}</p> : null}
 
-        <div className="flex items-center justify-between pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <Button type="button" variant="ghost" size="sm" onClick={handleResend} isLoading={isResending} disabled={resendIn > 0}>
             {resendIn > 0 ? t("otp.resendCountdown", { seconds: resendIn }) : t("otp.resend")}
           </Button>

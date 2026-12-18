@@ -94,6 +94,24 @@ for (const role of ["Customer", "Owner"] as const) test(`${role}: signing OTP st
   await sign.click();
   const otp = page.getByRole("dialog", { name: "Ký hợp đồng thuê xe" });
   await otp.locator("input").first().click();
+  if (page.viewportSize()!.width <= 400) {
+    // Simulate the keyboard shrinking and shifting only the visual viewport.
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperties(viewport, {
+        height: { configurable: true, value: 280 },
+        offsetTop: { configurable: true, value: 48 },
+      });
+      viewport.dispatchEvent(new Event("resize"));
+      viewport.dispatchEvent(new Event("scroll"));
+    });
+    const bounds = await otp.boundingBox();
+    expect(bounds!.y).toBeGreaterThanOrEqual(48);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(328);
+    const digit = await otp.locator("input").first().boundingBox();
+    expect(digit!.y).toBeGreaterThanOrEqual(48);
+    expect(digit!.y + digit!.height).toBeLessThanOrEqual(328);
+  }
   await page.keyboard.press("Escape");
   await expect(otp).toBeHidden();
   await expect(preview).toBeVisible();
