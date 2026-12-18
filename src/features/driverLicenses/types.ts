@@ -18,6 +18,10 @@ export type DriverLicenseVerificationRequestDto = {
   reviewedBy?: number | null;
   reviewedAt?: string | null;
   rejectionReason?: string | null;
+  revokedBy?: number | null;
+  revokedByName?: string | null;
+  revokedAt?: string | null;
+  revocationReason?: string | null;
   createdAt: string;
 };
 
