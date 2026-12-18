@@ -206,6 +206,9 @@ export interface CheckInOutImageResponse {
 }
 
 export interface InspectionReportResponse {
+  activeDispute?: { id: number; updatedAt: string; canWithdraw: boolean } | null;
+  previousCheckIns?: InspectionReportResponse[];
+  displayVersion?: number;
   requiresRevision?: boolean;
   revisionReason?: string;
   externalPendingSurchargeAmount?: number;

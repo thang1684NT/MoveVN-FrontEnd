@@ -9,7 +9,7 @@ export default function CheckoutPhases({ booking, report, role }: { booking: Boo
   const steps = checkoutPhases(booking, report);
   const payment = checkoutPaymentState(booking, report);
   const hint = booking.status === "Completed" && !payment.blocked ? "complete"
-    : !report ? "report" : !["Returned", "Completed"].includes(booking.status) ? "customer"
+    : !report || report.requiresRevision ? "report" : !["Returned", "Completed"].includes(booking.status) ? "customer"
       : payment.blocked ? role === "Owner" && payment.external > 0 ? "receiveMoney" : "payment" : "receipt";
   return <section aria-label={t("phases.checkoutTitle")} className="booking-checkout-phases">
     <h3>{t("phases.checkoutTitle")}</h3>

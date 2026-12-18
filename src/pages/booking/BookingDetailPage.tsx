@@ -1,4 +1,5 @@
 import OperationsHero from "@/components/operations/OperationsHero";
+import { withdrawDispute, withdrawalErrorMessage } from "@/features/disputes/disputeService";
 import BookingDisputeButton from "@/features/booking/components/BookingDisputeButton";
 import PayOsQrModal, { type PayOsQrPayment } from "@/features/payments/components/PayOsQrModal";
 import BookingRestrictionNotice from "@/features/booking/components/BookingRestrictionNotice";
@@ -61,7 +62,7 @@ import Button from "@/components/common/Button";
 import { Skeleton } from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import Card from "@/components/ui/Card";
-import { getBookingById, approveBooking, rejectBooking, requestSettlement, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
+import { getBookingById, approveBooking, rejectBooking, requestSettlement, createCheckInReport, createCheckOutReport, getInspectionReports, requestCheckInRevision, requestCheckOutRevision, confirmCheckIn, confirmCheckOut, reportReturn, cancelBookingByOwner, staffConfirmCheckIn, confirmReceipt } from "@/features/booking/bookingService";
 import { createPaymentLink, payDepositWithWallet, createBookingTopUpLink, getPendingTopUp } from "@/features/payments/services/paymentService";
 import type { BookingTopUpPendingResponse } from "@/features/payments/services/paymentService";
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
@@ -195,6 +196,8 @@ export default function BookingDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [rejectReason, setRejectReason] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [withdrawTarget, setWithdrawTarget] = useState<InspectionReportResponse["activeDispute"]>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
   const [inspectionReports, setInspectionReports] = useState<InspectionReportResponse[]>([]);
   const [additionalSurcharges, setAdditionalSurcharges] = useState<CheckoutSurchargeSelection[]>([]);
   const [actualReturnAt, setActualReturnAt] = useState(deviceHandoverTime);
@@ -282,7 +285,7 @@ export default function BookingDetailPage() {
   useEffect(() => () => window.clearTimeout(syncedTimer.current), []);
 
   const checkoutIdentity = inspectionReports.find(report => report.type === "CheckOut");
-  useEffect(() => { setCheckoutToConfirm(null); }, [id, checkoutIdentity?.id, checkoutIdentity?.version]);
+  useEffect(() => { setCheckoutToConfirm(null); }, [id, checkoutIdentity?.id, checkoutIdentity?.version, checkoutIdentity?.activeDispute?.id]);
 
   // Refresh server availability when the two-hour window opens while this page
   // is already on screen, without hiding the handover form during polling.
@@ -475,15 +478,31 @@ export default function BookingDetailPage() {
     }
   }
 
-  async function handleRequestCheckInRevision() {
+  async function withdrawCheckoutDispute() {
+    if (!withdrawTarget?.canWithdraw || withdrawing) return;
+    setWithdrawing(true);
+    try {
+      await withdrawDispute(withdrawTarget.id, withdrawTarget.updatedAt);
+      showToast({ type: "success", title: t("disputes:withdraw.done"), message: booking?.bookingCode ?? "" });
+    } catch (err) {
+      showToast({ type: "error", title: t("detail.toast.errorTitle"), message: withdrawalErrorMessage(err) });
+    } finally {
+      setWithdrawTarget(null);
+      await load({ silent: true });
+      setWithdrawing(false);
+    }
+  }
+
+  async function handleRequestRevision() {
     if (!booking || !revisionReport || !revisionReason.trim() || isRequestingRevision || isConfirmingCheckIn) return;
     setIsRequestingRevision(true);
     setRevisionError("");
     try {
-      const report = await requestCheckInRevision(booking.id, revisionReport.version ?? 1, revisionReason.trim());
+      const submitRevision = revisionReport.type === "CheckOut" ? requestCheckOutRevision : requestCheckInRevision;
+      const report = await submitRevision(booking.id, revisionReport.version ?? 1, revisionReason.trim());
       setInspectionReports(items => items.map(item => item.id === report.id ? report : item));
       setRevisionReport(null);
-      showToast({ type: "success", title: t("detail.toast.revisionSentTitle"), message: t("detail.toast.revisionSentMessage") });
+      showToast({ type: "success", title: t("detail.toast.revisionSentTitle"), message: t(revisionReport.type === "CheckOut" ? "inspection.checkoutRevisionSent" : "detail.toast.revisionSentMessage") });
     } catch (err) {
       setRevisionError(getApiErrorMessage(err, t("detail.toast.revisionError")));
     } finally {
@@ -740,6 +759,27 @@ export default function BookingDetailPage() {
                       </div>
                     </div>
 
+                    <p className="text-sm font-semibold text-brand-700 dark:text-brand-300">
+                      {t("detail.reportVersion", { version: checkInReport.displayVersion ?? checkInReport.version ?? 1 })}
+                    </p>
+                    {!!checkInReport.previousCheckIns?.length && (
+                      <section className="space-y-2 text-sm">
+                        <h3 className="font-semibold">{t("inspection.checkInHistory", { count: checkInReport.previousCheckIns.length })}</h3>
+                        {checkInReport.previousCheckIns.map(old => (
+                          <details key={old.displayVersion} className="rounded-lg border border-ui-border bg-surface-card p-3">
+                            <summary className="cursor-pointer font-semibold">
+                              {t("detail.reportVersion", { version: old.displayVersion })} · {formatDateTime(old.createdAt)}
+                            </summary>
+                            <div className="mt-3 space-y-2 break-words">
+                              <p>{old.odometerKm == null ? "—" : `${old.odometerKm} km`} · {t("inspection.fuel")} {old.fuelLevel || "—"}</p>
+                              <p>{old.damageNoted ? old.damageDescription || t("inspection.damageRecorded") : t("inspection.noDamage")}</p>
+                              {old.revisionReason && <p>{t("inspection.changeRequested", { reason: old.revisionReason })}</p>}
+                              {!!old.images.length && <InspectionImageGallery images={old.images} />}
+                            </div>
+                          </details>
+                        ))}
+                      </section>
+                    )}
                     <InspectionPdfButton booking={booking} report={checkInReport} />
                     {checkInReport.damageDescription && (
                       <div className="bg-surface-card p-3.5 rounded-lg border border-ui-border shadow-sm">
@@ -942,7 +982,7 @@ export default function BookingDetailPage() {
                       <span className="text-sm font-bold text-text-primary">{t("inspection.checkOutReport")}</span>
                     </div>
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold shadow-sm border ${checkOutReport.isCustomerConfirmed ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
-                      {checkOutReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
+                      {checkOutReport.requiresRevision ? t("inspection.statusRevisionRequested") : checkOutReport.isCustomerConfirmed ? t("inspection.statusConfirmed") : t("inspection.statusAwaiting")}
                     </span>
                   </div>
                   <div className="handover-report-stats grid gap-3 sm:grid-cols-3" data-handover-section="condition">
@@ -993,7 +1033,7 @@ export default function BookingDetailPage() {
                   )}
                   <InspectionFinancialSummary booking={booking} report={checkOutReport} />
                   <div className="handover-record-actions" data-handover-section="actions">
-                  {isOwner && booking.status === "Returning" && (
+                  {isOwner && !checkOutReport.requiresRevision && booking.status === "Returning" && (
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                       <Clock className="h-5 w-5 text-amber-600 shrink-0" />
                       <p className="text-sm text-amber-800">
@@ -1001,10 +1041,21 @@ export default function BookingDetailPage() {
                       </p>
                     </div>
                   )}
-                  {actions.disputeCheckOut && <Link className="handover-dispute-link block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}><AlertTriangle className="h-5 w-5" aria-hidden="true" />{t("inspection.disputeLink")}</Link>}
+                  {isCustomer && checkOutReport.activeDispute ? <>
+                    <Link className="block text-sm font-semibold text-brand-700 underline dark:text-brand-300" to={`/customer/disputes?disputeId=${checkOutReport.activeDispute.id}`}>
+                      {t("disputes:viewActive")}
+                    </Link>
+                    {checkOutReport.activeDispute.canWithdraw && (
+                      <Button variant="danger" className="w-full" disabled={withdrawing} onClick={() => setWithdrawTarget(checkOutReport.activeDispute)}>
+                        {t("disputes:withdraw.button")}
+                      </Button>
+                    )}
+                  </> : actions.disputeCheckOut && <Link className="handover-dispute-link block text-sm text-red-700 underline" to={`/customer/disputes?bookingId=${booking.id}&reportType=Damage`}><AlertTriangle className="h-5 w-5" aria-hidden="true" />{t("inspection.disputeLink")}</Link>}
                   {actions.confirmCheckOut && (
-                    <Button variant="primary" onClick={() => setCheckoutToConfirm(checkOutReport)} disabled={isConfirmingCheckOut} className="w-full font-bold">{t("inspection.reviewAndConfirmReturn")}</Button>
+                    <Button variant="primary" onClick={() => setCheckoutToConfirm(checkOutReport)} disabled={isConfirmingCheckOut || isRequestingRevision || !!revisionReport} className="w-full font-bold">{t("inspection.reviewAndConfirmReturn")}</Button>
                   )}
+                  {checkOutReport.requiresRevision && <Alert variant="warning">{t("inspection.checkoutRevisionRequested", { reason: checkOutReport.revisionReason })}</Alert>}
+                  {actions.requestCheckOutRevision && <Button variant="outline" className="w-full" disabled={isConfirmingCheckOut || isRequestingRevision} onClick={() => { setRevisionReport(checkOutReport); setRevisionReason(""); setRevisionError(""); }}>{t("inspection.checkoutDisagree")}</Button>}
                   {isCustomer && !checkOutReport.isCustomerConfirmed && (booking.status === "Returning" || booking.status === "InProgress") && !pickupReached && (
                     <div className="flex gap-2.5 items-center rounded-xl bg-amber-50 p-4 border border-amber-200">
                       <Clock className="h-5 w-5 text-amber-600 shrink-0" />
@@ -1423,7 +1474,7 @@ export default function BookingDetailPage() {
             {(["CheckIn", "CheckOut"] as const).map(type => {
               const report = type === "CheckIn" ? checkInReport : checkOutReport;
               return <BookingStepFrame key={type} section={type} phase={phases[type === "CheckIn" ? 1 : 2]}><Link to={`${bookingPath}/${type === "CheckIn" ? "check-in" : "check-out"}`} className="flex items-center justify-between gap-4 rounded-xl border border-ui-border bg-surface-card p-5 transition-colors hover:bg-surface-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
-                <div><h2 className="font-semibold text-text-primary">{type === "CheckIn" ? t("detail.handoverCheckIn") : t("detail.handoverCheckOut")}</h2><p className="mt-1 text-sm text-text-muted">{!report ? t("detail.noReport") : report.requiresRevision ? t("detail.reportNeedsRevision") : report.isCustomerConfirmed ? t("detail.reportConfirmed") : t("detail.reportAwaiting")}{report ? t("detail.reportVersion", { version: report.version ?? 1 }) : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">{t("detail.viewReport")}</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
+                <div><h2 className="font-semibold text-text-primary">{type === "CheckIn" ? t("detail.handoverCheckIn") : t("detail.handoverCheckOut")}</h2><p className="mt-1 text-sm text-text-muted">{!report ? t("detail.noReport") : report.requiresRevision ? t("detail.reportNeedsRevision") : report.isCustomerConfirmed ? t("detail.reportConfirmed") : t("detail.reportAwaiting")}{report ? t("detail.reportVersion", { version: report.displayVersion ?? report.version ?? 1 }) : ""}</p><span className="mt-2 block text-sm font-medium text-brand-700">{t("detail.viewReport")}</span></div><ExternalLink className="h-4 w-4 shrink-0 text-brand-600" />
               </Link></BookingStepFrame>;
             })}
           </div>
@@ -1997,13 +2048,20 @@ export default function BookingDetailPage() {
       </>}
 
       <CheckoutConfirmation booking={booking} report={checkoutToConfirm} busy={isConfirmingCheckOut} onClose={() => setCheckoutToConfirm(null)} onConfirm={(report, method) => void handleConfirmCheckOut(report, method)} />
-      <Modal isOpen={revisionReport !== null} title={t("inspection.revisionModalTitle")} onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
+      <Modal isOpen={!!withdrawTarget && withdrawTarget.id === checkOutReport?.activeDispute?.id && !!checkOutReport?.activeDispute?.canWithdraw} title={t("disputes:withdraw.button")} onClose={() => { if (!withdrawing) setWithdrawTarget(null); }}>
+        <p className="mb-5 text-sm text-text-secondary">{t("disputes:withdraw.hint")}</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" disabled={withdrawing} onClick={() => setWithdrawTarget(null)}>{t("disputes:withdraw.keep")}</Button>
+          <Button variant="danger" isLoading={withdrawing} onClick={withdrawCheckoutDispute}>{t("disputes:withdraw.confirm")}</Button>
+        </div>
+      </Modal>
+      <Modal isOpen={revisionReport !== null} title={revisionReport?.type === "CheckOut" ? t("inspection.checkoutRevisionModalTitle") : t("inspection.revisionModalTitle")} onClose={() => { if (!isRequestingRevision) setRevisionReport(null); }}>
         <div className="space-y-4">
-          <p className="text-sm text-text-secondary">{t("inspection.revisionModalHint")}</p>
-          <label className="block text-sm font-semibold" htmlFor="checkin-revision-reason">{t("inspection.revisionReasonLabel")}</label>
-          <textarea id="checkin-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-ui-border-strong p-3 text-sm" placeholder={t("inspection.revisionReasonPlaceholder")} />
+          <p className="text-sm text-text-secondary">{revisionReport?.type === "CheckOut" ? t("inspection.checkoutRevisionModalHint") : t("inspection.revisionModalHint")}</p>
+          <label className="block text-sm font-semibold" htmlFor="inspection-revision-reason">{t("inspection.revisionReasonLabel")}</label>
+          <textarea id="inspection-revision-reason" value={revisionReason} onChange={event => setRevisionReason(event.target.value)} maxLength={1000} disabled={isRequestingRevision} rows={4} className="w-full rounded-lg border border-ui-border-strong p-3 text-sm" placeholder={t("inspection.revisionReasonPlaceholder")} />
           {revisionError && <Alert variant="error">{revisionError}</Alert>}
-          <Button className="w-full" onClick={handleRequestCheckInRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>{t("inspection.revisionSubmit")}</Button>
+          <Button className="w-full" onClick={handleRequestRevision} disabled={!revisionReason.trim() || isConfirmingCheckIn} isLoading={isRequestingRevision}>{t("inspection.revisionSubmit")}</Button>
         </div>
       </Modal>
       <Modal
