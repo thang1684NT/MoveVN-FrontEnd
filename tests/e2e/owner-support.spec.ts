@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import type { SupportTicketDetailResponse } from "../../src/features/supportTickets/types";
 import { supportTicketRoot, ticketNotificationTarget } from "../../src/features/supportTickets/supportTicketNavigation";
 
+test.use({ channel: process.env.PLAYWRIGHT_CHANNEL, locale: "vi-VN" });
+
 test("ticket destinations respect the active role, staff permissions, and valid identifiers", () => {
   expect(supportTicketRoot(["Owner"], "Customer")).toBe("/owner/support-tickets");
   expect(supportTicketRoot(["Owner", "Customer"], "Customer")).toBe("/customer/support-tickets");
@@ -78,6 +80,8 @@ async function setup(page: Page, options: { roles?: string[]; activeRole?: strin
 
 async function fillCreate(page: Page) {
   const form = page.getByRole("form", { name: "Tạo yêu cầu hỗ trợ", exact: true });
+  if (!await form.isVisible()) await page.getByRole("button", { name: "Tạo yêu cầu mới", exact: true }).first().click();
+  await expect(page.getByRole("dialog", { name: "Tạo yêu cầu mới", exact: true })).toBeVisible();
   await form.getByLabel("Tiêu đề", { exact: true }).fill("Cần kiểm tra thanh toán booking");
   await form.getByLabel("Nội dung", { exact: true }).fill("Tôi đã hoàn thành chuyến nhưng cần hỗ trợ kiểm tra giao dịch.");
   return form;
@@ -86,6 +90,7 @@ async function fillCreate(page: Page) {
 test("owner-only account accesses support, numbered pages, filters, and own details", async ({ page }, info) => {
   const { state, errors } = await setup(page); await page.goto("/owner/support-tickets");
   await expect(page.getByRole("heading", { name: "Trung tâm hỗ trợ", exact: true })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Tạo yêu cầu hỗ trợ", exact: true })).toHaveCount(0);
   await expect(page.locator('a[href="/owner/support-tickets"]').filter({ hasText: "Hỗ trợ" })).toHaveCount(1);
   await expect(page.getByText("TK-OWNER-77", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "3", exact: true }).click(); await expect(page.getByText("TK-OWNER-97", { exact: true })).toBeVisible();
@@ -133,6 +138,12 @@ test("load errors are distinct from empty results and can recover", async ({ pag
 
 test("failed sends retain create and reply drafts", async ({ page }) => {
   const { state } = await setup(page); state.failSend = true; await page.goto("/owner/support-tickets"); const form = await fillCreate(page); await form.getByRole("button", { name: "Gửi yêu cầu", exact: true }).click(); await expect(page.getByRole("alert")).toContainText("Chưa gửi được yêu cầu"); await expect(form.getByLabel("Tiêu đề", { exact: true })).toHaveValue("Cần kiểm tra thanh toán booking");
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  const create = page.getByRole("button", { name: "Tạo yêu cầu mới", exact: true });
+  await expect(create).toBeFocused();
+  await create.click();
+  await expect(form.getByLabel("Tiêu đề", { exact: true })).toHaveValue("Cần kiểm tra thanh toán booking");
   await page.goto("/owner/support-tickets/77"); await page.getByLabel("Nội dung phản hồi", { exact: true }).fill("Nội dung cần giữ lại"); await page.getByRole("button", { name: "Gửi phản hồi", exact: true }).click(); await expect(page.getByRole("alert")).toContainText("Yêu cầu đã kết thúc"); await expect(page.getByLabel("Nội dung phản hồi", { exact: true })).toHaveValue("Nội dung cần giữ lại");
 });
 

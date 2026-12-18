@@ -6,9 +6,10 @@ import { parseSupportTicketAttachmentUrls } from "@/features/supportTickets/supp
 type SupportTicketAttachmentGalleryProps = {
   attachmentUrls?: string | null;
   contrast?: "light" | "dark";
+  compact?: boolean;
 };
 
-export default function SupportTicketAttachmentGallery({ attachmentUrls, contrast = "light" }: SupportTicketAttachmentGalleryProps) {
+export default function SupportTicketAttachmentGallery({ attachmentUrls, contrast = "light", compact = false }: SupportTicketAttachmentGalleryProps) {
   const { t } = useTranslation("support");
   const urls = parseSupportTicketAttachmentUrls(attachmentUrls);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
@@ -20,13 +21,13 @@ export default function SupportTicketAttachmentGallery({ attachmentUrls, contras
 
   return (
     <>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className={compact ? "mt-2 flex flex-wrap gap-1.5" : "mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3"}>
         {images.map((image, index) => (
           <button
             key={image.url}
             type="button"
             onClick={() => setPreviewIndex(index)}
-            className={`overflow-hidden rounded-md border ${borderClass} bg-white/10`}
+            className={`overflow-hidden rounded-md border ${borderClass} bg-white/10 ${compact ? "w-20 shrink-0" : ""}`}
           >
             <img src={image.url} alt={image.label} className="aspect-square w-full object-cover transition duration-200 hover:scale-105" />
           </button>

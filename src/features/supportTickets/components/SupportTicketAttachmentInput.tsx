@@ -10,13 +10,14 @@ const MAX_ATTACHMENT_SIZE = 5 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
 type SupportTicketAttachmentInputProps = {
+  compact?: boolean;
   disabled?: boolean;
   onChange: (urls: string[]) => void;
   onUploadingChange?: (isUploading: boolean) => void;
   value: string[];
 };
 
-export default function SupportTicketAttachmentInput({ disabled = false, onChange, onUploadingChange, value }: SupportTicketAttachmentInputProps) {
+export default function SupportTicketAttachmentInput({ compact = false, disabled = false, onChange, onUploadingChange, value }: SupportTicketAttachmentInputProps) {
   const { t } = useTranslation("support");
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -74,8 +75,9 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
     onChange(value.filter((item) => item !== url));
   }
 
+  const countLabel = t("attachments.counter", { count: value.length, max: MAX_ATTACHMENTS });
   return (
-    <div className="space-y-2">
+    <div className={compact ? "min-w-0" : "min-w-0 space-y-2"}>
       <input
         ref={inputRef}
         type="file"
@@ -92,18 +94,19 @@ export default function SupportTicketAttachmentInput({ disabled = false, onChang
           type="button"
           disabled={disabled || isUploading || value.length >= MAX_ATTACHMENTS}
           onClick={() => inputRef.current?.click()}
-          className="inline-flex h-10 items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
+          title={compact ? countLabel : undefined}
+          className={`inline-flex items-center gap-2 rounded-xl border border-ui-border bg-surface-card px-3 text-sm font-semibold text-text-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50 ${compact ? "h-11 sm:h-9" : "h-10"}`}
         >
           {isUploading ? <LoadingSpinner variant="inline" className="h-4 w-4" /> : <ImagePlus className="h-4 w-4" />}
           {t("attachments.add")}
         </button>
-        <span className="text-xs text-text-muted">{t("attachments.counter", { count: value.length, max: MAX_ATTACHMENTS })}</span>
+        <span className={compact && !value.length ? "sr-only" : "text-xs text-text-muted"}>{countLabel}</span>
       </div>
 
       {value.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className={compact ? "mt-2 flex flex-wrap gap-2" : "grid grid-cols-3 gap-2"}>
           {value.map((url) => (
-            <div key={url} className="group relative overflow-hidden rounded-md border border-ui-border bg-surface-base">
+            <div key={url} className={`group relative overflow-hidden rounded-md border border-ui-border bg-surface-base ${compact ? "w-16 shrink-0" : ""}`}>
               <img src={url} alt="" className="aspect-square w-full object-cover" />
               <button
                 type="button"

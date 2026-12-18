@@ -13,6 +13,7 @@ import TicketQualityPanel from "@/features/supportQuality/components/TicketQuali
 import StatusBadge from "@/components/dashboard/StatusBadge";
 import SupportTicketAttachmentGallery from "@/features/supportTickets/components/SupportTicketAttachmentGallery";
 import SupportTicketNumber from "@/features/supportTickets/components/SupportTicketNumber";
+import TicketReopenForm from "@/features/supportTickets/components/TicketReopenForm";
 import SupportTicketAttachmentInput from "@/features/supportTickets/components/SupportTicketAttachmentInput";
 import { serializeSupportTicketAttachmentUrls } from "@/features/supportTickets/supportTicketAttachments";
 import {
@@ -253,6 +254,12 @@ export default function StaffSupportTicketDetailPage() {
 
         <div className="space-y-6">
           <TicketQualityPanel ticketId={ticket.id} revision={`${ticket.status}:${ticket.messages.length}`} />
+          {ticket.reopenRequestedAt && <SectionPanel title={i18n.t("support:reopen.title")}>
+            <TicketReopenForm key={ticket.id} ticket={ticket} staff onUpdated={updated => {
+              setTicket(updated);
+              setSelectedStatus(updated.status);
+            }} />
+          </SectionPanel>}
           <SectionPanel title={t("tickets.detail.handleTitle")} description={t("tickets.detail.handleDescription")}>
             <div className="space-y-4">
               <label className="block text-sm font-semibold text-text-secondary">
@@ -298,6 +305,14 @@ export default function StaffSupportTicketDetailPage() {
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-text-muted">{t("tickets.detail.updatedAt")}</p>
               <p className="mt-1 font-semibold text-text-primary">{formatSupportTicketDateTime(ticket.lastMessageAt ?? ticket.createdAt)}</p>
             </div>
+            {ticket.resolvedAt && <div>
+              <p className="text-xs text-text-muted">{i18n.t("support:reopen.resolvedAt")}</p>
+              <p className="mt-1 font-semibold">{formatSupportTicketDateTime(ticket.resolvedAt)}</p>
+            </div>}
+            {ticket.closedAt && <div>
+              <p className="text-xs text-text-muted">{i18n.t("support:reopen.closedAt")}</p>
+              <p className="mt-1 font-semibold">{formatSupportTicketDateTime(ticket.closedAt)}</p>
+            </div>}
           </SectionPanel>
         </div>
       </div>

@@ -19,6 +19,9 @@ export interface BroadcastNotificationResponse {
   totalTargeted: number;
   successCount: number;
   failedCount: number;
+  skippedCount: number;
+  inAppCreatedCount: number;
+  emailSkippedCount: number;
   emailQueuedCount: number;
   errors: string[];
 }
@@ -41,6 +44,10 @@ export interface BroadcastNotificationLog {
   successCount: number;
   failedCount: number;
   status: "Completed" | "Partial" | "Failed";
+  skippedCount?: number | null;
+  inAppCreatedCount?: number | null;
+  emailSkippedCount?: number | null;
+  emailQueuedCount?: number | null;
   errors: string[];
   timestamp: string;
   completedAt: string | null;

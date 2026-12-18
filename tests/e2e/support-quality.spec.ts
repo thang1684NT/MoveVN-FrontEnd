@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import type { QualityQueueItem, QualityReport, SlaPolicy, TicketQuality } from "../../src/features/supportQuality/types";
 
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL });
+test.use({ channel: process.env.PLAYWRIGHT_CHANNEL, locale: "vi-VN" });
 const time = "2026-10-09T03:00:00Z";
 const cycle = { id: "cycle-1", number: 1, priority: "Normal", startedAt: time, responseDueAt: "2026-10-09T04:00:00Z", resolutionDueAt: "2026-10-09T05:00:00Z", firstResponseAt: null, resolvedAt: null, responseState: "Overdue" as const, resolutionState: "Pending" as const, responseMinutes: null, resolutionMinutes: null };
 const report: QualityReport = { generatedAt: time, fromDate: "2026-10-01", toDate: "2026-10-09", summary: { cycles: 20, open: 5, dueSoon: 2, overdue: 1, untrackedTickets: 3, responses: 15, resolutions: 15, averageResponseMinutes: 30, averageResolutionMinutes: 180, responseMetPercent: 80, resolutionMetPercent: 75, ratings: 4, averageRating: 4.5 },
@@ -91,7 +91,7 @@ test("queue errors recover and empty state is explicit", async ({ page }) => {
 });
 test("legacy ticket explains missing SLA and feedback conflict keeps the form", async ({ page }) => {
   const { state, errors } = await setup(page, "Customer"); state.untracked = true; state.feedbackError = true; await page.goto("/customer/support-tickets/77");
-  await expect(page.getByText("Ticket này chưa có dữ liệu theo dõi thời hạn.", { exact: false })).toBeVisible(); await page.getByRole("radio", { name: "5 sao", exact: true }).check(); await page.getByRole("button", { name: "Gửi đánh giá", exact: true }).click(); await expect(page.getByRole("alert")).toContainText("Bạn đã đánh giá đợt xử lý này."); expect(errors).toEqual([]);
+  await expect(page.getByText("Yêu cầu này chưa có dữ liệu theo dõi thời hạn.", { exact: true })).toBeVisible(); await page.getByRole("radio", { name: "5 sao", exact: true }).check(); await page.getByRole("button", { name: "Gửi đánh giá", exact: true }).click(); await expect(page.getByRole("alert")).toContainText("Bạn đã đánh giá đợt xử lý này."); expect(errors).toEqual([]);
 });
 test("dark report stays within viewport and empty rates do not display 100 percent", async ({ page }, testInfo) => {
   const { state, errors, root } = await setup(page, "Admin", true); state.report.summary.responseMetPercent = null; state.report.summary.resolutionMetPercent = null; state.report.summary.averageRating = null; await page.goto(root + "?tab=report");

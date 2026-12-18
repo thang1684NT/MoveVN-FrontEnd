@@ -14,13 +14,13 @@ const message = (id: string, roomId: string, content: string, overrides: Partial
 });
 function gate() { let release!: () => void; const promise = new Promise<void>((resolve) => { release = resolve; }); return { promise, release }; }
 
-async function setup(page: Page, options: { customer?: boolean; dark?: boolean; history?: boolean; empty?: boolean; many?: boolean; images?: boolean } = {}) {
+async function setup(page: Page, options: { customer?: boolean; dark?: boolean; history?: boolean; empty?: boolean; many?: boolean; images?: boolean; avatars?: boolean } = {}) {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(({ customer, dark }) => {
+  await page.addInitScript(({ customer, dark, avatars }) => {
     localStorage.setItem("movevn_auth_session", JSON.stringify({
       token: { accessToken: "ui-test-only", refreshToken: "", accessTokenJti: "chat-ui-test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
-      user: { userId: customer ? 1 : 2, fullName: customer ? "Nguyễn An" : "Chủ xe kiểm thử", email: "test@example.invalid", roles: [customer ? "Customer" : "Owner"], status: "Active", isEmailVerified: true },
+      user: { userId: customer ? 1 : 2, fullName: customer ? "Nguyễn An" : "Chủ xe kiểm thử", email: "test@example.invalid", roles: [customer ? "Customer" : "Owner"], status: "Active", isEmailVerified: true, avatarUrl: avatars ? "/chat-avatar-account.png" : undefined },
     }));
     localStorage.setItem("movevn_active_role", customer ? "Customer" : "Owner");
     localStorage.setItem("theme", dark ? "dark" : "light");
@@ -32,6 +32,17 @@ async function setup(page: Page, options: { customer?: boolean; dark?: boolean; 
     "room-a": options.history ? Array.from({ length: 65 }, (_, i) => message(`a-${i}`, "room-a", `Tin nhắn ${i}`, { senderId: i % 2 ? 2 : 1, sentAt: new Date(Date.parse(time) + i * 60_000).toISOString() })) : [message("a-1", "room-a", "Hẹn nhận xe nhé")],
     "room-b": [message("b-1", "room-b", "Tin cũ B", { senderId: 3, sentAt: "2026-07-27T08:00:00Z" })], "room-c": [],
   };
+  if (options.avatars) {
+    for (const item of rooms) {
+      for (const person of item.participants) {
+        person.avatarUrl = person.role === "Owner" ? "/chat-avatar-owner.png" : item.id === "room-b" ? "/chat-avatar-missing.png" : "/chat-avatar-customer.png";
+      }
+    }
+    history["room-a"].push(message("a-2", "room-a", "Tin tiếp theo cùng người gửi"));
+    await page.route("**/chat-avatar-*.png", (route) => route.request().url().endsWith("missing.png")
+      ? route.fulfill({ status: 404 })
+      : route.fulfill({ contentType: "image/png", body: pngFile.buffer }));
+  }
   const messageGates = new Map<string, ReturnType<typeof gate>>();
   const photo = (messageId: string, roomId = "room-a") => ({ url: `/api/chats/rooms/${roomId}/messages/${messageId}/attachments/0`, name: "nhan-xe.png", contentType: "image/png", size: 70, width: 1, height: 1 });
   if (options.images) history["room-a"].push(message("photo-1", "room-a", "Ảnh lúc nhận xe", { messageType: "image", attachments: [photo("photo-1")] }));
@@ -148,7 +159,7 @@ async function chooseRoom(page: Page, roomId: string) {
 
 async function openChat(page: Page, roomId = "room-a") {
   await page.goto("/chat");
-  await expect(page.getByText("Đã kết nối", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Đã kết nối", { exact: true })).toBeVisible();
   await chooseRoom(page, roomId);
   await expect(page.getByLabel("Nội dung tin nhắn")).toBeEnabled();
 }
@@ -234,7 +245,7 @@ test("reconnecting refreshes history without changing the selected room", async 
   await openChat(page, "room-b");
   state.disconnect();
   await expect.poll(state.connectionCount).toBeGreaterThan(1);
-  await expect(page.getByText("Đã kết nối", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Đã kết nối", { exact: true })).toBeAttached();
   await expect(page.locator('[data-room-id="room-b"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("[data-chat-feed]")).toContainText("Tin cũ B");
   expect(state.errors).toEqual([]);
@@ -280,8 +291,16 @@ test("owner and customer identities, responsive layout and themes are clear", as
   await openChat(page);
   const thread = page.getByRole("region", { name: "Nội dung cuộc trò chuyện" });
   await expect(thread.getByRole("heading", { name: "Chủ xe kiểm thử" })).toBeVisible();
-  await expect(thread.getByRole("link", { name: "Booking" })).toHaveAttribute("href", "/customer/bookings/101");
+  await expect(thread.getByRole("link", { name: "Xem booking" })).toHaveAttribute("href", "/customer/bookings/101");
+  await expect(thread.getByText("BK20261001 · 43C2-07290", { exact: true })).toBeVisible();
+  const composer = thread.getByLabel("Nội dung tin nhắn");
+  await expect(composer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.getByRole("button", { name: "Mở trợ lý MoveVN", exact: true })).toHaveCount(0);
+  const launcher = page.getByRole("button", { name: "Mở trò chuyện MoveVN", exact: true });
+  await expect(launcher).toBeVisible();
+  const sendBox = (await thread.getByLabel("Gửi tin nhắn", { exact: true }).boundingBox())!;
+  const launcherBox = (await launcher.boundingBox())!;
+  expect(launcherBox.x - (sendBox.x + sendBox.width)).toBeGreaterThanOrEqual(8);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 2)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("chat-dark.png"), fullPage: true, animations: "disabled" });
@@ -292,6 +311,7 @@ test("owner and customer identities, responsive layout and themes are clear", as
     await expect(page.getByLabel("Tìm cuộc trò chuyện")).toBeVisible();
     await expect(page.getByLabel("Nội dung tin nhắn")).not.toBeVisible();
   }
+  await expect(page.getByLabel("Tìm cuộc trò chuyện")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   expect(state.errors).toEqual([]);
 });
 
@@ -301,12 +321,34 @@ test("all rooms remain available beyond the first API page", async ({ page }) =>
   await expect(page.locator("[data-room-id]")).toHaveCount(55);
 });
 
+test("chat displays account avatars once per message group and falls back to initials", async ({ page }) => {
+  await setup(page, { avatars: true });
+  await openChat(page);
+  const feed = page.locator("[data-chat-feed]");
+  const firstAvatar = feed.locator('[data-message-id="a-1"] [data-chat-sender-avatar]');
+  await expect(firstAvatar.locator("img")).toHaveAttribute("src", "/chat-avatar-customer.png");
+  await expect(firstAvatar).toHaveAttribute("title", "Nguyễn An");
+  await expect(feed.locator('[data-message-id="a-2"] [data-chat-sender-avatar]')).toHaveCount(0);
+
+  await page.getByLabel("Nội dung tin nhắn").fill("Mình đã nhận được tin");
+  await page.getByLabel("Gửi tin nhắn", { exact: true }).click();
+  const ownMessage = feed.locator("[data-message-id]").filter({ hasText: "Mình đã nhận được tin" });
+  await expect(ownMessage.locator("[data-chat-sender-avatar] img")).toHaveAttribute("src", "/chat-avatar-account.png");
+
+  await chooseRoom(page, "room-b");
+  const fallback = feed.locator('[data-message-id="b-1"] [data-chat-sender-avatar]');
+  await expect(fallback.getByText("LB", { exact: true })).toBeVisible();
+  await expect(fallback.locator("img")).toHaveCount(0);
+});
+
 test("booking deep links open the correct room and refreshing preserves manual selection", async ({ page }) => {
   await setup(page);
   await page.goto("/chat/booking/101");
   await expect(page.locator('[data-room-id="room-a"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("Đã kết nối", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Đã kết nối", { exact: true })).toBeAttached();
   await chooseRoom(page, "room-b");
+  const back = page.getByLabel("Quay lại cuộc trò chuyện");
+  if (await back.isVisible()) await back.click();
   await page.getByLabel("Làm mới tin nhắn").click();
   await expect(page.getByLabel("Nội dung tin nhắn")).toBeEnabled();
   await expect(page.locator('[data-room-id="room-b"]')).toHaveAttribute("aria-pressed", "true");
@@ -316,7 +358,7 @@ test("mobile list does not mark unopened conversations as read", async ({ page }
   test.skip(testInfo.project.name !== "mobile", "Only applicable when the thread is hidden behind the mobile list.");
   const state = await setup(page);
   await page.goto("/chat");
-  await expect(page.getByText("Đã kết nối", { exact: true })).toBeVisible();
+  await expect(page.getByTitle("Đã kết nối", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Nội dung tin nhắn")).toBeEnabled();
   expect(state.reads).toEqual([]);
   await chooseRoom(page, "room-a");
@@ -401,10 +443,39 @@ test("selecting, removing and sending an image works without a text caption", as
   await expect(page.getByLabel("Gửi tin nhắn", { exact: true })).toBeDisabled();
   await page.getByLabel("Chọn ảnh chat").setInputFiles(pngFile);
   await page.getByLabel("Gửi tin nhắn", { exact: true }).click();
-  await expect(page.locator("[data-chat-feed]").getByRole("button", { name: "Xem ảnh nhan-xe.png" })).toBeVisible();
+  const photoBubble = page.locator("[data-chat-feed] [data-chat-message-bubble]").filter({ has: page.getByRole("button", { name: "Xem ảnh nhan-xe.png" }) });
+  await expect(photoBubble.getByAltText("nhan-xe.png")).toBeVisible();
+  await expect(photoBubble).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(photoBubble).toHaveCSS("padding", "0px");
+  await expect(photoBubble).toHaveCSS("border-top-width", "0px");
   await expect(page.getByAltText("Ảnh đính kèm nhan-xe.png")).toHaveCount(0);
   await expect(page.locator('[data-room-id="room-a"]')).toContainText("Đã gửi 1 ảnh");
   expect(state.errors).toEqual([]);
+});
+
+test("compact composer reveals the counter only near the limit and emoji replies keep drafts", async ({ page }, testInfo) => {
+  const state = await setup(page);
+  await openChat(page);
+  const composer = page.getByLabel("Nội dung tin nhắn");
+  await composer.fill("a".repeat(1500));
+  await expect(page.getByText(/\/2\.000$/)).toHaveCount(0);
+  await composer.fill("a".repeat(1501));
+  await expect(page.getByText("1.501/2.000")).toBeVisible();
+  await composer.fill("Bản nháp đang viết");
+
+  const original = page.locator('[data-message-id="a-1"]');
+  const actions = original.getByRole("button", { name: "Thả cảm xúc" }).locator("../..");
+  if (testInfo.project.name === "desktop") {
+    await page.mouse.move(0, 0);
+    await expect(actions).toHaveCSS("opacity", "0");
+    await original.getByText("Hẹn nhận xe nhé", { exact: true }).hover();
+  }
+  await expect(actions).toHaveCSS("opacity", "1");
+  await original.getByRole("button", { name: "Thả cảm xúc" }).click();
+  await original.getByRole("button", { name: "Thích", exact: true }).click();
+  await expect(page.locator("[data-chat-feed]").getByText("👍", { exact: true })).toBeVisible();
+  await expect(composer).toHaveValue("Bản nháp đang viết");
+  expect(JSON.parse(state.sendBodies[0])).toMatchObject({ content: "👍", replyToId: "a-1" });
 });
 
 test("invalid file types, empty files and oversize images are rejected before upload", async ({ page }) => {
