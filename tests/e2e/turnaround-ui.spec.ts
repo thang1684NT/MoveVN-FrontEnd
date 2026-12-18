@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test.use({ locale: "vi-VN" });
+
 async function openBooking(page: Page, start: string, end: string) {
   await page.addInitScript(() => localStorage.setItem("movevn_auth_session", JSON.stringify({
     token: { accessToken: "turnaround-ui-test", refreshToken: "", accessTokenJti: "test", accessTokenExpiresAt: "2099-01-01T00:00:00Z" },
@@ -27,6 +29,16 @@ async function openBooking(page: Page, start: string, end: string) {
   await page.getByText("Thời gian thuê", { exact: true }).click();
   return page.getByRole("dialog", { name: "Chọn thời gian thuê" });
 }
+
+test("at 21:55 pickup starts at 23:00 even without another trip", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2030-10-05T21:55:00+07:00"));
+  const dialog = await openBooking(page, "2030-10-05T22:00", "2030-10-06T22:00");
+  const pickup = dialog.getByText("Giờ nhận xe", { exact: true }).locator("..");
+  await pickup.getByRole("button").first().click();
+  await expect(pickup.getByRole("button", { name: "22:00", exact: true }).last()).toBeDisabled();
+  await pickup.getByRole("button", { name: "23:00", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Hoàn tất", exact: true })).toBeEnabled();
+});
 
 test("booking picker disables pickup during preparation and enables exactly 11:00", async ({ page }) => {
   const dialog = await openBooking(page, "2030-10-03T10:00", "2030-10-03T13:00");

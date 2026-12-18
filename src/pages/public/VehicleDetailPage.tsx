@@ -101,7 +101,10 @@ function AvailabilityCalendar({ busyPeriods, month, year, onPrev, onNext, select
     const dateStr = formatDate(date);
     const isPast = date.getTime() < todayNorm.getTime();
     const isToday = date.getTime() === todayNorm.getTime();
-    const isBusy = busySet.has(dateStr);
+    const choosingPickup = !selection.start || selection.end != null || date < selection.start;
+    const isBusy = busySet.has(dateStr) || (choosingPickup && isToday &&
+      Array.from({ length: 24 }, (_, h) => h).every(h =>
+        isPickupUnavailable(`${dateStr}T${String(h).padStart(2, "0")}:00`, busyPeriods)));
     const isStart = selection.start && dateStr === formatDate(selection.start);
     const isEnd = selection.end && dateStr === formatDate(selection.end);
     const inRange = (() => {
@@ -459,8 +462,9 @@ export default function VehicleDetailPage() {
 
   const handleSubmitBooking = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-    if (availabilityLoading || dateError) {
-      setBookingError(dateError || t("booking.errors.availabilityLoading"));
+    const currentError = dateError || rentalAvailabilityError(startDateISO, endDateISO, busyPeriods);
+    if (availabilityLoading || currentError) {
+      setBookingError(currentError || t("booking.errors.availabilityLoading"));
       return;
     }
     if (!id || !startDateISO || !endDateISO || !pickupAddress.trim()) {
@@ -509,7 +513,7 @@ export default function VehicleDetailPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [availabilityLoading, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, selectedVoucherClaimId, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate, t]);
+  }, [availabilityLoading, busyPeriods, dateError, id, startDateISO, endDateISO, pickupAddress, pickupCoords, returnAddress, returnCoords, customerNote, promoCode, selectedVoucherClaimId, promoResult, pricingQuote, deliveryPreview, effectiveConfig, navigate, t]);
 
   if (!vehicle) {
     if (vehicleLoadError) {
