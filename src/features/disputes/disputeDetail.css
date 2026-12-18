@@ -51,21 +51,21 @@
   }
 }
 
-/* Portalled dialogs use a shared compact type scale, including nested components. */
+/* Portalled dialogs use a refined, readable compact type scale (13.5px body / 12px caption). */
 :is(.dispute-detail, .dispute-create-confirm) {
-  --font-size-caption: .6875rem;
-  --font-size-small: .75rem;
-  --font-size-body: .75rem;
-  --font-size-body-lg: .8125rem;
-  --font-size-section: .875rem;
-  font-size: .75rem;
-  line-height: 1.6;
+  --font-size-caption: .75rem;
+  --font-size-small: .8125rem;
+  --font-size-body: .84375rem;
+  --font-size-body-lg: .875rem;
+  --font-size-section: .9375rem;
+  font-size: .84375rem;
+  line-height: 1.55;
   font-variant-numeric: tabular-nums;
 }
-:is(.dispute-detail, .dispute-create-confirm) :is(.text-sm, .text-body, input, select, textarea, td, button) { font-size: .75rem; }
-:is(.dispute-detail, .dispute-create-confirm) :is(.text-xs, .text-caption, th) { font-size: .6875rem; }
-:is(.dispute-detail, .dispute-create-confirm) :is(.text-base, .text-lg) { font-size: .875rem; }
-:is(.dispute-detail, .dispute-create-confirm) :is(.text-xl, .text-2xl) { font-size: 1rem; }
+:is(.dispute-detail, .dispute-create-confirm) :is(.text-sm, .text-body, input, select, textarea, td, button) { font-size: .8125rem; }
+:is(.dispute-detail, .dispute-create-confirm) :is(.text-xs, .text-caption, th) { font-size: .75rem; }
+:is(.dispute-detail, .dispute-create-confirm) :is(.text-base, .text-lg) { font-size: .9375rem; }
+:is(.dispute-detail, .dispute-create-confirm) :is(.text-xl, .text-2xl) { font-size: 1.0625rem; }
 
 .dispute-detail {
   --case-accent: var(--color-primary);
@@ -73,9 +73,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 76rem;
-  height: 54rem;
-  max-height: calc(100dvh - 3rem);
+  max-width: 82rem;
+  height: min(58rem, calc(100dvh - 2rem));
+  max-height: calc(100dvh - 2rem);
   min-width: 0;
   overflow: hidden;
   border: 1px solid rgb(var(--border-rgb) / .7);
@@ -515,7 +515,7 @@
 .dispute-records > summary svg:last-child { margin-left: auto; }
 .dispute-records[open] > summary svg:last-child { transform: rotate(180deg); }
 [data-layout="operations"] .dispute-records > summary { display: none; }
-[data-layout="participant"] { max-width: 49rem; }
+[data-layout="participant"] { max-width: 58rem; }
 [data-layout="participant"] .dispute-case-grid { grid-template-columns: minmax(0,1fr); gap: .875rem; }
 [data-layout="participant"] .dispute-column-heading { display: none; }
 [data-layout="participant"] .dispute-records { border-top: 1px solid var(--color-border); }
@@ -535,7 +535,7 @@
 .dispute-detail .dispute-task-options button:first-child:has(+ button):not([aria-expanded="true"]):not(:has(+ [aria-expanded="true"])) { color: var(--case-accent); background: var(--case-accent-soft); border-color: var(--color-primary-border); }
 @media (min-width: 1024px) {
   [data-layout="operations"] .dispute-records { grid-area: 1 / 1; }
-  [data-layout="operations"] [data-dispute-section="handling"] { grid-area: 1 / 2; position: sticky; top: .875rem; max-height: min(40rem, calc(100dvh - 17rem)); overflow-y: auto; scrollbar-width: thin; padding: .125rem .25rem .5rem; }
+  [data-layout="operations"] [data-dispute-section="handling"] { grid-area: 1 / 2; position: sticky; top: .875rem; align-self: start; padding: .125rem .125rem .5rem; }
   [data-layout="operations"] [data-dispute-section="handling"] > * { flex-shrink: 0; }
 }
 @media (max-width: 639px) {
