@@ -14,11 +14,12 @@ type ModalProps = {
   onClose: () => void;
   className?: string;
   backdropBlur?: boolean;
+  nested?: boolean;
   placement?: "center" | "end";
   footer?: ReactNode;
 };
 
-export default function Modal({ children, isOpen, onClose, title, className = "", backdropBlur = true, placement = "center", footer }: ModalProps) {
+export default function Modal({ children, isOpen, onClose, title, className = "", backdropBlur = true, nested = false, placement = "center", footer }: ModalProps) {
   const { t } = useTranslation();
   const panelRef = useDialogFocus(isOpen, onClose);
   const titleId = useId();
@@ -35,7 +36,7 @@ export default function Modal({ children, isOpen, onClose, title, className = ""
   }
 
   return createPortal(
-    <div className={cn("fixed inset-0 z-[100] flex bg-slate-950/45",
+    <div className={cn("fixed inset-0 flex bg-slate-950/45", nested ? "z-[130]" : "z-[100]",
       placement === "end" ? "items-end justify-center overflow-hidden sm:items-center sm:justify-end sm:p-3" : "items-start justify-center overflow-y-auto p-4 sm:items-center",
       backdropBlur && "backdrop-blur-sm")}
       onClick={placement === "end" ? event => { if (event.target === event.currentTarget) onClose(); } : undefined}>

@@ -79,7 +79,7 @@ export default function ContractOtpModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title}>
+    <Modal isOpen={isOpen} onClose={onClose} title={title} nested>
       <div className="space-y-4">
         <p className="text-sm leading-relaxed text-text-secondary">{description}</p>
 

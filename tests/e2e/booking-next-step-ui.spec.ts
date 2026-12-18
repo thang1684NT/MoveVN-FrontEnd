@@ -46,6 +46,7 @@ async function setup(page: Page, role: "Customer" | "Owner") {
     if (path === "/api/bookings/88" || path.endsWith("/surcharges/payment") || path.endsWith("/confirm-receipt")) data = booking;
     else if (path === "/api/bookings/88/inspection-reports") data = reports;
     else if (path === "/api/contracts/by-booking/88") data = [contract];
+    else if (path === "/api/contracts/17/view") data = { ...contract, data: { bookingCode: booking.bookingCode } };
     else if (path.includes("notifications")) data = { items: [], totalCount: 0, unreadCount: 0 };
     else if (path.endsWith("/sponsor-statement") || path.endsWith("/fee-receivable") || path.includes("top-up")) data = null;
     else if (path.includes("has-reviewed")) data = true;
@@ -84,6 +85,28 @@ for (const role of ["Customer", "Owner"] as const) {
     expect(state.writes).toEqual([]);
   });
 }
+
+for (const role of ["Customer", "Owner"] as const) test(`${role}: signing OTP stays above the contract preview`, async ({ page }) => {
+  const state = await setup(page, role);
+  await page.getByRole("button", { name: "Xem hợp đồng", exact: true }).click();
+  const preview = page.getByRole("dialog", { name: /HD-BK-0088/ });
+  const sign = preview.getByRole("button", { name: "Ký hợp đồng" });
+  await sign.click();
+  const otp = page.getByRole("dialog", { name: "Ký hợp đồng thuê xe" });
+  await otp.locator("input").first().click();
+  await page.keyboard.press("Escape");
+  await expect(otp).toBeHidden();
+  await expect(preview).toBeVisible();
+  await sign.click();
+  for (const [index, digit] of [..."123456"].entries()) {
+    await otp.locator("input").nth(index).fill(digit);
+  }
+  await otp.getByRole("button", { name: "Xác nhận ký" }).click();
+  await expect(otp).toBeHidden();
+  await expect(preview).toBeHidden();
+  expect(state.writes.filter(w => w.path.endsWith("/request-sign-otp"))).toHaveLength(1);
+  expect(state.writes).toContainEqual({ path: "/api/contracts/17/verify-sign-otp", body: { otp: "123456" } });
+});
 
 for (const role of ["Customer", "Owner"] as const) test(`${role}: highlight follows contract, check-in and check-out and clears on completion`, async ({ page }, info) => {
   const state = await setup(page, role);
