@@ -34,9 +34,11 @@ import {
   rejectVehicleListing,
   requestVehicleDocumentMoreInfo,
   testVehicleDocumentOcr,
+  testVehicleRegistrationOcrUpload,
   type VehicleDocumentOcrTestResult,
 } from "@/features/vehicles/services/vehicleService";
 import { reindexVehicle, reindexVehicles } from "@/features/vehicles/services/vehicleEmbeddingService";
+import TestOcrModal from "@/components/verification/TestOcrModal";
 import type { CatalogBrand, CatalogModel, VehicleModerationChartPoint, VehicleModerationDetailResponse, VehicleModerationListItem, VehicleModerationOverviewResponse } from "@/features/vehicles/types";
 
 type Role = "staff" | "admin";
@@ -669,6 +671,7 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
   const [rejectModal, setRejectModal] = useState<{ id: number; name: string } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
+  const [ocrUploadOpen, setOcrUploadOpen] = useState(false);
 
   useEffect(() => {
     setStatus(initialStatus);
@@ -950,6 +953,15 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
           >
             <SlidersHorizontal className="h-4 w-4" /> {t("vehicle.filter.toggle")}
           </button>
+          {mode === "documents" && (
+            <button
+              type="button"
+              onClick={() => setOcrUploadOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ui-border-strong bg-surface-card px-3 text-sm font-medium text-text-secondary transition-colors hover:bg-surface-base"
+            >
+              <FlaskConical className="h-4 w-4" /> {t("vehicle.ocrTool.title")}
+            </button>
+          )}
         </div>
 
         {showFilters && (
@@ -1271,6 +1283,14 @@ function VehicleModerationList({ role, mode }: { role: Role; mode?: ModerationMo
           </div>
         </div>
       </Modal>
+
+      <TestOcrModal
+        open={ocrUploadOpen}
+        onClose={() => setOcrUploadOpen(false)}
+        mode="cavet"
+        title={t("vehicle.ocrTool.title")}
+        runTest={(file) => testVehicleRegistrationOcrUpload(role, file)}
+      />
     </div>
   );
 }

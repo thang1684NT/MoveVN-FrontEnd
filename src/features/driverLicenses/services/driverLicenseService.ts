@@ -102,6 +102,12 @@ export type DriverLicenseOcrTestResult = {
   } | null;
 };
 
+export async function revokeDriverLicenseVerification(scope: "staff" | "admin", id: number, reason: string): Promise<void> {
+  const base = scope === "admin" ? endpoints.admin.driverLicenseVerifications : endpoints.staff.driverLicenseVerifications;
+  const { data } = await apiClient.post<ApiResponse<object>>(`${base}/${id}/revoke`, { reason });
+  unwrap(data);
+}
+
 export async function requestMoreDriverLicenseInfo(scope: "staff" | "admin", id: number, reason: string): Promise<void> {
   const base = scope === "admin" ? endpoints.admin.driverLicenseVerifications : endpoints.staff.driverLicenseVerifications;
   const { data } = await apiClient.post<ApiResponse<object>>(`${base}/${id}/request-more-info`, { reason });

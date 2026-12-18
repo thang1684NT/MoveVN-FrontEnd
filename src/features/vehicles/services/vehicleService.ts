@@ -270,6 +270,8 @@ export type VehicleDocumentOcrTestResult = {
     model?: string | null;
     engineNumber?: string | null;
     chassisNumber?: string | null;
+    vehicleType?: string | null;
+    rawText?: string[];
   } | null;
   flags: string[];
   recommendation: string;
@@ -279,6 +281,16 @@ export type VehicleDocumentOcrTestResult = {
 export async function testVehicleDocumentOcr(role: "staff" | "admin", vehicleId: number, documentId: number) {
   const base = role === "staff" ? endpoints.staff.vehicles : endpoints.admin.vehicles;
   const res = await apiClient.post<ApiResponse<VehicleDocumentOcrTestResult>>(`${base}/${vehicleId}/documents/${documentId}/test-ocr`);
+  return res.data.data as VehicleDocumentOcrTestResult;
+}
+
+export async function testVehicleRegistrationOcrUpload(role: "staff" | "admin", file: File) {
+  const base = role === "staff" ? endpoints.staff.vehicles : endpoints.admin.vehicles;
+  const formData = new FormData();
+  formData.append("image", file, file.name);
+  const res = await apiClient.post<ApiResponse<VehicleDocumentOcrTestResult>>(`${base}/test-ocr-upload`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return res.data.data as VehicleDocumentOcrTestResult;
 }
 

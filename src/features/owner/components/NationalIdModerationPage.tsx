@@ -21,6 +21,7 @@ import {
   approveNationalIdVerification,
   rejectNationalIdVerification,
   requestMoreNationalIdInfo,
+  revokeNationalIdVerification,
   testNationalIdOcr,
   testNationalIdOcrUpload,
   type NationalIdOcrTestResult,
@@ -31,17 +32,18 @@ import TestOcrModal from "@/components/verification/TestOcrModal";
 
 type Scope = "staff" | "admin";
 
-const STATUS_LIST = ["Pending", "Verified", "NeedMoreInfo", "Rejected", "Failed"];
+const STATUS_LIST = ["Pending", "Verified", "NeedMoreInfo", "Rejected", "Failed", "Revoked"];
 
 const statusBadge: Record<string, { bg: string; text: string; dot: string }> = {
   Pending: { bg: "bg-amber-50", text: "text-amber-700", dot: "bg-amber-400" },
   Verified: { bg: "bg-emerald-50", text: "text-emerald-700", dot: "bg-emerald-400" },
   NeedMoreInfo: { bg: "bg-blue-50", text: "text-blue-700", dot: "bg-blue-400" },
   Rejected: { bg: "bg-red-50", text: "text-red-700", dot: "bg-red-400" },
+  Revoked: { bg: "bg-violet-50", text: "text-violet-700", dot: "bg-violet-400" },
   Failed: { bg: "bg-surface-subtle", text: "text-text-secondary", dot: "bg-slate-400" },
 };
 
-const chartColors = ["bg-amber-500", "bg-emerald-500", "bg-blue-500", "bg-red-500", "bg-slate-500"];
+const chartColors = ["bg-amber-500", "bg-emerald-500", "bg-blue-500", "bg-red-500", "bg-slate-500", "bg-violet-500"];
 
 function compactNumber(value: number) {
   return value.toLocaleString("vi-VN");
@@ -100,7 +102,7 @@ function OverviewMetricCard({ label, value, tone, icon: Icon }: { label: string;
   );
 }
 
-function StatusChart({ overview }: { overview: { pending: number; verified: number; needMoreInfo: number; rejected: number; failed: number } }) {
+function StatusChart({ overview }: { overview: { pending: number; verified: number; needMoreInfo: number; rejected: number; failed: number; revoked: number } }) {
   const { t } = useTranslation("moderation");
   const entries = [
     { key: "pending", label: t("nationalId.statusPending"), value: overview.pending },
@@ -108,6 +110,7 @@ function StatusChart({ overview }: { overview: { pending: number; verified: numb
     { key: "needMoreInfo", label: t("nationalId.statusNeedMoreInfo"), value: overview.needMoreInfo },
     { key: "rejected", label: t("nationalId.statusRejected"), value: overview.rejected },
     { key: "failed", label: t("nationalId.statusFailed"), value: overview.failed },
+    { key: "revoked", label: t("nationalId.statusRevoked"), value: overview.revoked },
   ];
   const total = entries.reduce((s, e) => s + e.value, 0);
   return (
@@ -167,6 +170,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
     { value: "Verified", label: t("nationalId.statusVerified") },
     { value: "NeedMoreInfo", label: t("nationalId.statusNeedMoreInfo") },
     { value: "Rejected", label: t("nationalId.statusRejected") },
+    { value: "Revoked", label: t("nationalId.statusRevoked") },
     { value: "Failed", label: t("nationalId.statusFailed") },
   ];
   const statusLabel: Record<string, string> = {
@@ -174,6 +178,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
     Verified: t("nationalId.statusVerified"),
     NeedMoreInfo: t("nationalId.statusNeedMoreInfo"),
     Rejected: t("nationalId.statusRejected"),
+    Revoked: t("nationalId.statusRevoked"),
     Failed: t("nationalId.statusFailed"),
   };
   const [items, setItems] = useState<NationalIdVerificationListItem[]>([]);
@@ -192,7 +197,11 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
   const [ocrTest, setOcrTest] = useState<NationalIdOcrTestResult | null>(null);
   const [isOcrTesting, setIsOcrTesting] = useState(false);
   const [ocrUploadOpen, setOcrUploadOpen] = useState(false);
-  const [overview, setOverview] = useState<{ pending: number; verified: number; needMoreInfo: number; rejected: number; failed: number } | null>(null);
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [revokeReason, setRevokeReason] = useState("");
+  const [isRevoking, setIsRevoking] = useState(false);
+  const [overviewKey, setOverviewKey] = useState(0);
+  const [overview, setOverview] = useState<{ pending: number; verified: number; needMoreInfo: number; rejected: number; failed: number; revoked: number } | null>(null);
   const [overviewLoading, setOverviewLoading] = useState(true);
 
   useEffect(() => {
@@ -208,6 +217,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
           needMoreInfo: results[2].totalCount,
           rejected: results[3].totalCount,
           failed: results[4].totalCount,
+          revoked: results[5].totalCount,
         });
       } catch {
         setOverview(null);
@@ -216,7 +226,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       }
     }
     void loadOverview();
-  }, [scope]);
+  }, [scope, overviewKey]);
 
   async function load(nextPage = page) {
     setIsLoading(true);
@@ -250,6 +260,8 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       setDetail(data);
       setActionReason("");
       setOcrTest(null);
+      setRevokeOpen(false);
+      setRevokeReason("");
     } catch (error) {
       showToast({ type: "error", title: t("nationalId.toastLoadDetailFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
     }
@@ -275,10 +287,33 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
       showToast({ type: "success", title: t("nationalId.toastProcessedTitle"), message: t("nationalId.toastProcessedMessage") });
       setDetail(null);
       await load();
+      setOverviewKey((key) => key + 1);
     } catch (error) {
       showToast({ type: "error", title: t("nationalId.toastActionFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
     } finally {
       setIsActing(false);
+    }
+  }
+
+  async function runRevoke() {
+    if (!detail || isRevoking) return;
+    if (!revokeReason.trim()) {
+      showToast({ type: "error", title: t("nationalId.toastMissingReasonTitle"), message: t("nationalId.toastMissingRevokeReasonMessage") });
+      return;
+    }
+    setIsRevoking(true);
+    try {
+      await revokeNationalIdVerification(scope, detail.id, revokeReason.trim());
+      showToast({ type: "success", title: t("nationalId.toastRevokedTitle"), message: t("nationalId.toastRevokedMessage") });
+      setRevokeOpen(false);
+      setRevokeReason("");
+      const [refreshed] = await Promise.all([getNationalIdVerificationById(scope, detail.id), load()]);
+      setDetail(refreshed);
+      setOverviewKey((key) => key + 1);
+    } catch (error) {
+      showToast({ type: "error", title: t("nationalId.toastActionFailedTitle"), message: error instanceof Error ? error.message : t("nationalId.pleaseRetry") });
+    } finally {
+      setIsRevoking(false);
     }
   }
 
@@ -303,7 +338,7 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
 
   const frontImageUrl = readableValue(detail?.frontImageUrl);
   const decisionReason = readableValue(detail?.decisionReason);
-  const hasUnreadableData = detail?.hasUnreadableData || [detail?.frontImageUrl, detail?.decisionReason, detail?.rejectionReason]
+  const hasUnreadableData = detail?.hasUnreadableData || [detail?.frontImageUrl, detail?.decisionReason, detail?.rejectionReason, detail?.revocationReason]
     .some(value => !!value && !readableValue(value)) || (!!detail?.externalResultJson && !rawJson);
   const aiFlags: string[] = Array.isArray(rawJson?.flags) ? rawJson.flags.filter((flag: unknown): flag is string => typeof flag === "string" && !!readableValue(flag)) : [];
   const workload = (overview?.pending ?? 0) + (overview?.needMoreInfo ?? 0) + (overview?.failed ?? 0);
@@ -493,6 +528,25 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                 {decisionReason && (
                   <div className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{decisionReason}</div>
                 )}
+                {detail.status === "Revoked" && (
+                  <div className="rounded-md border border-violet-200 bg-violet-50 p-3 text-sm text-violet-800">
+                    <p className="font-semibold">{t("nationalId.revokeInfoTitle")}</p>
+                    <dl className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-xs text-violet-700">{t("nationalId.revokedAt")}</dt>
+                        <dd className="mt-0.5 font-medium">{formatDate(detail.revokedAt)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-violet-700">{t("nationalId.revokedBy")}</dt>
+                        <dd className="mt-0.5 font-medium">{detail.revokedByName || "-"}</dd>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <dt className="text-xs text-violet-700">{t("nationalId.revocationReason")}</dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap font-medium">{detail.revocationReason || "-"}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                )}
                 <div className="rounded-md border border-ui-border p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-medium text-text-secondary">{t("nationalId.ocrCheckTitle")}</p>
@@ -531,6 +585,14 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
                   placeholder={t("nationalId.reasonLabel")}
                   className="w-full rounded-md border border-ui-border px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
                 /></OperationsFilterField>
+                {detail.status === "Verified" && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-violet-200 bg-violet-50 p-3">
+                    <p className="max-w-xl text-xs text-violet-800">{t("nationalId.revokeWarning")}</p>
+                    <Button type="button" variant="danger" onClick={() => { setRevokeReason(""); setRevokeOpen(true); }}>
+                      <ShieldAlert className="h-4 w-4" />{t("nationalId.revoke")}
+                    </Button>
+                  </div>
+                )}
                 {detail.status === "Pending" && (
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="secondary" isLoading={isActing} onClick={() => void runAction("more")}>{t("nationalId.requestMoreInfo")}</Button>
@@ -543,6 +605,34 @@ export default function NationalIdModerationPage({ scope }: { scope: Scope }) {
           </div>
           {frontImageUrl && <ImagePreviewModal isOpen={imageOpen} src={frontImageUrl} title={t("nationalId.documentLabel")} onClose={() => setImageOpen(false)} />}
         </div>, window.document.body)
+      )}
+
+      {detail && revokeOpen && createPortal(
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 p-4">
+          <div role="dialog" aria-modal="true" aria-label={t("nationalId.revokeTitle")} className="ops-dialog w-full max-w-md rounded-xl bg-surface-card p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="font-semibold text-text-primary">{t("nationalId.revokeTitle")}</h3>
+              <button type="button" aria-label={t("nationalId.closeAriaLabel")} disabled={isRevoking} onClick={() => setRevokeOpen(false)} className="rounded-md p-1.5 text-text-muted hover:bg-surface-subtle disabled:opacity-50"><X className="h-5 w-5" /></button>
+            </div>
+            <p className="mt-2 text-sm text-text-secondary">{t("nationalId.revokeWarning")}</p>
+            <p className="mt-2 text-xs text-text-muted">{t("nationalId.documentLabel")} #{detail.id} · {detail.userFullName}</p>
+            <div className="mt-4">
+              <OperationsFilterField label={t("nationalId.revokeReasonLabel")}>
+                <textarea
+                  value={revokeReason}
+                  onChange={(event) => setRevokeReason(event.target.value)}
+                  rows={3}
+                  placeholder={t("nationalId.revokeReasonPlaceholder")}
+                  className="w-full rounded-md border border-ui-border px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500"
+                />
+              </OperationsFilterField>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="secondary" disabled={isRevoking} onClick={() => setRevokeOpen(false)}>{t("nationalId.revokeCancel")}</Button>
+              <Button type="button" variant="danger" isLoading={isRevoking} disabled={!revokeReason.trim() || isRevoking} onClick={() => void runRevoke()}>{t("nationalId.revokeConfirm")}</Button>
+            </div>
+          </div>
+        </div>, window.document.body
       )}
 
       <TestOcrModal
