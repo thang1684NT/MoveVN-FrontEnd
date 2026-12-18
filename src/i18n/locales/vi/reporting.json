@@ -24,6 +24,7 @@
     "resultCount": "{{count}} đơn theo bộ lọc"
   },
   "financial": {
+    "projectedScope": "Loại đơn hủy và từ chối",
     "tab": "Dòng tiền",
     "title": "Tổng quan dòng tiền đặt xe",
     "scope": "Theo đơn tạo trong kỳ, cập nhật đến hiện tại, kể cả giao dịch ngoài kỳ. Tổng dự kiến loại đơn hủy/từ chối; thu và hoàn thực tế vẫn bao gồm các đơn này. Doanh thu tổng quan được tính riêng theo ngày giao dịch.",
@@ -405,7 +406,7 @@
       "cancellationRate": "Tỷ lệ hủy",
       "cancellationRateDescription": "{{cancelled}} đơn đã hủy · {{rejected}} bị từ chối",
       "bookingValue": "Giá trị đơn tạo mới",
-      "bookingValueDescription": "Tổng giá trị đơn, gồm cả đơn chưa hoàn tất",
+      "bookingValueDescription": "Gồm cả đơn hủy và từ chối",
       "completionEvents": "Hoàn tất trong kỳ",
       "completionEventsDescription": "Lần đầu hoàn tất theo lịch sử trạng thái"
     },

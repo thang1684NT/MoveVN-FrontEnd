@@ -12,6 +12,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import SupportTicketAttachmentGallery from "./components/SupportTicketAttachmentGallery";
 import SupportTicketAttachmentInput from "./components/SupportTicketAttachmentInput";
 import SupportTicketNumber from "./components/SupportTicketNumber";
+import TicketReopenForm from "./components/TicketReopenForm";
 import { serializeSupportTicketAttachmentUrls } from "./supportTicketAttachments";
 import { formatSupportTicketDateTime, ticketCategory } from "./supportTicketConstants";
 import { addSupportTicketMessage, getSupportTicketById } from "./supportTicketService";
@@ -160,10 +161,15 @@ function TicketDetail({ id, audience, userId }: { id: string; audience: TicketAu
           </form>}
         </section>
         <aside className="min-w-0 space-y-3">
+          {closed && <SectionPanel title={t("reopen.title")}>
+            <TicketReopenForm key={ticket.id} ticket={ticket} onUpdated={setTicket} />
+          </SectionPanel>}
           <SectionPanel title={t("detail.infoTitle")}>
             <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               {[{ label: t("detail.category"), value: ticketCategory(ticket.category) }, { label: t("detail.assignee"), value: ticket.assignedStaffName ?? t("detail.unassigned") },
-                { label: t("detail.createdAt"), value: formatSupportTicketDateTime(ticket.createdAt) }, { label: t("detail.updatedAt"), value: formatSupportTicketDateTime(ticket.lastMessageAt ?? ticket.createdAt) }].map(item => <div key={item.label}>
+                { label: t("detail.createdAt"), value: formatSupportTicketDateTime(ticket.createdAt) }, { label: t("detail.updatedAt"), value: formatSupportTicketDateTime(ticket.lastMessageAt ?? ticket.createdAt) },
+                ...(ticket.resolvedAt ? [{ label: t("reopen.resolvedAt"), value: formatSupportTicketDateTime(ticket.resolvedAt) }] : []),
+                ...(ticket.closedAt ? [{ label: t("reopen.closedAt"), value: formatSupportTicketDateTime(ticket.closedAt) }] : [])].map(item => <div key={item.label}>
                 <dt className="text-[12px] text-text-secondary">{item.label}</dt>
                 <dd className="mt-0.5 break-words text-[13px] font-medium text-text-primary">{item.value}</dd>
               </div>)}

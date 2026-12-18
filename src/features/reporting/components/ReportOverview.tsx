@@ -25,9 +25,9 @@ export default function ReportOverview({ report }: { report: StatisticalReport }
     <dl className="grid grid-cols-2 gap-x-5 gap-y-4 rounded-xl border border-ui-border bg-surface-card px-4 py-3 lg:grid-cols-4">{[
       { label: t("statistical.metrics.completionRate"), value: `${s.completionRate}%`, icon: CheckCircle2 },
       { label: t("statistical.metrics.cancellationRate"), value: `${s.cancellationRate}%`, icon: AlertCircle },
-      { label: t("statistical.metrics.bookingValue"), value: moneyFormat.format(s.bookingValue), icon: CalendarCheck },
+      { label: t("statistical.metrics.bookingValue"), value: moneyFormat.format(s.bookingValue), icon: CalendarCheck, scope: t("statistical.metrics.bookingValueDescription") },
       { label: t("statistical.metrics.completionEvents"), value: numberFormat.format(s.completionEvents), icon: CheckCircle2 },
-    ].map(({ label, value, icon: Icon }) => <div key={label} className="flex min-w-0 items-start gap-2"><Icon className="mt-1 h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" /><div className="min-w-0"><dt className="text-xs text-text-secondary">{label}</dt><dd className="mt-1 break-words text-base font-semibold tabular-nums">{value}</dd></div></div>)}</dl>
+    ].map(({ label, value, icon: Icon, scope }) => <div key={label} className="flex min-w-0 items-start gap-2"><Icon className="mt-1 h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" /><div className="min-w-0"><dt className="text-xs text-text-secondary">{label}</dt><dd className="mt-1 break-words text-base font-semibold tabular-nums">{value}</dd>{scope && <dd className="text-xs text-text-secondary">{scope}</dd>}</div></div>)}</dl>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <ReportTrendChart key={`business-${report.period.granularity}`} points={report.trend} title={t("statistical.charts.businessTrend")} />
       <ReportBreakdownPanel icon={CalendarCheck} limit={4} title={t("statistical.breakdowns.bookingStatusesTitle")} description={t("statistical.breakdowns.bookingStatusesDescription")} items={report.bookingStatuses} />

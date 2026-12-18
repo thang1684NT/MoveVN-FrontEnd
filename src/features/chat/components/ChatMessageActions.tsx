@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Reply, SmilePlus } from "lucide-react";
+import ReportChatMessageButton from "@/features/violations/ReportChatMessageButton";
 import type { ChatMessage } from "../types";
 
 const emojis = [
@@ -37,6 +38,7 @@ export default function ChatMessageActions({ message, mine, disabled, onReply, o
           {emojis.map(({ value, label }) => <button key={value} type="button" title={label} aria-label={label} disabled={disabled} onClick={() => { setPickerOpen(false); onEmoji(value); }} className="grid size-8 place-items-center rounded-full text-base hover:bg-brand-50 dark:hover:bg-brand-950/50">{value}</button>)}
         </div>}
       </div>
+      {!mine && <ReportChatMessageButton roomId={message.roomId} messageId={message.id} />}
     </div>
   );
 }

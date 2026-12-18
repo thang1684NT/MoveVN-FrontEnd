@@ -6,6 +6,7 @@ export interface SupportTicketListRequest {
   pageSize?: number;
   priority?: string;
   status?: string;
+  reopenPending?: boolean;
 }
 
 export interface CreateSupportTicketRequest {
@@ -24,6 +25,7 @@ export interface AddTicketMessageRequest {
 
 export interface UpdateSupportTicketStatusRequest {
   status: string;
+  expectedReopenRequestedAt?: string;
 }
 
 export interface SupportTicketListItem {
@@ -41,6 +43,8 @@ export interface SupportTicketListItem {
   messageCount: number;
   lastMessageAt?: string | null;
   resolvedAt?: string | null;
+  closedAt?: string | null;
+  reopenRequestedAt?: string | null;
   createdAt: string;
 }
 

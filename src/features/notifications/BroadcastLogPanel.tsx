@@ -113,7 +113,7 @@ export default function BroadcastLogPanel({ refreshKey }: { refreshKey: number }
                   <td className="px-3 py-3 align-middle"><p className="truncate font-medium" title={item.senderName}>{item.senderName}</p><p className="text-xs text-text-muted">ID {item.senderId}</p></td>
                   <td className="px-3 py-3 align-middle"><p className="truncate text-xs font-medium text-text-secondary" title={item.fromEmail ?? undefined}>{item.fromEmail ?? "—"}</p>{item.emailAccountCode ? <p className="truncate text-xs text-text-muted">{item.emailAccountCode}</p> : null}</td>
                   <td className="truncate px-3 py-3 align-middle">{item.channel}</td>
-                  <td className="px-3 py-3 align-middle"><p className={item.status === "Completed" ? "font-semibold text-emerald-600" : item.status === "Failed" ? "font-semibold text-red-600" : "font-semibold text-amber-600"}>{translateCode("status", item.status)}</p><p className="truncate text-xs text-text-muted">{t("broadcast.log.successRatio", { success: item.successCount, total: item.totalTargeted })}</p></td>
+                  <td className="px-3 py-3 align-middle"><p className={item.status === "Completed" ? "font-semibold text-emerald-600" : item.status === "Failed" ? "font-semibold text-red-600" : "font-semibold text-amber-600"}>{translateCode("status", item.status)}</p><p className="truncate text-xs text-text-muted">{item.skippedCount == null ? t("broadcast.log.legacyCounts") : t("broadcast.log.successRatio", { success: item.successCount, total: item.totalTargeted })}</p></td>
                   <td className="whitespace-nowrap px-3 py-3 align-middle text-xs text-text-muted">{new Date(item.timestamp).toLocaleString(getFormatLocale(), { dateStyle: "short", timeStyle: "short" })}</td>
                   <td className="px-2 py-3 text-right align-middle"><button type="button" onClick={() => setSelected(item)} className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-md px-2 text-xs font-semibold text-brand-700 hover:bg-brand-50"><Eye className="h-3.5 w-3.5 shrink-0" /> {t("broadcast.log.details")}</button></td>
                 </tr>
@@ -136,13 +136,20 @@ export default function BroadcastLogPanel({ refreshKey }: { refreshKey: number }
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-surface-card p-5 shadow-2xl" onMouseDown={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4"><div><h3 className="text-lg font-bold">{selected.title}</h3><p className="mt-1 text-xs text-text-muted">{new Date(selected.timestamp).toLocaleString(getFormatLocale())} · {selected.senderName}</p></div><button type="button" onClick={() => setSelected(null)} className="text-sm font-semibold text-text-muted">{t("ui.close")}</button></div>
             <p className="mt-4 whitespace-pre-wrap rounded-lg bg-surface-base p-4 text-sm text-text-secondary">{selected.body}</p>
+            {selected.skippedCount != null && <p className="mt-3 text-sm text-text-secondary">
+              {t("broadcast.result.inAppCreated")}: {selected.inAppCreatedCount}
+              {" · "}{t("broadcast.result.queuedCount")}: {selected.emailQueuedCount}
+              {" · "}{t("broadcast.result.emailSkipped")}: {selected.emailSkippedCount}
+              {" · "}{t("broadcast.result.skipped")}: {selected.skippedCount}
+            </p>}
             {selected.fromEmail ? (
               <p className="mt-2 text-xs text-text-muted">
                 {t("broadcast.log.fromEmail")}: <span className="font-semibold text-text-secondary">{selected.fromEmail}</span>
                 {selected.emailAccountCode ? ` (${selected.emailAccountCode})` : ""}
               </p>
             ) : null}
-            <div className="mt-4 grid grid-cols-3 gap-3 text-center"><div className="rounded-lg bg-surface-base p-3"><strong>{selected.totalTargeted}</strong><p className="text-xs text-text-muted">{t("broadcast.log.total")}</p></div><div className="rounded-lg bg-emerald-50 p-3 text-emerald-700"><strong>{selected.successCount}</strong><p className="text-xs">{t("broadcast.log.success")}</p></div><div className="rounded-lg bg-red-50 p-3 text-red-700"><strong>{selected.failedCount}</strong><p className="text-xs">{t("broadcast.log.failed")}</p></div></div>
+            {selected.skippedCount == null ? <p className="mt-4 text-sm text-text-muted">{t("broadcast.log.legacyCounts")}</p>
+              : <div className="mt-4 grid grid-cols-3 gap-3 text-center"><div className="rounded-lg bg-surface-base p-3"><strong>{selected.totalTargeted}</strong><p className="text-xs text-text-muted">{t("broadcast.log.total")}</p></div><div className="rounded-lg bg-emerald-50 p-3 text-emerald-700"><strong>{selected.successCount}</strong><p className="text-xs">{t("broadcast.log.success")}</p></div><div className="rounded-lg bg-red-50 p-3 text-red-700"><strong>{selected.failedCount}</strong><p className="text-xs">{t("broadcast.log.failed")}</p></div></div>}
             {selected.errors.length > 0 ? <div className="mt-4"><h4 className="text-sm font-bold text-red-700">{t("broadcast.log.errorsTitle")}</h4><ul className="mt-2 max-h-48 overflow-y-auto rounded-lg border border-red-100 bg-red-50 p-3 text-xs text-red-700">{selected.errors.map((error, index) => <li key={`${index}-${error}`} className="py-1">{error}</li>)}</ul></div> : null}
           </div>
         </div>
