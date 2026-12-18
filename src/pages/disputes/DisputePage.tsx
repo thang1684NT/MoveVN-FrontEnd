@@ -37,6 +37,8 @@ import { getRoleFromPath } from "@/features/auth/utils/roleRedirect";
 import { getMyBookings, getOwnerBookings } from "@/features/booking/bookingService";
 import type { BookingResponse } from "@/features/booking/types";
 import {
+  withdrawDispute,
+  withdrawalErrorMessage,
   acceptDisputeResolution,
   adminCloseDispute,
   adminOverrideDispute,
@@ -58,7 +60,7 @@ import { getFormatLocale } from "@/i18n/formatLocale";
 import "@/features/disputes/disputeDetail.css";
 
 const PAGE_SIZE = 10;
-type PendingAction = "create" | "investigate" | "resolve" | "override" | "escalate" | "requestEvidence" | "submitEvidence" | "confirmExternal" | "close" | "accept" | "trafficFine";
+type PendingAction = "withdraw" | "create" | "investigate" | "resolve" | "override" | "escalate" | "requestEvidence" | "submitEvidence" | "confirmExternal" | "close" | "accept" | "trafficFine";
 
 type EvidenceImage = {
   id: string;
@@ -251,6 +253,7 @@ export default function DisputePage() {
   const [keywordDraft, setKeywordDraft] = useState(() => searchParams.get("keyword") ?? "");
   const [keyword, setKeyword] = useState(() => searchParams.get("keyword") ?? "");
   const [isLoading, setIsLoading] = useState(true);
+  const [withdrawId, setWithdrawId] = useState<number | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const isSubmitting = pendingAction !== null;
   const [actionError, setActionError] = useState<string | null>(null);
@@ -477,6 +480,7 @@ export default function DisputePage() {
   }, [showCreateFormModal, canCreate, role, user?.userId, isTrafficFineCreate, t]);
 
   const openDetail = useCallback(async (id: number) => {
+    setWithdrawId(null);
     const requestId = ++detailRequest.current;
     setDetailClosing(false);
     setDetailLoading(true);
@@ -807,6 +811,20 @@ export default function DisputePage() {
     } finally {
       setPendingAction(null);
     }
+  }
+
+  async function withdrawCase() {
+    if (!selected || isSubmitting || withdrawId !== selected.id) return;
+    setPendingAction("withdraw");
+    try {
+      const updated = await withdrawDispute(selected.id, selected.updatedAt);
+      setSelected(current => current?.id === updated.id ? updated : current);
+      showToast({ type: "success", title: t("withdraw.done"), message: updated.bookingCode });
+      await load(page, statusFilter, keyword, true);
+    } catch (err) {
+      showToast({ type: "error", title: t("toast.errorTitle"), message: withdrawalErrorMessage(err) });
+      await refreshDetail();
+    } finally { setWithdrawId(null); setPendingAction(null); }
   }
 
   async function acceptResult() {
@@ -1284,6 +1302,16 @@ export default function DisputePage() {
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.42fr)_minmax(340px,0.98fr)]">
               {/* LEFT COLUMN — 4 Real Tabs (Zero Stacked Accordions) */}
               <section className="rounded-xl border border-ui-border bg-surface-card p-4 shadow-xs">
+                {role === "Customer" && partyRole === "Customer" && selected.openedBy === user?.userId &&
+                  selected.status === "Open" && !selected.assignedStaffId && !selected.adminManaged && selected.reportType !== "TrafficFine" && (
+                  <div className="mb-4 flex flex-wrap items-center gap-2">
+                    {withdrawId === selected.id ? <>
+                      <p className="w-full text-sm text-text-secondary">{t("withdraw.hint")}</p>
+                      <Button variant="secondary" disabled={isSubmitting} onClick={() => setWithdrawId(null)}>{t("withdraw.keep")}</Button>
+                      <Button variant="danger" disabled={isSubmitting} isLoading={pendingAction === "withdraw"} onClick={withdrawCase}>{t("withdraw.confirm")}</Button>
+                    </> : <Button variant="outline" className="text-rose-700 dark:text-rose-300" disabled={isSubmitting} onClick={() => setWithdrawId(selected.id)}>{t("withdraw.button")}</Button>}
+                  </div>
+                )}
                 <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b border-ui-border">
                   {([
                     { key: "overview", label: t("workspace.caseInfo"), icon: FolderOpen },

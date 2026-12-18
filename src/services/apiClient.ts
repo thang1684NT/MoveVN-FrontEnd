@@ -53,6 +53,14 @@ function shouldAttemptRefresh(error: AxiosError) {
   );
 }
 
+function isInvalidRefreshError(error: unknown) {
+  if (error instanceof AxiosError) {
+    if (!error.response) return false;
+    return [400, 401, 403].includes(error.response.status);
+  }
+  return error instanceof Error && (error.message === "Missing refresh token." || error.message === "Refresh token failed.");
+}
+
 async function refreshAuthSession() {
   const refreshToken = getRefreshToken();
   if (!refreshToken) {
@@ -108,9 +116,11 @@ apiClient.interceptors.response.use(
       originalRequest.headers = headers;
       return apiClient(originalRequest);
     } catch (refreshError) {
-      clearSession();
-      if (window.location.pathname !== "/login") {
-        window.location.assign(`/login?expired=1&from=${encodeURIComponent(window.location.pathname)}`);
+      if (isInvalidRefreshError(refreshError)) {
+        clearSession();
+        if (window.location.pathname !== "/login") {
+          window.location.assign(`/login?expired=1&from=${encodeURIComponent(window.location.pathname)}`);
+        }
       }
       return Promise.reject(refreshError);
     }

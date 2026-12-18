@@ -31,7 +31,7 @@ export default function CheckoutReportEditor({ booking, report, initialKm, onSav
   const [damage, setDamage] = useState(false), [description, setDescription] = useState(""), [reason, setReason] = useState("");
   const [applyPolicy, setApplyPolicy] = useState(false);
   const [editingVersion, setEditingVersion] = useState(1);
-  if (booking.status !== "Returning" || report.isCustomerConfirmed) return null;
+  if ((booking.status !== "Returning" && !(booking.status === "InProgress" && report.requiresRevision)) || report.isCustomerConfirmed) return null;
   function begin() {
     setApplyPolicy(false);
     setEditingVersion(report.version ?? 1);
@@ -43,12 +43,12 @@ export default function CheckoutReportEditor({ booking, report, initialKm, onSav
     if (busy || !at || !reason.trim()) return;
     setBusy(true);
     try {
-      const time = new Date(at).getTime();
+      const time = new Date(report.actualReturnAt && at === localTime(report.actualReturnAt) ? report.actualReturnAt : at).getTime();
       if (!Number.isFinite(time) || time < new Date(checkoutStartDate(booking)).getTime() || time > Date.now()) throw new Error(t("checkout.editValidationTime"));
       if (km.trim() && (!/^\d+$/.test(km.trim()) || Number(km) > 2147483647)) throw new Error(t("checkout.editValidationKm"));
       if (initialKm != null && (!km.trim() || Number(km) < initialKm)) throw new Error(t("checkout.editValidationKmLower"));
       validateSurchargeSelection(booking, additionalSurcharges);
-      await amendCheckout(booking.id, { additionalSurcharges, applyCurrentLateReturnPolicy: applyPolicy, expectedVersion: editingVersion, reason: reason.trim(), actualReturnAt: new Date(time).toISOString(),
+      await amendCheckout(booking.id, { additionalSurcharges, applyCurrentLateReturnPolicy: applyPolicy, expectedVersion: editingVersion, reason: reason.trim(), actualReturnAt: report.actualReturnAt && at === localTime(report.actualReturnAt) ? report.actualReturnAt : new Date(time).toISOString(),
         odometerKm: km === "" ? undefined : Number(km), fuelLevel: fuel, damageNoted: damage, damageDescription: description });
       await onSaved(); setOpen(false);
       showToast({ type: "success", title: t("checkout.editSavedTitle"), message: t("checkout.editSavedMessage") });
@@ -56,7 +56,7 @@ export default function CheckoutReportEditor({ booking, report, initialKm, onSav
     finally { setBusy(false); }
   }
   return <>
-    <Button variant="secondary" onClick={begin}>{t("checkout.editButton")}</Button>
+    <Button variant={report.requiresRevision ? "primary" : "secondary"} onClick={begin}>{t(report.requiresRevision ? "checkout.revisionEditButton" : "checkout.editButton")}</Button>
     <Modal isOpen={open} onClose={() => { if (!busy) setOpen(false); }} title={t("checkout.editTitle")}>
       <div className="space-y-3 text-sm">
         <p>{t("checkout.editIntro")}</p>
@@ -69,7 +69,7 @@ export default function CheckoutReportEditor({ booking, report, initialKm, onSav
         <label className="block">{t("checkout.editDamageDescription")}<textarea value={description} onChange={e => setDescription(e.target.value)} className="mt-1 w-full rounded border p-2" /></label>
         {report.lateReturnFeeStatus === "MissingPolicy" && report.proposedLateReturnFee != null ? <label className="flex items-start gap-2 rounded bg-amber-50 p-3 text-amber-900"><input aria-label={t("checkout.editApplyPolicyAria")} type="checkbox" checked={applyPolicy} onChange={e => setApplyPolicy(e.target.checked)} /><span>{t("checkout.editApplyPolicyBody", { fee: `${new Intl.NumberFormat(getFormatLocale()).format(report.proposedLateReturnFee)}đ` })}</span></label> : null}
         <label className="block">{t("checkout.editReason")}<textarea aria-label={t("checkout.editReasonAria")} value={reason} onChange={e => setReason(e.target.value)} className="mt-1 w-full rounded border p-2" /></label>
-        <Button onClick={save} isLoading={busy} disabled={!reason.trim() || !at || (damage && !description.trim())}>{t("checkout.editSave")}</Button>
+        <Button onClick={save} isLoading={busy} disabled={!reason.trim() || !at || (damage && !description.trim())}>{t(report.requiresRevision ? "inspection.resendRevised" : "checkout.editSave")}</Button>
       </div>
     </Modal>
   </>;
