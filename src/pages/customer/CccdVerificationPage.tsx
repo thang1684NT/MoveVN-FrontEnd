@@ -13,7 +13,6 @@ import {
   Shield,
   X,
 } from "lucide-react";
-import DocumentImage from "@/components/common/DocumentImage";
 import Button from "@/components/common/Button";
 import { showToast } from "@/components/common/toastStore";
 import { Skeleton } from "@/components/common/Skeleton";
@@ -163,11 +162,11 @@ export default function CccdVerificationPage() {
             </div>
 
             {application?.frontImageUrl ? (
-              <div>
-                <div className="aspect-[16/10] overflow-hidden rounded-md border border-ui-border bg-surface-subtle">
-                  <DocumentImage src={application.frontImageUrl} alt={t("cccd.imageAlt")} className="h-full w-full object-cover" />
+              <div className="flex flex-col items-center justify-center rounded-md border border-dashed border-ui-border bg-surface-subtle p-6 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                  <Lock className="h-5 w-5" />
                 </div>
-                <p className="mt-2 text-center text-xs font-medium text-text-muted">{t("cccd.imageSaved")}</p>
+                <p className="mt-3 text-sm font-semibold text-text-primary">{t("cccd.imageSaved")}</p>
               </div>
             ) : null}
           </div>

@@ -1,3 +1,4 @@
+import { firstPickupSlot } from "@/features/vehicles/rentalAvailability";
 import {
   AlertCircle,
   Car,
@@ -274,17 +275,9 @@ function toDateTimeLocalValue(value: string | null) {
 }
 
 function createDefaultRentalPeriod(now = new Date()) {
-  const start = new Date(now);
-  start.setMinutes(0, 0, 0);
-  start.setHours(start.getHours() + 1);
-
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-
-  return {
-    startDate: toDateTimeLocalValue(start.toISOString()),
-    endDate: toDateTimeLocalValue(end.toISOString()),
-  };
+  const start = firstPickupSlot(now.getTime());
+  const vietnamTime = (timestamp: number) => new Date(timestamp + 7 * 3600000).toISOString().slice(0, 16);
+  return { startDate: vietnamTime(start), endDate: vietnamTime(start + 86400000) };
 }
 
 function getInitialRentalPeriod(searchParams: URLSearchParams) {
