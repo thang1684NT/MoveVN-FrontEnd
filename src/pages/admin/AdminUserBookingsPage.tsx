@@ -8,6 +8,7 @@ import LoadingSpinner from "@/components/common/LoadingSpinner";
 import { getAdminUserBookings } from "@/features/admin/services/adminUserService";
 import type { AdminUserBookings } from "@/features/admin/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 
 const PAGE_SIZE = 10;
 
@@ -34,8 +35,7 @@ type BookingFilters = {
 const emptyFilters: BookingFilters = { fromDate: "", keyword: "", status: "", toDate: "" };
 
 function formatDate(dateStr: string) {
-  const date = new Date(dateStr);
-  return `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}/${date.getFullYear()}`;
+  return formatVietnamDateTime(dateStr);
 }
 
 function formatCurrency(value: number) {

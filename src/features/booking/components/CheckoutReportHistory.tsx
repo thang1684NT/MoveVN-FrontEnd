@@ -1,6 +1,7 @@
 import type { InspectionReportResponse } from "../types";
 import { useTranslation } from "react-i18next";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 
 const fmt = (value: number) => `${new Intl.NumberFormat(getFormatLocale()).format(value)}đ`;
 
@@ -13,10 +14,10 @@ export default function CheckoutReportHistory({ report }: { report: InspectionRe
         let snapshot: { ActualReturnAt?: string; OdometerKm?: number; LateReturnFee?: number; ExcessMileageFee?: number; AdditionalSurcharges?: { TermId: number; Name: string; Amount: number; Note?: string }[] } = {};
         try { snapshot = JSON.parse(revision.snapshotJson); } catch { /* Retain the audit metadata if old snapshots differ. */ }
         return <div key={revision.version} className="rounded-md bg-surface-base p-2">
-          <p>{t("checkout.historyVersion", { version: report.displayVersion == null ? revision.version : index + 1, time: new Date(revision.createdAt).toLocaleString(getFormatLocale()) })}</p>
+          <p>{t("checkout.historyVersion", { version: report.displayVersion == null ? revision.version : index + 1, time: formatVietnamDateTime(revision.createdAt) })}</p>
           <p>{revision.reason}</p>
           <p>{t("checkout.historyLine", {
-            time: snapshot.ActualReturnAt ? new Date(snapshot.ActualReturnAt).toLocaleString(getFormatLocale()) : "—",
+            time: snapshot.ActualReturnAt ? formatVietnamDateTime(snapshot.ActualReturnAt) : "—",
             km: snapshot.OdometerKm ?? "—",
             lateFee: fmt(snapshot.LateReturnFee ?? 0),
             excessFee: fmt(snapshot.ExcessMileageFee ?? 0),

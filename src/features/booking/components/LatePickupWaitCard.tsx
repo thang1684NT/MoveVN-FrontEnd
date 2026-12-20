@@ -4,14 +4,14 @@ import Button from "@/components/common/Button";
 import Modal from "@/components/common/Modal";
 import { showToast } from "@/components/common/toastStore";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import { acceptLatePickup } from "../bookingService";
 import type { BookingResponse } from "../types";
 
 const ACCEPT_WINDOW_HOURS = 24;
 
 function formatDateTime(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
+  return formatVietnamDateTime(dateStr);
 }
 
 function formatCurrency(n: number) {

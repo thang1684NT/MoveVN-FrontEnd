@@ -1,4 +1,5 @@
 import { getEvidenceRounds } from "@/features/disputes/evidenceRounds";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import FilePhotoPreview from "@/components/common/FilePhotoPreview";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { createPortal } from "react-dom";
@@ -109,14 +110,7 @@ const fineStatusDots: Record<string, string> = {
 };
 
 function formatDateTime(value?: string | null) {
-  if (!value) return "-";
-  return new Date(value).toLocaleString(getFormatLocale(), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatVietnamDateTime(value, "-");
 }
 
 function evidenceList(value?: string | null) {
@@ -338,6 +332,12 @@ export default function DisputePage() {
   const confirmRef = useDialogFocus(showCreateConfirm, () => { if (!isSubmitting) setShowCreateConfirm(false); });
   const isTrafficFineCreate = createForm.reportType === "TrafficFine";
   const selectedBooking = useMemo(() => bookings.find(booking => String(booking.id) === createForm.bookingId), [bookings, createForm.bookingId]);
+  useEffect(() => {
+    if (!showCreateFormModal) return;
+    const plate = (selectedBooking?.vehicleLicensePlate ?? selectedBooking?.vehicleDetails?.licensePlate ?? "").trim();
+    if (!plate) return;
+    setFineForm(prev => (prev.licensePlate === plate ? prev : { ...prev, licensePlate: plate }));
+  }, [showCreateFormModal, selectedBooking?.id, selectedBooking?.vehicleLicensePlate, selectedBooking?.vehicleDetails?.licensePlate]);
   const disputeDeadline = showCreateFormModal && !isTrafficFineCreate && selectedBooking &&
     (selectedBooking.status === "Completed" || selectedBooking.status === "Returned")
     ? Date.parse(selectedBooking.completedAt ?? selectedBooking.returnedAt ?? "") + 48 * 60 * 60 * 1000

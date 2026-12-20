@@ -1,4 +1,5 @@
 import type { BookingDateBasis, BookingListRequest, BookingResponse } from "./types";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 
 export interface BookingOperationsFilters {
   keyword: string;
@@ -38,13 +39,8 @@ export function operationsListRequest(filters: BookingOperationsFilters, page: n
   };
 }
 
-export function formatOperationsTime(value?: string | null, withYear = false): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return "—";
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh", hourCycle: "h23", hour: "2-digit", minute: "2-digit",
-    day: "2-digit", month: "2-digit", year: "numeric",
-  }).formatToParts(new Date(value)).map(part => [part.type, part.value]));
-  return `${parts.hour}:${parts.minute} · ${parts.day}/${parts.month}${withYear ? `/${parts.year}` : ""}`;
+export function formatOperationsTime(value?: string | null, _withYear = true): string {
+  return formatVietnamDateTime(value);
 }
 
 export function isBookingOverdue(booking: BookingResponse, asOf: number): boolean {

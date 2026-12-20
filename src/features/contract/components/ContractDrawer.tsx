@@ -6,7 +6,7 @@ import Button from "@/components/common/Button";
 import { ContractPaper, contractPaperStyles } from "@/features/contract/components/ContractPaper";
 import type { ContractAuditLogItem } from "@/features/contract/contractService";
 import type { ContractContent } from "@/features/contract/types";
-import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import useDialogFocus from "@/hooks/useDialogFocus";
 
 type Props = {
@@ -37,20 +37,7 @@ export default function ContractDrawer({ open, title, content, canSign, signLoad
   const { t, i18n } = useTranslation("contract");
   const [showHistory, setShowHistory] = useState(false);
   const dialogRef = useDialogFocus(open && !!content, onClose);
-  const formatTimestamp = (value: string) => {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "-";
-    return new Intl.DateTimeFormat(getFormatLocale(), {
-      timeZone: "Asia/Ho_Chi_Minh",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    }).format(date);
-  };
+  const formatTimestamp = (value: string) => formatVietnamDateTime(value, "-");
   if (!open || !content) return null;
   return createPortal(
     <div className="fixed inset-0 z-[120]">
