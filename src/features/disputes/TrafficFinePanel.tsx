@@ -1,13 +1,14 @@
 import FilePhotoPreview from "@/components/common/FilePhotoPreview";
 import ImagePreviewModal from "@/components/common/ImagePreviewModal";
-import { useMemo, useState } from "react";
+import { ShieldAlert } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router-dom";
 import Button from "@/components/common/Button";
 import { showToast } from "@/components/common/toastStore";
 import { getApiErrorMessage } from "@/services/apiClient";
-import { escalateDispute, investigateDispute, requestMoreDisputeEvidence, getDisputeById, updateTrafficFine, uploadDisputeEvidenceImages, type TrafficFineAction } from "./disputeService";
+import { adminCloseDispute, escalateDispute, investigateDispute, requestMoreDisputeEvidence, getDisputeById, updateTrafficFine, uploadDisputeEvidenceImages, type TrafficFineAction } from "./disputeService";
 import type { DisputeDetailResponse, EvidenceRequestedFrom } from "./types";
 import { getFormatLocale } from "@/i18n/formatLocale";
 import { formatVietnamDateTime } from "@/utils/formatDate";
@@ -23,8 +24,11 @@ export function getTrafficFineStatusLabels(t: TFunction): Record<string, string>
     ResponsibilityDisputed: t("trafficFine.status.ResponsibilityDisputed"),
     AwaitingPayment: t("trafficFine.status.AwaitingPayment"),
     PaymentProofSubmitted: t("trafficFine.status.PaymentProofSubmitted"),
+    AwaitingOwnerRejectionReview: t("trafficFine.status.AwaitingOwnerRejectionReview"),
+    RejectionDisputed: t("trafficFine.status.RejectionDisputed"),
     Resolved: t("trafficFine.status.Resolved"),
     Rejected: t("trafficFine.status.Rejected"),
+    Closed: t("trafficFine.status.Closed"),
   };
 }
 const date = (s?: string | null) => formatVietnamDateTime(s);
@@ -51,6 +55,16 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
   const [proofAttempted, setProofAttempted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [evidenceTarget, setEvidenceTarget] = useState<EvidenceRequestedFrom>("Both");
+  const [opsTab, setOpsTab] = useState<"plan" | "more" | "escalate" | "close">("plan");
+  const [contactAuthorities, setContactAuthorities] = useState(Boolean(dispute.contactAuthoritiesIfUnresolved));
+  const [adminCloseReason, setAdminCloseReason] = useState("");
+  const [closeVersion, setCloseVersion] = useState<string | null>(null);
+  useEffect(() => {
+    setContactAuthorities(Boolean(dispute.contactAuthoritiesIfUnresolved));
+    setOpsTab("plan");
+    setAdminCloseReason("");
+    setCloseVersion(null);
+  }, [dispute.id, dispute.contactAuthoritiesIfUnresolved]);
   const paymentDate = new Date(`${paidAt}+07:00`);
   const validPaymentDate = Boolean(paidAt) && Number.isFinite(paymentDate.getTime());
   const transactionReference = reference.trim();
@@ -61,7 +75,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     <h3 className="font-semibold">{t("trafficFine.legacyTitle")}</h3>
     <p className="mt-2">{t("trafficFine.legacyDescription")}</p>
   </section>;
-  const terminal = dispute.status === "Resolved" || ["Resolved", "Rejected"].includes(fine.status);
+  const terminal = dispute.status === "Resolved" || ["Resolved", "Rejected", "Closed"].includes(fine.status);
   const handler = !terminal && (role === "Admin" || (role === "Staff" && canStaffHandle(dispute, userId)));
   const hasReception = hasDisputeReception(dispute, role, userId);
   const canDecide = handler && hasReception && (role === "Admin" || !getDisputeEvidenceProgress(dispute).blocking);
@@ -125,6 +139,22 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     } finally { setBusy(false); onBusyChange?.(false); }
   }
 
+  async function forceClose() {
+    if (busy || !hasReception || closeVersion !== dispute.updatedAt || !adminCloseReason.trim()) return;
+    setBusy(true);
+    onBusyChange?.(true);
+    try {
+      const updated = await adminCloseDispute(dispute.id, adminCloseReason.trim(), dispute.updatedAt);
+      onChange(updated);
+      setAdminCloseReason("");
+      setCloseVersion(null);
+      showToast({ type: "success", title: t("toast.updatedTitle"), message: t("adminClose.success") });
+    } catch (err) {
+      showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(err, t("errors.closeFailed")) });
+      try { onChange(await getDisputeById(dispute.id)); } catch { /* Keep current detail when offline. */ }
+    } finally { setBusy(false); onBusyChange?.(false); }
+  }
+
   return <section className="dispute-section space-y-4 p-5" aria-label={t("trafficFine.title")}>
     <div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-bold text-text-primary">{t("trafficFine.title")}</h3>
       <span className="dispute-case-status">{statusLabels[fine.status] ?? fine.status}{fine.isOverdue ? t("trafficFine.overdueSuffix") : ""}</span></div>
@@ -144,8 +174,35 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
       ? t("trafficFine.paymentModeReimburse")
       : t("trafficFine.paymentModeDirect")}{t("trafficFine.trackingNote")}</p>
     {fine.ownerPaidAt && <div className="space-y-2 text-sm"><p>{t("trafficFine.ownerPaidAt", { date: date(fine.ownerPaidAt) })}</p><Images urls={fine.ownerPaymentEvidenceUrls} /></div>}
-    {fine.verificationNote && <p className="whitespace-pre-line text-sm"><strong>{t("trafficFine.verificationResultLabel")}</strong>{" "}{fine.verificationNote} ({date(fine.verifiedAt)})</p>}
-    {fine.customerRespondedAt && <p className="whitespace-pre-line text-sm"><strong>{t("trafficFine.customerResponseLabel")}</strong>{" "}{fine.customerResponse || t("trafficFine.responseAccepted")} ({date(fine.customerRespondedAt)})</p>}
+    {(() => {
+      const responseIsOlder = Boolean(
+        fine.verifiedAt && fine.customerRespondedAt && new Date(fine.verifiedAt).getTime() > new Date(fine.customerRespondedAt).getTime(),
+      );
+      const verificationBlock = fine.verificationNote ? (
+        <p key="verification" className="whitespace-pre-line text-sm">
+          <strong>{t("trafficFine.verificationResultLabel")}</strong>{" "}{fine.verificationNote} ({date(fine.verifiedAt)})
+        </p>
+      ) : null;
+      const authorityBlock = dispute.contactAuthoritiesIfUnresolved ? (
+        <div key="authorities" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <p className="flex items-center gap-1.5 font-bold"><ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />{t("authorities.label")}</p>
+          <p className="mt-1 leading-relaxed">{t("authorities.savedHint")}</p>
+        </div>
+      ) : null;
+      const responseBlock = fine.customerRespondedAt ? (
+        <p key="response" className="whitespace-pre-line text-sm">
+          <strong>{t("trafficFine.customerResponseLabel")}</strong>{" "}{fine.customerResponse || t("trafficFine.responseAccepted")} ({date(fine.customerRespondedAt)})
+          {responseIsOlder ? (
+            <span className="ml-1.5 text-xs text-text-muted">
+              {t(fine.status === "AwaitingCustomerResponse" ? "trafficFine.previousResponseWaiting" : "trafficFine.previousResponse")}
+            </span>
+          ) : null}
+        </p>
+      ) : null;
+      return responseIsOlder
+        ? [responseBlock, verificationBlock, authorityBlock]
+        : [verificationBlock, authorityBlock, responseBlock];
+    })()}
     {fine.rejectionReason && <p className="rounded-md bg-amber-50 p-3 text-sm"><strong>{t("trafficFine.rejectionReasonLabel")}</strong>{" "}{t("trafficFine.rejectionReason", { reason: fine.rejectionReason })}</p>}
     {fine.paymentProofs.length > 0 && <div className="space-y-3"><h4 className="font-bold">{t("trafficFine.proofHistory")}</h4>{fine.paymentProofs.map(p => <div key={p.id} className="space-y-2 rounded-lg border p-3 text-sm">
       <p className="font-semibold">{money(p.amount)} · {p.transactionReference} · {p.status === "Approved" ? t("trafficFine.proofApproved") : p.status === "Rejected" ? t("trafficFine.proofRejected") : t("trafficFine.proofPending")}</p>
@@ -155,8 +212,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
     </div>)}</div>}
     {handler && !hasReception && <div className="dispute-reception"><p>{t(role === "Admin" ? "reception.adminLockedHint" : "reception.lockedHint")}</p><Button isLoading={busy} onClick={() => void act("receive")}>{t(role === "Admin" ? "detail.adminTakeover" : "detail.investigate")}</Button></div>}
     <fieldset disabled={busy || handler && !hasReception} className="min-w-0 space-y-4 disabled:opacity-50">
-    {(handler || (customer && ["AwaitingCustomerResponse", "AwaitingPayment"].includes(fine.status))) && <label className="block text-sm">{t("trafficFine.noteLabel")}<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} className={input} rows={3} /></label>}
-    {handler && hasReception && !canDecide && <p className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{t("workflow.waitForEvidence")}</p>}
+    {customer && ["AwaitingCustomerResponse", "AwaitingPayment"].includes(fine.status) && <label className="block text-sm">{t("trafficFine.noteLabel")}<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} className={input} rows={3} /></label>}
     {customer && fine.status === "AwaitingCustomerResponse" && <div className="space-y-2"><p className="text-sm">{t("trafficFine.acceptanceHint")}</p><div className="flex flex-wrap gap-2">
       <Button isLoading={busy} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: true })}>{t("trafficFine.accept")}</Button>
       <Button variant="secondary" isLoading={busy} disabled={!note.trim()} onClick={() => void act("respond", { expectedVersion: fine.version, acceptResponsibility: false })}>{t("trafficFine.dispute")}</Button></div></div>}
@@ -172,28 +228,121 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
       <Button type="button" isLoading={busy} onClick={() => void act("payment-proof")}>{t("trafficFine.submitProof")}</Button>
     </div>}
     {owner && fine.paymentMode === "ReimburseOwner" && pending && !pending.ownerReceiptConfirmedAt && <Button isLoading={busy} onClick={() => void act("confirm-owner-receipt")}>{t("trafficFine.confirmReceipt", { amount: money(fine.amount) })}</Button>}
-    {handler && pending && <div className="space-y-2"><p className="text-sm">{t("trafficFine.reviewHint")}</p><div className="flex flex-wrap gap-2">
-      <Button isLoading={busy} disabled={!canDecide || !note.trim() || (fine.paymentMode === "ReimburseOwner" && !pending.ownerReceiptConfirmedAt)} onClick={() => void act("review-payment", { expectedVersion: fine.version, proofId: pending.id, accept: true })}>{t("trafficFine.approveProof")}</Button>
-      <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("review-payment", { expectedVersion: fine.version, proofId: pending.id, accept: false })}>{t("trafficFine.rejectProof")}</Button></div></div>}
-    {handler && fine.status !== "PaymentProofSubmitted" && (
-      <div className="flex flex-wrap gap-2">
-        {["Submitted", "ResponsibilityDisputed"].includes(fine.status) && (
-          <Button isLoading={busy} disabled={!canDecide || note.trim().length < 10 || !fine.matchesRentalPeriod} onClick={() => void act("verify")}>
-            {t("trafficFine.verify")}
+    {owner && fine.status === "AwaitingOwnerRejectionReview" && (
+      <div className="space-y-3 rounded-md border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-800 dark:bg-amber-950/30">
+        <p className="text-sm font-semibold text-text-primary">{t("trafficFine.ownerRejectionReviewTitle")}</p>
+        <p className="text-sm text-text-secondary">{t("trafficFine.ownerRejectionReviewHint")}</p>
+        <label className="block text-sm">{t("trafficFine.ownerRejectionNoteLabel")}<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} placeholder={t("trafficFine.ownerRejectionNotePlaceholder")} className={input} rows={3} /></label>
+        <div className="flex flex-wrap gap-2">
+          <Button isLoading={busy} onClick={() => void act("respond-rejection", { expectedVersion: fine.version, acceptRejection: true })}>
+            {t("trafficFine.acceptRejection")}
           </Button>
-        )}
-        <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("reject")}>
-          {t("trafficFine.rejectCase")}
-        </Button>
+          <Button variant="secondary" isLoading={busy} disabled={!note.trim()} onClick={() => void act("respond-rejection", { expectedVersion: fine.version, acceptRejection: false })}>
+            {t("trafficFine.disputeRejection")}
+          </Button>
+        </div>
       </div>
     )}
-    {handler && <div className="space-y-3 border-t pt-4">
-      <label className="block text-sm">{t("trafficFine.evidenceTargetLabel")}<select value={evidenceTarget} onChange={e => setEvidenceTarget(e.target.value as EvidenceRequestedFrom)} className={input}>
-        <option value="Both">{t("party.Both")}</option><option value="Customer">{t("party.Customer")}</option><option value="Owner">{t("party.Owner")}</option></select></label>
-      <div className="flex flex-wrap gap-2"><Button variant="secondary" isLoading={busy} disabled={!note.trim()} onClick={() => void act("evidence-request")}>{t("trafficFine.requestEvidence")}</Button>
-      </div>
-      {role === "Staff" && canStaffEscalate(dispute, userId) && <DisputeEscalationForm disabled={busy || !hasReception} triggerLabel={t("detail.escalate")} description={t("trafficFine.handoffHint")} onSubmit={handoff} />}
-    </div>}
+    {handler && hasReception && (() => {
+      const showEscalate = role === "Staff" && canStaffEscalate(dispute, userId);
+      const showClose = role === "Admin" && fine.status !== "PaymentProofSubmitted";
+      const activeTab = (opsTab === "escalate" && !showEscalate) || (opsTab === "close" && !showClose) ? "plan" : opsTab;
+      return (
+        <div className="space-y-3.5 border-t pt-4">
+          {!canDecide && <p className="rounded-md bg-surface-base p-3 text-sm text-text-secondary">{t("workflow.waitForEvidence")}</p>}
+          <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-lg border border-ui-border bg-surface-subtle p-1">
+            <button type="button" onClick={() => setOpsTab("plan")} className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${activeTab === "plan" ? "bg-surface-card text-primary shadow-xs" : "text-text-secondary hover:text-text-primary"}`}>
+              {t("guide.plan")}
+            </button>
+            <button type="button" onClick={() => setOpsTab("more")} className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${activeTab === "more" ? "bg-surface-card text-primary shadow-xs" : "text-text-secondary hover:text-text-primary"}`}>
+              {t("guide.more")}
+            </button>
+            {showEscalate && (
+              <button type="button" onClick={() => setOpsTab("escalate")} className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${activeTab === "escalate" ? "bg-surface-card text-primary shadow-xs" : "text-text-secondary hover:text-text-primary"}`}>
+                {t("status.Escalated")}
+              </button>
+            )}
+            {showClose && (
+              <button type="button" onClick={() => { setCloseVersion(null); setOpsTab("close"); }} className={`rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${activeTab === "close" ? "bg-surface-card text-rose-600 shadow-xs dark:text-rose-400" : "text-text-secondary hover:text-text-primary"}`}>
+                {t("adminClose.title")}
+              </button>
+            )}
+          </div>
+
+          {activeTab === "plan" && (
+            <div className="space-y-3">
+              <label className="block text-sm">{t("trafficFine.noteLabel")}<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} className={input} rows={3} /></label>
+              {pending && (
+                <div className="space-y-2">
+                  <p className="text-sm">{t("trafficFine.reviewHint")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button isLoading={busy} disabled={!canDecide || !note.trim() || (fine.paymentMode === "ReimburseOwner" && !pending.ownerReceiptConfirmedAt)} onClick={() => void act("review-payment", { expectedVersion: fine.version, proofId: pending.id, accept: true })}>{t("trafficFine.approveProof")}</Button>
+                    <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("review-payment", { expectedVersion: fine.version, proofId: pending.id, accept: false })}>{t("trafficFine.rejectProof")}</Button>
+                  </div>
+                </div>
+              )}
+              {fine.status !== "PaymentProofSubmitted" && (
+                <div className="space-y-3">
+                  {(["Submitted", "ResponsibilityDisputed"].includes(fine.status)
+                    || (role === "Admin" && ["AwaitingOwnerRejectionReview", "RejectionDisputed"].includes(fine.status))) && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-ui-border bg-surface-subtle/60 p-3 text-xs transition-colors hover:border-primary/40">
+                      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary" checked={contactAuthorities} onChange={e => setContactAuthorities(e.target.checked)} />
+                      <span>
+                        <strong className="block text-[13px] text-text-primary">{t("authorities.label")}</strong>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-text-muted">{t("authorities.hint")}</span>
+                      </span>
+                    </label>
+                  )}
+                  {role === "Staff" && fine.status === "AwaitingOwnerRejectionReview" && (
+                    <p className="rounded-md bg-surface-base p-3 text-xs text-text-secondary">{t("trafficFine.waitingOwnerRejectionHint")}</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {(["Submitted", "ResponsibilityDisputed"].includes(fine.status)
+                      || (role === "Admin" && ["AwaitingOwnerRejectionReview", "RejectionDisputed"].includes(fine.status))) && (
+                      <Button isLoading={busy} disabled={!canDecide || note.trim().length < 10 || !fine.matchesRentalPeriod} onClick={() => void act("verify", { expectedVersion: fine.version, contactAuthoritiesIfUnresolved: contactAuthorities })}>
+                        {t("trafficFine.verify")}
+                      </Button>
+                    )}
+                    {(role === "Admin" || fine.status !== "AwaitingOwnerRejectionReview") && (
+                      <Button variant="secondary" isLoading={busy} disabled={!canDecide || !note.trim()} onClick={() => void act("reject")}>
+                        {t("trafficFine.rejectCase")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "more" && (
+            <div className="space-y-3">
+              <label className="block text-sm">{t("trafficFine.evidenceTargetLabel")}<select value={evidenceTarget} onChange={e => setEvidenceTarget(e.target.value as EvidenceRequestedFrom)} className={input}>
+                <option value="Both">{t("party.Both")}</option><option value="Customer">{t("party.Customer")}</option><option value="Owner">{t("party.Owner")}</option></select></label>
+              <label className="block text-sm">{t("detail.evidenceRequestTitle")}<textarea value={note} onChange={e => setNote(e.target.value)} maxLength={2000} placeholder={t("detail.evidenceRequestPlaceholder")} className={input} rows={3} /></label>
+              <Button type="button" variant="primary" size="sm" className="w-full" isLoading={busy} disabled={!note.trim()} onClick={() => void act("evidence-request")}>{t("trafficFine.requestEvidence")}</Button>
+            </div>
+          )}
+
+          {activeTab === "escalate" && showEscalate && (
+            <DisputeEscalationForm disabled={busy || !hasReception} triggerLabel={t("detail.escalate")} description={t("trafficFine.handoffHint")} onSubmit={handoff} />
+          )}
+
+          {activeTab === "close" && showClose && (
+            <div className="space-y-3">
+              <p className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{t("guide.closeHint")}</p>
+              <textarea aria-label={t("guide.closure")} rows={3} value={adminCloseReason} onChange={e => { setCloseVersion(null); setAdminCloseReason(e.target.value); }} placeholder={t("adminClose.reasonPlaceholder")} className="w-full rounded-lg border border-rose-200 bg-surface-card px-3 py-2 text-[13px] dark:border-rose-800" />
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-text-secondary">
+                <input type="checkbox" className="h-5 w-5 shrink-0 cursor-pointer accent-rose-600" disabled={!adminCloseReason.trim()} checked={closeVersion === dispute.updatedAt} onChange={e => setCloseVersion(e.target.checked ? dispute.updatedAt : null)} />
+                <span>{t("guide.confirmClose")}</span>
+              </label>
+              <Button type="button" variant="danger" size="sm" className="w-full" onClick={() => void forceClose()} isLoading={busy} disabled={busy || closeVersion !== dispute.updatedAt || !adminCloseReason.trim()}>
+                {t("adminClose.submit")}
+              </Button>
+            </div>
+          )}
+        </div>
+      );
+    })()}
     </fieldset>
   </section>;
 }
