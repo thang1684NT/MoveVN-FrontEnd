@@ -3,6 +3,15 @@ import { showToast, type ToastType } from "@/components/common/toastStore";
 import type { NotificationItem } from "./types";
 
 export const BOOKING_UPDATED_EVENT = "movevn:booking-updated";
+export const NOTIFICATION_RECONNECTED_EVENT = "movevn:notifications-reconnected";
+
+const BOOKING_RELATED_NOTIFICATION_TYPES = new Set([
+  "Booking",
+  "Payment",
+  "Contract",
+  "Dispute",
+  "ReviewReply",
+]);
 
 export type BookingUpdateDetail = {
   notificationId: number;
@@ -71,13 +80,13 @@ function isOnTargetPath(targetPath: string): boolean {
 
 /** SignalR booking event: refresh the matching screens and toast unless that booking's detail page is already open. */
 export function handleRealtimeBookingNotification(notification: NotificationItem) {
-  // Deposit payments are published as Payment notifications by PaymentService.
-  if (notification.type !== "Booking" && notification.type !== "Payment") return;
+  // Booking-related transitions may be published under Booking, Payment, Contract, Dispute, or ReviewReply.
+  if (!BOOKING_RELATED_NOTIFICATION_TYPES.has(notification.type)) return;
   if (!["InApp", "Both"].includes(notification.channel)) return;
 
   const parsed = parseBookingNotificationData(notification.dataJson);
   if (!parsed) return;
-  if (notification.type === "Payment" && !parsed.bookingId) return;
+  if (notification.type !== "Booking" && !parsed.bookingId) return;
 
   const detail: BookingUpdateDetail = { ...parsed, notificationId: notification.id, receivedAt: Date.now() };
   window.dispatchEvent(new CustomEvent<BookingUpdateDetail>(BOOKING_UPDATED_EVENT, { detail }));
@@ -103,4 +112,30 @@ export function useBookingUpdateListener(listener: (detail: BookingUpdateDetail)
     window.addEventListener(BOOKING_UPDATED_EVENT, handler);
     return () => window.removeEventListener(BOOKING_UPDATED_EVENT, handler);
   }, [listener]);
+}
+
+export function useRealtimeResyncListener(listener: () => void, visibilityCooldownMs = 5_000) {
+  useEffect(() => {
+    let lastResyncAt = Date.now();
+
+    const onReconnected = () => {
+      lastResyncAt = Date.now();
+      listener();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastResyncAt < visibilityCooldownMs) return;
+      lastResyncAt = now;
+      listener();
+    };
+
+    window.addEventListener(NOTIFICATION_RECONNECTED_EVENT, onReconnected);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener(NOTIFICATION_RECONNECTED_EVENT, onReconnected);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [listener, visibilityCooldownMs]);
 }

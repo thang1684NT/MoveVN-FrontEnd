@@ -55,7 +55,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams, useNavigate } from "react-router-dom";
-import { useBookingUpdateListener, type BookingUpdateDetail } from "@/features/notifications/realtimeBookings";
+import { useBookingUpdateListener, useRealtimeResyncListener, type BookingUpdateDetail } from "@/features/notifications/realtimeBookings";
 import { useTranslation } from "react-i18next";
 import Alert from "@/components/common/Alert";
 import Button from "@/components/common/Button";
@@ -235,7 +235,7 @@ export default function BookingDetailPage() {
   const [reviewSupport, setReviewSupport] = useState(0);
   const [reviewComment, setReviewComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
-  const bumpContracts = () => setContractRefresh((v) => v + 1);
+  const bumpContracts = useCallback(() => setContractRefresh((v) => v + 1), []);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const syncedTimer = useRef(0);
   const load = useCallback(async (options?: { silent?: boolean }) => {
@@ -272,11 +272,18 @@ export default function BookingDetailPage() {
   const handleBookingUpdate = useCallback((detail: BookingUpdateDetail) => {
     if (!id || detail.bookingId !== Number(id)) return;
     void load({ silent: true });
+    bumpContracts();
     setLastSyncedAt(detail.receivedAt);
     window.clearTimeout(syncedTimer.current);
     syncedTimer.current = window.setTimeout(() => setLastSyncedAt(null), 5000);
-  }, [id, load]);
+  }, [bumpContracts, id, load]);
   useBookingUpdateListener(handleBookingUpdate);
+  const handleRealtimeResync = useCallback(() => {
+    if (!id) return;
+    void load({ silent: true });
+    bumpContracts();
+  }, [bumpContracts, id, load]);
+  useRealtimeResyncListener(handleRealtimeResync);
   useEffect(() => () => window.clearTimeout(syncedTimer.current), []);
 
   const checkoutIdentity = inspectionReports.find(report => report.type === "CheckOut");

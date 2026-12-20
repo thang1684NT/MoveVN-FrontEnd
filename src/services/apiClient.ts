@@ -103,6 +103,45 @@ async function refreshAuthSession(failedAccessToken?: string) {
   return refreshPromise;
 }
 
+function parseTokenExpiryMs(accessToken: string, expiresAt?: string): number | null {
+  if (expiresAt) {
+    const parsed = Date.parse(expiresAt);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  const parts = accessToken.split(".");
+  if (parts.length < 2) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function ensureFreshAccessToken(bufferMs = 30_000): Promise<string | null> {
+  syncSessionFromStorage();
+  const current = useAuthStore.getState().token;
+  if (!current?.accessToken) return null;
+
+  const expiresAtMs = parseTokenExpiryMs(current.accessToken, current.accessTokenExpiresAt);
+  if (expiresAtMs === null || expiresAtMs - Date.now() > bufferMs) {
+    return current.accessToken;
+  }
+
+  try {
+    const refreshed = await refreshAuthSession(current.accessToken);
+    return refreshed.token.accessToken;
+  } catch (error) {
+    if (isInvalidRefreshError(error)) {
+      clearSession();
+      return null;
+    }
+    return getToken();
+  }
+}
+
 apiClient.interceptors.request.use((config) => {
   if (config.url?.startsWith("/api/assistant/") && !config.timeout) config.timeout = 20000;
   const headers = AxiosHeaders.from(config.headers);
