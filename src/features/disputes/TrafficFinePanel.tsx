@@ -148,7 +148,7 @@ export default function TrafficFinePanel({ dispute, userId, role, onChange, onBu
       onChange(updated);
       setAdminCloseReason("");
       setCloseVersion(null);
-      showToast({ type: "success", title: t("toast.updatedTitle"), message: t("adminClose.success") });
+      showToast({ type: "success", title: t("toast.closedTitle"), message: t("toast.closedMessage") });
     } catch (err) {
       showToast({ type: "error", title: t("toast.errorTitle"), message: getApiErrorMessage(err, t("errors.closeFailed")) });
       try { onChange(await getDisputeById(dispute.id)); } catch { /* Keep current detail when offline. */ }
