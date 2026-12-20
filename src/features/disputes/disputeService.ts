@@ -16,9 +16,11 @@ import type {
 
 const emptyPage = { items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 };
 
-export type TrafficFineAction = "verify" | "respond" | "payment-proof" | "review-payment" | "reject" | "confirm-owner-receipt";
+export type TrafficFineAction = "verify" | "respond" | "respond-rejection" | "payment-proof" | "review-payment" | "reject" | "confirm-owner-receipt";
 export async function updateTrafficFine(id: number, action: TrafficFineAction, data: {
   expectedVersion: number; note?: string; acceptResponsibility?: boolean;
+  acceptRejection?: boolean;
+  contactAuthoritiesIfUnresolved?: boolean;
   amount?: number; paidAt?: string; transactionReference?: string; evidenceUrls?: string;
   evidenceUploadTokens?: string[]; proofId?: number; accept?: boolean;
 }) {

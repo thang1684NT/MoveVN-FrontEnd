@@ -123,9 +123,10 @@ function formatCurrency(value?: number | null) {
   return value.toLocaleString(getFormatLocale()) + "đ";
 }
 
-function EvidenceSubmissions({ dispute, defaultOpen = false }: {
+function EvidenceSubmissions({ dispute, defaultOpen = false, onPreviewImage }: {
   dispute: DisputeDetailResponse;
   defaultOpen?: boolean;
+  onPreviewImage?: (url: string) => void;
 }) {
   const { t } = useTranslation("disputes");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -139,7 +140,7 @@ function EvidenceSubmissions({ dispute, defaultOpen = false }: {
       </h3>
       {rounds.map((round, index) => {
         const key = round.requestedAt ?? "earlier";
-        const open = expanded[key] ?? (defaultOpen && index === 0);
+        const open = expanded[key] ?? (defaultOpen && (index === 0 || round.submissions.length > 0));
         return (
           <div key={key} className="border-t border-ui-border">
             <button type="button" aria-expanded={open} className="dispute-section-toggle"
@@ -159,19 +160,36 @@ function EvidenceSubmissions({ dispute, defaultOpen = false }: {
               <div className="dispute-section-content space-y-3">
                 {round.message && <p className="whitespace-pre-line break-words text-sm text-text-secondary">{round.message}</p>}
                 {!round.submissions.length && <p className="text-xs text-text-muted">{t("detail.noEvidenceResponses")}</p>}
-                {round.submissions.map((submission) => (
-                  <div key={submission.id} className="rounded-lg bg-surface-base p-3 text-sm">
-                    <div className="flex items-center justify-between">
-                      <p className="font-semibold text-text-primary">{submission.submittedByName}</p>
-                      <span className="text-xs text-text-muted">{formatAuditRole(submission.submittedRole)}</span>
+                {round.submissions.map((submission) => {
+                  const urls = evidenceList(submission.evidenceUrls);
+                  return (
+                    <div key={submission.id} className="rounded-lg bg-surface-base p-3 text-sm">
+                      <div className="flex items-center justify-between">
+                        <p className="font-semibold text-text-primary">{submission.submittedByName}</p>
+                        <span className="text-xs text-text-muted">{formatAuditRole(submission.submittedRole)}</span>
+                      </div>
+                      {submission.message && <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>}
+                      {urls.length > 0 && (
+                        <div className="mt-2 grid grid-cols-3 gap-2">
+                          {urls.map((url, idx) => onPreviewImage ? (
+                            <button
+                              key={url}
+                              type="button"
+                              onClick={() => onPreviewImage(url)}
+                              className="group overflow-hidden rounded-md border border-ui-border bg-surface-subtle text-left transition-colors hover:border-primary"
+                              aria-label={t("workspace.zoomEvidence")}
+                            >
+                              <img src={url} loading="lazy" decoding="async" alt={`${t("detail.submissionImageAlt")} #${idx + 1}`} className="aspect-square w-full object-cover transition-transform group-hover:scale-105" />
+                            </button>
+                          ) : (
+                            <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} loading="lazy" decoding="async" alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>
+                          ))}
+                        </div>
+                      )}
+                      <p className="mt-1.5 text-xs tabular-nums text-text-muted">{formatDateTime(submission.createdAt)}</p>
                     </div>
-                    <p className="mt-1 whitespace-pre-line text-text-secondary">{submission.message}</p>
-                    <div className="mt-2 grid grid-cols-3 gap-2">
-                      {evidenceList(submission.evidenceUrls).map(url => <a key={url} href={url} target="_blank" rel="noreferrer"><img src={url} loading="lazy" decoding="async" alt={t("detail.submissionImageAlt")} className="aspect-square w-full rounded-md object-cover" /></a>)}
-                    </div>
-                    <p className="mt-1 text-xs text-text-muted">{formatDateTime(submission.createdAt)}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -211,8 +229,9 @@ export default function DisputePage() {
     Both: t("party.Both"),
   }), [t]);
   const trafficFineStatusLabels = useMemo(() => getTrafficFineStatusLabels(t), [t]);
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const linkedDisputeId = Number(searchParams.get("disputeId"));
+  const activeDetailIdRef = useRef<number | null>(null);
   const activeRole = useAuthStore((state) => state.activeRole);
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
@@ -290,7 +309,7 @@ export default function DisputePage() {
     const isOwn = user?.userId === item.ownerId;
     if (item.reportType === "TrafficFine") {
       if (isCust && (item.trafficFineStatus === "AwaitingCustomerResponse" || item.trafficFineStatus === "AwaitingPayment")) return true;
-      if (isOwn && item.trafficFineStatus === "PaymentProofSubmitted") return true;
+      if (isOwn && (item.trafficFineStatus === "PaymentProofSubmitted" || item.trafficFineStatus === "AwaitingOwnerRejectionReview")) return true;
       return false;
     }
     if (item.status === "NeedMoreEvidence") {
@@ -379,6 +398,14 @@ export default function DisputePage() {
   function closeDetail() {
     if (isSubmitting || detailClosing) return;
     detailRequest.current++;
+    activeDetailIdRef.current = null;
+    if (searchParams.has("disputeId")) {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("disputeId");
+        return next;
+      }, { replace: true });
+    }
     setDetailClosing(true);
   }
 
@@ -480,6 +507,13 @@ export default function DisputePage() {
   }, [showCreateFormModal, canCreate, role, user?.userId, isTrafficFineCreate, t]);
 
   const openDetail = useCallback(async (id: number) => {
+    activeDetailIdRef.current = id;
+    setSearchParams((prev) => {
+      if (prev.get("disputeId") === String(id)) return prev;
+      const next = new URLSearchParams(prev);
+      next.set("disputeId", String(id));
+      return next;
+    }, { replace: true });
     setWithdrawId(null);
     const requestId = ++detailRequest.current;
     setDetailClosing(false);
@@ -518,10 +552,12 @@ export default function DisputePage() {
     } finally {
       if (requestId === detailRequest.current) setDetailLoading(false);
     }
-  }, [canCreate, t]);
+  }, [canCreate, setSearchParams, t]);
 
   useEffect(() => {
-    if (Number.isSafeInteger(linkedDisputeId) && linkedDisputeId > 0) void openDetail(linkedDisputeId);
+    if (Number.isSafeInteger(linkedDisputeId) && linkedDisputeId > 0 && activeDetailIdRef.current !== linkedDisputeId) {
+      void openDetail(linkedDisputeId);
+    }
   }, [linkedDisputeId, openDetail]);
 
   useEffect(() => {
@@ -1400,7 +1436,7 @@ export default function DisputePage() {
                     )}
 
                     <div className="border-t border-ui-border pt-3.5">
-                      <EvidenceSubmissions key={selected.id} dispute={selected} defaultOpen />
+                      <EvidenceSubmissions key={selected.id} dispute={selected} defaultOpen onPreviewImage={setPreviewImage} />
                     </div>
                   </div>
                 )}
@@ -1506,6 +1542,36 @@ export default function DisputePage() {
                   </div>
                 )}
 
+                {/* Admin Closure Result & Competent Authority Escalation Notice */}
+                {selected.adminCloseReason && (
+                  <section className="space-y-3 rounded-xl border border-rose-200 bg-surface-card p-4 shadow-xs dark:border-rose-900/70" data-dispute-admin-close>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="flex items-center gap-1.5 text-sm font-bold text-rose-700 dark:text-rose-300">
+                        <Gavel className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {t("adminClose.closedTitle")}
+                      </h3>
+                      {selected.closedAt && (
+                        <span className="text-[11px] font-medium tabular-nums text-text-muted">
+                          {t("adminClose.closedAtLabel")}: {formatDateTime(selected.closedAt)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-xs font-semibold text-text-secondary">{t("adminClose.reasonLabel")}</p>
+                      <div className="whitespace-pre-line break-words rounded-lg border border-ui-border bg-surface-base p-3 text-[13px] text-text-primary">
+                        {selected.adminCloseReason}
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                      <p className="flex items-center gap-1.5 font-bold">
+                        <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        {t("adminClose.authoritiesTitle")}
+                      </p>
+                      <p className="mt-1.5 leading-relaxed">{t("adminClose.authoritiesNotice")}</p>
+                    </div>
+                  </section>
+                )}
+
                 {/* Recorded Proposal & Compensation Summary */}
                 {selected.resolution && (
                   <section className="space-y-3 rounded-xl border border-ui-border bg-surface-card p-4 shadow-xs" data-dispute-proposal>
@@ -1536,7 +1602,7 @@ export default function DisputePage() {
                         <DisputeCompensationSummary dispute={selected} />
                       </>
                     )}
-                    {selected.contactAuthoritiesIfUnresolved && (
+                    {selected.reportType !== "TrafficFine" && selected.contactAuthoritiesIfUnresolved && (
                       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                         <p className="flex items-center gap-1.5 font-bold"><ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />{t("authorities.label")}</p>
                         <p className="mt-1 leading-relaxed">{t("authorities.savedHint")}</p>
