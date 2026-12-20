@@ -18,6 +18,7 @@ import PinSetupModal from "@/features/pin/components/PinSetupModal";
 import PinForgotModal from "@/features/pin/components/PinForgotModal";
 import { getPinStatus } from "@/features/pin/services/pinService";
 import { getFriendlyPinMessage } from "@/features/pin/services/pinErrorMessage";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import { AppApiError } from "@/features/auth/services/authService";
 import { MAX_PIN_ATTEMPTS, type VerifyPinResult } from "@/features/pin/hooks/usePinReveal";
 import ExtendContractModal from "@/features/contract/components/ExtendContractModal";
@@ -48,17 +49,7 @@ const statusColors: Record<string, string> = {
 };
 
 function formatDateTime(dateStr?: string) {
-  if (!dateStr) return "-";
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return "-";
-  return new Intl.DateTimeFormat(getFormatLocale(), {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(d);
+  return formatVietnamDateTime(dateStr, "-");
 }
 
 const liveStatuses = ["Draft", "PendingSigning", "Overdue", "Active"];

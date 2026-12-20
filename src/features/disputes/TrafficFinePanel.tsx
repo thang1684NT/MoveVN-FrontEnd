@@ -10,6 +10,7 @@ import { getApiErrorMessage } from "@/services/apiClient";
 import { escalateDispute, investigateDispute, requestMoreDisputeEvidence, getDisputeById, updateTrafficFine, uploadDisputeEvidenceImages, type TrafficFineAction } from "./disputeService";
 import type { DisputeDetailResponse, EvidenceRequestedFrom } from "./types";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import DisputeEscalationForm from "./DisputeEscalationForm";
 import OwnerPaymentCard from "./OwnerPaymentCard";
 import { validProofFiles } from "./disputeEvidence";
@@ -26,7 +27,7 @@ export function getTrafficFineStatusLabels(t: TFunction): Record<string, string>
     Rejected: t("trafficFine.status.Rejected"),
   };
 }
-const date = (s?: string | null) => s ? new Date(s).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) : "—";
+const date = (s?: string | null) => formatVietnamDateTime(s);
 const money = (n: number) => `${n.toLocaleString(getFormatLocale())}đ`;
 const input = "mt-1 w-full rounded-md border border-ui-border-strong p-2";
 

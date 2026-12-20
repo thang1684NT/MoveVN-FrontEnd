@@ -93,11 +93,39 @@ export function canOwnerCancelBooking(status: string, startDate: string, now = D
 export function isPickupReached(startDate: string, now = Date.now()): boolean {
   return new Date(startDate).getTime() <= now;
 }
-// A successful early check-in makes checkout available immediately.
-export function checkoutStartDate(booking: Pick<BookingResponse, "startDate" | "statusHistory">): string {
+// Once InProgress, confirmed pickup time is the actual trip start; otherwise fallback to scheduled start.
+export function checkoutStartDate(booking: Pick<BookingResponse, "startDate" | "pickupConfirmedAt" | "statusHistory">): string {
   const timestamp = (value: string) => new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(value) ? value : `${value}Z`).getTime();
-  const values = [booking.startDate, ...(booking.statusHistory ?? [])
-    .filter(h => h.toStatus === "InProgress").map(h => h.createdAt)];
-  const first = values.reduce((first, value) => timestamp(value) < timestamp(first) ? value : first);
-  return new Date(Math.floor(timestamp(first) / 60000) * 60000).toISOString();
+  const inProgress = [
+    ...(booking.pickupConfirmedAt ? [booking.pickupConfirmedAt] : []),
+    ...(booking.statusHistory ?? []).filter(h => h.toStatus === "InProgress").map(h => h.createdAt),
+  ];
+  const anchor = inProgress.length > 0
+    ? inProgress.reduce((first, value) => timestamp(value) < timestamp(first) ? value : first)
+    : booking.startDate;
+  return new Date(Math.floor(timestamp(anchor) / 60000) * 60000).toISOString();
+}
+
+export function getLatestInspectionReport(
+  reports: InspectionReportResponse[],
+  type: "CheckIn" | "CheckOut",
+): InspectionReportResponse | undefined {
+  return reports
+    .filter((report) => report.type === type)
+    .sort((a, b) => (b.version ?? 1) - (a.version ?? 1) || +new Date(b.createdAt) - +new Date(a.createdAt))[0];
+}
+
+export function getActualPickupTime(
+  booking: Pick<BookingResponse, "pickupConfirmedAt">,
+  reports: InspectionReportResponse[] = [],
+): string | null {
+  return booking.pickupConfirmedAt ?? getLatestInspectionReport(reports, "CheckIn")?.createdAt ?? null;
+}
+
+export function getActualReturnTime(
+  booking: Pick<BookingResponse, "actualReturnAt" | "returnedAt">,
+  reports: InspectionReportResponse[] = [],
+): string | null {
+  const checkOut = getLatestInspectionReport(reports, "CheckOut");
+  return checkOut?.actualReturnAt ?? booking.actualReturnAt ?? checkOut?.createdAt ?? booking.returnedAt ?? null;
 }

@@ -5,6 +5,7 @@ import ImagePreviewModal from "@/components/common/ImagePreviewModal";
 import { inspectionComparison } from "@/features/booking/inspectionComparison";
 import type { InspectionReportResponse } from "@/features/booking/types";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 
 const EXTERIOR_SET = new Set(["Front", "Rear", "Left", "Right", "FrontLeft", "FrontRight", "RearLeft", "RearRight"]);
 type AngleFilter = "all" | "exterior" | "interior";
@@ -18,9 +19,7 @@ function DisputeInspectionReview({ reports }: { reports: InspectionReportRespons
   const before = latest("CheckIn");
   const after = latest("CheckOut");
   const money = (amount = 0) => `${amount.toLocaleString(getFormatLocale())}đ`;
-  const date = (value: string) => new Date(value).toLocaleString(getFormatLocale(), {
-    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
-  });
+  const date = (value: string) => formatVietnamDateTime(value);
 
   const allGroups = useMemo(
     () => inspectionComparison(before?.images ?? [], after?.images ?? []),

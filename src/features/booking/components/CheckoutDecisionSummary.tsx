@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 
 export default function CheckoutDecisionSummary({ json, appliedAt }: { json?: string | null; appliedAt?: string | null }) {
   const { t } = useTranslation("booking");
@@ -12,7 +13,7 @@ export default function CheckoutDecisionSummary({ json, appliedAt }: { json?: st
     {decision.FinalExcessMileageFee != null && <p>{t("checkout.finalExcessFee", { amount: money(decision.FinalExcessMileageFee) })}</p>}
     {(decision.AdditionalSurchargeAdjustments ?? []).map(f => <p key={f.TermId}>{t("checkout.termSurcharge", { id: f.TermId, amount: money(f.FinalAmount) })}</p>)}
     {decision.RefundExternalPaymentsToWallet && <p>{t("checkout.refundExternal")}</p>}
-    {decision.ActualReturnAt && <p>{t("checkout.adjustedReturnAt", { time: new Date(decision.ActualReturnAt).toLocaleString(getFormatLocale()) })}</p>}
-    <p>{appliedAt ? t("checkout.appliedAt", { time: new Date(appliedAt).toLocaleString(getFormatLocale()) }) : t("checkout.notApplied")}</p>
+    {decision.ActualReturnAt && <p>{t("checkout.adjustedReturnAt", { time: formatVietnamDateTime(decision.ActualReturnAt) })}</p>}
+    <p>{appliedAt ? t("checkout.appliedAt", { time: formatVietnamDateTime(appliedAt) }) : t("checkout.notApplied")}</p>
   </div>;
 }

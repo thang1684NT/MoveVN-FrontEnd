@@ -68,7 +68,8 @@ import type { BookingTopUpPendingResponse } from "@/features/payments/services/p
 import { usePaymentStatusPolling } from "@/features/payments/hooks/usePaymentStatusPolling";
 import { getApiErrorMessage } from "@/services/apiClient";
 import type { BookingResponse, InspectionReportResponse } from "@/features/booking/types";
-import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate, hasPaidDeposit } from "@/features/booking/bookingStatus";
+import { escrowHoldInfo, canOwnerSettle, canOwnerCancelBooking, isPickupReached, checkoutStartDate, hasPaidDeposit, getLatestInspectionReport, getActualPickupTime, getActualReturnTime } from "@/features/booking/bookingStatus";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import { showToast } from "@/components/common/toastStore";
 import RiskScoreBadge from "@/features/booking/components/RiskScoreBadge";
 import { useAuthStore } from "@/features/auth/hooks/useAuth";
@@ -155,13 +156,7 @@ const statusColors: Record<string, string> = {
 };
 
 function formatDateTime(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()} ${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
-}
-
-function formatTime(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getHours().toString().padStart(2, "0")}:${d.getMinutes().toString().padStart(2, "0")}`;
+  return formatVietnamDateTime(dateStr);
 }
 
 function formatCurrency(n: number) {
@@ -682,12 +677,12 @@ export default function BookingDetailPage() {
 
   if (isLoading) return <BookingDetailSkeleton />;
   if (!booking) return <p className="text-sm text-red-600">{t("detail.notFound")}</p>;
-  const checkInReport = inspectionReports.find((report) => report.type === "CheckIn");
-  const checkOutReport = inspectionReports.find((report) => report.type === "CheckOut");
+  const checkInReport = getLatestInspectionReport(inspectionReports, "CheckIn");
+  const checkOutReport = getLatestInspectionReport(inspectionReports, "CheckOut");
   const nextSection = bookingNextSection(booking, inspectionReports, contractState?.bookingId === booking.id ? contractState.items : undefined);
   const phases = bookingPhases(booking, inspectionReports, contractState?.bookingId === booking.id ? contractState.items : undefined);
-  const actualPickupTime = checkInReport?.createdAt ?? null;
-  const actualReturnedTime = checkOutReport?.actualReturnAt ?? checkOutReport?.createdAt ?? booking.returnedAt ?? null;
+  const actualPickupTime = getActualPickupTime(booking, inspectionReports);
+  const actualReturnedTime = getActualReturnTime(booking, inspectionReports);
   // Owner nhận phần escrow còn lại sau khi sàn khấu trừ phí nền tảng (khớp SponsorSettlementCalculator).
   const ownerEscrowHeld = Math.max(booking.escrowAmount, 0);
   const ownerFeeFromEscrow = Math.min(booking.platformFee, ownerEscrowHeld);
@@ -729,10 +724,7 @@ export default function BookingDetailPage() {
                             <Clock className="h-3.5 w-3.5 shrink-0 text-brand-600" />
                             <span className="font-medium text-brand-700">{t("inspection.checkInTime")}:</span>
                             <time dateTime={checkInReport.createdAt} className="font-normal tabular-nums">
-                              {new Date(checkInReport.createdAt).toLocaleTimeString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}
-                            </time>
-                            <time dateTime={checkInReport.createdAt} className="font-normal tabular-nums">
-                              {new Date(checkInReport.createdAt).toLocaleDateString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" })}
+                              {formatVietnamDateTime(checkInReport.createdAt)}
                             </time>
                           </div>
                         </div>
@@ -1007,14 +999,9 @@ export default function BookingDetailPage() {
                       {t("inspection.handoverTimeLabel")}
                     </span>
                     {checkOutReport.actualReturnAt ? (
-                      <>
-                        <time dateTime={checkOutReport.actualReturnAt} className="text-sm font-semibold tabular-nums text-text-primary">
-                          {new Date(checkOutReport.actualReturnAt).toLocaleTimeString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })}
-                        </time>
-                        <time dateTime={checkOutReport.actualReturnAt} className="text-xs font-medium tabular-nums text-text-secondary">
-                          {new Date(checkOutReport.actualReturnAt).toLocaleDateString(getFormatLocale(), { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric" })}
-                        </time>
-                      </>
+                      <time dateTime={checkOutReport.actualReturnAt} className="text-sm font-semibold tabular-nums text-text-primary">
+                        {formatVietnamDateTime(checkOutReport.actualReturnAt)}
+                      </time>
                     ) : (
                       <span className="text-xs font-medium text-text-secondary">{t("inspection.legacyReportNoTime")}</span>
                     )}
@@ -1341,13 +1328,9 @@ export default function BookingDetailPage() {
                 <div className="relative pl-5 border-l-2 border-brand-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-brand-600 ring-4 ring-brand-100" />
                   <p className="text-xs font-bold uppercase tracking-wider text-brand-600">{t("detail.pickup")}</p>
-                  <p className="text-lg font-bold text-text-primary">{formatDateTime(booking.startDate)}</p>
-                  <div className="flex items-center gap-1 text-sm font-semibold text-brand-700 pt-0.5">
-                    <Clock className="h-4 w-4 shrink-0" />
-                    <span>{formatTime(booking.startDate)}</span>
-                  </div>
+                  <p className="text-lg font-bold tabular-nums text-text-primary">{formatDateTime(booking.startDate)}</p>
                   {actualPickupTime && (
-                    <div className="flex items-center gap-1 text-sm font-semibold text-emerald-700 pt-0.5">
+                    <div className="flex items-center gap-1 text-sm font-semibold tabular-nums text-emerald-700 pt-0.5">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>{t("detail.actualPickupTime")}: {formatDateTime(actualPickupTime)}</span>
                     </div>
@@ -1362,13 +1345,9 @@ export default function BookingDetailPage() {
                 <div className="relative pl-5 border-l-2 border-emerald-500 space-y-1">
                   <div className="absolute -left-[6px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-600 ring-4 ring-emerald-100" />
                   <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">{t("detail.return")}</p>
-                  <p className="text-lg font-bold text-text-primary">{formatDateTime(booking.endDate)}</p>
-                  <div className="flex items-center gap-1 text-sm font-semibold text-emerald-700 pt-0.5">
-                    <Clock className="h-4 w-4 shrink-0" />
-                    <span>{formatTime(booking.endDate)}</span>
-                  </div>
+                  <p className="text-lg font-bold tabular-nums text-text-primary">{formatDateTime(booking.endDate)}</p>
                   {actualReturnedTime && (
-                    <div className="flex items-center gap-1 text-sm font-semibold text-amber-700 pt-0.5">
+                    <div className="flex items-center gap-1 text-sm font-semibold tabular-nums text-amber-700 pt-0.5">
                       <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>{t("detail.actualReturnTime")}: {formatDateTime(actualReturnedTime)}</span>
                     </div>
@@ -1747,7 +1726,7 @@ export default function BookingDetailPage() {
                   {booking.paymentDueAt && (
                     <div className="rounded-lg bg-amber-50 border border-amber-250 p-3 text-xs font-medium text-amber-700 flex items-center gap-1.5">
                       <Clock className="h-4 w-4 text-amber-600" />
-                      <span>{t("detail.paymentDue", { date: new Date(booking.paymentDueAt).toLocaleString(getFormatLocale()) })}</span>
+                      <span>{t("detail.paymentDue", { date: formatVietnamDateTime(booking.paymentDueAt) })}</span>
                     </div>
                   )}
                   {depositExpired ? (

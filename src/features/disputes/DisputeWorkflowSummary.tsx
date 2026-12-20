@@ -2,11 +2,12 @@ import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatAuditRole } from "@/features/admin/auditLogLabels";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 import type { DisputeDetailResponse } from "./types";
 import { getDisputeEvidenceProgress, getDisputeNextStep, getDisputeStages, getFineGuidance, isAdminDispute } from "./disputeWorkflow";
 
 function date(value?: string | null) {
-  return value ? new Date(value).toLocaleString(getFormatLocale(), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  return formatVietnamDateTime(value);
 }
 
 export default function DisputeWorkflowSummary({ dispute, role, userId, onHandle }: { onHandle: () => void; dispute: DisputeDetailResponse; role: string; userId?: number }) {
