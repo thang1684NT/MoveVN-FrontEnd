@@ -2,7 +2,7 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BookingResponse } from "@/features/booking/types";
-import { getFormatLocale } from "@/i18n/formatLocale";
+import { formatVietnamDateTime } from "@/utils/formatDate";
 
 const RESULT_PAGE_SIZE = 40;
 const searchText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
@@ -32,14 +32,7 @@ function DisputeBookingPicker({ bookings, value, onChange, loading }: {
   }, [options, query]);
   const visible = filtered.slice(0, limit);
   const selected = bookings.find(booking => String(booking.id) === value);
-  const locale = getFormatLocale();
-  const date = useMemo(() => new Intl.DateTimeFormat(locale, {
-    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
-  }), [locale]);
-  const formatDate = (value?: string) => {
-    const parsed = new Date(value ?? "");
-    return Number.isNaN(parsed.getTime()) ? "—" : date.format(parsed);
-  };
+  const formatDate = (value?: string) => formatVietnamDateTime(value);
 
   useEffect(() => {
     if (open) search.current?.focus({ preventScroll: true });

@@ -14,10 +14,11 @@ import { amendCheckout } from "../bookingService";
 import type { BookingResponse, InspectionReportResponse } from "../types";
 import { useTranslation } from "react-i18next";
 import { getFormatLocale } from "@/i18n/formatLocale";
+import { parseUtcDate } from "@/utils/formatDate";
 
 function localTime(value?: string) {
-  if (!value) return "";
-  const date = new Date(value);
+  const date = parseUtcDate(value);
+  if (!date) return "";
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}T${String(date.getHours()).padStart(2,"0")}:${String(date.getMinutes()).padStart(2,"0")}`;
 }
 
